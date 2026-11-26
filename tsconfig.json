@@ -1,0 +1,7 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.root-files.json" },
+    { "path": "./packages/core" }
+  ]
+}
