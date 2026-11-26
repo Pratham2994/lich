@@ -62,7 +62,7 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
   - Do not add fast-check or a `projects` array
   - _Requirements: 6.1, 6.2, 6.6, 7.2_
 
-- [-] 6. Install dependencies and commit the lockfile
+- [x] 6. Install dependencies and commit the lockfile
   - Run `npm install` from the repo root to create `package-lock.json`
   - Run `npm ls --depth=0` and confirm TypeScript resolved to a 6.0.x release and the only root dev dependencies are the six Allowed_Tools
   - Confirm `package-lock.json` records the `packages/core` workspace and that `node_modules/@lich/core` links to it
@@ -70,28 +70,28 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
   - Stage the new files by name (not `LICENSE`) and commit with a subject such as `Add root configs, core workspace and lockfile`. No AI credit line or co-author trailer
   - _Requirements: 1.6, 1.7, 10.4_
 
-- [ ] 7. Run the four root scripts
-  - [~] 7.1 Run `npm run typecheck` and check the source folders are unchanged
+- [x] 7. Run the four root scripts
+  - [x] 7.1 Run `npm run typecheck` and check the source folders are unchanged
     - Expect exit code 0
     - Run `git status --porcelain` afterwards and expect no new or changed files (the `.tsbuildinfo` files are ignored)
     - If a script fails, find the root cause against the design. Do not change a design file's content; raise any needed change through the spec process
     - _Requirements: 3.3, 3.5, 3.6_
 
-  - [~] 7.2 Run `npm run lint`
+  - [x] 7.2 Run `npm run lint`
     - Expect exit code 0 and no "not found by the project service" error
     - _Requirements: 4.3, 4.6, 8.5_
 
-  - [~] 7.3 Run `npm test`
+  - [x] 7.3 Run `npm test`
     - Expect one test file, one passing test, exit code 0, and the process ending with no watch mode
     - _Requirements: 2.4, 6.2, 6.3, 6.5_
 
-  - [~] 7.4 Run `npm run build` twice and compare the output
+  - [x] 7.4 Run `npm run build` twice and compare the output
     - Expect exit code 0 and `packages/core/dist/` to hold `index.js`, `index.d.ts` and their maps, with no file from `test/`
     - Hash every file under each `dist/` (for example with `Get-FileHash`), run `npm run build` again, hash again and confirm the two sets match
     - Run `npm run lint` again with `dist/` present and confirm it still exits 0 and reports no `dist/` file
     - _Requirements: 4.4, 5.1, 5.2, 5.3, 5.5, 5.6_
 
-  - [~]* 7.5 Run the failure checks and revert them
+  - [x]* 7.5 Run the failure checks and revert them
     - Add a type error to `packages/core/src/index.ts`, then to `packages/core/test/index.test.ts`, then to `vitest.config.ts`; each time confirm `npm run typecheck` exits non-zero with a `file(line,col)` message, and `npm run build` fails for the source error
     - Add a rule break (for example an unused variable) and confirm `npm run lint` exits non-zero with the file, line and rule
     - Break the core test and confirm `npm test` prints the test name and exits non-zero
@@ -99,16 +99,16 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
     - Revert every change and confirm `git status --porcelain` is empty
     - _Requirements: 3.4, 4.5, 5.4, 6.4_
 
-- [~] 8. Checkpoint: ensure all four root scripts pass
+- [x] 8. Checkpoint: ensure all four root scripts pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [~] 9. Create the CI_Workflow `.github/workflows/ci.yml`
+- [x] 9. Create the CI_Workflow `.github/workflows/ci.yml`
   - Copy the workflow from the design exactly: triggers on `pull_request` and on `push` to `main`, top-level `permissions: contents: read`, the per-ref `concurrency` group with `cancel-in-progress: true`, one `check` job on `ubuntu-latest` with matrix `node: [22, 24]` and `fail-fast: false`
   - Steps in order: `actions/checkout@v5`, `actions/setup-node@v5` with `cache: npm`, `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`
   - No secrets anywhere in the file
   - _Requirements: 7.3, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10_
 
-- [~] 10. Write the README
+- [x] 10. Write the README
   - Create `README.md` from the design outline: one paragraph on what Lich is, consistent with `.kiro/steering/product.md`; Node 22.12 or later as a prerequisite with a pointer to `.nvmrc`; install with `npm ci`; the four root scripts with one line each; a pointer to `.kiro/steering/structure.md`; the MIT licence with a pointer to `LICENSE`
   - British English, plain short sentences, no em dashes
   - Run `node "$env:USERPROFILE\.kiro\skills\plain-writing\scripts\slop.js" README.md` and fix what it flags
@@ -116,18 +116,18 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
 - [ ] 11. Run the final checks and prepare the pull request
-  - [~] 11.1 Run the clean-install check on Windows
+  - [x] 11.1 Run the clean-install check on Windows
     - From the repo root on this Windows machine, run `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`, and record `node --version` and each exit code
     - Every command must exit 0
     - _Requirements: 1.6, 8.1, 8.5, 12.1_
 
-  - [~] 11.2 Check the ignore rules
+  - [x] 11.2 Check the ignore rules
     - Run `git check-ignore -v` on `node_modules/x`, `packages/core/dist/index.js`, `packages/core/tsconfig.tsbuildinfo`, `coverage/x`, `a.log`, `.env`, `.env.local` and `apps/web/.env.production`, and confirm each is ignored
     - Run `git check-ignore -v` on `package-lock.json`, `.env.example` and `apps/web/.env.example`, and confirm each prints nothing
     - Run `git ls-files .kiro | git check-ignore --stdin` and confirm it prints nothing
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6_
 
-  - [~] 11.3 Check the fixed facts in the diff
+  - [x] 11.3 Check the fixed facts in the diff
     - Run `git diff --exit-code origin/main -- LICENSE` and confirm no change
     - Run `npm query .workspace` and confirm `@lich/core` is the only workspace, with no dependencies
     - Read every `scripts` entry in both `package.json` files and confirm none uses `rm`, `cp`, `export` or shell variable syntax
@@ -135,7 +135,7 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
     - Run `git diff --name-only origin/main` and confirm the diff holds only the Skeleton files from the design's file tree plus the spec files under `.kiro/specs/repo-skeleton/`
     - _Requirements: 1.7, 2.5, 2.6, 2.7, 8.2, 8.3, 8.5, 11.5_
 
-  - [~] 11.4 Prepare the Skeleton_PR description text
+  - [x] 11.4 Prepare the Skeleton_PR description text
     - Write the text in the task report, not as a file in the repo
     - Title: a short imperative sentence such as `Add the monorepo skeleton`. No AI credit line, co-author trailer or emojis
     - State the Windows results from task 11.1 (Node version and the exit code of each command)
@@ -144,7 +144,7 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
     - Note that CI runs on Ubuntu only while the repo is private (D2)
     - _Requirements: 9.10, 12.2, 12.3, 12.4_
 
-  - [~] 11.5 Tick the tasks and commit
+  - [-] 11.5 Tick the tasks and commit
     - Tick the finished tasks in this `tasks.md`, as `AGENTS.md` requires for the same pull request
     - Check the staged diff for secrets and `.env` files, stage files by name (not `LICENSE`) and commit with a subject such as `Add CI workflow and README`
     - Do not push, open the pull request or merge
