@@ -41,6 +41,7 @@ lich/
 ├─ .nvmrc                    22
 ├─ tsconfig.base.json        Base_TSConfig: strict, NodeNext, shared compiler options
 ├─ tsconfig.json             root solution config: project references, typecheck entry
+├─ tsconfig.root-files.json  config for root TypeScript files (vitest.config.ts)
 ├─ eslint.config.js          Lint_Config: flat config, typescript-eslint
 ├─ vitest.config.ts          Test_Config: one run over every workspace
 ├─ .gitignore
@@ -276,7 +277,7 @@ Notes:
 - `eslint.config.js` is not in `include`. `allowJs` is off, so `tsc` would never check it, and listing it did nothing. Lint does not need it there either: the Lint_Config's JavaScript layer applies `disableTypeChecked`, which sets `projectService: false` for `.js` files, so ESLint parses `eslint.config.js` with no TypeScript project. The scratch experiment confirmed this. With `eslint.config.js` outside every `tsconfig`, `eslint .` passed with no "not found by the project service" error, `--print-config` showed `projectService: false` for the file, and an unused variable added to it failed lint with `no-unused-vars`. So no `allowDefaultProject` setting is needed. The `// @ts-check` comment stays at the top of the file for editor hints only.
 - The root files config has `noEmit: true`, so typechecking the root files writes no JavaScript, only `.tsbuildinfo`. That keeps source folders unchanged (3.6). The prototype's `git status --porcelain` was empty after typecheck.
 - Each referenced config must have `composite: true` for `tsc -b` to accept it. The per-workspace typecheck config sets it.
-- A type error in any referenced file prints `file(line,col): error TSxxxx` and exits non-zero (3.4). The prototype confirmed exit code 2 and a `file(line,col)` message for an error in core source, in the core test and in `vitest.config.ts`. A clean tree exits 0 (3.5).
+- A type error in any referenced file prints `file:line:col - error TSxxxx` (for example `packages/core/src/index.ts:2:7 - error TS2322`) and exits non-zero (3.4). The prototype confirmed a non-zero exit code and a `file:line:col` message for an error in core source, in the core test and in `vitest.config.ts`. A clean tree exits 0 (3.5).
 
 ### Core_Workspace manifest (`packages/core/package.json`)
 
@@ -599,7 +600,7 @@ So typecheck needs one line added to the root `tsconfig.json` (and build needs n
 
 The skeleton's "errors" are command failures, and each must exit non-zero with a clear message so CI can stop:
 
-- Typecheck: a type error prints `path(line,col): error TSxxxx: message` and `tsc` exits 2 (3.4). Confirmed in the prototype for source, test and root config files.
+- Typecheck: a type error prints `path:line:col - error TSxxxx: message` and `tsc` exits non-zero (3.4). Confirmed in the prototype for source, test and root config files.
 - Lint: a rule violation prints the file, line and rule id and ESLint exits 1 (4.5). A config that cannot find a project for a file also fails loudly, which is the intended signal.
 - Build: a compile error prints the `tsc` diagnostic and exits non-zero (5.4).
 - Test: a failing test prints its name and the assertion diff and Vitest exits 1 (6.4).
@@ -624,7 +625,7 @@ A later spec that adds real logic (the scanner's Pulse, the soul-spec transform,
 
 The skeleton is verified by running its own four scripts on a clean checkout and reading the exit codes and output. These are the checks, grouped by requirement:
 
-- Typecheck (3.3 to 3.6): run `npm run typecheck` on the clean tree and expect exit 0. Then, as a manual check in the PR, inject a type error into `packages/core/src/index.ts`, into `packages/core/test/index.test.ts` and into `vitest.config.ts` in turn, and confirm each makes typecheck exit non-zero with a `file(line,col)` message. Run `git status --porcelain` after a clean typecheck and expect no output, proving source folders are unchanged.
+- Typecheck (3.3 to 3.6): run `npm run typecheck` on the clean tree and expect exit 0. Then, as a manual check in the PR, inject a type error into `packages/core/src/index.ts`, into `packages/core/test/index.test.ts` and into `vitest.config.ts` in turn, and confirm each makes typecheck exit non-zero with a `file:line:col - error TSxxxx` message. Run `git status --porcelain` after a clean typecheck and expect no output, proving source folders are unchanged.
 - Lint (4.3 to 4.6): run `npm run lint` on the clean tree, expect exit 0. Run it again after `npm run build` and confirm it still passes and reports no `dist/` files, proving the ignore works. Inject a rule break and confirm a non-zero exit with the file, line and rule.
 - Build (5.1 to 5.6): run `npm run build`, list every `dist/` folder and confirm `.js` and `.d.ts` files exist and no file comes from a test. Hash every `dist/` file, build again with no change and confirm the hashes match (idempotence).
 - Test (6.1 to 6.6): run `npm test` and confirm the summary shows the one core test file and one passing test, then exits (2.4, 6.1 to 6.3). Temporarily break the core test and confirm a non-zero exit.

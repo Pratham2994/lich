@@ -115,7 +115,7 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
   - Leave `LICENSE` unchanged
   - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-- [ ] 11. Run the final checks and prepare the pull request
+- [x] 11. Run the final checks and prepare the pull request
   - [x] 11.1 Run the clean-install check on Windows
     - From the repo root on this Windows machine, run `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`, and record `node --version` and each exit code
     - Every command must exit 0
@@ -144,13 +144,13 @@ Requirement 12.3 names one Skeleton_PR, so all tasks land on one branch and in o
     - Note that CI runs on Ubuntu only while the repo is private (D2)
     - _Requirements: 9.10, 12.2, 12.3, 12.4_
 
-  - [-] 11.5 Tick the tasks and commit
+  - [x] 11.5 Tick the tasks and commit
     - Tick the finished tasks in this `tasks.md`, as `AGENTS.md` requires for the same pull request
     - Check the staged diff for secrets and `.env` files, stage files by name (not `LICENSE`) and commit with a subject such as `Add CI workflow and README`
     - Do not push, open the pull request or merge
     - _Requirements: 12.3_
 
-- [~] 12. Final checkpoint: ensure all checks pass
+- [x] 12. Final checkpoint: ensure all checks pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
