@@ -7,16 +7,11 @@ fileMatchPattern: "apps/web/**"
 
 These rules apply to everything in `apps/web/`.
 
-## Look and motion
-
-- A Halloween look that is bold and tasteful and looks hand-made, not generated.
-- Motion with GSAP and Motion.
-- Three.js on the landing page. Anywhere else only with a clear reason.
+The look, motion, design tokens and animation libraries are decided in the UI spec. Until then, add no styling choices.
 
 ## Design tokens
 
-- Colours, type, spacing and motion come only from the design tokens in `apps/web/src/styles/`.
-- No one-off values. If a value is missing, add a token.
+- When the UI spec adds design tokens, all colours, type, spacing and motion come from them, with no one-off values.
 
 ## Access
 

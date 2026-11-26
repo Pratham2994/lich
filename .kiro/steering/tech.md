@@ -24,7 +24,7 @@ inclusion: always
 ## Web
 
 - Vite + React single-page app with client-side routes.
-- GSAP, Motion and Three.js for animation.
+- Animation libraries are chosen in the UI spec.
 - Backend: TypeScript serverless functions in `apps/web/api/`, deployed on Vercel.
 - No database. Public data is files in the afterlife repo.
 
