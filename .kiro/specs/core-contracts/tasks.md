@@ -370,30 +370,30 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Invalid names and project ids throw an `InvalidNameError` that names the input.
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 24.1, 24.2, 27.8_
 
-- [ ] 10. Write the remaining format types and their definitions
-  - [~] 10.1 Write the Format_Version constants in `src/versions.ts`
+- [x] 10. Write the remaining format types and their definitions
+  - [x] 10.1 Write the Format_Version constants in `src/versions.ts`
     - Write the five constants exactly as the design gives them, each set to `1`.
     - Use `SOUL_FORMAT_VERSION` for the `formatVersion` literal of the Soul_Document definition from 6.9, and the other constants in the definitions of 10.2 to 10.4.
     - _Requirements: 26.1, 26.3_
 
-  - [~] 10.2 Write the Proof_Report definitions and types
+  - [x] 10.2 Write the Proof_Report definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/report.ts`, matching the design's "Proof report" section: `SafetyCheck` with its seven names, `TimedInput` with `input`, `oldMs`, `newMs`, `oldGrowth` and `growth`, the `SlowCase` alias, `AdvisoryResult` with `slowInput`, `timingTolerance`, `attackTimings` and `slowCases`, `NodeCompatResult`, `SoulUsage` with the optional `projectId`, `FailureEntry`, `MutationResult`, `FixCandidate`, the seed, the diff, `specRef`, `aiCredits`, the times, `stepMs`, `notProvable` and the verdict.
     - Use the design's `TimedInputDef`, `AdvisoryResultDef` and `SoulUsageDef` as written. `SoulUsageDef` takes `PROJECT_ID_PATTERN` from `src/afterlife.ts`.
     - Every count is a non-negative integer, every duration and `aiCredits` a non-negative number, and the mutation score keeps both integers.
     - The cross-field rules, such as "required on a slow-input advisory" and the finite check, belong to the Format_Validator in 12.5, not the schema.
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14, 18.15, 18.16, 18.18, 19.1, 19.2, 19.3, 19.4, 25.3_
 
-  - [~] 10.3 Write the Scan_Result definitions and types
+  - [x] 10.3 Write the Scan_Result definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/scan.ts`, matching the design's "Scan result" section: `DataSourceStatus`, `Advisory` with `fixed` as a version or `"none"`, `DeprecatedVersion` per installed version, each `DeadReason` kind with its evidence (including `stale` with `lastRelease` and an optional `lastCommit`), `Heartbeat`, `Forecast` with a probability from 0 to 1, `DeadEntry`, `NotCheckedEntry` and `ScanResult`.
     - Export a constant `REASON_KINDS_BY_SOURCE` that holds the design's mapping from each Data_Source to the Dead_Reason kinds that depend on it: `advisories` to `advisory`, `npm` to `deprecated` and `stale`, `repo-host` to `archived` and `stale`, and `replacements` to `replaceable`. `node-incompatible` depends on no source.
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 21.10, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 25.3_
 
-  - [~] 10.4 Write the Catalogue_Entry and Catalogue_Index definitions and types
+  - [x] 10.4 Write the Catalogue_Entry and Catalogue_Index definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from a new `src/catalogue.ts`, matching the design's "Catalogue" section: `RevivalVersion`, `CatalogueEntry`, `CatalogueSummary` and `CatalogueIndex`.
     - `CatalogueEntry` reuses the `DeadReason` definition from 10.3. It holds `passingProjects` as a count and no alive threshold.
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 25.3_
 
-  - [~] 10.5 Write the format generators in `test/arbitraries.ts`
+  - [x] 10.5 Write the format generators in `test/arbitraries.ts`
     - Add `arbitraryProofReport`. It draws reports that keep every Format_Validator rule and reports that break exactly one, so Property 27 tests both directions. It draws tolerances of at least 1, with a fixed share at exactly 1, Slow_Cases with a fixed share where `newMs` equals `oldMs * timingTolerance` as JavaScript computes it, `oldGrowth` independent of `growth` and including `exponential`, soul entries with and without a `projectId`, and each of the three fix kinds.
     - Add `arbitraryScanResult`, with Dead_Entries that hold one or more reasons, some with a lone `replaceable` reason, Data_Sources that did not answer, and Not_Checked_Entries.
     - Add `arbitraryCatalogueEntry` and `arbitraryCatalogueIndex`.

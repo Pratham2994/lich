@@ -1,7 +1,15 @@
 // The TypeBox definitions that each JSON Schema file is generated from.
 // This module is pure data: the builders return plain objects and change no global state.
 import { Type } from "typebox";
+import { PROJECT_ID_PATTERN } from "./afterlife.js";
 import type { TaggedValue } from "./tagged.js";
+import {
+  CATALOGUE_ENTRY_FORMAT_VERSION,
+  CATALOGUE_INDEX_FORMAT_VERSION,
+  PROOF_REPORT_FORMAT_VERSION,
+  SCAN_RESULT_FORMAT_VERSION,
+  SOUL_FORMAT_VERSION,
+} from "./versions.js";
 
 // Child positions point at the one shared Tagged_Value definition (Requirement 25.1).
 // The static type comes from the hand-written union, because a recursive `Static`
@@ -9,6 +17,8 @@ import type { TaggedValue } from "./tagged.js";
 const TaggedValueRef = Type.Unsafe<TaggedValue>(Type.Ref("TaggedValue"));
 
 const Count = Type.Integer({ minimum: 0 });
+// Durations and AI credits (Requirement 19).
+const Ms = Type.Number({ minimum: 0 });
 const NonEmpty = Type.String({ minLength: 1 });
 // Value_Table keys are the lower-case hex sha256 of a Canonical_Form (10.1).
 const Sha256Hex = Type.String({ pattern: "^[0-9a-f]{64}$" });
@@ -247,7 +257,7 @@ export const SoulCallDef = Type.Object({
 export const ValueTableDef = Type.Record(Sha256Hex, TaggedValueRef);
 
 export const SoulDocumentDef = Type.Object({
-  formatVersion: Type.Literal(1),
+  formatVersion: Type.Literal(SOUL_FORMAT_VERSION),
   package: Type.String(),
   version: Type.String(), // exact installed version
   integrity: Type.String(), // Subresource Integrity, required (15.1, O13)
@@ -259,4 +269,295 @@ export const SoulDocumentDef = Type.Object({
   valueTable: ValueTableDef,
   notProvable: Type.Array(NotProvableEntryDef),
   checksum: Sha256Hex, // of the canonical form without this field
+});
+
+// Proof_Report. `src/report.ts` derives the static types from these. Cross-field rules, such as
+// "timingTolerance is required on a slow-input advisory" and the finite check, are
+// Format_Validator rules, because JSON Schema cannot state them with a clear message.
+
+export const SafetyNameDef = Type.Union([
+  Type.Literal("redos"),
+  Type.Literal("no-eval"),
+  Type.Literal("no-network"),
+  Type.Literal("no-new-deps"),
+  Type.Literal("licence"),
+  Type.Literal("speed"),
+  Type.Literal("node-versions"),
+]);
+
+export const SafetyStatusDef = Type.Union([
+  Type.Literal("pass"),
+  Type.Literal("fail"),
+  Type.Literal("not run"),
+  Type.Literal("not applicable"),
+]);
+
+export const SafetyCheckDef = Type.Object({
+  name: SafetyNameDef,
+  status: SafetyStatusDef,
+  detail: Type.String(), // one line; gives the reason for "not applicable" (18.10)
+});
+
+export const GrowthClassDef = Type.Union([
+  Type.Literal("exponential"),
+  Type.Literal("polynomial"),
+  Type.Literal("none"),
+]);
+
+// One timed input of a slow-input advisory: an attack input or a Slow_Case (18.16, D5).
+// Only `growth` decides the exponential rule; `oldGrowth` is shown to the reader.
+export const TimedInputDef = Type.Object({
+  input: TaggedValueRef,
+  oldMs: Ms,
+  newMs: Ms,
+  oldGrowth: GrowthClassDef,
+  growth: GrowthClassDef,
+});
+
+export const DeadReasonKindDef = Type.Union([
+  Type.Literal("advisory"),
+  Type.Literal("deprecated"),
+  Type.Literal("archived"),
+  Type.Literal("stale"),
+  Type.Literal("node-incompatible"),
+  Type.Literal("replaceable"),
+]);
+
+// The allowed-difference rule applied for each Dead_Reason (18.5).
+export const DeadReasonEntryDef = Type.Object({
+  kind: DeadReasonKindDef,
+  rule: Type.String(),
+});
+
+export const AdvisoryResultDef = Type.Object({
+  advisoryId: Type.String({ minLength: 1 }),
+  attackInputsRun: Count,
+  attackInputsSafe: Count,
+  status: Type.Union([Type.Literal("pass"), Type.Literal("fail"), Type.Literal("not run")]),
+  slowInput: Type.Optional(Type.Boolean()),
+  timingTolerance: Type.Optional(Type.Number({ minimum: 1 })),
+  attackTimings: Type.Optional(Type.Array(TimedInputDef)),
+  slowCases: Type.Optional(Type.Array(TimedInputDef)),
+});
+
+export const NodeCompatResultDef = Type.Object({
+  currentNode: Type.String(),
+  nextNode: Type.String(),
+  currentReplayed: Count,
+  currentMatched: Count,
+  nextReplayed: Count,
+  nextMatched: Count,
+});
+
+export const SoulUsageDef = Type.Object({
+  checksum: Sha256Hex,
+  projectId: Type.Optional(Type.String({ pattern: PROJECT_ID_PATTERN })),
+  env: SoulEnvironmentDef,
+  replayed: Count,
+  matched: Count,
+  allMatched: Type.Boolean(),
+});
+
+export const ReportTotalsDef = Type.Object({
+  recordedReplayed: Count,
+  recordedMatched: Count,
+  variantsRun: Count,
+  variantsMatched: Count,
+});
+
+// The commitment is published before the run and the value after it ends (18.4, O14).
+export const SeedDef = Type.Object({
+  policy: Type.String(),
+  commitment: Sha256Hex,
+  value: Type.String(),
+});
+
+export const FailureEntryDef = Type.Object({
+  from: Type.Union([
+    Type.Object({ soulChecksum: Sha256Hex }),
+    Type.Object({ variant: Type.String() }),
+  ]),
+  input: TaggedValueRef, // shortest failing input
+  oldOutcome: TaggedValueRef,
+  newOutcome: TaggedValueRef,
+});
+
+// The score keeps both counts, not only a percentage (19.2).
+export const MutationResultDef = Type.Object({
+  status: Type.Union([Type.Literal("not run"), Type.Literal("run")]),
+  mutantsRun: Type.Optional(Count),
+  mutantsCaught: Type.Optional(Count),
+  weakProof: Type.Boolean(),
+});
+
+export const FixKindDef = Type.Union([
+  Type.Literal("revive"),
+  Type.Literal("replace"),
+  Type.Literal("remove"),
+]);
+
+// `name` and `version` are absent for a remove (18.15, O16).
+export const FixCandidateDef = Type.Object({
+  kind: FixKindDef,
+  name: Type.Optional(Type.String()),
+  version: Type.Optional(Type.String()),
+});
+
+// The diff itself, or a reference to it with its sha256 (18.11).
+export const ReportDiffDef = Type.Object({
+  inline: Type.Optional(Type.String()),
+  ref: Type.Optional(Type.String()),
+  sha256: Type.Optional(Sha256Hex),
+});
+
+export const VerdictDef = Type.Union([
+  Type.Literal("pass"),
+  Type.Literal("fail"),
+  Type.Literal("weak"),
+]);
+
+export const ProofReportDef = Type.Object({
+  formatVersion: Type.Literal(PROOF_REPORT_FORMAT_VERSION),
+  package: Type.String(),
+  oldVersion: Type.String(),
+  fix: FixCandidateDef,
+  deadReasons: Type.Array(DeadReasonEntryDef),
+  advisories: Type.Array(AdvisoryResultDef),
+  nodeCompat: Type.Optional(NodeCompatResultDef),
+  souls: Type.Array(SoulUsageDef),
+  totals: ReportTotalsDef,
+  seed: SeedDef,
+  failures: Type.Array(FailureEntryDef),
+  mutation: MutationResultDef,
+  safety: Type.Array(SafetyCheckDef),
+  diff: Type.Optional(ReportDiffDef), // for a revive
+  specRef: Type.Optional(Type.String()), // for a revive (18.12)
+  aiCredits: Ms, // 0 when no AI ran (19.3)
+  startedAt: Type.String(), // ISO 8601 UTC
+  endedAt: Type.String(),
+  stepMs: Type.Record(Type.String(), Ms), // duration of each step (18.12)
+  notProvable: Type.Array(NotProvableEntryDef), // (18.13)
+  verdict: VerdictDef,
+});
+
+export const DataSourceDef = Type.Union([
+  Type.Literal("advisories"),
+  Type.Literal("npm"),
+  Type.Literal("repo-host"),
+  Type.Literal("replacements"),
+]);
+
+// One per Data_Source, so a source that did not answer is visible (21.14, 21.15).
+export const DataSourceStatusDef = Type.Object({
+  source: DataSourceDef,
+  fetchedAt: Type.String(), // ISO 8601 UTC
+  answered: Type.Boolean(),
+});
+
+// `fixed` is a version, or the explicit value "none" when no fixed version exists (21.11).
+export const AdvisoryDef = Type.Object({
+  id: NonEmpty,
+  aliases: Type.Array(Type.String()),
+  severity: Type.String(),
+  range: Type.String(),
+  fixed: Type.Union([Type.Literal("none"), NonEmpty]),
+});
+
+// One per installed version that npm marks as deprecated (21.12).
+export const DeprecatedVersionDef = Type.Object({
+  version: NonEmpty,
+  message: Type.String(),
+});
+
+// Each kind carries its own evidence (21.6, 21.11 to 21.13).
+export const DeadReasonDef = Type.Union([
+  Type.Object({ kind: Type.Literal("advisory"), advisories: Type.Array(AdvisoryDef) }),
+  Type.Object({ kind: Type.Literal("deprecated"), versions: Type.Array(DeprecatedVersionDef) }),
+  Type.Object({ kind: Type.Literal("archived"), repoUrl: Type.String(), archivedAt: Type.String() }),
+  Type.Object({
+    kind: Type.Literal("stale"),
+    lastRelease: Type.String(),
+    lastCommit: Type.Optional(Type.String()),
+  }),
+  Type.Object({ kind: Type.Literal("node-incompatible"), node: Type.String(), detail: Type.String() }),
+  Type.Object({
+    kind: Type.Literal("replaceable"),
+    replacements: Type.Array(Type.String()),
+    source: DataSourceDef,
+  }),
+]);
+
+export const HeartbeatDef = Type.Object({
+  points: Type.Array(Type.Object({ date: Type.String(), count: Count })),
+});
+
+export const ForecastDef = Type.Object({
+  probability: Type.Number({ minimum: 0, maximum: 1 }),
+  modelVersion: Type.String(),
+});
+
+// The Format_Validator rejects an entry whose only reason is `replaceable` (21.5, O17);
+// a JSON Schema cannot say that, so the schema only asks for at least one reason.
+export const DeadEntryDef = Type.Object({
+  name: NonEmpty,
+  versions: Type.Array(Type.String()),
+  direct: Type.Boolean(),
+  path: Type.Optional(Type.Array(Type.String())), // when indirect (21.4)
+  reasons: Type.Array(DeadReasonDef, { minItems: 1 }),
+  pulse: Type.Number(), // JSON numbers are always finite (21.7)
+  heartbeat: Type.Optional(HeartbeatDef),
+  forecast: Type.Optional(ForecastDef),
+  recommended: Type.Object({ fix: FixKindDef, reason: Type.String() }),
+  revival: Type.Optional(Type.Object({ exists: Type.Boolean(), name: Type.Optional(Type.String()) })),
+});
+
+export const NotCheckedEntryDef = Type.Object({
+  package: NonEmpty,
+  source: DataSourceDef,
+  reasonKinds: Type.Array(DeadReasonKindDef),
+});
+
+export const ScanResultDef = Type.Object({
+  formatVersion: Type.Literal(SCAN_RESULT_FORMAT_VERSION),
+  scannedAt: Type.String(), // ISO 8601 UTC
+  lockfile: Type.Object({ type: Type.String(), version: Type.String() }),
+  totalPackages: Count,
+  dead: Type.Array(DeadEntryDef),
+  sources: Type.Array(DataSourceStatusDef),
+  notChecked: Type.Array(NotCheckedEntryDef),
+});
+
+// Catalogue_Entry and Catalogue_Index (Requirement 22).
+
+// `fixes` is the original version this revival fixes; `proofReport` is a Repo_Path (22.2).
+export const RevivalVersionDef = Type.Object({
+  version: NonEmpty,
+  fixes: NonEmpty,
+  proofReport: NonEmpty,
+});
+
+// Only the count of passing projects is stored: the soul pile spec sets the alive threshold N (22.5).
+export const CatalogueEntryDef = Type.Object({
+  formatVersion: Type.Literal(CATALOGUE_ENTRY_FORMAT_VERSION),
+  original: NonEmpty,
+  revival: NonEmpty,
+  versions: Type.Array(RevivalVersionDef),
+  deadReasons: Type.Array(DeadReasonDef),
+  alive: Type.Boolean(),
+  passingProjects: Count,
+  lastCheckedAt: Type.String(), // ISO 8601 UTC
+});
+
+// `entry` is the Repo_Path of the package's Catalogue_Entry (22.7, O18).
+export const CatalogueSummaryDef = Type.Object({
+  original: NonEmpty,
+  revival: NonEmpty,
+  latestVersion: NonEmpty,
+  alive: Type.Boolean(),
+  entry: NonEmpty,
+});
+
+export const CatalogueIndexDef = Type.Object({
+  formatVersion: Type.Literal(CATALOGUE_INDEX_FORMAT_VERSION),
+  items: Type.Array(CatalogueSummaryDef),
 });

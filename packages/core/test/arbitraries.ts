@@ -6,7 +6,29 @@
 // they join, so building fresh values keeps every run independent.
 import { createHash } from "node:crypto";
 import * as fc from "fast-check";
+import { catalogueEntryPath, revivalName, revivalProofReportPath } from "../src/afterlife.js";
+import type { CatalogueEntry, CatalogueIndex } from "../src/catalogue.js";
+import type {
+  AdvisoryResult,
+  DeadReasonKind,
+  FailureEntry,
+  FixCandidate,
+  GrowthClass,
+  ProofReport,
+  SafetyCheck,
+  SafetyName,
+  SoulUsage,
+  TimedInput,
+  Verdict,
+} from "../src/report.js";
+import { REASON_KINDS_BY_SOURCE, type DataSource, type DeadEntry, type DeadReason, type ScanResult } from "../src/scan.js";
 import type { InstanceState, NotProvableEntry, SoulCall, SoulCallKind, SoulDocument, SoulSource } from "../src/soul.js";
+import {
+  CATALOGUE_ENTRY_FORMAT_VERSION,
+  CATALOGUE_INDEX_FORMAT_VERSION,
+  PROOF_REPORT_FORMAT_VERSION,
+  SCAN_RESULT_FORMAT_VERSION,
+} from "../src/versions.js";
 import { encode, type TaggedValue } from "../src/tagged.js";
 
 type Build = (ctx: BuildContext) => unknown;
@@ -856,3 +878,562 @@ export const arbitraryInvalidProjectId: fc.Arbitrary<string> = fc.oneof(
     .oneof(fc.constant(MAX_PROJECT_ID_LENGTH + 1), fc.integer({ min: MAX_PROJECT_ID_LENGTH + 1, max: 200 }))
     .chain((length) => projectIdArb(length, length)),
 );
+
+// Proof_Reports
+
+/** A Proof_Report rule of the Format_Validator, named with the requirement it comes from. */
+export type ProofReportBreak =
+  | "matched-count" // 20.1
+  | "pass-with-failure" // 20.2
+  | "pass-with-failed-safety" // 20.2
+  | "pass-with-failed-advisory" // 20.2
+  | "pass-with-weak-proof" // 20.3
+  | "pass-with-unmatched-totals" // 20.4
+  | "pass-with-safety-not-run" // 20.5
+  | "exponential-growth" // 20.6
+  | "slow-case-over-tolerance" // 20.7
+  | "seed-commitment" // 20.8
+  | "not-applicable-without-detail" // 20.9
+  | "bad-timing-tolerance" // 20.10
+  | "bad-project-id"; // 18.2
+
+export const PROOF_REPORT_BREAKS: readonly ProofReportBreak[] = [
+  "matched-count",
+  "pass-with-failure",
+  "pass-with-failed-safety",
+  "pass-with-failed-advisory",
+  "pass-with-weak-proof",
+  "pass-with-unmatched-totals",
+  "pass-with-safety-not-run",
+  "exponential-growth",
+  "slow-case-over-tolerance",
+  "seed-commitment",
+  "not-applicable-without-detail",
+  "bad-timing-tolerance",
+  "bad-project-id",
+];
+
+export interface ProofReportDraw {
+  readonly report: ProofReport;
+  /** The one rule the report breaks, or `null` when it keeps every rule. */
+  readonly breaks: ProofReportBreak | null;
+}
+
+type AdvisoryStatus = AdvisoryResult["status"];
+type Edit = (report: ProofReport) => void;
+
+const SAFETY_NAMES: readonly SafetyName[] = ["redos", "no-eval", "no-network", "no-new-deps", "licence", "speed", "node-versions"];
+const growthArb = fc.constantFrom<GrowthClass>("exponential", "polynomial", "none");
+const calmGrowthArb = fc.constantFrom<GrowthClass>("polynomial", "none");
+const msArb = fc.double({ min: 0, max: 1_000_000, noNaN: true });
+const oldMsArb = fc.oneof(fc.integer({ min: 0, max: 10_000 }), fc.double({ min: 0, max: 100_000, noNaN: true }));
+
+// A run or replayed count and a matched count of at most it. A fixed share are equal.
+const countPairArb = fc.oneof(
+  fc.nat({ max: 50 }).map((n) => ({ run: n, matched: n })),
+  fc.tuple(fc.nat({ max: 50 }), fc.nat({ max: 50 })).map(([a, b]) => ({ run: Math.max(a, b), matched: Math.min(a, b) })),
+);
+
+// Timing_Tolerances of at least 1, with a fixed share at exactly 1.
+const toleranceArb = fc.oneof(
+  { arbitrary: fc.constant(1), weight: 1 },
+  { arbitrary: fc.constantFrom(1.5, 2, 10), weight: 1 },
+  { arbitrary: fc.double({ min: 1, max: 1000, noNaN: true }), weight: 2 },
+);
+
+// The smallest double above a finite `x >= 0`.
+function nextUp(x: number): number {
+  if (x === 0) return Number.MIN_VALUE;
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, x);
+  view.setBigUint64(0, view.getBigUint64(0) + 1n);
+  return view.getFloat64(0);
+}
+
+// `newMs <= oldMs * tolerance` holds, evaluated as the validator does. A fixed share sit
+// exactly on the product as JavaScript computes it. Scaling the product by at most 1
+// cannot round above it, because the product is itself a double.
+const withinTolerance =
+  (tolerance: number) =>
+  (oldMs: number): fc.Arbitrary<number> => {
+    const limit = oldMs * tolerance;
+    return fc.oneof(fc.constant(limit), fc.double({ min: 0, max: 1, noNaN: true }).map((f) => limit * f));
+  };
+
+const overTolerance =
+  (tolerance: number) =>
+  (oldMs: number): fc.Arbitrary<number> => {
+    const limit = oldMs * tolerance;
+    return fc.oneof(fc.constant(nextUp(limit)), fc.double({ min: 1, max: 1000, noNaN: true }).map((extra) => limit + extra));
+  };
+
+// `oldGrowth` is drawn apart from `growth` and includes `exponential`, because it decides no rule.
+function timedInputArb(growth: fc.Arbitrary<GrowthClass>, newMsFor: (oldMs: number) => fc.Arbitrary<number>): fc.Arbitrary<TimedInput> {
+  return fc
+    .record({ text: fc.string({ maxLength: 30 }), oldMs: oldMsArb, oldGrowth: growthArb, growth })
+    .chain(({ text, oldMs, oldGrowth, growth }) =>
+      newMsFor(oldMs).map((newMs): TimedInput => ({ input: encodeArg(text), oldMs, newMs, oldGrowth, growth })),
+    );
+}
+
+// An advisory that keeps every rule under `verdict`. The exponential rule covers every
+// timed input when the verdict or the advisory status is `pass`; the timing rule covers
+// the Slow_Cases of an advisory with status `pass`.
+function advisoryArb(verdict: Verdict): fc.Arbitrary<AdvisoryResult> {
+  const statuses: AdvisoryStatus[] = verdict === "pass" ? ["pass", "not run"] : ["pass", "fail", "not run"];
+  return fc
+    .record({
+      status: fc.constantFrom(...statuses),
+      counts: countPairArb,
+      slow: fc.boolean(),
+      tolerance: toleranceArb,
+      flag: fc.constantFrom(true, false, undefined),
+      withAttacks: fc.boolean(),
+      withCases: fc.boolean(),
+    })
+    .chain(({ status, counts, slow, tolerance, flag, withAttacks, withCases }) => {
+      const base: AdvisoryResult = { advisoryId: "", attackInputsRun: counts.run, attackInputsSafe: counts.matched, status };
+      if (!slow) return fc.constant<AdvisoryResult>(flag === undefined ? base : { ...base, slowInput: false });
+      const growth = verdict !== "pass" && status !== "pass" ? growthArb : calmGrowthArb;
+      const caseMs =
+        status === "pass"
+          ? withinTolerance(tolerance)
+          : (oldMs: number): fc.Arbitrary<number> => fc.oneof(withinTolerance(tolerance)(oldMs), msArb);
+      // Without `slowInput: true` only the timings make the advisory slow-input, so one list is non-empty.
+      const cases = withCases || (flag !== true && !withAttacks);
+      return fc
+        .record({
+          attackTimings: withAttacks ? fc.array(timedInputArb(growth, () => msArb), { minLength: 1, maxLength: 2 }) : fc.constant(undefined),
+          slowCases: cases ? fc.array(timedInputArb(growth, caseMs), { minLength: 1, maxLength: 3 }) : fc.constant(undefined),
+        })
+        .map(
+          ({ attackTimings, slowCases }): AdvisoryResult => ({
+            ...base,
+            ...(flag === undefined ? {} : { slowInput: flag }),
+            timingTolerance: tolerance,
+            ...(attackTimings === undefined ? {} : { attackTimings }),
+            ...(slowCases === undefined ? {} : { slowCases }),
+          }),
+        );
+    });
+}
+
+const soulEnvArb = fc.record({
+  node: fc.constantFrom("22.12.0", "24.1.0"),
+  platform: fc.constantFrom("linux", "darwin", "win32"),
+  locale: fc.constantFrom("en-GB", "de-DE", "ja-JP"),
+  timeZone: fc.constantFrom("UTC", "Europe/London", "Asia/Tokyo"),
+});
+
+const validProjectIdArb = projectIdArb(1, 20).filter((id) => !DEVICE_WORDS.includes(id));
+
+// Soul entries with a `projectId` (from the pile) and without one (local).
+const soulUsageArb: fc.Arbitrary<SoulUsage> = fc
+  .record({ checksum: hexArb(64), projectId: fc.option(validProjectIdArb, { nil: undefined }), env: soulEnvArb, counts: countPairArb })
+  .map(({ checksum, projectId, env, counts }) => ({
+    checksum,
+    ...(projectId === undefined ? {} : { projectId }),
+    env,
+    replayed: counts.run,
+    matched: counts.matched,
+    allMatched: counts.run === counts.matched,
+  }));
+
+const failureArb: fc.Arbitrary<FailureEntry> = fc.record({
+  from: fc.oneof(
+    hexArb(64).map((soulChecksum) => ({ soulChecksum })),
+    fc.nat({ max: 99 }).map((n) => ({ variant: `variant-${n}` })),
+  ),
+  input: fc.string({ maxLength: 20 }).map(encodeArg),
+  oldOutcome: fc.string({ maxLength: 20 }).map(encodeArg),
+  newOutcome: fc.integer().map(encodeArg),
+});
+
+function safetyArb(verdict: Verdict): fc.Arbitrary<SafetyCheck[]> {
+  const statuses: SafetyCheck["status"][] = verdict === "pass" ? ["pass", "not applicable"] : ["pass", "fail", "not run", "not applicable"];
+  return fc.uniqueArray(
+    fc
+      .record({ name: fc.constantFrom(...SAFETY_NAMES), status: fc.constantFrom(...statuses), detail: fc.string({ maxLength: 20 }) })
+      .map((check) => (check.status === "not applicable" && check.detail === "" ? { ...check, detail: "nothing to check" } : check)),
+    { selector: (check) => check.name, maxLength: SAFETY_NAMES.length },
+  );
+}
+
+// Puts `check` in place of the check with the same name, so names stay distinct.
+function setSafety(report: ProofReport, check: SafetyCheck): void {
+  report.safety = [...report.safety.filter((c) => c.name !== check.name), check];
+}
+
+const fixArb = fc.constantFrom<FixCandidate>(
+  { kind: "revive", name: revivalName("left-pad"), version: "1.3.1" },
+  { kind: "replace", name: "string-pad", version: "2.0.0" },
+  { kind: "remove" },
+);
+
+const REASON_RULES: Readonly<Record<DeadReasonKind, string>> = {
+  advisory: "the attack input is handled safely and nothing else changes",
+  "node-incompatible": "zero differences on the current Node and the same calls pass on the next Node",
+  deprecated: "zero differences",
+  archived: "zero differences",
+  stale: "zero differences",
+  replaceable: "zero differences",
+};
+
+const isoPairArb = fc
+  .tuple(fc.integer({ min: Date.UTC(2020, 0, 1), max: Date.UTC(2030, 0, 1) }), fc.nat({ max: 3_600_000 }))
+  .map(([start, length]) => [new Date(start).toISOString(), new Date(start + length).toISOString()] as const);
+
+const sha256Hex = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+// A report that keeps every Format_Validator rule under `verdict`.
+function baseReportArb(verdict: Verdict): fc.Arbitrary<ProofReport> {
+  const pass = verdict === "pass";
+  return fc
+    .record({
+      fix: fixArb,
+      deadReasons: fc.uniqueArray(fc.constantFrom(...(Object.keys(REASON_RULES) as DeadReasonKind[])), { minLength: 1, maxLength: 3 }),
+      advisories: fc.array(advisoryArb(verdict), { maxLength: 3 }),
+      nodeCompat: fc.option(fc.tuple(countPairArb, countPairArb), { nil: undefined }),
+      souls: fc.array(soulUsageArb, { maxLength: 3 }),
+      recorded: pass ? fc.nat({ max: 50 }).map((n) => ({ run: n, matched: n })) : countPairArb,
+      variants: countPairArb,
+      seedValue: fc.string({ maxLength: 40 }),
+      failures: pass ? fc.constant<FailureEntry[]>([]) : fc.array(failureArb, { maxLength: 2 }),
+      mutantCounts: fc.option(countPairArb, { nil: undefined }),
+      weakProof: pass ? fc.constant(false) : verdict === "weak" ? fc.constant(true) : fc.boolean(),
+      safety: safetyArb(verdict),
+      aiCredits: fc.double({ min: 0, max: 50, noNaN: true }),
+      times: isoPairArb,
+      steps: fc.tuple(msArb, msArb, msArb),
+      notProvable: fc.array(
+        fc.record({ reason: fc.constantFrom<NotProvableEntry["reason"]>("unsupported", "redacted", "proxy"), detail: fc.constant("not provable yet") }),
+        { maxLength: 2 },
+      ),
+    })
+    .map(
+      (d): ProofReport => ({
+        formatVersion: PROOF_REPORT_FORMAT_VERSION,
+        package: "left-pad",
+        oldVersion: "1.3.0",
+        fix: d.fix,
+        deadReasons: d.deadReasons.map((kind) => ({ kind, rule: REASON_RULES[kind] })),
+        advisories: d.advisories.map((advisory, i) => ({ ...advisory, advisoryId: `GHSA-0000-0000-000${i}` })),
+        ...(d.nodeCompat === undefined
+          ? {}
+          : {
+              nodeCompat: {
+                currentNode: "22.12.0",
+                nextNode: "24.1.0",
+                currentReplayed: d.nodeCompat[0].run,
+                currentMatched: d.nodeCompat[0].matched,
+                nextReplayed: d.nodeCompat[1].run,
+                nextMatched: d.nodeCompat[1].matched,
+              },
+            }),
+        souls: d.souls,
+        totals: {
+          recordedReplayed: d.recorded.run,
+          recordedMatched: d.recorded.matched,
+          variantsRun: d.variants.run,
+          variantsMatched: d.variants.matched,
+        },
+        seed: { policy: "sha256 commitment before the run", commitment: sha256Hex(d.seedValue), value: d.seedValue },
+        failures: d.failures,
+        mutation:
+          d.mutantCounts === undefined
+            ? { status: "not run", weakProof: d.weakProof }
+            : { status: "run", mutantsRun: d.mutantCounts.run, mutantsCaught: d.mutantCounts.matched, weakProof: d.weakProof },
+        safety: d.safety,
+        ...(d.fix.kind === "revive" ? { diff: { ref: "diff.patch", sha256: sha256Hex("diff") }, specRef: "spec/bugfix.md" } : {}),
+        aiCredits: d.fix.kind === "revive" ? d.aiCredits : 0,
+        startedAt: d.times[0],
+        endedAt: d.times[1],
+        stepMs: { record: d.steps[0], fix: d.steps[1], check: d.steps[2] },
+        notProvable: d.notProvable,
+        verdict,
+      }),
+    );
+}
+
+// One edit per rule. Each breaks its rule and keeps every other rule, whatever the verdict.
+const BREAK_EDITS: Readonly<Record<ProofReportBreak, fc.Arbitrary<Edit>>> = {
+  "matched-count": fc.record({ which: fc.nat(), extra: fc.integer({ min: 1, max: 5 }) }).map(
+    ({ which, extra }): Edit =>
+      (r) => {
+        const options: (() => void)[] = [() => (r.totals.variantsMatched = r.totals.variantsRun + extra)];
+        // On a pass, unequal recorded totals would also break 20.4.
+        if (r.verdict !== "pass") options.push(() => (r.totals.recordedMatched = r.totals.recordedReplayed + extra));
+        const soul = r.souls[0];
+        if (soul) options.push(() => (soul.matched = soul.replayed + extra));
+        const advisory = r.advisories[0];
+        if (advisory) options.push(() => (advisory.attackInputsSafe = advisory.attackInputsRun + extra));
+        const compat = r.nodeCompat;
+        if (compat) {
+          options.push(() => (compat.currentMatched = compat.currentReplayed + extra));
+          options.push(() => (compat.nextMatched = compat.nextReplayed + extra));
+        }
+        const mutation = r.mutation;
+        if (mutation.mutantsRun !== undefined) options.push(() => (mutation.mutantsCaught = (mutation.mutantsRun ?? 0) + extra));
+        options[which % options.length]?.();
+      },
+  ),
+  "pass-with-failure": failureArb.map((failure): Edit => (r) => void r.failures.push(failure)),
+  "pass-with-failed-safety": fc
+    .record({ name: fc.constantFrom(...SAFETY_NAMES), detail: fc.string({ minLength: 1, maxLength: 20 }) })
+    .map(({ name, detail }): Edit => (r) => setSafety(r, { name, status: "fail", detail })),
+  "pass-with-failed-advisory": countPairArb.map(
+    (counts): Edit =>
+      (r) =>
+        void r.advisories.push({ advisoryId: "GHSA-fail", attackInputsRun: counts.run, attackInputsSafe: counts.matched, status: "fail" }),
+  ),
+  "pass-with-weak-proof": fc.constant<Edit>((r) => (r.mutation.weakProof = true)),
+  "pass-with-unmatched-totals": fc.integer({ min: 1, max: 5 }).map((extra): Edit => (r) => (r.totals.recordedReplayed += extra)),
+  "pass-with-safety-not-run": fc
+    .record({ name: fc.constantFrom(...SAFETY_NAMES), detail: fc.string({ minLength: 1, maxLength: 20 }) })
+    .map(({ name, detail }): Edit => (r) => setSafety(r, { name, status: "not run", detail })),
+  // An exponential input on an advisory with status `pass`, or on a `not run` one under a pass verdict.
+  "exponential-growth": fc
+    .record({ tolerance: toleranceArb, inCases: fc.boolean(), notRun: fc.boolean() })
+    .chain(({ tolerance, inCases, notRun }) =>
+      timedInputArb(fc.constant<GrowthClass>("exponential"), withinTolerance(tolerance)).map(
+        (input): Edit =>
+          (r) =>
+            void r.advisories.push({
+              advisoryId: "GHSA-expo",
+              attackInputsRun: 1,
+              attackInputsSafe: 1,
+              status: r.verdict === "pass" && notRun ? "not run" : "pass",
+              slowInput: true,
+              timingTolerance: tolerance,
+              ...(inCases ? { slowCases: [input] } : { attackTimings: [input] }),
+            }),
+      ),
+    ),
+  "slow-case-over-tolerance": toleranceArb.chain((tolerance) =>
+    timedInputArb(calmGrowthArb, overTolerance(tolerance)).map(
+      (input): Edit =>
+        (r) =>
+          void r.advisories.push({
+            advisoryId: "GHSA-slow",
+            attackInputsRun: 1,
+            attackInputsSafe: 1,
+            status: "pass",
+            slowInput: true,
+            timingTolerance: tolerance,
+            slowCases: [input],
+          }),
+    ),
+  ),
+  "seed-commitment": fc.nat({ max: 63 }).map(
+    (at): Edit =>
+      (r) => {
+        const c = r.seed.commitment;
+        r.seed.commitment = c.slice(0, at) + (c[at] === "0" ? "1" : "0") + c.slice(at + 1);
+      },
+  ),
+  "not-applicable-without-detail": fc
+    .constantFrom(...SAFETY_NAMES)
+    .map((name): Edit => (r) => setSafety(r, { name, status: "not applicable", detail: "" })),
+  // The status is never `pass`, so the timing rule does not also fire on a missing tolerance.
+  "bad-timing-tolerance": fc
+    .record({
+      tolerance: fc.constantFrom(undefined, 0, 0.5, 1 - Number.EPSILON / 2, Infinity, -Infinity, NaN),
+      byFlag: fc.boolean(),
+      failed: fc.boolean(),
+      input: timedInputArb(calmGrowthArb, () => msArb),
+    })
+    .map(
+      ({ tolerance, byFlag, failed, input }): Edit =>
+        (r) =>
+          void r.advisories.push({
+            advisoryId: "GHSA-tolr",
+            attackInputsRun: 1,
+            attackInputsSafe: 1,
+            status: r.verdict !== "pass" && failed ? "fail" : "not run",
+            ...(byFlag ? { slowInput: true } : { attackTimings: [input] }),
+            ...(tolerance === undefined ? {} : { timingTolerance: tolerance }),
+          }),
+    ),
+  "bad-project-id": fc
+    .tuple(arbitraryInvalidProjectId, soulUsageArb)
+    .map(([projectId, usage]): Edit => (r) => void r.souls.push({ ...usage, projectId })),
+};
+
+/**
+ * Random Proof_Reports for Property 27. Half keep every Format_Validator rule and half
+ * break exactly the one rule named in `breaks`, with each rule an equal share. Every
+ * draw is a fresh copy, so a test may change it.
+ */
+export const arbitraryProofReport: fc.Arbitrary<ProofReportDraw> = fc
+  .oneof(
+    { arbitrary: fc.constant(null), weight: PROOF_REPORT_BREAKS.length },
+    { arbitrary: fc.constantFrom(...PROOF_REPORT_BREAKS), weight: PROOF_REPORT_BREAKS.length },
+  )
+  .chain((breaks) => {
+    const verdict = breaks?.startsWith("pass-") ? fc.constant<Verdict>("pass") : fc.constantFrom<Verdict>("pass", "fail", "weak");
+    const edit = breaks === null ? fc.constant<Edit>(() => undefined) : BREAK_EDITS[breaks];
+    return fc.tuple(verdict.chain(baseReportArb), edit).map(([base, apply]): ProofReportDraw => {
+      const report = structuredClone(base);
+      apply(report);
+      return { report, breaks };
+    });
+  });
+
+// Scan_Results
+
+export interface ScanResultDraw {
+  readonly result: ScanResult;
+  /** Names of the Dead_Entries whose only Dead_Reason is `replaceable` (21.18). Empty when valid. */
+  readonly loneReplaceable: readonly string[];
+}
+
+const DATA_SOURCES = Object.keys(REASON_KINDS_BY_SOURCE) as DataSource[];
+const isoDateArb = fc.integer({ min: Date.UTC(2010, 0, 1), max: Date.UTC(2030, 0, 1) }).map((t) => new Date(t).toISOString());
+
+const replaceableArb: fc.Arbitrary<DeadReason> = fc
+  .uniqueArray(fc.constantFrom("string-pad", "pad-start", "native String#padStart"), { minLength: 1, maxLength: 3 })
+  .map((replacements) => ({ kind: "replaceable", replacements, source: "replacements" }));
+
+// Every kind but `replaceable`, each with its evidence.
+const otherReasonArb: fc.Arbitrary<DeadReason> = fc.oneof(
+  fc
+    .array(
+      fc.record({
+        id: fc.nat({ max: 9999 }).map((n) => `GHSA-${n}`),
+        aliases: fc.array(fc.nat({ max: 9999 }).map((n) => `CVE-2024-${n}`), { maxLength: 2 }),
+        severity: fc.constantFrom("low", "moderate", "high", "critical"),
+        range: fc.constant("<=1.3.0"),
+        fixed: fc.constantFrom("none", "1.3.1"),
+      }),
+      { minLength: 1, maxLength: 2 },
+    )
+    .map((advisories): DeadReason => ({ kind: "advisory", advisories })),
+  fc
+    .uniqueArray(fc.constantFrom("1.0.0", "1.3.0"), { minLength: 1 })
+    .map((versions): DeadReason => ({ kind: "deprecated", versions: versions.map((version) => ({ version, message: "no longer maintained" })) })),
+  isoDateArb.map((archivedAt): DeadReason => ({ kind: "archived", repoUrl: "https://github.com/example/left-pad", archivedAt })),
+  fc
+    .tuple(isoDateArb, fc.option(isoDateArb, { nil: undefined }))
+    .map(([lastRelease, lastCommit]): DeadReason => ({ kind: "stale", lastRelease, ...(lastCommit === undefined ? {} : { lastCommit }) })),
+  fc.constant<DeadReason>({ kind: "node-incompatible", node: "24.1.0", detail: "uses the removed `process.binding`" }),
+);
+
+// One or more reasons with at least one that is not `replaceable`, so the entry is valid.
+const validReasonsArb: fc.Arbitrary<DeadReason[]> = fc
+  .tuple(fc.uniqueArray(otherReasonArb, { selector: (r) => r.kind, minLength: 1, maxLength: 3 }), fc.option(replaceableArb, { nil: undefined }))
+  .map(([others, replaceable]) => (replaceable === undefined ? others : [...others, replaceable]));
+
+type DeadEntryPlan = Omit<DeadEntry, "name" | "path">;
+
+function entryPlanArb(reasons: fc.Arbitrary<DeadReason[]>): fc.Arbitrary<DeadEntryPlan> {
+  return fc
+    .record({
+      versions: fc.uniqueArray(fc.constantFrom("1.0.0", "1.3.0", "2.0.0"), { minLength: 1 }),
+      direct: fc.boolean(),
+      reasons,
+      pulse: fc.double({ min: 0, max: 100, noNaN: true }),
+      heartbeat: fc.option(fc.array(fc.record({ date: isoDateArb, count: fc.nat({ max: 100 }) }), { maxLength: 4 }), { nil: undefined }),
+      forecast: fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: undefined }),
+      fix: fc.constantFrom<DeadEntry["recommended"]["fix"]>("remove", "replace", "revive"),
+      revival: fc.option(fc.boolean(), { nil: undefined }),
+    })
+    .map((d) => ({
+      versions: d.versions,
+      direct: d.direct,
+      reasons: d.reasons,
+      pulse: d.pulse,
+      ...(d.heartbeat === undefined ? {} : { heartbeat: { points: d.heartbeat } }),
+      ...(d.forecast === undefined ? {} : { forecast: { probability: d.forecast, modelVersion: "forecast-1" } }),
+      recommended: { fix: d.fix, reason: `${d.fix} fits this app` },
+      ...(d.revival === undefined ? {} : { revival: d.revival ? { exists: true, name: revivalName("left-pad") } : { exists: false } }),
+    }));
+}
+
+/**
+ * Random Scan_Results for Property 29. About half hold one or more Dead_Entries whose only
+ * reason is `replaceable`, listed in `loneReplaceable`. Every Data_Source has a status;
+ * one that did not answer gets a Not_Checked_Entry for every dead package and the
+ * reason kinds that depend on it, and answered sources can still miss one package (21.16).
+ */
+export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
+  .record({
+    entries: fc.array(entryPlanArb(validReasonsArb), { maxLength: 4 }),
+    lone: fc.oneof(fc.constant<DeadEntryPlan[]>([]), fc.array(entryPlanArb(replaceableArb.map((r) => [r])), { minLength: 1, maxLength: 2 })),
+    lonePositions: fc.array(fc.nat(), { minLength: 2, maxLength: 2 }),
+    answered: fc.tuple(mostlyTrue, mostlyTrue, mostlyTrue, mostlyTrue),
+    fetchedAt: isoDateArb,
+    missed: fc.array(fc.record({ package: fc.constantFrom("chalk", "debug"), source: fc.constantFrom(...DATA_SOURCES) }), { maxLength: 2 }),
+    extraPackages: fc.nat({ max: 500 }),
+  })
+  .map((d): ScanResultDraw => {
+    const plans = d.entries.map((plan) => ({ plan, lone: false }));
+    d.lone.forEach((plan, i) => plans.splice((d.lonePositions[i] ?? 0) % (plans.length + 1), 0, { plan, lone: true }));
+    const dead: DeadEntry[] = plans.map(({ plan }, i) => {
+      const name = `dead-package-${i}`;
+      return { name, ...plan, ...(plan.direct ? {} : { path: ["direct-dep", name] }) };
+    });
+    const sources = DATA_SOURCES.map((source, i) => ({ source, fetchedAt: d.fetchedAt, answered: d.answered[i] ?? true }));
+    const notChecked = [
+      ...sources
+        .filter((s) => !s.answered)
+        .flatMap((s) => dead.map((entry) => ({ package: entry.name, source: s.source, reasonKinds: [...REASON_KINDS_BY_SOURCE[s.source]] }))),
+      ...d.missed.map((m) => ({ ...m, reasonKinds: [...REASON_KINDS_BY_SOURCE[m.source]] })),
+    ];
+    return {
+      result: {
+        formatVersion: SCAN_RESULT_FORMAT_VERSION,
+        scannedAt: d.fetchedAt,
+        lockfile: { type: "package-lock", version: "3" },
+        totalPackages: dead.length + d.extraPackages,
+        dead,
+        sources,
+        notChecked,
+      },
+      loneReplaceable: dead.filter((_, i) => plans[i]?.lone === true).map((entry) => entry.name),
+    };
+  });
+
+// Catalogue
+
+const cataloguedArb = fc.constantFrom("left-pad", "JSONStream", "@scope/name");
+
+/** Random valid Catalogue_Entries, alive or not, with zero or more published revival versions. */
+export const arbitraryCatalogueEntry: fc.Arbitrary<CatalogueEntry> = fc
+  .record({
+    original: cataloguedArb,
+    patches: fc.uniqueArray(fc.nat({ max: 9 }), { maxLength: 4 }),
+    deadReasons: validReasonsArb,
+    alive: fc.boolean(),
+    passingProjects: fc.nat({ max: 500 }),
+    lastCheckedAt: isoDateArb,
+  })
+  .map(({ original, patches, deadReasons, alive, passingProjects, lastCheckedAt }) => ({
+    formatVersion: CATALOGUE_ENTRY_FORMAT_VERSION,
+    original,
+    revival: revivalName(original),
+    versions: patches.map((patch) => {
+      const version = `1.3.${patch + 1}`;
+      return { version, fixes: "1.3.0", proofReport: revivalProofReportPath(original, version) };
+    }),
+    deadReasons,
+    alive,
+    passingProjects,
+    lastCheckedAt,
+  }));
+
+/** Random valid Catalogue_Indexes with one Catalogue_Summary per revived package. */
+export const arbitraryCatalogueIndex: fc.Arbitrary<CatalogueIndex> = fc
+  .uniqueArray(fc.record({ original: cataloguedArb, patch: fc.nat({ max: 9 }), alive: fc.boolean() }), {
+    selector: (item) => item.original,
+    maxLength: 3,
+  })
+  .map((items) => ({
+    formatVersion: CATALOGUE_INDEX_FORMAT_VERSION,
+    items: items.map(({ original, patch, alive }) => ({
+      original,
+      revival: revivalName(original),
+      latestVersion: `1.3.${patch + 1}`,
+      alive,
+      entry: catalogueEntryPath(original),
+    })),
+  }));
