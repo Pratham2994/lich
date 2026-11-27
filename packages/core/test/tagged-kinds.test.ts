@@ -1,7 +1,17 @@
 // Named examples for each Kind and edge case in Requirements 3 to 11 (Requirement 27.2).
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test } from "vitest";
-import { completePending, decode, encode, PendingError, type PendingHandle, type TaggedValue } from "../src/tagged.js";
+import {
+  completePending,
+  decode,
+  DecodeError,
+  encode,
+  PendingError,
+  type PendingHandle,
+  type TaggedValue,
+  VALUE_TABLE_THRESHOLD,
+  type ValueTable,
+} from "../src/tagged.js";
 
 // Each example must encode to `tagged`, survive JSON unchanged and decode back
 // to the same value by `Object.is`, so -0 and NaN are checked exactly.
@@ -1239,5 +1249,55 @@ describe("unsupported and redacted values", () => {
   test("bad marker payloads are decode errors", () => {
     expect(() => decode({ t: "unsupported", v: 1 } as unknown as TaggedValue)).toThrow(/unsupported payload/);
     expect(() => decode({ t: "redacted", typeName: "x" } as unknown as TaggedValue)).toThrow(/typeName or reason/);
+  });
+});
+
+describe("value table references", () => {
+  const str = (v: string): TaggedValue => ({ t: "string", v });
+  const tableRef = (key: string): TaggedValue => ({ t: "tableRef", key });
+  const list = (...v: TaggedValue[]): TaggedValue => ({ t: "array", v });
+  const big = "x".repeat(VALUE_TABLE_THRESHOLD);
+
+  test("a tableRef decodes to its entry, and each place gets its own copy", () => {
+    const table: ValueTable = { s: str(big), o: { t: "object", v: [{ key: str("k"), value: str(big) }], proto: "object" } };
+    const decoded = decode(list(tableRef("s"), tableRef("o"), tableRef("o")), table) as [string, object, object];
+    expect(decoded).toStrictEqual([big, { k: big }, { k: big }]);
+    expect(decoded[1]).not.toBe(decoded[2]);
+  });
+
+  test("an entry that holds a tableRef resolves it, and its refs reach ids around it", () => {
+    const table: ValueTable = { outer: list(tableRef("inner"), { t: "ref", ref: 0 }), inner: tableRef("leaf"), leaf: str(big) };
+    const [shared, [leaf, again]] = decode(list({ t: "object", v: [], proto: "object", id: 0 }, tableRef("outer")), table) as [
+      object,
+      [string, object],
+    ];
+    expect(leaf).toBe(big);
+    expect(again).toBe(shared);
+  });
+
+  test("a long chain of entries decodes without a stack overflow", () => {
+    const table: ValueTable = { k0: str("end") };
+    for (let i = 1; i <= 10_000; i++) table[`k${i}`] = list(tableRef(`k${i - 1}`));
+    let decoded = decode(tableRef("k10000"), table);
+    for (let i = 0; i < 10_000; i++) decoded = (decoded as unknown[])[0];
+    expect(decoded).toBe("end");
+  });
+
+  test("a key the table lacks is a DecodeError that names the key", () => {
+    expect(() => decode(list(tableRef("abc")), { other: str("") })).toThrow(DecodeError);
+    expect(() => decode(list(tableRef("abc")), { other: str("") })).toThrow(/Value_Table has no key abc at \/v\/0/);
+    expect(() => decode(tableRef("__proto__"), {})).toThrow(/Value_Table has no key __proto__/);
+  });
+
+  test("a tableRef with no table passed is a DecodeError that names the key", () => {
+    expect(() => decode(list(tableRef("abc")))).toThrow(DecodeError);
+    expect(() => decode(list(tableRef("abc")))).toThrow(/key abc cannot be resolved because no Value_Table was given/);
+  });
+
+  test("a cycle in the table is a DecodeError, not an endless walk", () => {
+    expect(() => decode(tableRef("a"), { a: tableRef("a") })).toThrow(/Value_Table key a leads back to itself/);
+    expect(() => decode(tableRef("a"), { a: list(tableRef("b")), b: list(str(""), tableRef("a")) })).toThrow(
+      /Value_Table key a leads back to itself at \/v\/0\/v\/1/,
+    );
   });
 });

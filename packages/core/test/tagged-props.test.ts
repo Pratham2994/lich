@@ -1,9 +1,10 @@
 // Property tests for the tagged codec (design, Correctness Properties).
 import { isDeepStrictEqual, types } from "node:util";
 import * as fc from "fast-check";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
-  completePending, decode, encode, type EncodeOptions, type PendingHandle, type TaggedValue,
+  completePending, decode, DecodeError, encode, type EncodeOptions, type PendingHandle, type TaggedValue,
+  type ValueTable,
 } from "../src/tagged.js";
 import { arbitraryExactValue, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
 
@@ -1051,4 +1052,87 @@ test("Property 7: encode does not mutate its input", () => {
     }),
     { numRuns: 1000 },
   );
+});
+// A Tagged_Value is a JSON object with a string `t`. Entries, holes, promise states and iterator
+// ends have no `t`, so a deep walk over the JSON finds every place that holds a Tagged_Value.
+const isTaggedNode = (json: unknown): json is TaggedValue =>
+  typeof json === "object" && json !== null && !Array.isArray(json) && typeof (json as { t?: unknown }).t === "string";
+// Moving a subtree with an `id` or a `ref` could change which place defines a Reference_Id,
+// so only subtrees without either move into the table.
+function holdsIdOrRef(json: unknown): boolean {
+  if (typeof json !== "object" || json === null) return false;
+  if (isTaggedNode(json) && ("id" in json || json.t === "ref")) return true;
+  return Object.values(json).some(holdsIdOrRef);
+}
+// Each place without an id or ref moves into the table 0, 1 or 2 times, as the next pick says.
+// Two moves leave an entry that is itself a tableRef, so chains are covered, and a subtree that
+// is already stored reuses its key, so one key can serve several places. Any 64-hex key works
+// for lookup, so keys are a counter followed by the salt.
+function moveToTable(tagged: TaggedValue, picks: readonly number[], salt: string): { tagged: TaggedValue; table: ValueTable } {
+  const table: ValueTable = {};
+  const keyOf = new Map<string, string>();
+  let next = 0;
+  const store = (node: TaggedValue): TaggedValue => {
+    const text = JSON.stringify(node);
+    let key = keyOf.get(text);
+    if (key === undefined) {
+      key = (keyOf.size.toString(16).padStart(8, "0") + salt).slice(0, 64);
+      keyOf.set(text, key);
+      table[key] = node;
+    }
+    return { t: "tableRef", key };
+  };
+  const visit = (json: unknown): unknown => {
+    if (typeof json !== "object" || json === null) return json;
+    const copy: unknown = Array.isArray(json)
+      ? json.map(visit)
+      : Object.fromEntries(Object.entries(json).map(([field, item]) => [field, visit(item)]));
+    if (!isTaggedNode(json) || holdsIdOrRef(json)) return copy;
+    let node = copy as TaggedValue;
+    const times = picks[next % picks.length] ?? 0;
+    next += 1;
+    for (let i = 0; i < times; i += 1) node = store(node);
+    return node;
+  };
+  return { tagged: visit(tagged) as TaggedValue, table };
+}
+const movePicks = fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 1, maxLength: 40 });
+const hexKey = fc.stringMatching(/^[0-9a-f]{64}$/);
+// Feature: core-contracts, Property 21: Large values are stored once.
+// Validates: Requirements 10.5, 10.6
+// These tests check the lookup half. Task 7.4 adds the "stored once" half with `internLargeValues`.
+describe("Property 21: large values are stored once", () => {
+  test("a tableRef decodes to the value stored under its key", () => {
+    fc.assert(
+      fc.property(arbitraryExactValue, movePicks, hexKey, (x, picks, salt) => {
+        const tagged = throughJson(x);
+        // The table goes through JSON too, as a stored soul would.
+        const moved = JSON.parse(JSON.stringify(moveToTable(tagged, picks, salt))) as { tagged: TaggedValue; table: ValueTable };
+        expect(isDeepStrictEqual(decode(moved.tagged, moved.table), decode(tagged))).toBe(true);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+  test("a tableRef to a missing key throws a DecodeError naming the key", () => {
+    fc.assert(
+      fc.property(arbitraryExactValue, movePicks, hexKey, hexKey, fc.nat(), (x, picks, salt, fresh, pick) => {
+        const { tagged, table } = moveToTable(throughJson(x), picks, salt);
+        fc.pre(!Object.hasOwn(table, fresh));
+        // Either one stored key is removed, or a tableRef to a key never stored sits beside the value.
+        const keys = Object.keys(table);
+        const missing = keys[pick % (keys.length + 1)] ?? fresh;
+        const input: TaggedValue = missing === fresh ? { t: "array", v: [tagged, { t: "tableRef", key: fresh }] } : tagged;
+        const rest = Object.fromEntries(Object.entries(table).filter(([key]) => key !== missing));
+        let thrown: unknown;
+        try {
+          decode(input, rest);
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(DecodeError);
+        expect((thrown as DecodeError).message).toContain(missing);
+      }),
+      { numRuns: 1000 },
+    );
+  });
 });
