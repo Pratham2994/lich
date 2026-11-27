@@ -42,6 +42,9 @@ The reviewers settled these points. Each outcome is folded into the requirements
 - **D1. Source of truth for types and schemas.** Each format is written once with a schema library that outputs real JSON Schema and gives TypeScript types, for example TypeBox. The design names the library and its version. (Requirements 1.4, 25.3, 25.6)
 - **D2. Soul file format.** The pile holds one JSON file per soul. The recorder may stream JSON Lines while recording and convert to the final JSON file at the end. (Requirement 15.8)
 - **D3. How much of `this` to record.** `this` is recorded only for methods on stateful objects, as an Instance_Id. (Requirement 16.7)
+- **D4. Timing tolerance.** Each slow-input advisory in the Proof_Report holds a Timing_Tolerance of at least 1, and a Slow_Case passes when the new duration is at most the old duration times that tolerance. The checker spec sets the value. (Requirements 18.16, 18.17, 18.18, 20.7, 20.10)
+- **D5. Old Growth_Class.** Each attack input and Slow_Case holds the Growth_Class of the old version next to the new one. (Requirement 18.16)
+- **D6. Projects in the proof report.** Each soul entry in the Proof_Report holds an optional project id, so a report can name the projects whose souls matched. (Requirement 18.2)
 - **O1. Stand_Ins.** Values built only from Exact_Kinds are Deep_Equal after a round trip. Values that contain a Stand_In_Kind give the same Tagged_Value when encoded again, and the design fixes the form of each Stand_In. (Requirements 6.5, 9.4, 13.1, 13.2)
 - **O2. Checksum field.** The Checksum_Function ignores the `checksum` field, so a soul can store its own checksum. (Requirement 17.2)
 - **O3. Value_Table and checksum.** The checksum covers the stored form, including the Value_Table, so a different layout of the same soul gives a different checksum. The design sets the size above which a value goes into the Value_Table. (Requirements 10.3, 17.3)
@@ -120,7 +123,8 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 - **Checksum_Function**: the function in `src/checksum.ts` that returns the lower-case hex sha256 of the Canonical_Form of a Soul_Document.
 - **Proof_Report**: the TypeScript type and JSON form of one proof report.
 - **Growth_Class**: how the run time of a package grows with the length of one kind of input, as the checker measures it: `exponential`, `polynomial` (faster than linear but not exponential) or `none` (no faster than linear).
-- **Slow_Case**: an input on which the new version still has a Growth_Class of `polynomial` or `exponential`, as the checker finds it.
+- **Slow_Case**: an input on which the new version still has a Growth_Class of `polynomial` or `exponential`, as the checker finds it. The Proof_Report records the Growth_Class of both the old and the new version for each attack input and each Slow_Case.
+- **Timing_Tolerance**: a number of at least 1, held once per slow-input advisory in the Proof_Report. A Slow_Case passes the timing rule when its new duration is no more than its old duration multiplied by the Timing_Tolerance. The checker spec sets the value, and the Core_Package only stores and checks it.
 - **Scan_Result**: the TypeScript type and JSON form of the output of one scan of one lockfile.
 - **Dead_Entry**: one entry in a Scan_Result for one dead package.
 - **Dead_Reason**: one reason a package is dead, with a kind (`advisory`, `deprecated`, `archived`, `stale`, `node-incompatible` or `replaceable`) and its evidence.
@@ -401,7 +405,7 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 #### Acceptance Criteria
 
 1. THE Proof_Report SHALL hold a Format_Version, the package name and the old version.
-2. THE Proof_Report SHALL hold one entry per soul used, with the soul's checksum, its environment, its counts of calls replayed and matched, and whether all of its calls matched.
+2. THE Proof_Report SHALL hold one entry per soul used, with the soul's checksum, its environment, its counts of calls replayed and matched, whether all of its calls matched, and an optional project id that is the same project id as in the soul's Repo_Path in the afterlife (Requirement 23.2) and is absent for a local soul (D6).
 3. THE Proof_Report SHALL hold the total counts of recorded calls replayed, recorded calls matched, generated variants run and generated variants matched, as integers.
 4. THE Proof_Report SHALL hold the seed policy for generated variants, the lower-case hex sha256 commitment of the seed made before the run, and the seed itself, revealed after the run ended (O14).
 5. THE Proof_Report SHALL hold each Dead_Reason of the package and the allowed-difference rule from `proof-rules.md` applied for each: attack input handled safely for an advisory, zero differences plus a pass on the next Node for `node-incompatible`, and zero differences for `deprecated`, `archived` and `stale`.
@@ -415,8 +419,9 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 13. THE Proof_Report SHALL hold the list of exports and calls that are "not provable yet", with their reasons.
 14. THE Proof_Report SHALL hold a verdict of `pass`, `fail` or `weak`.
 15. THE Proof_Report SHALL hold the kind of fix, `revive`, `replace` or `remove`, and the candidate that was checked: the revival name and version for `revive`, the replacement package name and version for `replace`, and no package for `remove` (O16).
-16. WHERE an advisory is about slow input, such as ReDoS, THE Proof_Report SHALL hold, for each attack input and each Slow_Case, the input, the old and new durations in milliseconds, and the Growth_Class of the new version on that input.
-17. WHERE an advisory is about slow input, THE Proof_Report SHALL give that advisory the status `pass` only when no attack input and no Slow_Case has the Growth_Class `exponential`, and every Slow_Case has a new duration no longer than its old duration on the same input.
+16. WHERE an advisory is about slow input, such as ReDoS, THE Proof_Report SHALL hold, for each attack input and each Slow_Case, the input, the old and new durations in milliseconds, the Growth_Class of the old version on that input and the Growth_Class of the new version on that input (D5).
+17. WHERE an advisory is about slow input, THE Proof_Report SHALL give that advisory the status `pass` only when no attack input and no Slow_Case has the Growth_Class `exponential` for the new version, and every Slow_Case has a new duration no more than its old duration on the same input multiplied by the Timing_Tolerance of that advisory (D4).
+18. WHERE an advisory is about slow input, THE Proof_Report SHALL hold the Timing_Tolerance of that advisory as a finite number of at least 1, with the value that the checker spec sets (D4).
 
 ### Requirement 19: Proof report numbers
 
@@ -440,10 +445,11 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 3. IF a Proof_Report has the `weak proof` flag set and the verdict `pass`, THEN THE Format_Validator SHALL reject the Proof_Report.
 4. IF a Proof_Report has the verdict `pass` and a total of recorded calls replayed that differs from the total matched, THEN THE Format_Validator SHALL reject the Proof_Report.
 5. IF a Proof_Report has the verdict `pass` and a safety check with the status `not run`, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the safety check (O15).
-6. IF a Proof_Report has the verdict `pass`, or an advisory with the status `pass`, and an attack input or Slow_Case of that report has the Growth_Class `exponential`, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the advisory and the input.
-7. IF a Proof_Report has an advisory with the status `pass` and a Slow_Case whose new duration is longer than its old duration, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the advisory and the input.
+6. IF a Proof_Report has the verdict `pass`, or an advisory with the status `pass`, and an attack input or Slow_Case of that report has the Growth_Class `exponential` for the new version, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the advisory and the input.
+7. IF a Proof_Report has an advisory with the status `pass` and a Slow_Case whose new duration is more than its old duration multiplied by the Timing_Tolerance of that advisory, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the advisory and the input (D4).
 8. IF the lower-case hex sha256 of the seed in a Proof_Report differs from the seed commitment, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names both fields (O14).
 9. IF a safety check has the status `not applicable` and an empty detail, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the safety check (O15).
+10. IF an advisory that holds the timings in Requirement 18.16 has no Timing_Tolerance, or a Timing_Tolerance that is not a finite number of at least 1, THEN THE Format_Validator SHALL reject the Proof_Report with a message that names the advisory and the Timing_Tolerance field (D4).
 
 ### Requirement 21: Scan result
 
@@ -553,5 +559,5 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 11. THE Core_Package tests SHALL check a Soul_Document with `method` Soul_Calls of `exec` and `test` on a RegExp with the `g` flag, whose Instance_State holds `lastIndex` before and after each call, and SHALL check that the Format_Validator accepts it.
 12. THE Core_Package tests SHALL check a regex factory result where the fixed RegExp has a different `source` from the old one: `equalTagged` SHALL return false without Behaviour_Ids and true with the result's Instance_Id in the Behaviour_Ids, and the helper in Requirement 14 SHALL return that Instance_Id.
 13. THE Core_Package tests SHALL check a Soul_Document that joins records from two processes, with Instance_Ids and Callback_Ids prefixed per process, and SHALL check that the Format_Validator accepts it and that every id stays distinct.
-14. THE Core_Package tests SHALL check that the Format_Validator rejects a Proof_Report with the verdict `pass` and an attack input whose Growth_Class is `exponential`, with the message from Requirement 20.
+14. THE Core_Package tests SHALL check that the Format_Validator rejects a Proof_Report with the verdict `pass` and an attack input whose Growth_Class for the new version is `exponential`, with the message from Requirement 20.
 15. THE Core_Package tests SHALL check that `equalTagged` returns false for a pair of Tagged_Values that hold a Redacted_Marker, and that the Soul_Document schema accepts a Redacted_Marker.
