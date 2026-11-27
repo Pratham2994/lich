@@ -171,3 +171,92 @@ export const TRedactedDef = Type.Object({
   typeName: Type.String(),
   reason: Type.String(),
 });
+
+// Soul_Document and Soul_Calls. `src/soul.ts` derives the static types from these,
+// so the soul type and its schema come from one definition.
+
+export const SoulEnvironmentDef = Type.Object({
+  node: Type.String(), // e.g. "22.12.0"
+  platform: Type.String(), // a `process.platform` value
+  locale: Type.String(), // BCP 47
+  timeZone: Type.String(), // IANA
+});
+
+// A later spec fixes the content of the CI provenance (15.4).
+export const CiProvenanceDef = Type.Record(Type.String(), Type.Unknown());
+
+// The ci-only fields are optional here; the Format_Validator requires them when `kind` is "ci".
+export const SoulSourceDef = Type.Object({
+  kind: Type.Union([Type.Literal("local"), Type.Literal("ci")]),
+  repo: Type.Optional(Type.String()), // "owner/name"
+  commit: Type.Optional(Type.String()), // 40-character hex SHA
+  runId: Type.Optional(Type.String()),
+  provenance: Type.Optional(CiProvenanceDef),
+});
+
+export const RecorderInfoDef = Type.Object({ name: Type.String(), version: Type.String() });
+
+export const NotProvableReasonDef = Type.Union([
+  Type.Literal("unsupported"),
+  Type.Literal("redacted"),
+  Type.Literal("unfinished-call"),
+  Type.Literal("no-integrity"),
+  Type.Literal("mocked"),
+  Type.Literal("depth-limit"),
+  Type.Literal("read-threw"),
+  Type.Literal("proxy"),
+]);
+
+// Either `exportPath` or `call` (a Call_Position) names what is not provable (15.7).
+export const NotProvableEntryDef = Type.Object({
+  exportPath: Type.Optional(Type.Array(Type.String())),
+  call: Type.Optional(Count),
+  reason: NotProvableReasonDef,
+  detail: Type.String(), // one line
+});
+
+export const SoulCallKindDef = Type.Union([
+  Type.Literal("call"),
+  Type.Literal("construct"),
+  Type.Literal("method"),
+  Type.Literal("get"),
+  Type.Literal("set"),
+  Type.Literal("callback"),
+]);
+
+// A map of member name to Tagged_Value, so a later spec can add members without a format change.
+export const InstanceStateDef = Type.Record(Type.String(), TaggedValueRef);
+
+// Which optional fields a kind needs, and "exactly one of result or thrown", are
+// Format_Validator rules, because a schema union per kind would not name the missing field.
+export const SoulCallDef = Type.Object({
+  kind: SoulCallKindDef,
+  exportPath: Type.Optional(Type.Array(Type.String())), // call, construct and a get on a module export (16.2)
+  instanceId: Type.Optional(NonEmpty), // method, get and set on a recorded object (16.3)
+  member: Type.Optional(Type.String()),
+  seq: Type.Optional(Count), // Sequence_Number on that instance
+  callbackId: Type.Optional(NonEmpty), // kind "callback" (16.9)
+  args: Type.Array(TaggedValueRef),
+  result: Type.Optional(TaggedValueRef),
+  thrown: Type.Optional(TaggedValueRef),
+  duringCall: Type.Optional(Count), // Call_Position of the enclosing call (16.8, 16.9)
+  stateBefore: Type.Optional(InstanceStateDef), // (16.11, 16.12)
+  stateAfter: Type.Optional(InstanceStateDef),
+});
+
+export const ValueTableDef = Type.Record(Sha256Hex, TaggedValueRef);
+
+export const SoulDocumentDef = Type.Object({
+  formatVersion: Type.Literal(1),
+  package: Type.String(),
+  version: Type.String(), // exact installed version
+  integrity: Type.String(), // Subresource Integrity, required (15.1, O13)
+  env: SoulEnvironmentDef,
+  source: SoulSourceDef,
+  mocked: Type.Boolean(),
+  recorder: RecorderInfoDef,
+  calls: Type.Array(SoulCallDef), // ordered by start time (16.10)
+  valueTable: ValueTableDef,
+  notProvable: Type.Array(NotProvableEntryDef),
+  checksum: Sha256Hex, // of the canonical form without this field
+});

@@ -198,7 +198,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - After each run, check that `Object.prototype`, `Array.prototype` and `Function.prototype` are unchanged.
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5**
 
-- [ ] 6. Implement the comparator and the later-calls helper
+- [x] 6. Implement the comparator and the later-calls helper
   - [x] 6.1 Implement `equalTagged`
     - Treat NaN as equal to NaN, -0 as different from 0, and a hole as different from `undefined`.
     - Compare errors on name, `message`, `code`, `cause`, the `errors` list and other own data fields, and never on `stack`.
@@ -220,64 +220,64 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Include pairs that differ only in Map or Set order, only in shared structure and only in a non-enumerable property, and check each compares as different.
     - **Validates: Requirements 14.2, 14.3, 14.4, 14.7, 14.10, 14.11, 14.18**
 
-  - [ ] 6.4 Write the property test for symmetry and reflexivity in `test/compare-props.test.ts`
+  - [x] 6.4 Write the property test for symmetry and reflexivity in `test/compare-props.test.ts`
     - **Property 16: Comparison is symmetric and reflexive**
     - **Validates: Requirements 14.9**
 
-  - [ ] 6.5 Write the property test for markers in `test/compare-props.test.ts`
+  - [x] 6.5 Write the property test for markers in `test/compare-props.test.ts`
     - **Property 17: Markers never compare equal**
     - **Validates: Requirements 14.8**
 
-  - [ ] 6.6 Write the property test for error comparison in `test/compare-props.test.ts`
+  - [x] 6.6 Write the property test for error comparison in `test/compare-props.test.ts`
     - **Property 18: Errors compare without the stack**
     - **Validates: Requirements 14.5**
 
-  - [ ] 6.7 Implement Behaviour_Ids in `equalTagged`
+  - [x] 6.7 Implement Behaviour_Ids in `equalTagged`
     - When a part of either side carries an Instance_Id in `options.behaviourIds`, treat it as equal to the part at the same place on the other side when both have the same Kind and both carry an Instance_Id, and skip the content of both.
     - Markers inside a skipped part do not make the result false.
     - Document the Behaviour_Match rule on the `behaviourIds` option: a result compared with Behaviour_Ids counts as matching only when every later Soul_Call that targets one of those Instance_Ids also matches. State in the same comment that the checker replays those calls and decides when to pass Behaviour_Ids.
     - _Requirements: 14.8, 14.12, 14.13, 14.14, 14.16, 14.17_
 
-  - [ ] 6.8 Write the property test for Behaviour_Ids in `test/compare-props.test.ts`
+  - [x] 6.8 Write the property test for Behaviour_Ids in `test/compare-props.test.ts`
     - **Property 19: Behaviour ids skip content**
     - **Validates: Requirements 14.6, 14.13**
 
-  - [ ] 6.9 Write the Soul_Document types the helper and the checksum need
+  - [x] 6.9 Write the Soul_Document types the helper and the checksum need
     - Write the TypeBox definitions of `SoulEnvironment`, `SoulSource`, `RecorderInfo`, `NotProvableEntry`, `InstanceState`, `SoulCall` and `SoulDocument` in `src/schema-defs.ts`, matching the design's "Soul document and soul calls" section, with Tagged_Value positions pointing at the shared definition.
     - Export the `Static` types from `src/soul.ts`, so the soul type and its schema come from one definition.
     - The Format_Validator rules for souls and the committed `soul.schema.json` come in tasks 11 and 12, not here.
     - Add `arbitrarySoul` to `test/arbitraries.ts`. It builds souls with `call`, `construct`, `method`, `get`, `set` and `callback` Soul_Calls, Instance_Ids that later calls target, and a Value_Table.
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.10, 16.1, 16.2, 16.3, 16.4, 16.5, 16.9, 16.11, 25.3_
 
-  - [ ] 6.10 Implement `behaviourIdsOf`
+  - [x] 6.10 Implement `behaviourIdsOf`
     - Given a Soul_Document and a Call_Position, return the Instance_Ids that the result of that Soul_Call carries and that a Soul_Call with a later Call_Position targets.
     - Resolve `tableRef` parts of the result through the soul's Value_Table.
     - _Requirements: 14.15_
 
-  - [ ] 6.11 Write the property test for `behaviourIdsOf` in `test/compare-props.test.ts`
+  - [x] 6.11 Write the property test for `behaviourIdsOf` in `test/compare-props.test.ts`
     - **Property 20: Behaviour ids helper is exact**
     - **Validates: Requirements 14.15**
 
-  - [ ] 6.12 Write the comparator example tests in `test/compare.test.ts`
+  - [x] 6.12 Write the comparator example tests in `test/compare.test.ts`
     - A regex factory result where the fixed RegExp has a different `source` from the old one, both carrying the same Instance_Id. `equalTagged` returns false without Behaviour_Ids and true with that Instance_Id in the Behaviour_Ids. A soul whose later `method` call targets that Instance_Id makes `behaviourIdsOf` return it.
     - A soul that joins records from two processes, with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#`. Check that `behaviourIdsOf` returns only the ids of the call asked about, that two functions with `p1#cb0` and `p2#cb0` compare as different, and that every id in the soul is distinct. The Format_Validator half of this test is in task 12.4.
     - A pair of Tagged_Values that each hold the same Redacted_Marker, for which `equalTagged` returns false.
     - _Requirements: 8.6, 8.7, 14.6, 14.8, 14.13, 14.15, 16.13, 27.12, 27.13, 27.15_
 
 - [ ] 7. Implement the canonical form and the soul checksum
-  - [ ] 7.1 Implement `canonicalJson` in `src/checksum.ts`
+  - [~] 7.1 Implement `canonicalJson` in `src/checksum.ts`
     - Write the RFC 8785 canonical JSON of any JSON value: object keys sorted by UTF-16 code units, no whitespace, and numbers and strings written as JavaScript's `JSON.stringify` writes them.
     - Build the text with an explicit work stack, so a value nested 3,000 JSON levels deep, which is a Tagged_Value at the Depth_Limit, finishes without a stack overflow.
     - Add example tests in `test/checksum.test.ts`: key order, nested arrays, `1e21`, `5e-324`, a lone surrogate half, and the deep value.
     - _Requirements: 1.9, 11.4, 17.1_
 
-  - [ ] 7.2 Implement `soulChecksum` and `verifyChecksum`
+  - [~] 7.2 Implement `soulChecksum` and `verifyChecksum`
     - `soulChecksum` removes the `checksum` field, keeps the Value_Table, takes the canonical JSON and returns the lower-case hex sha256, 64 characters long.
     - Use only `createHash` from `node:crypto`.
     - `verifyChecksum` returns true when the stored `checksum` equals `soulChecksum`, and false otherwise.
     - _Requirements: 1.5, 17.1, 17.2, 17.3, 17.7_
 
-  - [ ] 7.3 Implement `internLargeValues` in `src/soul.ts`
+  - [~] 7.3 Implement `internLargeValues` in `src/soul.ts`
     - Write `internLargeValues(soul: SoulDocument): SoulDocument` as the design's "Reference ids, instance ids and the value table" section gives it. It is pure: it leaves its input unchanged and returns a new soul.
     - Walk every Tagged_Value in the calls: arguments, results, thrown values and Instance_State. Each Tagged_Value whose canonical JSON (`canonicalJson` from 7.1) is 1,024 bytes or more moves into the Value_Table under the lower-case hex sha256 of that canonical JSON, and a `tableRef` to that key takes its place. Use the threshold constant from 5.1. Keep the entries already in the table.
     - Work innermost first. Intern the children of a node before measuring the node, so the node is measured with its large children already replaced by `tableRef`s. If the node is still 1,024 bytes or more, intern it too.
@@ -286,7 +286,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Running it twice gives the same JSON: `internLargeValues` on its own output returns a soul with the same canonical JSON.
     - _Requirements: 10.1, 10.3, 10.4, 17.1, 17.3_
 
-  - [ ] 7.4 Extend the Property 21 test to the "stored once" half in `test/tagged-props.test.ts`
+  - [~] 7.4 Extend the Property 21 test to the "stored once" half in `test/tagged-props.test.ts`
     - **Property 21: Large values are stored once**
     - Extend the test from 5.2 rather than writing a second one. Keep its lookup checks, so the missing-key `DecodeError` still holds.
     - For each generated soul from `arbitrarySoul`, check that the input is unchanged after `internLargeValues`.
@@ -294,35 +294,35 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Check that resolving every `tableRef` through the Value_Table gives back the original calls.
     - **Validates: Requirements 10.3, 10.4**
 
-  - [ ] 7.5 Write the "stored once" example test in `test/soul.test.ts`
+  - [~] 7.5 Write the "stored once" example test in `test/soul.test.ts`
     - Build a soul with 1,000 Soul_Calls that each hold the same 10 KB string. After `internLargeValues`, check that the serialised soul contains the string once.
     - Check that `soulChecksum` on the interned soul differs from `soulChecksum` on the soul before interning, since the checksum covers the Value_Table.
     - _Requirements: 10.4, 17.3_
 
-  - [ ] 7.6 Write the property test for checksum stability in `test/checksum.test.ts`
+  - [~] 7.6 Write the property test for checksum stability in `test/checksum.test.ts`
     - **Property 22: Checksum is stable under re-serialisation**
     - Write each soul as JSON with shuffled key order, random whitespace between tokens and `\r\n` or `\n` line endings, parse it again and compare checksums.
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [ ] 7.7 Write the property test for checksum sensitivity in `test/checksum.test.ts`
+  - [~] 7.7 Write the property test for checksum sensitivity in `test/checksum.test.ts`
     - **Property 23: Checksum is sensitive to any change**
     - Make one change at a time to a Soul_Call, the environment, the package, the version, the integrity hash or the Recorder_Info, and check the checksum changes. Check `verifyChecksum` is true exactly when the stored checksum matches.
     - **Validates: Requirements 17.5, 17.7**
 
-  - [ ] 7.8 Write the pinned checksum test in `test/checksum.test.ts`
+  - [~] 7.8 Write the pinned checksum test in `test/checksum.test.ts`
     - Commit one fixed soul at `packages/core/test/fixtures/pinned-soul.json`. It holds a Value_Table entry, a tagged NaN, a lone surrogate half and keys whose order differs from sorted order.
     - Pin its checksum as a hex literal in the test. Compute the value once when the test is first written. After that, never change the fixture or the value to make the test pass.
     - Add a test that the same soul written with `\r\n` line endings gives the same checksum.
     - CI runs this on Ubuntu with Node 22 and Node 24. Run it by hand on Windows and macOS until those join CI.
     - _Requirements: 1.9, 17.4, 17.6, 27.7_
 
-- [ ] 8. Checkpoint: run the root checks
+- [~] 8. Checkpoint: run the root checks
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
 
 - [ ] 9. Implement the afterlife names and paths
-  - [ ] 9.1 Implement the name check and the S and R name mapping in `src/afterlife.ts`
+  - [~] 9.1 Implement the name check and the S and R name mapping in `src/afterlife.ts`
     - Write the npm name check by hand from the rules of `validate-npm-package-name@8.0.0` that the design lists, for an existing name: at most 214 characters, URL-safe, no leading `.`, `-` or `_`, a scoped name in the form `@scope/name`, and legacy capitals allowed. Add no dependency for it.
     - Write the escape `E`, the path segment `S` and the revival token `R` exactly as the design's "Afterlife path and name mapping" section gives them, including the rule that escapes the first character of a device word.
     - Write `revivalName`, `originalFromRevivalName` and `originalFromSegment`. Each decoder throws for a string that no valid name maps to.
@@ -331,7 +331,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Pure string code: no `node:path`, no file system.
     - _Requirements: 23.6, 23.7, 23.8, 24.1, 24.2, 24.3, 24.4, 24.5_
 
-  - [ ] 9.2 Implement the path functions in `src/afterlife.ts`
+  - [~] 9.2 Implement the path functions in `src/afterlife.ts`
     - Write `revivalDir`, `revivalSourceDir`, `revivalSpecPath`, `revivalProofReportPath`, `revivalHistoryPath`, `soulPath`, `catalogueIndexPath`, `catalogueEntryPath` and `npmCachePath` with the signatures in the design.
     - Use the paths the design fixes: `revivals/<segment>/`, `souls/<segment>/<project-id>.json`, `catalogue/index.json` and `cache/npm/<segment>.json`, where `<segment>` is `S(name)`.
     - The design does not fix the other paths. Use `revivals/<segment>/source/`, `revivals/<segment>/spec/`, `revivals/<segment>/proof/<version>.json`, `revivals/<segment>/history.json` and `catalogue/entries/<segment>.json`. The catalogue entries sit in their own folder because a package named `index` would otherwise get the path `catalogue/index.json`.
@@ -340,27 +340,27 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Build every path with `/`, on every OS.
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.7, 23.8_
 
-  - [ ] 9.3 Write the name generator in `test/arbitraries.ts`
+  - [~] 9.3 Write the name generator in `test/arbitraries.ts`
     - Add `arbitraryNpmName`, which draws unscoped names, scoped names, legacy names with capitals, names with `.`, `_` and `~`, device words such as `con`, `nul`, `com1` and `lpt9` with and without an extension, pairs that differ only in case, and names at the 214-character limit.
     - Add `arbitraryInvalidNpmName` and `arbitraryInvalidProjectId` for Property 26: empty strings, a leading `.`, `-` or `_`, spaces, a bare `@scope`, 215 characters, and project ids with `/`, `\`, `..`, upper case, a device word or 129 characters.
     - _Requirements: 27.8_
 
-  - [ ] 9.4 Write the property test for injective names in `test/afterlife-props.test.ts`
+  - [~] 9.4 Write the property test for injective names in `test/afterlife-props.test.ts`
     - **Property 24: Name mapping is injective and safe**
     - Compare segments after lower-casing both. Check every segment and revival name uses only `a`-`z`, `0`-`9`, `-` and `_`, is not a device word, and that each revival name passes the npm name check from 9.1 in lower case.
     - If a long name makes a revival name or segment break a length limit, do not narrow the generator to hide it. Stop and report, because the fix needs a spec change.
     - **Validates: Requirements 24.1, 24.2, 24.3, 24.4**
 
-  - [ ] 9.5 Write the property test for the name round trip in `test/afterlife-props.test.ts`
+  - [~] 9.5 Write the property test for the name round trip in `test/afterlife-props.test.ts`
     - **Property 25: Name mapping round trips**
     - **Validates: Requirements 24.5**
 
-  - [ ] 9.6 Write the property test for invalid path inputs in `test/afterlife-props.test.ts`
+  - [~] 9.6 Write the property test for invalid path inputs in `test/afterlife-props.test.ts`
     - **Property 26: Invalid inputs to path functions throw**
     - Check each error is an `InvalidNameError` whose message holds the input.
     - **Validates: Requirements 23.7, 23.8**
 
-  - [ ] 9.7 Write the afterlife example tests in `test/afterlife.test.ts`
+  - [~] 9.7 Write the afterlife example tests in `test/afterlife.test.ts`
     - Unscoped: `express` maps to the segment `express` and the revival name `@lich-afterlife/express`.
     - Scoped: `@babel/core` maps to the segment `_0040babel_002fcore` and the revival name `@lich-afterlife/0_0040babel_002fcore`, and both decode back to `@babel/core`.
     - Capitals: `JSONStream` and `jsonstream` get segments that differ after lower-casing.
@@ -370,43 +370,43 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 24.1, 24.2, 27.8_
 
 - [ ] 10. Write the remaining format types and their definitions
-  - [ ] 10.1 Write the Format_Version constants in `src/versions.ts`
+  - [~] 10.1 Write the Format_Version constants in `src/versions.ts`
     - Write the five constants exactly as the design gives them, each set to `1`.
     - Use `SOUL_FORMAT_VERSION` for the `formatVersion` literal of the Soul_Document definition from 6.9, and the other constants in the definitions of 10.2 to 10.4.
     - _Requirements: 26.1, 26.3_
 
-  - [ ] 10.2 Write the Proof_Report definitions and types
+  - [~] 10.2 Write the Proof_Report definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/report.ts`, matching the design's "Proof report" section: `SafetyCheck` with its seven names, `TimedInput` with `input`, `oldMs`, `newMs`, `oldGrowth` and `growth`, the `SlowCase` alias, `AdvisoryResult` with `slowInput`, `timingTolerance`, `attackTimings` and `slowCases`, `NodeCompatResult`, `SoulUsage` with the optional `projectId`, `FailureEntry`, `MutationResult`, `FixCandidate`, the seed, the diff, `specRef`, `aiCredits`, the times, `stepMs`, `notProvable` and the verdict.
     - Use the design's `TimedInputDef`, `AdvisoryResultDef` and `SoulUsageDef` as written. `SoulUsageDef` takes `PROJECT_ID_PATTERN` from `src/afterlife.ts`.
     - Every count is a non-negative integer, every duration and `aiCredits` a non-negative number, and the mutation score keeps both integers.
     - The cross-field rules, such as "required on a slow-input advisory" and the finite check, belong to the Format_Validator in 12.5, not the schema.
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14, 18.15, 18.16, 18.18, 19.1, 19.2, 19.3, 19.4, 25.3_
 
-  - [ ] 10.3 Write the Scan_Result definitions and types
+  - [~] 10.3 Write the Scan_Result definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/scan.ts`, matching the design's "Scan result" section: `DataSourceStatus`, `Advisory` with `fixed` as a version or `"none"`, `DeprecatedVersion` per installed version, each `DeadReason` kind with its evidence (including `stale` with `lastRelease` and an optional `lastCommit`), `Heartbeat`, `Forecast` with a probability from 0 to 1, `DeadEntry`, `NotCheckedEntry` and `ScanResult`.
     - Export a constant `REASON_KINDS_BY_SOURCE` that holds the design's mapping from each Data_Source to the Dead_Reason kinds that depend on it: `advisories` to `advisory`, `npm` to `deprecated` and `stale`, `repo-host` to `archived` and `stale`, and `replacements` to `replaceable`. `node-incompatible` depends on no source.
     - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 21.10, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 25.3_
 
-  - [ ] 10.4 Write the Catalogue_Entry and Catalogue_Index definitions and types
+  - [~] 10.4 Write the Catalogue_Entry and Catalogue_Index definitions and types
     - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from a new `src/catalogue.ts`, matching the design's "Catalogue" section: `RevivalVersion`, `CatalogueEntry`, `CatalogueSummary` and `CatalogueIndex`.
     - `CatalogueEntry` reuses the `DeadReason` definition from 10.3. It holds `passingProjects` as a count and no alive threshold.
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 25.3_
 
-  - [ ] 10.5 Write the format generators in `test/arbitraries.ts`
+  - [~] 10.5 Write the format generators in `test/arbitraries.ts`
     - Add `arbitraryProofReport`. It draws reports that keep every Format_Validator rule and reports that break exactly one, so Property 27 tests both directions. It draws tolerances of at least 1, with a fixed share at exactly 1, Slow_Cases with a fixed share where `newMs` equals `oldMs * timingTolerance` as JavaScript computes it, `oldGrowth` independent of `growth` and including `exponential`, soul entries with and without a `projectId`, and each of the three fix kinds.
     - Add `arbitraryScanResult`, with Dead_Entries that hold one or more reasons, some with a lone `replaceable` reason, Data_Sources that did not answer, and Not_Checked_Entries.
     - Add `arbitraryCatalogueEntry` and `arbitraryCatalogueIndex`.
     - _Requirements: 27.3, 27.6_
 
 - [ ] 11. Generate the schema files and guard them against drift
-  - [ ] 11.1 Write the five root schema definitions in `src/schema-defs.ts`
+  - [~] 11.1 Write the five root schema definitions in `src/schema-defs.ts`
     - Export one root definition each for the Soul_Document, the Proof_Report, the Scan_Result, the Catalogue_Entry and the Catalogue_Index.
     - Give each an `$id` and `$schema` set to `https://json-schema.org/draft/2020-12/schema`, passed as TypeBox options.
     - In the soul and Proof_Report schemas, define `TaggedValue` once under `$defs`, as the union of every kind from 2.2, including `redacted`. Use `Type.Unsafe` with an `if`/`then` on `t` where the union needs it, as the design describes. Check that every `Type.Ref("TaggedValue")` resolves inside its own file.
     - `formatVersion` in each root is the literal from the matching constant in `src/versions.ts`.
     - _Requirements: 11.7, 25.1, 25.2, 25.3, 26.1_
 
-  - [ ] 11.2 Write the schema generator and commit the schema files
+  - [~] 11.2 Write the schema generator and commit the schema files
     - Write `packages/core/scripts/gen-schema.ts`. It turns each root definition into JSON and writes `soul.schema.json`, `proof-report.schema.json`, `scan-result.schema.json`, `catalogue-entry.schema.json` and `catalogue-index.schema.json` to `packages/core/schema/`, with two-space indentation, `\n` line endings and a final newline.
     - Add `scripts` to the `include` of `packages/core/tsconfig.json`, so typecheck and lint cover it. Leave `tsconfig.build.json` unchanged, so the script never ships.
     - Add a `gen-schema` script to `packages/core/package.json` that runs the generator. Pick a way to run it that works with the repo's `nodenext` imports, for example Node type stripping over the built `dist/` output, and add no new dev dependency.
@@ -414,14 +414,14 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Run the generator and commit the five files.
     - _Requirements: 1.7, 15.8, 25.1, 25.2, 25.6_
 
-  - [ ] 11.3 Write the schema drift test in `test/schema-drift.test.ts`
+  - [~] 11.3 Write the schema drift test in `test/schema-drift.test.ts`
     - For each of the five files, derive the JSON Schema from its root definition the same way the generator does, and check it is deep-equal to the committed file. A failure names the file.
     - Check each file has an `$id` and names draft 2020-12 in `$schema`, and that the soul and Proof_Report files define `TaggedValue` once with every Kind, including `redacted`.
     - Check each `@lich/core/schema/<name>` export resolves to its committed file.
     - _Requirements: 1.7, 25.1, 25.2, 25.6_
 
 - [ ] 12. Implement the Format_Validator
-  - [ ] 12.1 Implement the validator walk in `src/validate.ts`
+  - [~] 12.1 Implement the validator walk in `src/validate.ts`
     - Write `FormatError`, `ValidationResult` and the five functions `validateSoul`, `validateProofReport`, `validateScanResult`, `validateCatalogueEntry` and `validateCatalogueIndex` with the signatures in the design.
     - Check the shape with an iterative walk over an explicit work stack, with no language recursion and no TypeBox `Check`. One way is a small iterative interpreter for the JSON Schema keywords the definitions in `src/schema-defs.ts` use, so the shape check reads the same definitions as the schema files.
     - Check `formatVersion` first. An unsupported version gives one error that names the version found and the versions supported.
@@ -429,7 +429,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Never throw, including on a document nested 100,000 levels deep and on an in-memory object with a cycle, which gives an error rather than a loop.
     - _Requirements: 11.4, 25.4, 25.5, 26.2_
 
-  - [ ] 12.2 Add the soul rules to `validateSoul`
+  - [~] 12.2 Add the soul rules to `validateSoul`
     - The `integrity` field is present and in Subresource Integrity form. A missing one gives a message that names the field.
     - A `ci` source holds `repo` as `owner/name`, `commit` as 40 lower-case hex characters, and `runId`.
     - Each Not_Provable_Entry holds exactly one of an export path or a Call_Position, and the Call_Position is inside the `calls` list.
@@ -443,12 +443,12 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Every Instance_Id and Callback_Id is a non-empty string. One Instance_Id never names objects of two different Kinds, and one Callback_Id never names functions with a different `name` or `length`. This is the uniqueness check a validator can make, because the same object can appear in more than one call.
     - _Requirements: 8.6, 8.7, 10.6, 11.6, 11.10, 15.1, 15.4, 15.7, 15.9, 16.2, 16.3, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12, 16.13_
 
-  - [ ] 12.3 Write the property test for not-provable calls in `test/validate-props.test.ts`
+  - [~] 12.3 Write the property test for not-provable calls in `test/validate-props.test.ts`
     - **Property 28: Unsupported or redacted calls are marked not provable**
     - Build on `arbitrarySoul`: add Unsupported_Markers and Redacted_Markers to random calls, with and without a matching Not_Provable_Entry, and check the validator accepts the soul only when every such call has one.
     - **Validates: Requirements 11.6, 11.10**
 
-  - [ ] 12.4 Write the soul example tests in `test/validate-soul.test.ts`
+  - [~] 12.4 Write the soul example tests in `test/validate-soul.test.ts`
     - A valid soul is accepted. A soul with no `integrity` is rejected with a message that names `/integrity`. A soul with `formatVersion` 2 is rejected with a message that names 2 and the supported version 1. An argument with a `t` that is not a string is rejected with the pointer `/calls/0/args/0/t`.
     - A RegExp with the `g` flag: call 0 returns it with an Instance_Id, then `method` calls of `exec` and `test` on it each hold `stateBefore` and `stateAfter` with `lastIndex`. Build the Tagged_Values with `encode` on a real RegExp. The soul is accepted, and the same soul with `stateAfter` removed from the `exec` call is rejected with a message that names the call.
     - Two processes: a soul that joins records with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#` is accepted, and every id in it is distinct. A soul where `p1#re0` names a RegExp in one call and a plain object in another is rejected.
@@ -457,7 +457,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - A soul with an argument nested to `DEPTH_LIMIT` validates without a stack overflow.
     - _Requirements: 8.6, 8.7, 11.4, 11.6, 11.10, 15.4, 15.9, 16.6, 16.9, 16.12, 25.4, 25.5, 26.2, 27.6, 27.11, 27.13, 27.15_
 
-  - [ ] 12.5 Add the Proof_Report rules to `validateProofReport`
+  - [~] 12.5 Add the Proof_Report rules to `validateProofReport`
     - Add every rule in the design's list under "Format validator", with messages that name what the requirement asks for:
       - a matched count larger than its run or replayed count, for each soul entry, the totals, each advisory, `nodeCompat` and the mutation counts, naming both fields (20.1)
       - the verdict `pass` with a failure entry, a safety check with status `fail` or `not run`, an advisory with status `fail`, a set `weakProof` flag, or recorded calls replayed and matched that differ (20.2 to 20.5)
@@ -472,12 +472,12 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Hash the seed through a sha256 helper exported from `src/checksum.ts`, so `node:crypto` stays in that one file.
     - _Requirements: 18.2, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
 
-  - [ ] 12.6 Write the property test for Proof_Report consistency in `test/validate-props.test.ts`
+  - [~] 12.6 Write the property test for Proof_Report consistency in `test/validate-props.test.ts`
     - **Property 27: A pass verdict implies a consistent report**
     - Use `arbitraryProofReport`. For each accepted report, check every statement in the property holds. For each report that breaks one rule, check it is rejected. Check that changing only `oldGrowth` never changes the result.
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.10**
 
-  - [ ] 12.7 Write the Proof_Report example tests in `test/validate-report.test.ts`
+  - [~] 12.7 Write the Proof_Report example tests in `test/validate-report.test.ts`
     - Valid reports with verdict `pass` for each fix kind are accepted: `revive` with a revival name and version, `replace` with a package name and version, and `remove` with no package.
     - Each rule in 12.5 has one report that breaks it and is rejected with the message that rule sets.
     - Growth: a report with verdict `pass` and an attack input whose new-version `growth` is `exponential` is rejected with the Requirement 20.6 message, naming the advisory and the input. A report that differs only in `oldGrowth: "exponential"` and `growth: "none"` is accepted. A report with verdict `fail` and an advisory with status `fail` that holds an exponential case is accepted.
@@ -486,7 +486,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Project ids: a soul entry with `projectId: "acme-shop"` and one with no `projectId` are both accepted. One with `projectId: "Acme/Shop"` is rejected with a JSON Pointer to that field.
     - _Requirements: 18.2, 18.15, 18.16, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 25.4, 25.5, 27.6, 27.14_
 
-  - [ ] 12.8 Add the Scan_Result rules to `validateScanResult`
+  - [~] 12.8 Add the Scan_Result rules to `validateScanResult`
     - A Dead_Entry whose only Dead_Reason is `replaceable` is rejected with a message that names the entry (21.18).
     - An indirect Dead_Entry holds a dependency `path` (21.4).
     - `pulse` is a finite number (21.7).
@@ -495,35 +495,35 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Each Not_Checked_Entry names only Dead_Reason kinds that depend on its Data_Source (21.16).
     - _Requirements: 21.4, 21.5, 21.7, 21.14, 21.15, 21.16, 21.17, 21.18_
 
-  - [ ] 12.9 Write the property test for a lone `replaceable` reason in `test/validate-props.test.ts`
+  - [~] 12.9 Write the property test for a lone `replaceable` reason in `test/validate-props.test.ts`
     - **Property 29: A lone replaceable reason is rejected**
     - **Validates: Requirements 21.5, 21.18**
 
-  - [ ] 12.10 Write the Scan_Result example tests in `test/validate-scan.test.ts`
+  - [~] 12.10 Write the Scan_Result example tests in `test/validate-scan.test.ts`
     - A valid result is accepted. It holds an advisory with a CVE alias and `fixed: "none"`, a deprecated reason with one entry per deprecated version, a `stale` reason with and without `lastCommit`, all four Data_Source_Statuses, one source that did not answer and a Not_Checked_Entry for it.
     - Broken results are each rejected with a clear message: a lone `replaceable` reason naming `/dead/0`, an indirect entry with no path, a missing Data_Source_Status, an `advisory` reason while `advisories` did not answer, a `pulse` parsed from `1e400`, and a Forecast probability of 1.5.
     - _Requirements: 21.1, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 21.18, 25.4, 25.5, 27.6_
 
-  - [ ] 12.11 Write the catalogue example tests in `test/validate-catalogue.test.ts`
+  - [~] 12.11 Write the catalogue example tests in `test/validate-catalogue.test.ts`
     - A valid Catalogue_Entry and a valid Catalogue_Index are accepted.
     - Broken documents are each rejected with a JSON Pointer and a message: an entry with no `revival`, an entry with `passingProjects: -1`, a summary with no `entry` path, and a `formatVersion` of 2 naming 2 and the supported version 1.
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.6, 22.7, 25.4, 25.5, 26.2, 27.6_
 
-  - [ ] 12.12 Write the property test for schema and validator agreement in `test/schema-agree.test.ts`
+  - [~] 12.12 Write the property test for schema and validator agreement in `test/schema-agree.test.ts`
     - **Property 30: Schema and validator agree**
     - Compare the Format_Validator with `Check` from `typebox/schema` run on the committed files in `schema/`. Use TypeBox only in this test.
     - Build the corpus from the generators, keeping Tagged_Values shallow (at most 10 levels) so TypeBox's recursive `Check` is safe. Use documents that keep every cross-field rule from 12.2, 12.5 and 12.8, plus single-field shape changes of them: a dropped required field, a wrong type, a broken pattern, a negative count and an unknown Kind. Any difference then comes from the shape check.
     - **Validates: Requirements 25.3, 25.4, 25.5**
 
 - [ ] 13. Export the Public_API and check the package boundary
-  - [ ] 13.1 Re-export the Public_API from `src/index.ts`
+  - [~] 13.1 Re-export the Public_API from `src/index.ts`
     - Replace `export {};` with re-exports of every function, constant, error class and type the design lists from `src/tagged.ts`, `src/soul.ts`, `src/report.ts`, `src/scan.ts`, `src/catalogue.ts`, `src/afterlife.ts`, `src/checksum.ts`, `src/validate.ts` and `src/versions.ts`. Export types with `export type`. Do not export `src/schema-defs.ts`.
     - Replace the placeholder test in `test/index.test.ts`, which checks that there are no exports and would fail now. The new test lists each runtime export the design names and checks it is present with the expected type.
     - Add a file under `test/` that imports every public type from `../src/index.js` with `import type`, so `npm run typecheck` shows that a type-only import reaches each one.
     - No `any` in any exported signature.
     - _Requirements: 1.6, 1.8, 1.10, 2.6, 14.1, 14.15, 17.7, 26.3_
 
-  - [ ] 13.2 Write the package boundary tests in `test/boundary.test.ts`
+  - [~] 13.2 Write the package boundary tests in `test/boundary.test.ts`
     - Walk every static import from `src/index.ts` through the `src` files and through the installed files of the runtime dependencies they reach. Fail on `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` or `node:worker_threads`, with or without the `node:` prefix.
     - Check that `node:crypto` is imported only in `src/checksum.ts` and only for `createHash`, and that `node:util` is imported only in `src/tagged.ts` and only for `types.isProxy`.
     - Check that no `src` file holds `eval`, `new Function`, a dynamic `import(` or `typebox/compile`.
@@ -532,7 +532,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 12.1, 27.10_
 
 - [ ] 14. Capture the Real_Value_Fixtures and round-trip them
-  - [ ] 14.1 Write and run the capture script in `fixtures/capture/`
+  - [~] 14.1 Write and run the capture script in `fixtures/capture/`
     - Create `fixtures/capture/package.json` (private, ESM) with exact versions of `url-regex@5.0.0`, `useragent@2.3.0`, `is_js@0.9.0`, `joi@18.3.2` and `async@3.2.6`, and its own `package-lock.json`. Do not add the folder to the root workspaces, so `@lich/core` and the root lockfile gain no dependency.
     - Write `fixtures/capture/capture.ts`. It imports `@lich/core` from the built output, so run `npm run build` first. A header comment gives the commands that install and run it.
     - Capture values from each package:
@@ -548,19 +548,19 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Make sure `npm run typecheck` and `npm run lint` still pass. The root typecheck does not reference `fixtures/`, and lint now ignores the folder, so the script needs no tsconfig for the root checks.
     - _Requirements: 27.4, 27.5_
 
-  - [ ] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
+  - [~] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
     - Check there are five fixture files, one per package kind, each naming its package and the exact version from `fixtures/capture/package.json`.
     - For every Tagged_Value `t` in every fixture, check `encode(decode(t)).value` has the same JSON text as `t`.
     - For every `t` with no Unsupported_Marker or Redacted_Marker, check `equalTagged(encode(decode(t)).value, t)` is true.
     - Check the url-regex fixture holds a RegExp with an Instance_Id, the useragent fixture a class instance, and the async fixture a function and a settled promise.
     - _Requirements: 13.2, 13.3, 27.4, 27.5_
 
-- [ ] 15. Checkpoint: run the root checks for part 2
+- [~] 15. Checkpoint: run the root checks for part 2
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
 
-- [ ] 16. Finish the spec
+- [~] 16. Finish the spec
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Read the full diff of `p2/core-contracts` against `origin/main` and remove anything no task needed.
   - Confirm that `packages/core/src` uses no file system, network, process or thread module, and that its only built-in uses are `createHash` from `node:crypto` in `src/checksum.ts` and `types.isProxy` from `node:util` in `src/tagged.ts`. The test from 13.2 must pass.

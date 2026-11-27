@@ -4,7 +4,10 @@
 // fresh value only at the top level. fast-check reuses generated parts while it
 // shrinks, and the links that add shared references and cycles mutate the objects
 // they join, so building fresh values keeps every run independent.
+import { createHash } from "node:crypto";
 import * as fc from "fast-check";
+import type { InstanceState, NotProvableEntry, SoulCall, SoulCallKind, SoulDocument, SoulSource } from "../src/soul.js";
+import { encode, type TaggedValue } from "../src/tagged.js";
 
 type Build = (ctx: BuildContext) => unknown;
 type Key = () => PropertyKey;
@@ -504,3 +507,183 @@ export const arbitrarySymbol: fc.Arbitrary<{ kind: "registered" | "well-known" |
     fc.option(description, { nil: undefined }).map((d) => ({ kind: "unique" as const, symbol: Symbol(d) })),
   );
 })();
+
+// Souls
+
+// A recorded class whose instances later `method`, `get` and `set` calls target.
+class Widget {
+  constructor(public size: unknown) {}
+}
+
+// The one function the app passes in. A single function keeps its Callback_Id naming one `name` and `length`.
+function onEvent(event: unknown): void {
+  void event;
+}
+const CALLBACK_ID = "cb-0";
+
+function encodeArg(value: unknown): TaggedValue {
+  return encode(value, { callbackIdFor: () => CALLBACK_ID }).value;
+}
+
+function encodeWidget(widget: Widget, instanceId: string): TaggedValue {
+  return encode(widget, { instanceIdFor: (obj) => (obj === widget ? instanceId : undefined) }).value;
+}
+
+type PlanKind = SoulCallKind | "get-export";
+
+interface CallPlan {
+  readonly kind: PlanKind;
+  readonly target: number;
+  readonly args: readonly unknown[];
+  readonly outcome: "result" | "thrown" | "unfinished";
+  readonly value: unknown;
+  readonly withState: boolean;
+  readonly withTableRef: boolean;
+}
+
+const callPlanArb: fc.Arbitrary<CallPlan> = fc.record({
+  kind: fc.constantFrom<PlanKind>("call", "construct", "method", "get", "get-export", "set", "callback"),
+  target: fc.nat(),
+  args: fc.array(arbitraryExactValue, { maxLength: 2 }),
+  outcome: fc.oneof(
+    { arbitrary: fc.constant("result" as const), weight: 6 },
+    { arbitrary: fc.constant("thrown" as const), weight: 2 },
+    { arbitrary: fc.constant("unfinished" as const), weight: 1 },
+  ),
+  value: arbitraryExactValue,
+  withState: fc.boolean(),
+  withTableRef: rarelyTrue,
+});
+
+const ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const hexArb = (length: number): fc.Arbitrary<string> =>
+  fc.string({ unit: fc.constantFrom(..."0123456789abcdef"), minLength: length, maxLength: length });
+
+const soulSourceArb: fc.Arbitrary<SoulSource> = fc.oneof(
+  fc.constant<SoulSource>({ kind: "local" }),
+  fc
+    .record({ commit: hexArb(40), runId: fc.nat().map(String), withProvenance: fc.boolean() })
+    .map(({ commit, runId, withProvenance }): SoulSource => ({
+      kind: "ci",
+      repo: "lich-hq/sample-app",
+      commit,
+      runId,
+      ...(withProvenance ? { provenance: { builder: "github-actions" } } : {}),
+    })),
+);
+
+/**
+ * Random Soul_Documents. The first call constructs an Instance_Id the later `method`,
+ * `get` and `set` calls can target, and passes the function the `callback` calls name.
+ * One large string lives in the Value_Table, and calls can point at it with a `tableRef`.
+ * The values are Exact_Kinds only, so no call needs an "unsupported" Not_Provable_Entry.
+ * The checksum is a placeholder: a test that needs the real one sets it with `soulChecksum`.
+ */
+export const arbitrarySoul: fc.Arbitrary<SoulDocument> = fc
+  .record({
+    pkg: fc.constantFrom("left-pad", "JSONStream", "@scope/name"),
+    version: fc.constantFrom("1.3.0", "0.0.1", "2.0.0-beta.1"),
+    integrityBytes: fc.uint8Array({ minLength: 64, maxLength: 64 }),
+    env: fc.record({
+      node: fc.constantFrom("22.12.0", "24.1.0"),
+      platform: fc.constantFrom("linux", "darwin", "win32"),
+      locale: fc.constantFrom("en-GB", "de-DE", "ja-JP"),
+      timeZone: fc.constantFrom("UTC", "Europe/London", "Asia/Tokyo"),
+    }),
+    source: soulSourceArb,
+    mocked: rarelyTrue,
+    firstSize: arbitraryExactValue,
+    big: fc.string({ unit: fc.constantFrom(...ALNUM), minLength: 1024, maxLength: 1100 }),
+    plans: fc.array(callPlanArb, { maxLength: 6 }),
+  })
+  .map(({ pkg, version, integrityBytes, env, source, mocked, firstSize, big, plans }): SoulDocument => {
+    // An ASCII string with keys in sorted order is already in canonical JSON form.
+    const bigValue: TaggedValue = { t: "string", v: big };
+    const bigKey = createHash("sha256").update(JSON.stringify(bigValue)).digest("hex");
+    const bigRef: TaggedValue = { t: "tableRef", key: bigKey };
+
+    const instances: string[] = ["inst-0"];
+    const seqs = new Map<string, number>([["inst-0", 0]]);
+    const calls: SoulCall[] = [
+      {
+        kind: "construct",
+        exportPath: ["default"],
+        args: [encodeArg(onEvent), bigRef],
+        result: encodeWidget(new Widget(firstSize), "inst-0"),
+      },
+    ];
+    const notProvable: NotProvableEntry[] = [];
+
+    for (const plan of plans) {
+      const position = calls.length;
+      const args = plan.args.map(encodeArg);
+      if (plan.withTableRef) args.push(bigRef);
+      const instanceId = instances[plan.target % instances.length] ?? "inst-0";
+      const nextSeq = (): number => {
+        const seq = seqs.get(instanceId) ?? 0;
+        seqs.set(instanceId, seq + 1);
+        return seq;
+      };
+      const state = (): InstanceState => ({ size: encodeArg(plan.value) });
+
+      let call: SoulCall;
+      let result: TaggedValue = encodeArg(plan.value);
+      let newInstance: string | undefined;
+      switch (plan.kind) {
+        case "construct": {
+          newInstance = `inst-${String(instances.length)}`;
+          result = encodeWidget(new Widget(plan.value), newInstance);
+          call = { kind: "construct", exportPath: ["Widget"], args };
+          break;
+        }
+        case "call":
+          call = { kind: "call", exportPath: ["parse"], args };
+          break;
+        case "get-export":
+          call = { kind: "get", exportPath: ["version"], args: [] };
+          break;
+        case "method":
+          call = { kind: "method", instanceId, member: "update", seq: nextSeq(), args };
+          if (plan.withState) Object.assign(call, { stateBefore: state(), stateAfter: state() });
+          break;
+        case "get":
+          call = { kind: "get", instanceId, member: "size", seq: nextSeq(), args: [] };
+          break;
+        case "set":
+          call = { kind: "set", instanceId, member: "size", seq: nextSeq(), args: [args[0] ?? { t: "null" }] };
+          result = { t: "undefined" };
+          break;
+        case "callback":
+          call = { kind: "callback", callbackId: CALLBACK_ID, args, duringCall: plan.target % position };
+          break;
+      }
+
+      // Only a result carries an Instance_Id, so only then can later calls target it.
+      if (plan.outcome === "result") {
+        call.result = result;
+        if (newInstance !== undefined) {
+          instances.push(newInstance);
+          seqs.set(newInstance, 0);
+        }
+      } else if (plan.outcome === "thrown") call.thrown = encodeArg(new TypeError("recorded failure"));
+      else notProvable.push({ call: position, reason: "unfinished-call", detail: "the call had not finished when the tests ended" });
+      calls.push(call);
+    }
+
+    if (mocked) notProvable.push({ exportPath: ["default"], reason: "mocked", detail: "the tests replaced the package with a mock" });
+
+    return {
+      formatVersion: 1,
+      package: pkg,
+      version,
+      integrity: `sha512-${Buffer.from(integrityBytes).toString("base64")}`,
+      env,
+      source,
+      mocked,
+      recorder: { name: "lich-cli", version: "0.1.0" },
+      calls,
+      valueTable: { [bigKey]: bigValue },
+      notProvable,
+      checksum: "0".repeat(64),
+    };
+  });

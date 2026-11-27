@@ -1,6 +1,7 @@
 // Named examples for `equalTagged` (Requirement 14).
 import { describe, expect, test } from "vitest";
-import { DecodeError, encode, equalTagged, type TaggedValue, type ValueTable } from "../src/tagged.js";
+import type { SoulCall, SoulDocument } from "../src/soul.js";
+import { behaviourIdsOf, DecodeError, encode, equalTagged, type TaggedValue, type ValueTable } from "../src/tagged.js";
 
 const tag = (value: unknown): TaggedValue => encode(value).value;
 const same = (x: unknown, y: unknown): boolean => equalTagged(tag(x), tag(y));
@@ -161,5 +162,96 @@ describe("depth", () => {
     };
     expect(equalTagged(nest({ t: "null" }), nest({ t: "null" }))).toBe(true);
     expect(equalTagged(nest({ t: "null" }), nest({ t: "undefined" }))).toBe(false);
+  });
+});
+// The checksum is a placeholder until `soulChecksum` exists; nothing here reads it.
+const soulOf = (calls: SoulCall[]): SoulDocument => ({
+  formatVersion: 1,
+  package: "dead-pkg",
+  version: "1.0.0",
+  integrity: "sha512-AAAA",
+  env: { node: "22.12.0", platform: "linux", locale: "en-GB", timeZone: "Europe/London" },
+  source: { kind: "local" },
+  mocked: false,
+  recorder: { name: "@lich/recorder", version: "0.0.0" },
+  calls,
+  valueTable: {},
+  notProvable: [],
+  checksum: "0".repeat(64),
+});
+describe("Behaviour_Ids", () => {
+  test("a fixed regex factory result with a new source matches only by behaviour", () => {
+    const withId = (re: RegExp): TaggedValue => encode(re, { instanceIdFor: () => "p1#re0" }).value;
+    const before = withId(/a+b/g);
+    const after = withId(/a{1,1000}b/g);
+    expect(equalTagged(before, after)).toBe(false);
+    expect(equalTagged(before, after, { behaviourIds: new Set(["p1#re0"]) })).toBe(true);
+    const soul = soulOf([
+      { kind: "call", exportPath: ["makeRe"], args: [tag("a+b")], result: before },
+      { kind: "method", instanceId: "p1#re0", member: "test", seq: 0, args: [tag("aab")], result: tag(true) },
+    ]);
+    expect([...behaviourIdsOf(soul, 0)]).toEqual(["p1#re0"]);
+    expect(behaviourIdsOf(soul, 1).size).toBe(0);
+  });
+});
+describe("a soul joined from two processes", () => {
+  const recordIn = (p: string): SoulCall[] => {
+    const handler = (): void => undefined;
+    const emitter = { on: handler };
+    const result = encode(emitter, {
+      instanceIdFor: (obj) => (obj === emitter ? `${p}#obj0` : undefined),
+      callbackIdFor: () => `${p}#cb0`,
+    }).value;
+    return [
+      { kind: "call", exportPath: ["create"], args: [], result },
+      { kind: "method", instanceId: `${p}#obj0`, member: "on", seq: 0, args: [tag("x")], result: tag(undefined) },
+    ];
+  };
+  const soul = soulOf([...recordIn("p1"), ...recordIn("p2")]);
+  // The ids that Tagged_Values in the soul carry, one entry per carrier.
+  const carriedIds = (doc: SoulDocument): string[] => {
+    const ids: string[] = [];
+    const stack: unknown[] = doc.calls.flatMap((c) => [...c.args, c.result, c.thrown]);
+    while (stack.length > 0) {
+      const value = stack.pop();
+      if (typeof value !== "object" || value === null) continue;
+      const fields = value as Record<string, unknown>;
+      if (!Array.isArray(value) && typeof fields.t === "string") {
+        if (typeof fields.instanceId === "string") ids.push(fields.instanceId);
+        if (typeof fields.callbackId === "string") ids.push(fields.callbackId);
+      }
+      stack.push(...Object.values(fields));
+    }
+    return ids;
+  };
+  test("behaviourIdsOf returns only the ids of the call asked about", () => {
+    expect([...behaviourIdsOf(soul, 0)]).toEqual(["p1#obj0"]);
+    expect([...behaviourIdsOf(soul, 2)]).toEqual(["p2#obj0"]);
+  });
+  test("the same callback from each process compares as different", () => {
+    const fn = (callbackId: string): TaggedValue => ({ t: "function", callbackId, name: "handler", length: 0 });
+    expect(equalTagged(fn("p1#cb0"), fn("p2#cb0"))).toBe(false);
+    const [first, , second] = soul.calls;
+    expect(first?.result).toBeDefined();
+    expect(second?.result).toBeDefined();
+    if (first?.result === undefined || second?.result === undefined) return;
+    expect(equalTagged(first.result, second.result)).toBe(false);
+  });
+  test("every id in the soul is distinct", () => {
+    const ids = carriedIds(soul);
+    expect(ids.sort()).toEqual(["p1#cb0", "p1#obj0", "p2#cb0", "p2#obj0"]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+describe("a Redacted_Marker inside a value", () => {
+  test("two values that hold the same Redacted_Marker never match", () => {
+    const marker = (): TaggedValue => ({ t: "redacted", typeName: "string", reason: "token" });
+    const holder = (): TaggedValue => ({
+      t: "object",
+      proto: "object",
+      v: [{ key: { t: "string", v: "auth" }, value: marker() }],
+    });
+    expect(equalTagged(holder(), holder())).toBe(false);
+    expect(equalTagged({ t: "array", v: [marker()] }, { t: "array", v: [marker()] })).toBe(false);
   });
 });

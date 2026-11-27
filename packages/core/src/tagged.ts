@@ -4,6 +4,7 @@
 
 // Approved in the design for this one check: it finds a Proxy without running a trap (11.5).
 import { types } from "node:util";
+import type { SoulDocument } from "./soul.js";
 
 export type TaggedValue =
   | TUndefined | TNull | TBool | TNumber | TBigInt | TString
@@ -185,13 +186,6 @@ export class DecodeError extends Error {
     super(`${message} at ${pointer === "" ? "the root" : pointer}`);
     this.pointer = pointer;
   }
-}
-
-// Taking the arguments keeps the stubs free of unused-parameter lint errors
-// until the tasks that implement them replace the bodies.
-function notImplemented(fn: string, ...args: unknown[]): never {
-  void args;
-  throw new Error(`${fn}: not implemented`);
 }
 
 // The codec walks values with an explicit stack instead of recursing, so a value
@@ -2177,14 +2171,39 @@ export function equalTagged(a: TaggedValue, b: TaggedValue, options?: EqualOptio
 
 // Returns the Instance_Ids carried by the result of the call at `position`
 // that a later call targets (Requirement 14.15).
-// The parameter lists only the Soul_Document fields this function reads, because
-// `SoulDocument` arrives in task 6.9; a full SoulDocument is assignable to it.
-export function behaviourIdsOf(
-  soul: {
-    readonly calls: readonly { readonly instanceId?: string; readonly result?: TaggedValue }[];
-    readonly valueTable: ValueTable;
-  },
-  position: number,
-): ReadonlySet<string> {
-  return notImplemented("behaviourIdsOf", soul, position);
+export function behaviourIdsOf(soul: SoulDocument, position: number): ReadonlySet<string> {
+  const calls = soul.calls;
+  if (!Number.isSafeInteger(position) || position < 0 || position >= calls.length) {
+    throw new RangeError(`Call_Position ${position} is not in the soul's ${calls.length} calls`);
+  }
+  const ids = new Set<string>();
+  const result = calls[position]?.result;
+  if (result === undefined) return ids;
+  const targeted = new Set<string>();
+  for (let i = position + 1; i < calls.length; i++) {
+    const target = calls[i]?.instanceId;
+    if (target !== undefined) targeted.add(target);
+  }
+  if (targeted.size === 0) return ids;
+  // Every field is walked, so ids inside entries, settlements and yields are found. A ref adds
+  // nothing: it names a node elsewhere in the same value, which the walk reaches there.
+  const visited = new Set<object>();
+  const stack: unknown[] = [result];
+  for (let value = stack.pop(); value !== undefined; value = stack.pop()) {
+    if (typeof value !== "object" || value === null || visited.has(value)) continue;
+    visited.add(value);
+    const fields = value as Readonly<Record<string, unknown>>;
+    const kind = Array.isArray(value) ? undefined : fields.t;
+    if (kind === "tableRef") {
+      // The entry stands in the tableRef's place (10.5); `visited` stops a table cycle.
+      stack.push(tableEntry(soul.valueTable, fields.key, () => ""));
+      continue;
+    }
+    if (typeof kind === "string") {
+      const id = carriedInstanceId(value as TaggedValue);
+      if (id !== undefined && targeted.has(id)) ids.add(id);
+    }
+    for (const child of Object.values(fields)) stack.push(child);
+  }
+  return ids;
 }
