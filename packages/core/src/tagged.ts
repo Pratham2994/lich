@@ -237,22 +237,47 @@ function isArrayIndex(key: string): boolean {
 type EncodeFrame = Frame<unknown, TaggedValue>;
 type EncodeStep = Step<unknown, TaggedValue>;
 
+// One object the walk has encoded. Each later appearance becomes a TRef that is pointed at it
+// once the walk ends, when the shared objects are numbered (8.1).
+interface RefEntry {
+  readonly node: WithIds;
+  readonly refs: TRef[];
+}
+
 // State shared by every handler during one `encode` call.
 interface EncodeContext {
   readonly depthLimit: number;
   readonly pending: PendingHandle[];
   readonly idPrefix: string;
   readonly callbackIdFor: EncodeOptions["callbackIdFor"];
-  // The next default Callback_Id number. It starts at 0 on each `encode` call (8.6).
-  nextCallback: number;
+  readonly seen: Map<unknown, RefEntry>;
+  // Every entry in `seen`, in first-reach order (8.3).
+  readonly reached: RefEntry[];
+  // Functions waiting for a default Callback_Id. They get one when the walk ends, so the
+  // numbering can skip the ids that Stand_Ins in the same value already carry (8.6).
+  readonly freshFunctions: TFunction[];
+  readonly usedCallbackIds: Set<string>;
+  readonly idSpace: IdSpace;
 }
 
-// Each Stand_In that `decode` makes for a function, a promise or an iterator, mapped to
-// the Tagged_Value it came from, so it re-encodes to that value without running (13.2).
-const standIns = new WeakMap<object, TaggedValue>();
+// Each Stand_In that `decode` makes for a function, a promise, an iterator or a marker, mapped
+// to a function that rebuilds the Tagged_Value it came from without running it (13.2). A promise
+// or an iterator re-encodes its decoded contents through the walk, so their Reference_Ids follow
+// the current `encode` call's numbering instead of the stored one.
+type StandInEncoder = (frame: EncodeFrame, ctx: EncodeContext) => EncodeStep;
+const standIns = new WeakMap<object, StandInEncoder>();
+
+// The Instance_Id each decoded object carried, so `encode(decode(t))` writes it back (13.3).
+const decodedInstanceIds = new WeakMap<object, string>();
 
 // The link from each handle `encode` returns to its node. The caller sees only the handle.
 const pendingNodes = new WeakMap<PendingHandle, TPromise | TIterator>();
+
+// The Reference_Ids of one encoded value. Every pending node in the value shares one, so each
+// value that `completePending` adds gets ids that no other node in the value has, and the whole
+// value can be renumbered in first-reach order afterwards. `root` is set when the walk ends.
+interface IdSpace { next: number; root?: TaggedValue }
+const idSpaces = new WeakMap<TPromise | TIterator, IdSpace>();
 
 // Captured at load, like the built-in getters below, so a replaced global cannot change the check.
 const promiseProto: object = Promise.prototype;
@@ -301,7 +326,7 @@ const encoders: { readonly [K in keyof TypeofMap]: EncodeHandler<TypeofMap[K]> }
   object: (value, frame, ctx) => {
     if (value === null) return { out: { t: "null" } };
     const standIn = standIns.get(value);
-    if (standIn !== undefined) return { out: structuredClone(standIn) };
+    if (standIn !== undefined) return standIn(frame, ctx);
     if (inheritsFromProxy(value)) return { out: unsupported("Proxy") };
     const proto: unknown = Object.getPrototypeOf(value);
     // An Array subclass is a class instance, so only a plain array matches here.
@@ -343,12 +368,13 @@ const encoders: { readonly [K in keyof TypeofMap]: EncodeHandler<TypeofMap[K]> }
   // JSON.stringify escapes lone surrogates, so every string survives JSON as it is (3.4).
   string: (value) => ({ out: { t: "string", v: value } }),
   symbol: (value) => ({ out: encodeSymbol(value) }),
-  function: (value, _frame, ctx) => ({ out: encodeFunction(value, ctx) }),
+  function: (value, frame, ctx) => encodeFunction(value, frame, ctx),
 };
 
 function track<N extends TPromise | TIterator>(node: N, frame: EncodeFrame, ctx: EncodeContext): N {
   const handle: PendingHandle = Object.freeze({ kind: node.t, pointer: frame.pointer });
   pendingNodes.set(handle, node);
+  idSpaces.set(node, ctx.idSpace);
   ctx.pending.push(handle);
   return node;
 }
@@ -389,14 +415,12 @@ function encodeSymbol(sym: symbol): TSymbol {
 
 // Only the Callback_Id, `name` and `length` are kept; the source never is (6.4). Both are read
 // through own data descriptors, so a static getter on a class does not run.
-function encodeFunction(fn: (...args: never[]) => unknown, ctx: EncodeContext): TaggedValue {
+function encodeFunction(fn: (...args: never[]) => unknown, frame: EncodeFrame, ctx: EncodeContext): EncodeStep {
   const standIn = standIns.get(fn);
-  if (standIn !== undefined) return structuredClone(standIn);
-  let callbackId: string;
-  if (ctx.callbackIdFor === undefined) {
-    callbackId = `${ctx.idPrefix}cb${ctx.nextCallback}`;
-    ctx.nextCallback += 1;
-  } else {
+  if (standIn !== undefined) return standIn(frame, ctx);
+  // Left empty for a default id, which `encode` fills in when the walk ends.
+  let callbackId = "";
+  if (ctx.callbackIdFor !== undefined) {
     callbackId = ctx.callbackIdFor(fn);
     if (typeof callbackId !== "string" || callbackId === "") {
       throw new TypeError("callbackIdFor did not return a non-empty string");
@@ -404,12 +428,14 @@ function encodeFunction(fn: (...args: never[]) => unknown, ctx: EncodeContext): 
   }
   const name = dataString(Object.getOwnPropertyDescriptor(fn, "name")) ?? "";
   const length: unknown = Object.getOwnPropertyDescriptor(fn, "length")?.value;
-  return {
+  const out: TFunction = {
     t: "function",
     callbackId,
     name,
     length: typeof length === "number" && Number.isSafeInteger(length) && length >= 0 ? length : 0,
   };
+  if (ctx.callbackIdFor === undefined) ctx.freshFunctions.push(out);
+  return { out };
 }
 
 // The kinds that can carry an Instance_Id (8.5).
@@ -858,29 +884,80 @@ export function encode(value: unknown, options?: EncodeOptions): EncodeResult {
     pending: [],
     idPrefix: options?.idPrefix ?? "",
     callbackIdFor: options?.callbackIdFor,
-    nextCallback: 0,
+    seen: new Map(),
+    reached: [],
+    freshFunctions: [],
+    usedCallbackIds: new Set(),
+    idSpace: { next: 0 },
   };
   const instanceIdFor = options?.instanceIdFor;
   const tagged = walk<unknown, TaggedValue>(value, (frame) => {
     const input = frame.input;
     // Before any other read, because every read of a Proxy can run a trap (11.5).
     if (isProxy(input)) return { out: unsupported("Proxy") };
+    const isObject = (typeof input === "object" && input !== null) || typeof input === "function";
+    const entry = isObject ? ctx.seen.get(input) : undefined;
+    if (entry !== undefined) {
+      // The id is not known until the walk ends, so the ref is filled in then.
+      const ref: TRef = { t: "ref", ref: -1 };
+      entry.refs.push(ref);
+      return { out: ref };
+    }
     // `typeof` picks the handler, so the input always has the type that handler takes.
     const handler = encoders[typeof input] as EncodeHandler<unknown>;
     const step = handler(input, frame, ctx);
-    const isObject = (typeof input === "object" && input !== null) || typeof input === "function";
-    if (instanceIdFor !== undefined && isObject && KINDS_WITH_IDS.has(step.out.t)) {
-      const instanceId = instanceIdFor(input);
-      if (instanceId !== undefined) {
-        if (typeof instanceId !== "string" || instanceId === "") {
-          throw new TypeError("instanceIdFor did not return a non-empty string or undefined");
-        }
-        (step.out as WithIds).instanceId = instanceId;
-      }
+    if (isObject && KINDS_WITH_IDS.has(step.out.t)) {
+      const node = step.out as WithIds;
+      const instanceId = instanceIdOf(input, instanceIdFor);
+      if (instanceId !== undefined) node.instanceId = instanceId;
+      // Registered before the walk runs the node's children, so a circular child finds it (8.2).
+      const added: RefEntry = { node, refs: [] };
+      ctx.seen.set(input, added);
+      ctx.reached.push(added);
     }
     return step;
   });
+  ctx.idSpace.next = numberSharedObjects(ctx.reached);
+  ctx.idSpace.root = tagged;
+  assignDefaultCallbackIds(ctx);
   return { value: tagged, pending: ctx.pending };
+}
+
+// The recorder's id wins. A decoded object with no id from the recorder keeps the one it was decoded with.
+function instanceIdOf(obj: object, instanceIdFor: EncodeOptions["instanceIdFor"]): string | undefined {
+  const given = instanceIdFor?.(obj);
+  if (given === undefined) return decodedInstanceIds.get(obj);
+  if (typeof given !== "string" || given === "") {
+    throw new TypeError("instanceIdFor did not return a non-empty string or undefined");
+  }
+  return given;
+}
+
+// Only an object that appears more than once gets a Reference_Id, numbered in first-reach order (8.1, 8.3).
+// Returns the first id left unused.
+function numberSharedObjects(reached: readonly RefEntry[]): number {
+  let next = 0;
+  for (const { node, refs } of reached) {
+    if (refs.length === 0) continue;
+    node.id = next;
+    for (const ref of refs) ref.ref = next;
+    next += 1;
+  }
+  return next;
+}
+
+// `<idPrefix>cb0`, `<idPrefix>cb1` and so on in first-reach order, skipping any id a function
+// Stand_In in the same value carries, so no two functions in one value share an id (8.6).
+function assignDefaultCallbackIds(ctx: EncodeContext): void {
+  let next = 0;
+  for (const fn of ctx.freshFunctions) {
+    let id: string;
+    do {
+      id = `${ctx.idPrefix}cb${next}`;
+      next += 1;
+    } while (ctx.usedCallbackIds.has(id));
+    fn.callbackId = id;
+  }
 }
 
 // Callers branch on the class instead of parsing the message.
@@ -890,34 +967,106 @@ export class PendingError extends Error {
 
 const END_KINDS: ReadonlySet<unknown> = new Set(["return", "throw", "early"]);
 
+// The event's value comes from its own `encode` call, so its Reference_Ids start at 0 and would
+// clash with the ids already in the handle's value. They are moved past every id in use there.
+// The value is changed in place, so a pending node inside it stays the node its own handle
+// completes, and that node joins this id space, so its later events are moved the same way.
+// Returns whether the value brought any Reference_Id with it.
+function adoptIds(space: IdSpace, value: TaggedValue): boolean {
+  const offset = space.next;
+  let next = offset;
+  const visited = new Set<object>();
+  // A stack instead of recursion, so a value nested to the Depth_Limit cannot overflow (11.4).
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (typeof item !== "object" || item === null || visited.has(item)) continue;
+    visited.add(item);
+    const fields = item as Record<string, unknown>;
+    const kind = fields.t;
+    if (kind === "ref" && typeof fields.ref === "number") {
+      fields.ref += offset;
+      next = Math.max(next, fields.ref + 1);
+    } else if (typeof kind === "string" && KINDS_WITH_IDS.has(kind) && typeof fields.id === "number") {
+      fields.id += offset;
+      next = Math.max(next, fields.id + 1);
+    }
+    if (idSpaces.has(item as TPromise | TIterator)) idSpaces.set(item as TPromise | TIterator, space);
+    for (const child of Object.values(fields)) stack.push(child);
+  }
+  space.next = next;
+  return next > offset;
+}
+
+// The added value sits where its promise or iterator sits, so its ids, moved past every other id,
+// can come before smaller ids in document order. Document order is the order in which `encode`
+// first reaches each object, so renumbering in that order keeps 8.3 true for the completed value
+// and `encode(decode(t))` gives the same ids back (13.3). Each id is defined before any ref to it
+// in document order, so every ref is renamed after its target.
+function renumberInReachOrder(space: IdSpace): void {
+  if (space.root === undefined) return;
+  const renamed = new Map<number, number>();
+  let next = 0;
+  const visited = new Set<object>();
+  const stack: unknown[] = [space.root];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (typeof item !== "object" || item === null || visited.has(item)) continue;
+    visited.add(item);
+    const fields = item as Record<string, unknown>;
+    const kind = fields.t;
+    if (kind === "ref" && typeof fields.ref === "number") {
+      const to = renamed.get(fields.ref);
+      if (to !== undefined) fields.ref = to;
+    } else if (typeof kind === "string" && KINDS_WITH_IDS.has(kind) && typeof fields.id === "number") {
+      renamed.set(fields.id, next);
+      fields.id = next;
+      next += 1;
+    }
+    // Pushed last child first, so the first child is the next one read.
+    const children = Object.values(fields);
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
+  space.next = next;
+}
+
 export function completePending(handle: PendingHandle, event: PendingEvent): void {
   const node = pendingNodes.get(handle);
-  if (node === undefined) throw new PendingError("the handle did not come from encode");
+  const space = node === undefined ? undefined : idSpaces.get(node);
+  if (node === undefined || space === undefined) throw new PendingError("the handle did not come from encode");
   if (!Number.isSafeInteger(event.at) || event.at < 0) {
     throw new PendingError("the event's at is not a Settlement_Position");
   }
+  let added = false;
   if (node.t === "promise") {
     if (event.kind !== "fulfilled" && event.kind !== "rejected") {
       throw new PendingError(`a ${String(event.kind)} event does not fit a promise handle`);
     }
     if (node.state.status !== "pending") throw new PendingError("the promise has already settled");
+    added = adoptIds(space, event.kind === "fulfilled" ? event.value : event.reason);
     node.state = event.kind === "fulfilled"
       ? { status: "fulfilled", value: event.value, at: event.at }
       : { status: "rejected", reason: event.reason, at: event.at };
-    return;
+  } else {
+    if (event.kind !== "yield" && event.kind !== "end") {
+      throw new PendingError(`a ${String(event.kind)} event does not fit an iterator handle`);
+    }
+    if (node.end.kind !== "unfinished") throw new PendingError("the iterator has already ended");
+    if (event.kind === "yield") {
+      added = adoptIds(space, event.value);
+      node.yields.push({ value: event.value, at: event.at });
+    } else {
+      if (!END_KINDS.has(event.end)) throw new PendingError('the end is not "return", "throw" or "early"');
+      const end: TIteratorEnd = { kind: event.end, at: event.at };
+      if (event.value !== undefined) {
+        added = adoptIds(space, event.value);
+        end.value = event.value;
+      }
+      node.end = end;
+    }
   }
-  if (event.kind !== "yield" && event.kind !== "end") {
-    throw new PendingError(`a ${String(event.kind)} event does not fit an iterator handle`);
-  }
-  if (node.end.kind !== "unfinished") throw new PendingError("the iterator has already ended");
-  if (event.kind === "yield") {
-    node.yields.push({ value: event.value, at: event.at });
-    return;
-  }
-  if (!END_KINDS.has(event.end)) throw new PendingError('the end is not "return", "throw" or "early"');
-  const end: TIteratorEnd = { kind: event.end, at: event.at };
-  if (event.value !== undefined) end.value = event.value;
-  node.end = end;
+  // A value with no ids leaves the numbering in document order, so the walk is skipped.
+  if (added) renumberInReachOrder(space);
 }
 
 type DecodeFrame = Frame<TaggedValue, unknown>;
@@ -926,6 +1075,9 @@ type DecodeStep = Step<TaggedValue, unknown>;
 // State shared by every handler during one `decode` call.
 interface DecodeContext {
   readonly table: ValueTable | undefined;
+  // Each Reference_Id met so far, mapped to the object decoded for it. An object is added as
+  // soon as it is made, before its children, so a circular ref finds it (8.4).
+  readonly ids: Map<number, unknown>;
 }
 
 type Kind = TaggedValue["t"];
@@ -956,6 +1108,7 @@ const decoders: { readonly [K in Kind]?: DecodeHandler<K> } = {
   promise: (node, frame) => decodePromise(node, frame),
   iterator: (node, frame) => decodeIterator(node, frame),
   class: (node, frame) => decodeClass(node, frame),
+  ref: (node, frame, ctx) => ({ out: decodeRef(node, frame, ctx) }),
   unsupported: (node, frame) => ({ out: decodeUnsupported(node, frame) }),
   redacted: (node, frame) => ({ out: decodeRedacted(node, frame) }),
 };
@@ -993,10 +1146,51 @@ function decodeSymbol(node: TSymbol, frame: DecodeFrame): symbol {
   throw new DecodeError('symbol kind is not "registered", "well-known" or "unique"', frame.pointer);
 }
 
-// A Stand_In is mapped to a copy of its node, so a later change to the caller's tree does not reach it.
+// A ref can only point back at an object already decoded, because `encode` defines each
+// Reference_Id where the object is first reached, before any ref to it.
+function decodeRef(node: TRef, frame: DecodeFrame, ctx: DecodeContext): unknown {
+  const ref: unknown = node.ref;
+  if (typeof ref !== "number" || !Number.isSafeInteger(ref) || ref < 0) {
+    throw new DecodeError("ref is not a whole number of 0 or more", frame.pointer);
+  }
+  if (!ctx.ids.has(ref)) throw new DecodeError(`Reference_Id ${ref} is not defined`, frame.pointer);
+  return ctx.ids.get(ref);
+}
+
+// Reads the optional `id` and `instanceId` of a node after its object is made, before its children run.
+function registerIds(node: TaggedValue, out: unknown, frame: DecodeFrame, ctx: DecodeContext): void {
+  const { id, instanceId } = node as { id?: unknown; instanceId?: unknown };
+  if (id === undefined && instanceId === undefined) return;
+  if (!KINDS_WITH_IDS.has(node.t)) throw new DecodeError(`a ${node.t} cannot carry an id or instanceId`, frame.pointer);
+  if (id !== undefined) {
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 0) {
+      throw new DecodeError("id is not a whole number of 0 or more", frame.pointer);
+    }
+    if (ctx.ids.has(id)) throw new DecodeError(`Reference_Id ${id} is defined twice`, frame.pointer);
+    ctx.ids.set(id, out);
+  }
+  if (instanceId !== undefined) {
+    if (typeof instanceId !== "string" || instanceId === "") {
+      throw new DecodeError("instanceId is not a non-empty string", frame.pointer);
+    }
+    // Every kind that can carry an id decodes to an object.
+    decodedInstanceIds.set(out as object, instanceId);
+  }
+}
+
+// A marker Stand_In is mapped to a copy of its node, so a later change to the caller's tree does not reach it.
 function keepStandIn<T extends object>(standIn: T, node: TaggedValue): T {
-  standIns.set(standIn, structuredClone(node));
+  const copy = structuredClone(node);
+  standIns.set(standIn, () => ({ out: structuredClone(copy) }));
   return standIn;
+}
+
+// A Settlement_Position: a whole number of 0 or more (7.7).
+function expectPosition(at: unknown, pointer: string): number {
+  if (typeof at !== "number" || !Number.isSafeInteger(at) || at < 0) {
+    throw new DecodeError("at is not a whole number of 0 or more", pointer);
+  }
+  return at;
 }
 
 function decodeFunction(node: TFunction, frame: DecodeFrame): unknown {
@@ -1014,26 +1208,52 @@ function decodeFunction(node: TFunction, frame: DecodeFrame): unknown {
   // The same attributes the engine gives `name` and `length` on a real function.
   Object.defineProperty(standIn, "name", { value: name, configurable: true });
   Object.defineProperty(standIn, "length", { value: length, configurable: true });
-  return keepStandIn(standIn, node);
+  // The walk adds the `id` and `instanceId`, so only the function's own fields are rebuilt here.
+  standIns.set(standIn, (_frame, ctx) => {
+    ctx.usedCallbackIds.add(callbackId);
+    return { out: { t: "function", callbackId, name, length } };
+  });
+  return standIn;
 }
 
 function decodePromise(node: TPromise, frame: DecodeFrame): DecodeStep {
   const state: unknown = node.state;
   const status: unknown = typeof state === "object" && state !== null ? Reflect.get(state, "status") : undefined;
-  if (status === "pending") return { out: keepStandIn(new Promise<never>(() => undefined), node) };
+  if (status === "pending") {
+    const pending = new Promise<never>(() => undefined);
+    standIns.set(pending, () => ({ out: { t: "promise", state: { status: "pending" } } }));
+    return { out: pending };
+  }
   if (status !== "fulfilled" && status !== "rejected") {
     throw new DecodeError('promise state is not "pending", "fulfilled" or "rejected"', frame.pointer);
   }
   const field = status === "fulfilled" ? "value" : "reason";
   const inner: unknown = Reflect.get(state as object, field);
   if (inner === undefined) throw new DecodeError(`promise state has no ${field}`, frame.pointer);
+  const at = expectPosition(Reflect.get(state as object, "at"), `${frame.pointer}/state/at`);
   const { promise, resolve, reject } = Promise.withResolvers<unknown>();
   // Handled at once, so a rejected Stand_In raises no `unhandledRejection` (7.4).
   if (status === "rejected") void promise.catch(() => undefined);
+  let settled: unknown;
   // The child settles the promise when its frame runs, before its own children fill it, so
   // `resolve` finds no `then` on it and fulfils with the value instead of adopting it.
-  const child = childFrame(frame, `/state/${field}`, inner as TaggedValue, status === "fulfilled" ? resolve : reject);
-  return { out: keepStandIn(promise, node), children: [child] };
+  const child = childFrame(frame, `/state/${field}`, inner as TaggedValue, (v) => {
+    settled = v;
+    if (status === "fulfilled") resolve(v);
+    else reject(v);
+  });
+  standIns.set(promise, (f) => {
+    const out: TPromise = {
+      t: "promise",
+      state: status === "fulfilled" ? { status, value: UNFILLED, at } : { status, reason: UNFILLED, at },
+    };
+    const place = (v: TaggedValue): void => {
+      if (out.state.status === "fulfilled") out.state.value = v;
+      else if (out.state.status === "rejected") out.state.reason = v;
+    };
+    return { out, children: [childFrame(f, `/state/${field}`, settled, place)] };
+  });
+  return { out: promise, children: [child] };
 }
 
 type StandInEnd = { readonly kind: TIteratorEnd["kind"]; value?: unknown };
@@ -1047,18 +1267,35 @@ function decodeIterator(node: TIterator, frame: DecodeFrame): DecodeStep {
     throw new DecodeError('iterator end is not "return", "throw", "early" or "unfinished"', frame.pointer);
   }
   const values: unknown[] = new Array<unknown>(yields.length);
+  const ats: number[] = [];
   const children = yields.map((item: unknown, i) => {
     const value: unknown = typeof item === "object" && item !== null ? Reflect.get(item, "value") : undefined;
     if (value === undefined) throw new DecodeError("iterator yield has no value", `${frame.pointer}/yields/${i}`);
+    ats.push(expectPosition(Reflect.get(item as object, "at"), `${frame.pointer}/yields/${i}/at`));
     return childFrame(frame, `/yields/${i}/value`, value as TaggedValue, (v) => { values[i] = v; });
   });
-  const ending: StandInEnd = { kind: kind as TIteratorEnd["kind"] };
+  const endKind = kind as TIteratorEnd["kind"];
+  const endAt = expectPosition(Reflect.get(end as object, "at"), `${frame.pointer}/end/at`);
+  const ending: StandInEnd = { kind: endKind };
   const endValue: unknown = Reflect.get(end as object, "value");
   if (endValue !== undefined) {
     children.push(childFrame(frame, "/end/value", endValue as TaggedValue, (v) => { ending.value = v; }));
   }
   const out = isAsync ? asyncStandIn(values, ending) : syncStandIn(values, ending);
-  return { out: keepStandIn(out, node), children };
+  standIns.set(out, (f) => {
+    const yielded = ats.map((at) => ({ value: UNFILLED, at }));
+    const node: TIterator = { t: "iterator", async: isAsync, yields: yielded, end: { kind: endKind, at: endAt } };
+    const again = values.map((v, i) =>
+      childFrame(f, `/yields/${i}/value`, v, (o) => { (yielded[i] as { value: TaggedValue }).value = o; }),
+    );
+    if (endValue !== undefined) {
+      const tail: TIteratorEnd = node.end;
+      tail.value = UNFILLED;
+      again.push(childFrame(f, "/end/value", ending.value, (o) => { tail.value = o; }));
+    }
+    return { out: node, children: again };
+  });
+  return { out, children };
 }
 
 // The generators read `values` and `ending` only when the app first calls `next`,
@@ -1383,7 +1620,7 @@ function decodeBigInt(v: unknown, frame: DecodeFrame): bigint {
 }
 
 export function decode(tagged: TaggedValue, table?: ValueTable): unknown {
-  const ctx: DecodeContext = { table };
+  const ctx: DecodeContext = { table, ids: new Map() };
   return walk<TaggedValue, unknown>(tagged, (frame) => {
     const kind: unknown = frame.input.t;
     // An own-property check, so a crafted kind such as "constructor" cannot reach Object.prototype.
@@ -1393,7 +1630,9 @@ export function decode(tagged: TaggedValue, table?: ValueTable): unknown {
       return notImplemented(`decode (${typeof kind === "string" ? kind : typeof kind})`);
     }
     // The kind picks the handler, so the node always has the type that handler takes.
-    return (handler as DecodeHandler<Kind>)(frame.input, frame, ctx);
+    const step = (handler as DecodeHandler<Kind>)(frame.input, frame, ctx);
+    registerIds(frame.input, step.out, frame, ctx);
+    return step;
   });
 }
 

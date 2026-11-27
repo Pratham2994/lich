@@ -625,6 +625,101 @@ describe("instance ids", () => {
   });
 });
 
+describe("shared and circular references", () => {
+  const emptyObject = (id?: number): TaggedValue =>
+    id === undefined ? { t: "object", v: [], proto: "object" } : { t: "object", v: [], proto: "object", id };
+  const ref = (id: number): TaggedValue => ({ t: "ref", ref: id });
+
+  // Re-encoding the decoded value must give the same JSON text, ids included (13.3).
+  function decodeAndCheck(tagged: TaggedValue): unknown {
+    const decoded = decode(JSON.parse(JSON.stringify(tagged)) as TaggedValue);
+    expect(JSON.stringify(encode(decoded).value)).toBe(JSON.stringify(tagged));
+    return decoded;
+  }
+
+  test("[a, a] stores a once and shares it again on decode", () => {
+    const a = {};
+    const tagged: TaggedValue = { t: "array", v: [emptyObject(0), ref(0)] };
+    expect(encode([a, a]).value).toStrictEqual(tagged);
+    const [first, second] = decodeAndCheck(tagged) as [object, object];
+    expect(first).toBe(second);
+  });
+
+  test("a self-referencing object encodes without error and decodes to the same cycle", () => {
+    const self: Record<string, unknown> = {};
+    self.self = self;
+    const tagged: TaggedValue = { t: "object", v: [{ key: str("self"), value: ref(0) }], proto: "object", id: 0 };
+    expect(encode(self).value).toStrictEqual(tagged);
+    const decoded = decodeAndCheck(tagged) as Record<string, unknown>;
+    expect(decoded.self).toBe(decoded);
+  });
+
+  test("a Map whose key and value are the same object keeps them one object", () => {
+    const k = {};
+    const tagged: TaggedValue = { t: "map", v: [[emptyObject(0), ref(0)]] };
+    expect(encode(new Map([[k, k]])).value).toStrictEqual(tagged);
+    const decoded = decodeAndCheck(tagged) as Map<object, object>;
+    const [[key, value]] = [...decoded] as [[object, object]];
+    expect(decoded.get(key)).toBe(value);
+    expect(key).toBe(value);
+  });
+
+  test("Reference_Ids follow first-reach order, not the order of the second appearance", () => {
+    const a = {};
+    const b = {};
+    expect(encode([a, b, b, a]).value).toStrictEqual({
+      t: "array",
+      v: [emptyObject(0), emptyObject(1), ref(1), ref(0)],
+    });
+  });
+
+  test("a ref to an id not defined before it is a decode error with its pointer", () => {
+    expect(() => decode({ t: "array", v: [ref(0)] })).toThrow(/Reference_Id 0 is not defined at \/v\/0/);
+    expect(() => decode({ t: "array", v: [ref(0), emptyObject(0)] })).toThrow(/Reference_Id 0 is not defined/);
+    expect(() => decode({ t: "array", v: [emptyObject(0), emptyObject(0)] })).toThrow(/defined twice at \/v\/1/);
+  });
+
+  test("a re-encoded promise Stand_In takes Reference_Ids from the current encode call", () => {
+    const stored: TaggedValue = {
+      t: "promise",
+      state: { status: "fulfilled", value: { t: "array", v: [emptyObject(0), ref(0)] }, at: 1 },
+    };
+    const standIn = decode(stored);
+    const x = {};
+    expect(encode([x, x, standIn]).value).toStrictEqual({
+      t: "array",
+      v: [
+        emptyObject(0),
+        ref(0),
+        { t: "promise", state: { status: "fulfilled", value: { t: "array", v: [emptyObject(1), ref(1)] }, at: 1 } },
+      ],
+    });
+  });
+
+  test("a default Callback_Id skips an id a function Stand_In already carries", () => {
+    const standIn = decode({ t: "function", callbackId: "cb0", name: "old", length: 0 });
+    const fresh = (): void => undefined;
+    const ids = (value: unknown[]): string[] =>
+      (encode(value).value as { v: { callbackId: string }[] }).v.map((fn) => fn.callbackId);
+    expect(ids([fresh, standIn])).toEqual(["cb1", "cb0"]);
+    expect(ids([standIn, fresh])).toEqual(["cb0", "cb1"]);
+  });
+
+  test("decode keeps each prefixed Instance_Id, so re-encoding writes it back", () => {
+    const tagged: TaggedValue = {
+      t: "array",
+      v: [
+        { t: "class", className: "Agent", own: [], instanceId: "p1#ua0", id: 0 },
+        { t: "error", name: "TypeError", message: "bad", instanceId: "p2#err0" },
+        { t: "regexp", source: "a", flags: "g", lastIndex: 0, instanceId: "p1#re0" },
+        { t: "function", callbackId: "p2#cb3", name: "f", length: 1, instanceId: "p2#fn0" },
+        ref(0),
+      ],
+    };
+    decodeAndCheck(tagged);
+  });
+});
+
 // A promise Stand_In settles on a later turn, so a short wait tells pending from settled.
 async function settledState(promise: Promise<unknown>): Promise<string> {
   const timeout = new Promise<string>((resolve) => setTimeout(() => { resolve("pending"); }, 20));

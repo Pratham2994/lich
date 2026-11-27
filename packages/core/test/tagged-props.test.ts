@@ -1,14 +1,180 @@
 // Property tests for the tagged codec (design, Correctness Properties).
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, types } from "node:util";
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { completePending, decode, encode, type PendingHandle, type TaggedValue } from "../src/tagged.js";
-import { arbitraryExactValue, arbitrarySymbol } from "./arbitraries.js";
+import {
+  completePending, decode, encode, type EncodeOptions, type PendingHandle, type TaggedValue,
+} from "../src/tagged.js";
+import { arbitraryExactValue, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
 
 // The decoder reads stored JSON, so each value goes through JSON on the way.
 function throughJson(value: unknown): TaggedValue {
   return JSON.parse(JSON.stringify(encode(value).value)) as TaggedValue;
 }
+
+const isObjectLike = (value: unknown): value is object =>
+  (typeof value === "object" && value !== null) || typeof value === "function";
+
+// Kinds whose Tagged_Value has no `id` field, so the format cannot share them. A Date that
+// appears twice decodes as two Dates, which is a known gap in the design's `TDate`. The rest
+// become Unsupported_Markers, which carry no id either.
+function keepsNoIdentity(value: object): boolean {
+  return (
+    types.isDate(value) || types.isProxy(value) || types.isBoxedPrimitive(value) ||
+    types.isWeakMap(value) || types.isWeakSet(value) || value instanceof WeakRef
+  );
+}
+
+// Each child slot that `encode` walks, named the same way on the original and the decoded value.
+// A unique symbol key decodes to a fresh symbol, so keys go by description and position.
+function childSlots(value: object): [string, unknown][] {
+  const slots: [string, unknown][] = [];
+  if (types.isMap(value)) {
+    [...value].forEach(([key, item], i) => slots.push([`key ${i}`, key], [`get ${i}`, item]));
+  } else if (types.isSet(value)) {
+    [...value].forEach((item, i) => slots.push([`item ${i}`, item]));
+  }
+  const counts = new Map<string, number>();
+  for (const key of Reflect.ownKeys(value)) {
+    const desc = Object.getOwnPropertyDescriptor(value, key);
+    if (desc === undefined || !("value" in desc)) continue;
+    const registered = typeof key === "symbol" ? Symbol.keyFor(key) : undefined;
+    const name =
+      typeof key === "string" ? JSON.stringify(key)
+      : registered !== undefined ? `Symbol.for(${JSON.stringify(registered)})`
+      : `Symbol(${String(key.description)})`;
+    const n = counts.get(name) ?? 0;
+    counts.set(name, n + 1);
+    slots.push([`${name}#${n}`, desc.value]);
+  }
+  return slots;
+}
+
+// Walks both values side by side. Two paths reach the same object in the original exactly when
+// they reach the same object in the decoded value, so the identity graphs match (8.4).
+function expectSameSharing(original: unknown, decoded: unknown): void {
+  const forward = new Map<object, object>();
+  const backward = new Map<object, object>();
+  const stack: [unknown, unknown, string][] = [[original, decoded, "$"]];
+  for (let task = stack.pop(); task !== undefined; task = stack.pop()) {
+    const [o, d, path] = task;
+    if (!isObjectLike(o) || keepsNoIdentity(o)) continue;
+    expect(isObjectLike(d), `${path} decoded to a primitive`).toBe(true);
+    const seen = forward.get(o);
+    if (seen !== undefined) {
+      expect(d === seen, `${path} is a shared object that decoded as two objects`).toBe(true);
+      continue;
+    }
+    expect(backward.has(d as object), `${path} is a new object that decoded as one met before`).toBe(false);
+    expect(d === o, `${path} decoded to the original object`).toBe(false);
+    forward.set(o, d as object);
+    backward.set(d as object, o);
+    // `encode` keeps no own field of a function, such as its `prototype` object.
+    if (typeof o === "function") continue;
+    const decodedSlots = new Map(childSlots(d as object));
+    for (const [name, child] of childSlots(o)) stack.push([child, decodedSlots.get(name), `${path} ${name}`]);
+  }
+}
+
+// Reads the Tagged_Value in document order, which is the walk's first-reach order, so each
+// `id` is the next number and each `ref` points back at an id already given (8.1, 8.3).
+function expectFirstReachIds(tagged: TaggedValue): void {
+  let next = 0;
+  const stack: unknown[] = [tagged];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (typeof item !== "object" || item === null) continue;
+    const fields = item as Record<string, unknown>;
+    if (fields.t === "ref") expect(fields.ref as number).toBeLessThan(next);
+    else if (fields.id !== undefined) expect(fields.id).toBe(next++);
+    stack.push(...Object.values(fields).toReversed());
+  }
+}
+
+// Feature: core-contracts, Property 1: Exact round trip.
+// Validates: Requirements 3.2, 3.3, 3.4, 4.1, 4.4, 4.7, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 13.1
+// `isDeepStrictEqual` skips non-enumerable keys and does not compare shared structure.
+// Property 15 checks the first and Property 9 the second, so this property leaves them alone.
+test("Property 1: exact round trip", () => {
+  fc.assert(
+    fc.property(arbitraryExactValue, (x) => {
+      expect(isDeepStrictEqual(decode(throughJson(x)), x)).toBe(true);
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// Feature: core-contracts, Property 1: Exact round trip (invalid Date).
+// Validates: Requirements 5.1
+// Node 22's isDeepStrictEqual compares Date time values with `!==`, so two invalid Dates never
+// match and `arbitraryExactValue` leaves them out. This example keeps 5.1 covered for them.
+test("Property 1 example: an invalid Date round-trips as an invalid Date", () => {
+  const decoded = decode(throughJson([new Date(NaN)])) as unknown[];
+  expect(decoded).toHaveLength(1);
+  expect(decoded[0]).toBeInstanceOf(Date);
+  expect(Number.isNaN((decoded[0] as Date).getTime())).toBe(true);
+});
+
+// Feature: core-contracts, Property 9: Shared and circular structure is preserved.
+// Validates: Requirements 8.1, 8.2, 8.3, 8.4
+test("Property 9: shared and circular structure is preserved", () => {
+  fc.assert(
+    fc.property(arbitraryValue, (x) => {
+      // 8.2: a circular value encodes without error.
+      const tagged = throughJson(x);
+      expectFirstReachIds(tagged);
+      // 8.3: the same value always gets the same ids.
+      expect(JSON.stringify(encode(x).value)).toBe(JSON.stringify(tagged));
+      expectSameSharing(x, decode(tagged));
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// Each settled value comes from its own `encode` call, so its ids start at 0 like the main value's.
+const sharedTwice = (value: unknown): { a: unknown[]; b: unknown[] } => {
+  const box = [value];
+  return { a: box, b: box };
+};
+
+// Feature: core-contracts, Property 9: Shared and circular structure is preserved (settled values).
+// Validates: Requirements 8.1, 8.2, 8.4
+test("Property 9: shared structure in settled promise and iterator values is preserved", async () => {
+  await fc.assert(
+    fc.asyncProperty(fc.tuple(arbitraryExactValue, arbitraryExactValue, arbitraryExactValue, arbitraryExactValue), async (parts) => {
+      const [main, settled, yielded, ended] = parts.map(sharedTwice);
+      const result = encode({ main, promise: Promise.resolve(), iterator: [][Symbol.iterator]() });
+      const [promise, iterator] = result.pending as [PendingHandle, PendingHandle];
+      completePending(promise, { kind: "fulfilled", value: encode(settled).value, at: 1 });
+      completePending(iterator, { kind: "yield", value: encode(yielded).value, at: 2 });
+      completePending(iterator, { kind: "end", end: "return", value: encode(ended).value, at: 3 });
+      const decoded = decode(JSON.parse(JSON.stringify(result.value)) as TaggedValue) as {
+        main: unknown; promise: Promise<unknown>; iterator: Iterator<unknown, unknown>;
+      };
+      const values = [decoded.main, await decoded.promise, decoded.iterator.next().value, decoded.iterator.next().value];
+      expectSameSharing([main, settled, yielded, ended], values);
+    }),
+    { numRuns: 200 },
+  );
+});
+
+// Feature: core-contracts, Property 9: Shared and circular structure is preserved (nested handles).
+// Validates: Requirements 8.1, 8.4
+test("Property 9 example: a handle inside a settled value takes ids past the outer value's", async () => {
+  const outer = sharedTwice(1);
+  const inner = { ...sharedTwice(2), iterator: [][Symbol.iterator]() };
+  const last = sharedTwice(3);
+  const result = encode({ outer, promise: Promise.resolve() });
+  const innerResult = encode(inner);
+  completePending(result.pending[0] as PendingHandle, { kind: "fulfilled", value: innerResult.value, at: 1 });
+  // The inner handle came from the inner `encode`, but its value now sits inside the outer one.
+  completePending(innerResult.pending[0] as PendingHandle, { kind: "yield", value: encode(last).value, at: 2 });
+  const tagged = JSON.parse(JSON.stringify(result.value)) as TaggedValue;
+  expect(JSON.stringify(tagged).match(/"id":\d+/g)).toEqual(['"id":0', '"id":1', '"id":2']);
+  const decoded = decode(tagged) as { outer: unknown; promise: Promise<{ iterator: Iterator<unknown, unknown> }> };
+  const settled = await decoded.promise;
+  expectSameSharing([outer, inner, last], [decoded.outer, settled, settled.iterator.next().value]);
+});
 
 // Feature: core-contracts, Property 10: Symbols decode by registration kind.
 // Validates: Requirements 6.1, 6.2, 6.3
@@ -613,5 +779,276 @@ test("Property 13: proxies and unknown types become unsupported markers without 
       expect(result.pending).toEqual([]);
     }),
     { numRuns: 500 },
+  );
+});
+
+// One settlement the recorder could write for a pending promise or iterator. `pick` chooses the
+// event that fits the handle's kind, and `value` is encoded on its own, as the recorder does.
+const settlement = fc.record({ pick: fc.nat(), withValue: fc.boolean(), value: arbitraryValue });
+
+// Settles the pending parts of `result` in place, handle by handle, including handles that a
+// settled value brings with it. An iterator can take more than one event, so it stays in the queue
+// until it ends.
+function settleSome(
+  result: { readonly pending: readonly PendingHandle[] },
+  plan: readonly { readonly pick: number; readonly withValue: boolean; readonly value: unknown }[],
+  optionsFor?: (at: number) => EncodeOptions,
+): void {
+  const queue = [...result.pending];
+  plan.forEach(({ pick, withValue, value }, at) => {
+    const handle = queue.shift();
+    if (handle === undefined) return;
+    const encoded = encode(value, optionsFor?.(at));
+    queue.push(...encoded.pending);
+    if (handle.kind === "promise") {
+      // A promise that resolves with a promise adopts it, so no promise is ever fulfilled with
+      // one. A recorder can only see that value as a rejection reason.
+      completePending(handle, pick % 2 === 0 && encoded.value.t !== "promise"
+        ? { kind: "fulfilled", value: encoded.value, at }
+        : { kind: "rejected", reason: encoded.value, at });
+      return;
+    }
+    const end = (["return", "throw", "early"] as const)[pick % 4];
+    if (end === undefined) {
+      completePending(handle, { kind: "yield", value: encoded.value, at });
+      queue.push(handle);
+    } else {
+      completePending(handle, withValue ? { kind: "end", end, value: encoded.value, at } : { kind: "end", end, at });
+    }
+  });
+}
+
+// Walks a Tagged_Value and names the first part that is not plain JSON data: only null, booleans,
+// finite numbers other than -0, strings, plain objects and dense arrays, with string keys and
+// enumerable data properties, and no object reached twice, so JSON text writes each part once.
+function firstNonJsonPart(tagged: unknown): string | undefined {
+  const seen = new Set<object>();
+  const stack: [unknown, string][] = [[tagged, "$"]];
+  for (let task = stack.pop(); task !== undefined; task = stack.pop()) {
+    const [item, path] = task;
+    if (item === null || typeof item === "string" || typeof item === "boolean") continue;
+    if (typeof item === "number") {
+      if (!Number.isFinite(item) || Object.is(item, -0)) return `${path} is the number ${String(item)}`;
+      continue;
+    }
+    if (typeof item !== "object") return `${path} is of type ${typeof item}`;
+    if (seen.has(item)) return `${path} is an object reached twice`;
+    seen.add(item);
+    const proto = Object.getPrototypeOf(item) as unknown;
+    const isArray = Array.isArray(item);
+    if (proto !== (isArray ? Array.prototype : Object.prototype)) return `${path} has a prototype other than Object or Array`;
+    for (const key of Reflect.ownKeys(item)) {
+      if (typeof key === "symbol") return `${path} has a symbol key`;
+      if (isArray && key === "length") continue;
+      const desc = Object.getOwnPropertyDescriptor(item, key);
+      if (desc === undefined || !("value" in desc) || desc.enumerable !== true) return `${path}.${key} is not an enumerable data property`;
+      stack.push([desc.value, `${path}.${key}`]);
+    }
+    // JSON text writes an array's indices only, so any hole or extra key would change.
+    const length = isArray ? (item as unknown[]).length : 0;
+    if (isArray && (Object.keys(item).length !== length || Array.from({ length }, (_, i) => i).some((i) => !Object.hasOwn(item, i)))) {
+      return `${path} has a hole or a key that is not an index`;
+    }
+  }
+  return undefined;
+}
+
+// Feature: core-contracts, Property 2: Tagged value survives JSON.
+// Validates: Requirements 2.3
+test("Property 2: tagged value survives JSON", () => {
+  fc.assert(
+    fc.property(arbitraryValue, fc.array(settlement, { maxLength: 4 }), (x, plan) => {
+      const result = encode(x);
+      settleSome(result, plan);
+      const t = result.value;
+      expect(firstNonJsonPart(t)).toBeUndefined();
+      expect(isDeepStrictEqual(JSON.parse(JSON.stringify(t)), t)).toBe(true);
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// Feature: core-contracts, Property 3: Encoding is deterministic.
+// Validates: Requirements 2.4
+// `JSON.stringify` stands in for the canonical form until task 7, since both calls build their
+// objects the same way. An `idPrefix` changes the default Callback_Ids, so each option set is
+// compared with itself.
+test("Property 3: encoding is deterministic", () => {
+  fc.assert(
+    fc.property(arbitraryValue, (x) => {
+      for (const options of [undefined, { idPrefix: "p:" }]) {
+        expect(JSON.stringify(encode(x, options).value)).toBe(JSON.stringify(encode(x, options).value));
+      }
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// Gives every other object it is asked about an Instance_Id, as a recorder tags only the values
+// that later calls use. The prefix keeps the ids of separate `encode` calls apart (8.7).
+function instanceIdsFrom(prefix: string): (obj: object) => string | undefined {
+  const given = new WeakMap<object, string | undefined>();
+  let next = 0;
+  return (obj) => {
+    if (!given.has(obj)) {
+      given.set(obj, next % 2 === 0 ? `${prefix}i${String(next)}` : undefined);
+      next += 1;
+    }
+    return given.get(obj);
+  };
+}
+
+const recorderOptions = (prefix: string): EncodeOptions => ({ idPrefix: prefix, instanceIdFor: instanceIdsFrom(prefix) });
+
+// A live value never encodes to a Redacted_Marker, so decoded markers are put beside it.
+const valueWithRedacted = fc
+  .tuple(arbitraryValue, fc.array(redactedMarker, { maxLength: 2 }))
+  .map(([x, markers]) => (markers.length === 0 ? x : [x, ...markers.map((r) => decode(r))]));
+
+const recordedSettlement = fc.record({ pick: fc.nat(), withValue: fc.boolean(), value: valueWithRedacted });
+
+// Feature: core-contracts, Property 4: Codec idempotence over tagged values.
+// Validates: Requirements 13.3
+test("Property 4: codec idempotence over tagged values", () => {
+  fc.assert(
+    fc.property(valueWithRedacted, fc.array(recordedSettlement, { maxLength: 4 }), (x, plan) => {
+      const result = encode(x, recorderOptions("p1#"));
+      settleSome(result, plan, (at) => recorderOptions(`p1#s${String(at)}:`));
+      const text = JSON.stringify(result.value);
+      const t = JSON.parse(text) as TaggedValue;
+      expect(JSON.stringify(encode(decode(t)).value)).toBe(text);
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// The snapshot calls only built-ins saved here, so a value that overrides `forEach`, `getTime` or
+// a view getter cannot run code during it, and it reads every property through its descriptor.
+function saved(proto: object, key: string, part: "value" | "get"): (target: object, ...args: unknown[]) => unknown {
+  const fn: unknown = Reflect.get(Object.getOwnPropertyDescriptor(proto, key) ?? {}, part);
+  if (typeof fn !== "function") throw new Error(`no built-in ${part} for ${key}`);
+  return (target, ...args) => Reflect.apply(fn, target, args) as unknown;
+}
+const typedArrayProto = Object.getPrototypeOf(Uint8Array.prototype) as object;
+const viewParts = ["buffer", "byteOffset", "byteLength"];
+const savedBuiltIns = {
+  mapForEach: saved(Map.prototype, "forEach", "value"),
+  setForEach: saved(Set.prototype, "forEach", "value"),
+  getTime: saved(Date.prototype, "getTime", "value"),
+  arrayBufferLength: saved(ArrayBuffer.prototype, "byteLength", "get"),
+  typed: viewParts.map((key) => saved(typedArrayProto, key, "get")),
+  dataView: viewParts.map((key) => saved(DataView.prototype, key, "get")),
+};
+
+// A primitive is written as text. Objects, symbols and accessor functions are written by identity,
+// as a number from a table that the before and after snapshots share.
+type Slot = string | { readonly ref: number };
+interface PropSnapshot {
+  readonly key: Slot;
+  readonly enumerable: boolean;
+  readonly configurable: boolean;
+  readonly value?: Slot;
+  readonly writable?: boolean;
+  readonly get?: Slot;
+  readonly set?: Slot;
+}
+interface NodeSnapshot {
+  readonly ref: number;
+  readonly proto: Slot;
+  readonly extensible: boolean;
+  readonly props: readonly PropSnapshot[];
+  readonly entries?: readonly Slot[];
+  readonly time?: string;
+  readonly bytes?: { readonly buffer: Slot; readonly byteOffset: number; readonly byteLength: number; readonly data: readonly number[] };
+}
+
+function snapshotOf(root: unknown, identities: Map<unknown, number>): NodeSnapshot[] {
+  const nodes: NodeSnapshot[] = [];
+  const queue: object[] = [];
+  const queued = new Set<object>();
+  const identity = (value: unknown): { readonly ref: number } => {
+    let ref = identities.get(value);
+    if (ref === undefined) {
+      ref = identities.size;
+      identities.set(value, ref);
+    }
+    return { ref };
+  };
+  // A walked object joins the queue. Prototypes and accessor functions are compared by identity only.
+  const slot = (value: unknown, walk = true): Slot => {
+    if (typeof value === "number") return `number:${Object.is(value, -0) ? "-0" : String(value)}`;
+    if (typeof value === "bigint") return `bigint:${String(value)}`;
+    if (typeof value === "string") return `string:${value}`;
+    if (typeof value === "boolean" || value === undefined || value === null) return String(value);
+    if (typeof value === "symbol") return identity(value);
+    const obj = value;
+    if (walk && !queued.has(obj)) {
+      queued.add(obj);
+      queue.push(obj);
+    }
+    return identity(obj);
+  };
+  slot(root);
+  for (let obj = queue.shift(); obj !== undefined; obj = queue.shift()) {
+    const props = Reflect.ownKeys(obj).map((key): PropSnapshot => {
+      const desc = Reflect.getOwnPropertyDescriptor(obj, key) as PropertyDescriptor;
+      const base = { key: slot(key), enumerable: desc.enumerable === true, configurable: desc.configurable === true };
+      // A RegExp's `lastIndex` is an own data property, so its value is recorded here (13.4).
+      return "value" in desc
+        ? { ...base, value: slot(desc.value), writable: desc.writable === true }
+        : { ...base, get: slot(Reflect.get(desc, "get"), false), set: slot(Reflect.get(desc, "set"), false) };
+    });
+    const node: NodeSnapshot = { ref: identity(obj).ref, proto: slot(Reflect.getPrototypeOf(obj), false), extensible: Reflect.isExtensible(obj), props };
+    const entries: Slot[] = [];
+    let extra: Partial<NodeSnapshot> = {};
+    if (types.isMap(obj)) {
+      savedBuiltIns.mapForEach(obj, (value: unknown, key: unknown) => entries.push(slot(key), slot(value)));
+      extra = { entries };
+    } else if (types.isSet(obj)) {
+      savedBuiltIns.setForEach(obj, (value: unknown) => entries.push(slot(value)));
+      extra = { entries };
+    } else if (types.isDate(obj)) {
+      extra = { time: String(savedBuiltIns.getTime(obj)) };
+    } else if (types.isArrayBuffer(obj)) {
+      const byteLength = savedBuiltIns.arrayBufferLength(obj) as number;
+      extra = { bytes: { buffer: identity(obj), byteOffset: 0, byteLength, data: [...new Uint8Array(obj)] } };
+    } else if (types.isArrayBufferView(obj)) {
+      const getters = types.isDataView(obj) ? savedBuiltIns.dataView : savedBuiltIns.typed;
+      const [buffer, byteOffset, byteLength] = getters.map((get) => get(obj)) as [ArrayBuffer, number, number];
+      extra = { bytes: { buffer: identity(buffer), byteOffset, byteLength, data: [...new Uint8Array(buffer, byteOffset, byteLength)] } };
+    }
+    nodes.push({ ...node, ...extra });
+  }
+  return nodes;
+}
+
+// RegExps that keep state between matches, so a stray `exec` or `test` during encoding moves `lastIndex`.
+const statefulRegExpPlan = fc.record({
+  source: fc.constantFrom("a", "[a-z]+", "(?<word>\\w+)", "", "\\d"),
+  stateful: fc.constantFrom("g", "y", "gy"),
+  more: fc.subarray(["d", "i", "m", "s", "u"]),
+  lastIndex: fc.integer({ min: 1, max: 20 }),
+});
+
+// Feature: core-contracts, Property 7: Encode does not mutate its input.
+// Validates: Requirements 13.4
+test("Property 7: encode does not mutate its input", () => {
+  fc.assert(
+    fc.property(arbitraryValue, fc.array(statefulRegExpPlan, { minLength: 1, maxLength: 3 }), (x, plans) => {
+      // Built here, not in the generator, so a shrink never reuses a RegExp an earlier run touched.
+      const regexps = plans.map(({ source, stateful, more, lastIndex }) => {
+        const re = new RegExp(source, stateful + more.join(""));
+        re.lastIndex = lastIndex;
+        return re;
+      });
+      // Each RegExp is reached three times: as an item, as a Map key and as a Map value.
+      const value = [x, regexps, new Map(regexps.map((re) => [re, re]))];
+      const identities = new Map<unknown, number>();
+      const before = snapshotOf(value, identities);
+      encode(value);
+      expect(snapshotOf(value, identities)).toStrictEqual(before);
+      regexps.forEach((re, i) => { expect(re.lastIndex).toBe(plans[i]?.lastIndex); });
+    }),
+    { numRuns: 1000 },
   );
 });

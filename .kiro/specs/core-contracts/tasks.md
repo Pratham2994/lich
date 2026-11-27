@@ -129,37 +129,37 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Build each Proxy with traps that record every call, and fail if any trap ran.
     - **Validates: Requirements 11.1, 11.2, 11.5**
 
-- [ ] 4. Implement shared references and object identity, then the codec-wide properties
-  - [~] 4.1 Implement Reference_Ids, Instance_Ids and Callback_Ids
+- [x] 4. Implement shared references and object identity, then the codec-wide properties
+  - [x] 4.1 Implement Reference_Ids, Instance_Ids and Callback_Ids
     - Number objects by Reference_Id (`id`) in the order they are first reached. Store a later appearance as `{ "t": "ref", "ref": <id> }`. A circular value encodes without error.
     - `decode` rebuilds the value so the same objects are shared in the same places.
     - Every object Kind can carry an optional `instanceId`, and `TFunction` carries its `callbackId`. Both are non-empty strings. The codec keeps any per-process or per-test-file prefix the recorder puts on them, such as `p1#re0`.
     - Add named examples to `test/tagged-kinds.test.ts`: `[a, a]`, a self-referencing object, and a Map whose key and value are the same object.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 27.2_
 
-  - [~] 4.2 Write the property test for shared and circular structure in `test/tagged-props.test.ts`
+  - [x] 4.2 Write the property test for shared and circular structure in `test/tagged-props.test.ts`
     - **Property 9: Shared and circular structure is preserved**
     - **Validates: Requirements 8.1, 8.2, 8.3, 8.4**
 
-  - [~] 4.3 Write the property test for the exact round trip in `test/tagged-props.test.ts`
+  - [x] 4.3 Write the property test for the exact round trip in `test/tagged-props.test.ts`
     - **Property 1: Exact round trip**
     - Use the Exact_Kinds generator and `util.isDeepStrictEqual` as Deep_Equal.
     - **Validates: Requirements 3.2, 3.3, 3.4, 4.1, 4.4, 4.7, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 13.1**
 
-  - [~] 4.4 Write the property test for JSON survival in `test/tagged-props.test.ts`
+  - [x] 4.4 Write the property test for JSON survival in `test/tagged-props.test.ts`
     - **Property 2: Tagged value survives JSON**
     - **Validates: Requirements 2.3**
 
-  - [~] 4.5 Write the property test for determinism in `test/tagged-props.test.ts`
+  - [x] 4.5 Write the property test for determinism in `test/tagged-props.test.ts`
     - **Property 3: Encoding is deterministic**
     - Compare the two encodings as JSON text. Use `JSON.stringify` here so this test does not depend on the canonical form, which comes in task 7.
     - **Validates: Requirements 2.4**
 
-  - [~] 4.6 Write the property test for codec idempotence in `test/tagged-props.test.ts`
+  - [x] 4.6 Write the property test for codec idempotence in `test/tagged-props.test.ts`
     - **Property 4: Codec idempotence over tagged values**
     - **Validates: Requirements 13.3**
 
-  - [~] 4.7 Write the property test for input mutation in `test/tagged-props.test.ts`
+  - [x] 4.7 Write the property test for input mutation in `test/tagged-props.test.ts`
     - **Property 7: Encode does not mutate its input**
     - Snapshot each value before `encode`, including every RegExp `lastIndex`, and compare after.
     - **Validates: Requirements 13.4**
