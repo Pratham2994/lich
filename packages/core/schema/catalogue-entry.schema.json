@@ -1,0 +1,258 @@
+{
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "original",
+    "revival",
+    "versions",
+    "deadReasons",
+    "alive",
+    "passingProjects",
+    "lastCheckedAt"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "original": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revival": {
+      "type": "string",
+      "minLength": 1
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "version",
+          "fixes",
+          "proofReport"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fixes": {
+            "type": "string",
+            "minLength": 1
+          },
+          "proofReport": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "deadReasons": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "advisories"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "advisory"
+              },
+              "advisories": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "aliases",
+                    "severity",
+                    "range",
+                    "fixed"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "aliases": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "severity": {
+                      "type": "string"
+                    },
+                    "range": {
+                      "type": "string"
+                    },
+                    "fixed": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "none"
+                        },
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "versions"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "deprecated"
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "message"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "repoUrl",
+              "archivedAt"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "archived"
+              },
+              "repoUrl": {
+                "type": "string"
+              },
+              "archivedAt": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "lastRelease"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "stale"
+              },
+              "lastRelease": {
+                "type": "string"
+              },
+              "lastCommit": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "node",
+              "detail"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "node-incompatible"
+              },
+              "node": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "replacements",
+              "source"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "replaceable"
+              },
+              "replacements": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "advisories"
+                  },
+                  {
+                    "type": "string",
+                    "const": "npm"
+                  },
+                  {
+                    "type": "string",
+                    "const": "repo-host"
+                  },
+                  {
+                    "type": "string",
+                    "const": "replacements"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "alive": {
+      "type": "boolean"
+    },
+    "passingProjects": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lastCheckedAt": {
+      "type": "string"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/Pratham2994/lich/main/packages/core/schema/catalogue-entry.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

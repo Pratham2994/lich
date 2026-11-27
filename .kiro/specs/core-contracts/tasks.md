@@ -399,15 +399,15 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Add `arbitraryCatalogueEntry` and `arbitraryCatalogueIndex`.
     - _Requirements: 27.3, 27.6_
 
-- [ ] 11. Generate the schema files and guard them against drift
-  - [~] 11.1 Write the five root schema definitions in `src/schema-defs.ts`
+- [x] 11. Generate the schema files and guard them against drift
+  - [x] 11.1 Write the five root schema definitions in `src/schema-defs.ts`
     - Export one root definition each for the Soul_Document, the Proof_Report, the Scan_Result, the Catalogue_Entry and the Catalogue_Index.
     - Give each an `$id` and `$schema` set to `https://json-schema.org/draft/2020-12/schema`, passed as TypeBox options.
     - In the soul and Proof_Report schemas, define `TaggedValue` once under `$defs`, as the union of every kind from 2.2, including `redacted`. Use `Type.Unsafe` with an `if`/`then` on `t` where the union needs it, as the design describes. Check that every `Type.Ref("TaggedValue")` resolves inside its own file.
     - `formatVersion` in each root is the literal from the matching constant in `src/versions.ts`.
     - _Requirements: 11.7, 25.1, 25.2, 25.3, 26.1_
 
-  - [~] 11.2 Write the schema generator and commit the schema files
+  - [x] 11.2 Write the schema generator and commit the schema files
     - Write `packages/core/scripts/gen-schema.ts`. It turns each root definition into JSON and writes `soul.schema.json`, `proof-report.schema.json`, `scan-result.schema.json`, `catalogue-entry.schema.json` and `catalogue-index.schema.json` to `packages/core/schema/`, with two-space indentation, `\n` line endings and a final newline.
     - Add `scripts` to the `include` of `packages/core/tsconfig.json`, so typecheck and lint cover it. Leave `tsconfig.build.json` unchanged, so the script never ships.
     - Add a `gen-schema` script to `packages/core/package.json` that runs the generator. Pick a way to run it that works with the repo's `nodenext` imports, for example Node type stripping over the built `dist/` output, and add no new dev dependency.
@@ -415,7 +415,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Run the generator and commit the five files.
     - _Requirements: 1.7, 15.8, 25.1, 25.2, 25.6_
 
-  - [~] 11.3 Write the schema drift test in `test/schema-drift.test.ts`
+  - [x] 11.3 Write the schema drift test in `test/schema-drift.test.ts`
     - For each of the five files, derive the JSON Schema from its root definition the same way the generator does, and check it is deep-equal to the committed file. A failure names the file.
     - Check each file has an `$id` and names draft 2020-12 in `$schema`, and that the soul and Proof_Report files define `TaggedValue` once with every Kind, including `redacted`.
     - Check each `@lich/core/schema/<name>` export resolves to its committed file.

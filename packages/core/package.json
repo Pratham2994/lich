@@ -8,11 +8,24 @@
       "@lich/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./schema/soul": "./schema/soul.schema.json",
+    "./schema/proof-report": "./schema/proof-report.schema.json",
+    "./schema/scan-result": "./schema/scan-result.schema.json",
+    "./schema/catalogue-entry": "./schema/catalogue-entry.schema.json",
+    "./schema/catalogue-index": "./schema/catalogue-index.schema.json"
+  },
+  "imports": {
+    "#schema-defs": {
+      "@lich/source": "./src/schema-defs.ts",
+      "types": "./dist/schema-defs.d.ts",
+      "default": "./dist/schema-defs.js"
     }
   },
   "scripts": {
     "typecheck": "tsc -b tsconfig.json",
-    "build": "tsc -b tsconfig.build.json"
+    "build": "tsc -b tsconfig.build.json",
+    "gen-schema": "npm run build && node --experimental-strip-types scripts/gen-schema.ts"
   },
   "dependencies": {
     "typebox": "1.4.7"

@@ -13,8 +13,9 @@ import {
 
 // Child positions point at the one shared Tagged_Value definition (Requirement 25.1).
 // The static type comes from the hand-written union, because a recursive `Static`
-// type costs seconds of type-checking.
-const TaggedValueRef = Type.Unsafe<TaggedValue>(Type.Ref("TaggedValue"));
+// type costs seconds of type-checking. A bare "TaggedValue" would resolve against the
+// root `$id` to a sibling URL, so the pointer names the `$defs` entry in the same file.
+const TaggedValueRef = Type.Unsafe<TaggedValue>(Type.Ref("#/$defs/TaggedValue"));
 
 const Count = Type.Integer({ minimum: 0 });
 // Durations and AI credits (Requirement 19).
@@ -561,3 +562,83 @@ export const CatalogueIndexDef = Type.Object({
   formatVersion: Type.Literal(CATALOGUE_INDEX_FORMAT_VERSION),
   items: Type.Array(CatalogueSummaryDef),
 });
+
+// The root of each schema file (Requirement 25). `scripts/gen-schema.ts` writes these out.
+const DRAFT = "https://json-schema.org/draft/2020-12/schema";
+const SCHEMA_BASE = "https://raw.githubusercontent.com/Pratham2994/lich/main/packages/core/schema/";
+// Every member of the TaggedValue union, keyed by its `t` (Requirement 2.2, 11.7).
+const TAGGED_KINDS = {
+  undefined: TUndefinedDef,
+  null: TNullDef,
+  boolean: TBoolDef,
+  number: TNumberDef,
+  bigint: TBigIntDef,
+  string: TStringDef,
+  array: TArrayDef,
+  object: TObjectDef,
+  date: TDateDef,
+  regexp: TRegExpDef,
+  error: TErrorDef,
+  map: TMapDef,
+  set: TSetDef,
+  binary: TBinaryDef,
+  symbol: TSymbolDef,
+  function: TFunctionDef,
+  promise: TPromiseDef,
+  iterator: TIteratorDef,
+  class: TClassDef,
+  ref: TRefDef,
+  tableRef: TTableRefDef,
+  unsupported: TUnsupportedDef,
+  redacted: TRedactedDef,
+} as const;
+// A plain anyOf would report a failure against all 23 kinds at once; branching on `t`
+// checks a value against its own kind only, so a failure names one rule.
+export const TaggedValueDef = Type.Unsafe<TaggedValue>({
+  type: "object",
+  required: ["t"],
+  properties: { t: { enum: Object.keys(TAGGED_KINDS) } },
+  allOf: Object.entries(TAGGED_KINDS).map(([t, def]) => ({
+    if: { properties: { t: { const: t } } },
+    then: def,
+  })),
+});
+const taggedDefs = { TaggedValue: TaggedValueDef };
+export const SoulSchema = Type.Object(SoulDocumentDef.properties, {
+  $id: `${SCHEMA_BASE}soul.schema.json`,
+  $schema: DRAFT,
+  $defs: taggedDefs,
+});
+export const ProofReportSchema = Type.Object(ProofReportDef.properties, {
+  $id: `${SCHEMA_BASE}proof-report.schema.json`,
+  $schema: DRAFT,
+  $defs: taggedDefs,
+});
+export const ScanResultSchema = Type.Object(ScanResultDef.properties, {
+  $id: `${SCHEMA_BASE}scan-result.schema.json`,
+  $schema: DRAFT,
+});
+export const CatalogueEntrySchema = Type.Object(CatalogueEntryDef.properties, {
+  $id: `${SCHEMA_BASE}catalogue-entry.schema.json`,
+  $schema: DRAFT,
+});
+export const CatalogueIndexSchema = Type.Object(CatalogueIndexDef.properties, {
+  $id: `${SCHEMA_BASE}catalogue-index.schema.json`,
+  $schema: DRAFT,
+});
+
+// The file name of each root. The generator and the drift test both read this list, so
+// they cannot disagree on which file holds which schema.
+export const SCHEMA_FILES = {
+  "soul.schema.json": SoulSchema,
+  "proof-report.schema.json": ProofReportSchema,
+  "scan-result.schema.json": ScanResultSchema,
+  "catalogue-entry.schema.json": CatalogueEntrySchema,
+  "catalogue-index.schema.json": CatalogueIndexSchema,
+} as const;
+
+// One serialisation shared by the generator and the drift test. `JSON.stringify` drops
+// TypeBox's symbol-keyed metadata, so only the JSON Schema itself is written.
+export function schemaJson(root: object): string {
+  return `${JSON.stringify(root, null, 2)}\n`;
+}
