@@ -2,17 +2,18 @@
 
 ## Overview
 
-This plan fills `packages/core` (`@lich/core`) in small steps. Each step builds on the one before it. The first steps set up the package and write the tagged codec kind group by kind group. Later steps add shared references, the Value_Table, the Depth_Limit and safe decoding, then the comparator, then the canonical form and the checksum. Every property from the design that these steps touch gets its own fast-check test next to the code it checks.
+This plan fills `packages/core` (`@lich/core`) in small steps. Each step builds on the one before it. The first steps set up the package and write the tagged codec kind group by kind group. Later steps add shared references, the Value_Table, the Depth_Limit and safe decoding, then the comparator, then the canonical form, the checksum and the function that moves large values into the Value_Table. Every property from the design that these steps touch gets its own fast-check test next to the code it checks.
 
-All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` and run under the root `npm test`. Until the Public_API re-exports are added, tests import the modules in `src/` directly, so `src/index.ts` and its placeholder test stay as they are.
+All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` and run under the root `npm test`. Until the Public_API re-exports are added in task 13.1, tests import the modules in `src/` directly, so `src/index.ts` and its placeholder test stay as they are.
 
 ## Tasks
 
 - [ ] 1. Set up `@lich/core` for the codec work
-  - Start from the latest `origin/main` (the repo skeleton). Create the branch for the task as `AGENTS.md` sets out, named `p1/core-contracts-<task>` or `p2/core-contracts-<task>`.
+  - Run every task in this plan on the existing branch `p2/core-contracts`, and create no other branches. This spec uses one branch and one pull request, an exception to the one-task-per-branch rule in `AGENTS.md`, because each task builds on the one before.
+  - First merge the latest `origin/main`, which now holds the merged repo skeleton, into `p2/core-contracts`. Then run `npm ci`.
   - Add `typebox` at exactly `1.4.7` to `dependencies` in `packages/core/package.json`. This is the only runtime dependency from npm. `node:crypto` is a built-in and needs no entry.
   - Add `fast-check` at exactly `4.11.0` to `devDependencies` in `packages/core/package.json`, so it never becomes a runtime dependency of `@lich/core`. Install both with npm workspaces so the root `package-lock.json` updates.
-  - Make no tsconfig change in this part. `packages/core/tsconfig.json` already includes `src` and `test`, and `tsconfig.build.json` already builds `src` only. The design's `scripts/` folder and the schema `exports` entries are added with the schema generator.
+  - Make no tsconfig change in this part. `packages/core/tsconfig.json` already includes `src` and `test`, and `tsconfig.build.json` already builds `src` only. The design's `scripts/` folder and the schema `exports` entries are added with the schema generator in task 11.2.
   - Do not use `typebox/compile`, `eval`, `new Function` or dynamic import anywhere in `src/`.
   - _Requirements: 1.1, 1.4, 1.5, 12.1, 27.1, 27.3_
 
@@ -57,7 +58,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Errors with `name`, `message`, `code`, `cause`, the `errors` list of an AggregateError, other own data fields and an optional `stack`. `decode` returns the Stand_In the design describes: the recorded class when it is a known global, else a plain `Error`, with no live stack.
     - A thrown value that is not an Error encodes by its own Kind, so `throw "text"` and `throw undefined` are kept.
     - Add named examples to `test/tagged-kinds.test.ts`, including a groups object with a `null` prototype and an AggregateError with a `cause`.
-    - Add an example test with a RegExp that has the `g` flag: encode it, call `exec`, encode it again, and check that `lastIndex` is 0 in the first Tagged_Value and the new position in the second, and that neither `encode` call changed the RegExp's `lastIndex`. The Soul_Call fields that hold this Instance_State come with the soul format.
+    - Add an example test with a RegExp that has the `g` flag: encode it, call `exec`, encode it again, and check that `lastIndex` is 0 in the first Tagged_Value and the new position in the second, and that neither `encode` call changed the RegExp's `lastIndex`. The Soul_Call fields that hold this Instance_State come with the soul format, and task 12.4 checks them in a soul.
     - _Requirements: 4.3, 4.4, 4.5, 4.7, 5.1, 5.2, 5.3, 5.4, 5.8, 13.4, 27.2, 27.11_
 
   - [ ] 3.4 Implement maps, sets and binary data
@@ -68,12 +69,21 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
 
   - [ ] 3.5 Implement symbols, functions, promises and iterators
     - Symbols with `kind` (`registered`, `well-known` or `unique`) and `description`. A registered or well-known symbol decodes to the same symbol, and a unique symbol decodes to a new symbol with the same description.
-    - Functions as `TFunction` with a Callback_Id, `name` and `length`, never the source. `decode` returns a Stand_In function with the recorded `name` and `length` that throws an error naming the Callback_Id when called. The design does not say how `encode` picks the Callback_Id of a function it did not decode itself, because `EncodeOptions` holds only `depthLimit`. Agree this with the other team member through the spec process before this sub-task starts.
-    - Promises and iterators encode in the pending or not-finished state, with the promise left unawaited and the iterator left undrained. `encode` returns one `PendingHandle` per pending part. Add the function the recorder calls to complete a handle with a settled state, a yielded value or an end, each with its Settlement_Position. The design names neither signature, so list them in the pull request for review.
+    - Functions as `TFunction` with a Callback_Id, `name` and `length`, never the source. `decode` returns a Stand_In function with the recorded `name` and `length` that throws an error naming the Callback_Id when called.
+    - Add `idPrefix`, `callbackIdFor` and `instanceIdFor` to `EncodeOptions`, as the design's "Tagged codec and comparator" section gives them. Without `callbackIdFor`, functions get the Callback_Ids `<idPrefix>cb0`, `<idPrefix>cb1` and so on in first-reach order, and the counter starts again on each `encode` call. With `callbackIdFor`, each function gets the id it returns. An object gets an `instanceId` only when `instanceIdFor` returns a string for it.
+    - Promises and iterators encode in the pending or not-finished state, with the promise left unawaited and the iterator left undrained. `encode` returns one `PendingHandle` per pending part.
+    - Add `PendingEvent` and `completePending(handle: PendingHandle, event: PendingEvent): void` as the design gives them. `completePending` updates the handle's node in place inside `EncodeResult.value`. A `fulfilled` or `rejected` event sets the promise's `state` and its Settlement_Position `at`. A `yield` event appends one entry to the iterator's `yields`. An `end` event sets the iterator's `end` to `return`, `throw` or `early`, with an optional value and its own `at`. `completePending` throws a named error when the event does not fit the handle's kind, or when the node has already settled or ended.
     - `decode` returns a promise in the recorded state (a rejected one is pre-handled so it raises no `unhandledRejection`, and a pending one stays pending) and an iterator of the same kind, sync or async, that yields the recorded values and ends the recorded way.
     - Every Stand_In from this group re-encodes to a Tagged_Value equal to the first one. One way is a module-level `WeakMap` from each Stand_In to its Tagged_Value, which changes no global state.
-    - Add named examples to `test/tagged-kinds.test.ts`.
-    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 13.2, 27.2_
+    - Add named examples to `test/tagged-kinds.test.ts` for symbols, functions, promises and iterators. Include these id cases:
+      - default Callback_Ids with no `idPrefix` and with one, such as `p1#`, and the counter starting again at `cb0` on a second `encode` call
+      - Callback_Ids taken from `callbackIdFor`
+      - `instanceIdFor` returning an id, which the object carries, and returning `undefined`, which leaves the object with no `instanceId`
+    - Include these `completePending` cases:
+      - each `PendingEvent` kind: `fulfilled`, `rejected`, `yield`, and `end` with `return`, `throw` and `early`, each checked for its `at`
+      - the error for an event that does not fit the handle's kind, such as a `yield` on a promise handle
+      - the error for an event on a node that has already settled or ended
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 8.5, 8.6, 8.7, 13.2, 27.2_
 
   - [ ] 3.6 Write the property test for symbols in `test/tagged-props.test.ts`
     - **Property 10: Symbols decode by registration kind**
@@ -105,7 +115,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - [ ] 3.11 Implement Unsupported_Markers and Redacted_Markers
     - A value with no Kind, such as a `WeakMap`, a `WeakRef` or a boxed primitive, becomes `{ "t": "unsupported", "v": "<type name>" }`.
     - When reading a part of a value throws, that part becomes an Unsupported_Marker and the rest of the value is still encoded.
-    - A Proxy becomes an Unsupported_Marker with the payload `Proxy`, and no trap runs. Check for a Proxy before any other read. Detecting a Proxy without running a trap needs `types.isProxy` from `node:util`. The design's dependency list names only `node:crypto`, so confirm this built-in with the other team member and note it in the pull request.
+    - A Proxy becomes an Unsupported_Marker with the payload `Proxy`, and no trap runs. Check for a Proxy before any other read, with `types.isProxy` from `node:util`. The design's dependency list approves this built-in for that check only.
     - A Redacted_Marker decodes to a Stand_In that `encode` turns back into the same Redacted_Marker, byte for byte. The package holds no redaction logic.
     - Add named examples to `test/tagged-kinds.test.ts`, including a Redacted_Marker, a `WeakMap`, a boxed number and an error subclass whose `message` getter throws.
     - _Requirements: 11.1, 11.2, 11.5, 11.7, 11.8, 11.9, 13.5, 27.2_
@@ -158,13 +168,14 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - [ ] 5.1 Implement Value_Table references in the codec
     - `decode(tagged, table)` resolves each `tableRef` through the Value_Table. A key the table lacks throws a `DecodeError` that names the key.
     - Add the threshold of 1,024 bytes of canonical JSON as a module constant in `src/tagged.ts`.
-    - The design names no function that moves large values into the Value_Table, so the "stored once" rule (Requirements 10.3 and 10.4) has no owner in `@lich/core` yet. Raise this through the spec process. This sub-task covers only resolution and the missing-key error.
+    - This sub-task covers only resolution and the missing-key error. Sub-task 7.3 owns the "stored once" rule (Requirements 10.3 and 10.4): it adds `internLargeValues`, which needs the canonical form from 7.1.
     - _Requirements: 10.1, 10.2, 10.5, 10.6_
 
   - [ ] 5.2 Write the property test for Value_Table references in `test/tagged-props.test.ts`
     - **Property 21: Large values are stored once**
-    - Check that a `tableRef` decodes to the stored value and that a `tableRef` to a missing key throws a `DecodeError` naming the key. Extend the test to the "stored once" half when the spec names the function that builds the Value_Table.
-    - **Validates: Requirements 10.3, 10.4, 10.5, 10.6**
+    - This sub-task writes the lookup half. Check that a `tableRef` decodes to the stored value and that a `tableRef` to a missing key throws a `DecodeError` naming the key.
+    - Sub-task 7.4 extends this test to the "stored once" half once `internLargeValues` exists.
+    - **Validates: Requirements 10.5, 10.6**
 
   - [ ] 5.3 Implement the Depth_Limit
     - `encode` puts an Unsupported_Marker in place of any part nested deeper than `DEPTH_LIMIT`, or `options.depthLimit` when given.
@@ -234,7 +245,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - [ ] 6.9 Write the Soul_Document types the helper and the checksum need
     - Write the TypeBox definitions of `SoulEnvironment`, `SoulSource`, `RecorderInfo`, `NotProvableEntry`, `InstanceState`, `SoulCall` and `SoulDocument` in `src/schema-defs.ts`, matching the design's "Soul document and soul calls" section, with Tagged_Value positions pointing at the shared definition.
     - Export the `Static` types from `src/soul.ts`, so the soul type and its schema come from one definition.
-    - The Format_Validator rules for souls and the committed `soul.schema.json` come with the soul format, not here.
+    - The Format_Validator rules for souls and the committed `soul.schema.json` come in tasks 11 and 12, not here.
     - Add `arbitrarySoul` to `test/arbitraries.ts`. It builds souls with `call`, `construct`, `method`, `get`, `set` and `callback` Soul_Calls, Instance_Ids that later calls target, and a Value_Table.
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.10, 16.1, 16.2, 16.3, 16.4, 16.5, 16.9, 16.11, 25.3_
 
@@ -249,7 +260,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
 
   - [ ] 6.12 Write the comparator example tests in `test/compare.test.ts`
     - A regex factory result where the fixed RegExp has a different `source` from the old one, both carrying the same Instance_Id. `equalTagged` returns false without Behaviour_Ids and true with that Instance_Id in the Behaviour_Ids. A soul whose later `method` call targets that Instance_Id makes `behaviourIdsOf` return it.
-    - A soul that joins records from two processes, with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#`. Check that `behaviourIdsOf` returns only the ids of the call asked about, that two functions with `p1#cb0` and `p2#cb0` compare as different, and that every id in the soul is distinct. The Format_Validator half of this test comes with the soul format.
+    - A soul that joins records from two processes, with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#`. Check that `behaviourIdsOf` returns only the ids of the call asked about, that two functions with `p1#cb0` and `p2#cb0` compare as different, and that every id in the soul is distinct. The Format_Validator half of this test is in task 12.4.
     - A pair of Tagged_Values that each hold the same Redacted_Marker, for which `equalTagged` returns false.
     - _Requirements: 8.6, 8.7, 14.6, 14.8, 14.13, 14.15, 16.13, 27.12, 27.13, 27.15_
 
@@ -266,17 +277,39 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - `verifyChecksum` returns true when the stored `checksum` equals `soulChecksum`, and false otherwise.
     - _Requirements: 1.5, 17.1, 17.2, 17.3, 17.7_
 
-  - [ ] 7.3 Write the property test for checksum stability in `test/checksum.test.ts`
+  - [ ] 7.3 Implement `internLargeValues` in `src/soul.ts`
+    - Write `internLargeValues(soul: SoulDocument): SoulDocument` as the design's "Reference ids, instance ids and the value table" section gives it. It is pure: it leaves its input unchanged and returns a new soul.
+    - Walk every Tagged_Value in the calls: arguments, results, thrown values and Instance_State. Each Tagged_Value whose canonical JSON (`canonicalJson` from 7.1) is 1,024 bytes or more moves into the Value_Table under the lower-case hex sha256 of that canonical JSON, and a `tableRef` to that key takes its place. Use the threshold constant from 5.1. Keep the entries already in the table.
+    - Work innermost first. Intern the children of a node before measuring the node, so the node is measured with its large children already replaced by `tableRef`s. If the node is still 1,024 bytes or more, intern it too.
+    - Walk with an explicit work stack, so a soul with a value at the Depth_Limit finishes without a stack overflow.
+    - `internLargeValues` does not set `checksum`. The checksum is computed after interning, with `soulChecksum` on the interned soul, so it covers the Value_Table (Requirement 17.3).
+    - Running it twice gives the same JSON: `internLargeValues` on its own output returns a soul with the same canonical JSON.
+    - _Requirements: 10.1, 10.3, 10.4, 17.1, 17.3_
+
+  - [ ] 7.4 Extend the Property 21 test to the "stored once" half in `test/tagged-props.test.ts`
+    - **Property 21: Large values are stored once**
+    - Extend the test from 5.2 rather than writing a second one. Keep its lookup checks, so the missing-key `DecodeError` still holds.
+    - For each generated soul from `arbitrarySoul`, check that the input is unchanged after `internLargeValues`.
+    - Check that each Tagged_Value at or above the threshold, measured after its own large children are interned, appears once in the serialised result: as one Value_Table entry under its sha256 key, with a `tableRef` to that key at every place it was.
+    - Check that resolving every `tableRef` through the Value_Table gives back the original calls.
+    - **Validates: Requirements 10.3, 10.4**
+
+  - [ ] 7.5 Write the "stored once" example test in `test/soul.test.ts`
+    - Build a soul with 1,000 Soul_Calls that each hold the same 10 KB string. After `internLargeValues`, check that the serialised soul contains the string once.
+    - Check that `soulChecksum` on the interned soul differs from `soulChecksum` on the soul before interning, since the checksum covers the Value_Table.
+    - _Requirements: 10.4, 17.3_
+
+  - [ ] 7.6 Write the property test for checksum stability in `test/checksum.test.ts`
     - **Property 22: Checksum is stable under re-serialisation**
     - Write each soul as JSON with shuffled key order, random whitespace between tokens and `\r\n` or `\n` line endings, parse it again and compare checksums.
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [ ] 7.4 Write the property test for checksum sensitivity in `test/checksum.test.ts`
+  - [ ] 7.7 Write the property test for checksum sensitivity in `test/checksum.test.ts`
     - **Property 23: Checksum is sensitive to any change**
     - Make one change at a time to a Soul_Call, the environment, the package, the version, the integrity hash or the Recorder_Info, and check the checksum changes. Check `verifyChecksum` is true exactly when the stored checksum matches.
     - **Validates: Requirements 17.5, 17.7**
 
-  - [ ] 7.5 Write the pinned checksum test in `test/checksum.test.ts`
+  - [ ] 7.8 Write the pinned checksum test in `test/checksum.test.ts`
     - Commit one fixed soul at `packages/core/test/fixtures/pinned-soul.json`. It holds a Value_Table entry, a tagged NaN, a lone surrogate half and keys whose order differs from sorted order.
     - Pin its checksum as a hex literal in the test. Compute the value once when the test is first written. After that, never change the fixture or the value to make the test pass.
     - Add a test that the same soul written with `\r\n` line endings gives the same checksum.
@@ -288,9 +321,313 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
 
+- [ ] 9. Implement the afterlife names and paths
+  - [ ] 9.1 Implement the name check and the S and R name mapping in `src/afterlife.ts`
+    - Write the npm name check by hand from the rules of `validate-npm-package-name@8.0.0` that the design lists, for an existing name: at most 214 characters, URL-safe, no leading `.`, `-` or `_`, a scoped name in the form `@scope/name`, and legacy capitals allowed. Add no dependency for it.
+    - Write the escape `E`, the path segment `S` and the revival token `R` exactly as the design's "Afterlife path and name mapping" section gives them, including the rule that escapes the first character of a device word.
+    - Write `revivalName`, `originalFromRevivalName` and `originalFromSegment`. Each decoder throws for a string that no valid name maps to.
+    - Export `PROJECT_ID_PATTERN` with the exact text from the design. Task 10.2 reuses it in the Proof_Report definition.
+    - Add an `InvalidNameError` class. Its message names the input and the rule it broke, for an invalid package name and for an invalid project id.
+    - Pure string code: no `node:path`, no file system.
+    - _Requirements: 23.6, 23.7, 23.8, 24.1, 24.2, 24.3, 24.4, 24.5_
+
+  - [ ] 9.2 Implement the path functions in `src/afterlife.ts`
+    - Write `revivalDir`, `revivalSourceDir`, `revivalSpecPath`, `revivalProofReportPath`, `revivalHistoryPath`, `soulPath`, `catalogueIndexPath`, `catalogueEntryPath` and `npmCachePath` with the signatures in the design.
+    - Use the paths the design fixes: `revivals/<segment>/`, `souls/<segment>/<project-id>.json`, `catalogue/index.json` and `cache/npm/<segment>.json`, where `<segment>` is `S(name)`.
+    - The design does not fix the other paths. Use `revivals/<segment>/source/`, `revivals/<segment>/spec/`, `revivals/<segment>/proof/<version>.json`, `revivals/<segment>/history.json` and `catalogue/entries/<segment>.json`. The catalogue entries sit in their own folder because a package named `index` would otherwise get the path `catalogue/index.json`.
+    - `revivalProofReportPath` throws an `InvalidNameError` for a version that is not a valid semver version or that holds an upper-case letter, so two versions never share a file on a file system that ignores case.
+    - `soulPath` checks the project id against `PROJECT_ID_PATTERN` and throws an `InvalidNameError` that names the input.
+    - Build every path with `/`, on every OS.
+    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.7, 23.8_
+
+  - [ ] 9.3 Write the name generator in `test/arbitraries.ts`
+    - Add `arbitraryNpmName`, which draws unscoped names, scoped names, legacy names with capitals, names with `.`, `_` and `~`, device words such as `con`, `nul`, `com1` and `lpt9` with and without an extension, pairs that differ only in case, and names at the 214-character limit.
+    - Add `arbitraryInvalidNpmName` and `arbitraryInvalidProjectId` for Property 26: empty strings, a leading `.`, `-` or `_`, spaces, a bare `@scope`, 215 characters, and project ids with `/`, `\`, `..`, upper case, a device word or 129 characters.
+    - _Requirements: 27.8_
+
+  - [ ] 9.4 Write the property test for injective names in `test/afterlife-props.test.ts`
+    - **Property 24: Name mapping is injective and safe**
+    - Compare segments after lower-casing both. Check every segment and revival name uses only `a`-`z`, `0`-`9`, `-` and `_`, is not a device word, and that each revival name passes the npm name check from 9.1 in lower case.
+    - If a long name makes a revival name or segment break a length limit, do not narrow the generator to hide it. Stop and report, because the fix needs a spec change.
+    - **Validates: Requirements 24.1, 24.2, 24.3, 24.4**
+
+  - [ ] 9.5 Write the property test for the name round trip in `test/afterlife-props.test.ts`
+    - **Property 25: Name mapping round trips**
+    - **Validates: Requirements 24.5**
+
+  - [ ] 9.6 Write the property test for invalid path inputs in `test/afterlife-props.test.ts`
+    - **Property 26: Invalid inputs to path functions throw**
+    - Check each error is an `InvalidNameError` whose message holds the input.
+    - **Validates: Requirements 23.7, 23.8**
+
+  - [ ] 9.7 Write the afterlife example tests in `test/afterlife.test.ts`
+    - Unscoped: `express` maps to the segment `express` and the revival name `@lich-afterlife/express`.
+    - Scoped: `@babel/core` maps to the segment `_0040babel_002fcore` and the revival name `@lich-afterlife/0_0040babel_002fcore`, and both decode back to `@babel/core`.
+    - Capitals: `JSONStream` and `jsonstream` get segments that differ after lower-casing.
+    - Windows device names: `con`, `nul`, `com1`, `lpt1` and `con.json` each get a segment that is not a device word, with or without the `.json` that `soulPath` and `npmCachePath` add.
+    - Every path function returns the exact path from 9.2 and uses `/` as the separator. A package named `index` does not get the path `catalogue/index.json`.
+    - Invalid names and project ids throw an `InvalidNameError` that names the input.
+    - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 24.1, 24.2, 27.8_
+
+- [ ] 10. Write the remaining format types and their definitions
+  - [ ] 10.1 Write the Format_Version constants in `src/versions.ts`
+    - Write the five constants exactly as the design gives them, each set to `1`.
+    - Use `SOUL_FORMAT_VERSION` for the `formatVersion` literal of the Soul_Document definition from 6.9, and the other constants in the definitions of 10.2 to 10.4.
+    - _Requirements: 26.1, 26.3_
+
+  - [ ] 10.2 Write the Proof_Report definitions and types
+    - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/report.ts`, matching the design's "Proof report" section: `SafetyCheck` with its seven names, `TimedInput` with `input`, `oldMs`, `newMs`, `oldGrowth` and `growth`, the `SlowCase` alias, `AdvisoryResult` with `slowInput`, `timingTolerance`, `attackTimings` and `slowCases`, `NodeCompatResult`, `SoulUsage` with the optional `projectId`, `FailureEntry`, `MutationResult`, `FixCandidate`, the seed, the diff, `specRef`, `aiCredits`, the times, `stepMs`, `notProvable` and the verdict.
+    - Use the design's `TimedInputDef`, `AdvisoryResultDef` and `SoulUsageDef` as written. `SoulUsageDef` takes `PROJECT_ID_PATTERN` from `src/afterlife.ts`.
+    - Every count is a non-negative integer, every duration and `aiCredits` a non-negative number, and the mutation score keeps both integers.
+    - The cross-field rules, such as "required on a slow-input advisory" and the finite check, belong to the Format_Validator in 12.5, not the schema.
+    - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 18.11, 18.12, 18.13, 18.14, 18.15, 18.16, 18.18, 19.1, 19.2, 19.3, 19.4, 25.3_
+
+  - [ ] 10.3 Write the Scan_Result definitions and types
+    - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from `src/scan.ts`, matching the design's "Scan result" section: `DataSourceStatus`, `Advisory` with `fixed` as a version or `"none"`, `DeprecatedVersion` per installed version, each `DeadReason` kind with its evidence (including `stale` with `lastRelease` and an optional `lastCommit`), `Heartbeat`, `Forecast` with a probability from 0 to 1, `DeadEntry`, `NotCheckedEntry` and `ScanResult`.
+    - Export a constant `REASON_KINDS_BY_SOURCE` that holds the design's mapping from each Data_Source to the Dead_Reason kinds that depend on it: `advisories` to `advisory`, `npm` to `deprecated` and `stale`, `repo-host` to `archived` and `stale`, and `replacements` to `replaceable`. `node-incompatible` depends on no source.
+    - _Requirements: 21.1, 21.2, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.9, 21.10, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 25.3_
+
+  - [ ] 10.4 Write the Catalogue_Entry and Catalogue_Index definitions and types
+    - Write the TypeBox definitions in `src/schema-defs.ts` and export the `Static` types from a new `src/catalogue.ts`, matching the design's "Catalogue" section: `RevivalVersion`, `CatalogueEntry`, `CatalogueSummary` and `CatalogueIndex`.
+    - `CatalogueEntry` reuses the `DeadReason` definition from 10.3. It holds `passingProjects` as a count and no alive threshold.
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 25.3_
+
+  - [ ] 10.5 Write the format generators in `test/arbitraries.ts`
+    - Add `arbitraryProofReport`. It draws reports that keep every Format_Validator rule and reports that break exactly one, so Property 27 tests both directions. It draws tolerances of at least 1, with a fixed share at exactly 1, Slow_Cases with a fixed share where `newMs` equals `oldMs * timingTolerance` as JavaScript computes it, `oldGrowth` independent of `growth` and including `exponential`, soul entries with and without a `projectId`, and each of the three fix kinds.
+    - Add `arbitraryScanResult`, with Dead_Entries that hold one or more reasons, some with a lone `replaceable` reason, Data_Sources that did not answer, and Not_Checked_Entries.
+    - Add `arbitraryCatalogueEntry` and `arbitraryCatalogueIndex`.
+    - _Requirements: 27.3, 27.6_
+
+- [ ] 11. Generate the schema files and guard them against drift
+  - [ ] 11.1 Write the five root schema definitions in `src/schema-defs.ts`
+    - Export one root definition each for the Soul_Document, the Proof_Report, the Scan_Result, the Catalogue_Entry and the Catalogue_Index.
+    - Give each an `$id` and `$schema` set to `https://json-schema.org/draft/2020-12/schema`, passed as TypeBox options.
+    - In the soul and Proof_Report schemas, define `TaggedValue` once under `$defs`, as the union of every kind from 2.2, including `redacted`. Use `Type.Unsafe` with an `if`/`then` on `t` where the union needs it, as the design describes. Check that every `Type.Ref("TaggedValue")` resolves inside its own file.
+    - `formatVersion` in each root is the literal from the matching constant in `src/versions.ts`.
+    - _Requirements: 11.7, 25.1, 25.2, 25.3, 26.1_
+
+  - [ ] 11.2 Write the schema generator and commit the schema files
+    - Write `packages/core/scripts/gen-schema.ts`. It turns each root definition into JSON and writes `soul.schema.json`, `proof-report.schema.json`, `scan-result.schema.json`, `catalogue-entry.schema.json` and `catalogue-index.schema.json` to `packages/core/schema/`, with two-space indentation, `\n` line endings and a final newline.
+    - Add `scripts` to the `include` of `packages/core/tsconfig.json`, so typecheck and lint cover it. Leave `tsconfig.build.json` unchanged, so the script never ships.
+    - Add a `gen-schema` script to `packages/core/package.json` that runs the generator. Pick a way to run it that works with the repo's `nodenext` imports, for example Node type stripping over the built `dist/` output, and add no new dev dependency.
+    - Add the five `exports` entries for the schema files exactly as the design gives them.
+    - Run the generator and commit the five files.
+    - _Requirements: 1.7, 15.8, 25.1, 25.2, 25.6_
+
+  - [ ] 11.3 Write the schema drift test in `test/schema-drift.test.ts`
+    - For each of the five files, derive the JSON Schema from its root definition the same way the generator does, and check it is deep-equal to the committed file. A failure names the file.
+    - Check each file has an `$id` and names draft 2020-12 in `$schema`, and that the soul and Proof_Report files define `TaggedValue` once with every Kind, including `redacted`.
+    - Check each `@lich/core/schema/<name>` export resolves to its committed file.
+    - _Requirements: 1.7, 25.1, 25.2, 25.6_
+
+- [ ] 12. Implement the Format_Validator
+  - [ ] 12.1 Implement the validator walk in `src/validate.ts`
+    - Write `FormatError`, `ValidationResult` and the five functions `validateSoul`, `validateProofReport`, `validateScanResult`, `validateCatalogueEntry` and `validateCatalogueIndex` with the signatures in the design.
+    - Check the shape with an iterative walk over an explicit work stack, with no language recursion and no TypeBox `Check`. One way is a small iterative interpreter for the JSON Schema keywords the definitions in `src/schema-defs.ts` use, so the shape check reads the same definitions as the schema files.
+    - Check `formatVersion` first. An unsupported version gives one error that names the version found and the versions supported.
+    - Return every error found, each with a JSON Pointer and a message that names the rule broken. A valid document gives `{ valid: true, errors: [] }`.
+    - Never throw, including on a document nested 100,000 levels deep and on an in-memory object with a cycle, which gives an error rather than a loop.
+    - _Requirements: 11.4, 25.4, 25.5, 26.2_
+
+  - [ ] 12.2 Add the soul rules to `validateSoul`
+    - The `integrity` field is present and in Subresource Integrity form. A missing one gives a message that names the field.
+    - A `ci` source holds `repo` as `owner/name`, `commit` as 40 lower-case hex characters, and `runId`.
+    - Each Not_Provable_Entry holds exactly one of an export path or a Call_Position, and the Call_Position is inside the `calls` list.
+    - A `call` or `construct` holds `exportPath`. A `method` or `set` holds `instanceId`, `member` and `seq`. A `get` holds either `exportPath` or `instanceId`, `member` and `seq`. A `callback` holds `callbackId`. The soul format has no other `this` field.
+    - The `seq` values on one Instance_Id run 0, 1, 2 and so on in call order.
+    - No call holds both `result` and `thrown`. A call with neither has a Not_Provable_Entry with reason `unfinished-call` at its Call_Position.
+    - A call that holds an Unsupported_Marker anywhere in its arguments, result, thrown value or Instance_State, with `tableRef`s resolved, has a Not_Provable_Entry at its Call_Position with reason `unsupported`, `depth-limit`, `read-threw` or `proxy`. A call that holds a Redacted_Marker has one with reason `redacted`.
+    - Every `tableRef` key, including those inside Value_Table entries, exists in the Value_Table.
+    - `duringCall` names an earlier Call_Position. Every Settlement_Position is at most the length of the `calls` list.
+    - A `method` call whose Instance_Id names a RegExp with the `g` or `y` flag in an earlier result holds `stateBefore` and `stateAfter`, each with `lastIndex`.
+    - Every Instance_Id and Callback_Id is a non-empty string. One Instance_Id never names objects of two different Kinds, and one Callback_Id never names functions with a different `name` or `length`. This is the uniqueness check a validator can make, because the same object can appear in more than one call.
+    - _Requirements: 8.6, 8.7, 10.6, 11.6, 11.10, 15.1, 15.4, 15.7, 15.9, 16.2, 16.3, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12, 16.13_
+
+  - [ ] 12.3 Write the property test for not-provable calls in `test/validate-props.test.ts`
+    - **Property 28: Unsupported or redacted calls are marked not provable**
+    - Build on `arbitrarySoul`: add Unsupported_Markers and Redacted_Markers to random calls, with and without a matching Not_Provable_Entry, and check the validator accepts the soul only when every such call has one.
+    - **Validates: Requirements 11.6, 11.10**
+
+  - [ ] 12.4 Write the soul example tests in `test/validate-soul.test.ts`
+    - A valid soul is accepted. A soul with no `integrity` is rejected with a message that names `/integrity`. A soul with `formatVersion` 2 is rejected with a message that names 2 and the supported version 1. An argument with a `t` that is not a string is rejected with the pointer `/calls/0/args/0/t`.
+    - A RegExp with the `g` flag: call 0 returns it with an Instance_Id, then `method` calls of `exec` and `test` on it each hold `stateBefore` and `stateAfter` with `lastIndex`. Build the Tagged_Values with `encode` on a real RegExp. The soul is accepted, and the same soul with `stateAfter` removed from the `exec` call is rejected with a message that names the call.
+    - Two processes: a soul that joins records with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#` is accepted, and every id in it is distinct. A soul where `p1#re0` names a RegExp in one call and a plain object in another is rejected.
+    - A Redacted_Marker in an argument, with a Not_Provable_Entry of reason `redacted`, is accepted by `validateSoul`. The same soul without the entry is rejected.
+    - A `callback` call with `duringCall`, an unfinished call with and without its Not_Provable_Entry, a `tableRef` to a missing key, and a `ci` source with no `commit`, each accepted or rejected as 12.2 sets.
+    - A soul with an argument nested to `DEPTH_LIMIT` validates without a stack overflow.
+    - _Requirements: 8.6, 8.7, 11.4, 11.6, 11.10, 15.4, 15.9, 16.6, 16.9, 16.12, 25.4, 25.5, 26.2, 27.6, 27.11, 27.13, 27.15_
+
+  - [ ] 12.5 Add the Proof_Report rules to `validateProofReport`
+    - Add every rule in the design's list under "Format validator", with messages that name what the requirement asks for:
+      - a matched count larger than its run or replayed count, for each soul entry, the totals, each advisory, `nodeCompat` and the mutation counts, naming both fields (20.1)
+      - the verdict `pass` with a failure entry, a safety check with status `fail` or `not run`, an advisory with status `fail`, a set `weakProof` flag, or recorded calls replayed and matched that differ (20.2 to 20.5)
+      - the verdict `pass`, or an advisory with status `pass`, with an attack input or Slow_Case whose `growth` is `exponential`, naming the advisory and the input; `oldGrowth` is never read for this rule (20.6)
+      - an advisory with status `pass` and a Slow_Case for which `newMs <= oldMs * timingTolerance` is false, naming the advisory and the input (20.7)
+      - a seed whose lower-case hex sha256 differs from the commitment, naming both fields (20.8)
+      - a safety check with status `not applicable` and an empty detail, naming the check (20.9)
+      - a slow-input advisory with no `timingTolerance`, or one that is not a finite number or is below 1, naming the advisory and the field (20.10)
+      - a soul entry whose `projectId` does not match `PROJECT_ID_PATTERN` (18.2)
+    - An advisory is a slow-input advisory when `slowInput` is true or it holds `attackTimings` or `slowCases`.
+    - Evaluate the timing rule exactly as `newMs <= oldMs * timingTolerance` in JavaScript, with no epsilon, no rounding and no division. Check `Number.isFinite(timingTolerance)`, because `JSON.parse` turns `1e400` into `Infinity`.
+    - Hash the seed through a sha256 helper exported from `src/checksum.ts`, so `node:crypto` stays in that one file.
+    - _Requirements: 18.2, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
+
+  - [ ] 12.6 Write the property test for Proof_Report consistency in `test/validate-props.test.ts`
+    - **Property 27: A pass verdict implies a consistent report**
+    - Use `arbitraryProofReport`. For each accepted report, check every statement in the property holds. For each report that breaks one rule, check it is rejected. Check that changing only `oldGrowth` never changes the result.
+    - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.10**
+
+  - [ ] 12.7 Write the Proof_Report example tests in `test/validate-report.test.ts`
+    - Valid reports with verdict `pass` for each fix kind are accepted: `revive` with a revival name and version, `replace` with a package name and version, and `remove` with no package.
+    - Each rule in 12.5 has one report that breaks it and is rejected with the message that rule sets.
+    - Growth: a report with verdict `pass` and an attack input whose new-version `growth` is `exponential` is rejected with the Requirement 20.6 message, naming the advisory and the input. A report that differs only in `oldGrowth: "exponential"` and `growth: "none"` is accepted. A report with verdict `fail` and an advisory with status `fail` that holds an exponential case is accepted.
+    - Tolerance: slow-input advisories with `timingTolerance` missing, `0.5`, and `Infinity` are each rejected with a message that names the advisory and the `timingTolerance` field. Build the `Infinity` case twice, once in memory and once by parsing JSON text that holds `1e400`.
+    - Boundary: a report with verdict `pass` and a Slow_Case with `oldMs: 100`, `timingTolerance: 1.5` and `newMs: 150` is accepted. The same report with `newMs: 150.001` is rejected with the Requirement 20.7 message. A tolerance of exactly 1 with `newMs` equal to `oldMs` is accepted.
+    - Project ids: a soul entry with `projectId: "acme-shop"` and one with no `projectId` are both accepted. One with `projectId: "Acme/Shop"` is rejected with a JSON Pointer to that field.
+    - _Requirements: 18.2, 18.15, 18.16, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 25.4, 25.5, 27.6, 27.14_
+
+  - [ ] 12.8 Add the Scan_Result rules to `validateScanResult`
+    - A Dead_Entry whose only Dead_Reason is `replaceable` is rejected with a message that names the entry (21.18).
+    - An indirect Dead_Entry holds a dependency `path` (21.4).
+    - `pulse` is a finite number (21.7).
+    - The result holds exactly one Data_Source_Status for each Data_Source (21.14).
+    - Using `REASON_KINDS_BY_SOURCE`: when a Data_Source did not answer, no Dead_Reason holds evidence from it, so an `advisory` reason needs `advisories`, `deprecated` and `stale` need `npm`, `archived` and a `stale` `lastCommit` need `repo-host`, and `replaceable` needs `replacements` (21.15, 21.17).
+    - Each Not_Checked_Entry names only Dead_Reason kinds that depend on its Data_Source (21.16).
+    - _Requirements: 21.4, 21.5, 21.7, 21.14, 21.15, 21.16, 21.17, 21.18_
+
+  - [ ] 12.9 Write the property test for a lone `replaceable` reason in `test/validate-props.test.ts`
+    - **Property 29: A lone replaceable reason is rejected**
+    - **Validates: Requirements 21.5, 21.18**
+
+  - [ ] 12.10 Write the Scan_Result example tests in `test/validate-scan.test.ts`
+    - A valid result is accepted. It holds an advisory with a CVE alias and `fixed: "none"`, a deprecated reason with one entry per deprecated version, a `stale` reason with and without `lastCommit`, all four Data_Source_Statuses, one source that did not answer and a Not_Checked_Entry for it.
+    - Broken results are each rejected with a clear message: a lone `replaceable` reason naming `/dead/0`, an indirect entry with no path, a missing Data_Source_Status, an `advisory` reason while `advisories` did not answer, a `pulse` parsed from `1e400`, and a Forecast probability of 1.5.
+    - _Requirements: 21.1, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 21.18, 25.4, 25.5, 27.6_
+
+  - [ ] 12.11 Write the catalogue example tests in `test/validate-catalogue.test.ts`
+    - A valid Catalogue_Entry and a valid Catalogue_Index are accepted.
+    - Broken documents are each rejected with a JSON Pointer and a message: an entry with no `revival`, an entry with `passingProjects: -1`, a summary with no `entry` path, and a `formatVersion` of 2 naming 2 and the supported version 1.
+    - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.6, 22.7, 25.4, 25.5, 26.2, 27.6_
+
+  - [ ] 12.12 Write the property test for schema and validator agreement in `test/schema-agree.test.ts`
+    - **Property 30: Schema and validator agree**
+    - Compare the Format_Validator with `Check` from `typebox/schema` run on the committed files in `schema/`. Use TypeBox only in this test.
+    - Build the corpus from the generators, keeping Tagged_Values shallow (at most 10 levels) so TypeBox's recursive `Check` is safe. Use documents that keep every cross-field rule from 12.2, 12.5 and 12.8, plus single-field shape changes of them: a dropped required field, a wrong type, a broken pattern, a negative count and an unknown Kind. Any difference then comes from the shape check.
+    - **Validates: Requirements 25.3, 25.4, 25.5**
+
+- [ ] 13. Export the Public_API and check the package boundary
+  - [ ] 13.1 Re-export the Public_API from `src/index.ts`
+    - Replace `export {};` with re-exports of every function, constant, error class and type the design lists from `src/tagged.ts`, `src/soul.ts`, `src/report.ts`, `src/scan.ts`, `src/catalogue.ts`, `src/afterlife.ts`, `src/checksum.ts`, `src/validate.ts` and `src/versions.ts`. Export types with `export type`. Do not export `src/schema-defs.ts`.
+    - Replace the placeholder test in `test/index.test.ts`, which checks that there are no exports and would fail now. The new test lists each runtime export the design names and checks it is present with the expected type.
+    - Add a file under `test/` that imports every public type from `../src/index.js` with `import type`, so `npm run typecheck` shows that a type-only import reaches each one.
+    - No `any` in any exported signature.
+    - _Requirements: 1.6, 1.8, 1.10, 2.6, 14.1, 14.15, 17.7, 26.3_
+
+  - [ ] 13.2 Write the package boundary tests in `test/boundary.test.ts`
+    - Walk every static import from `src/index.ts` through the `src` files and through the installed files of the runtime dependencies they reach. Fail on `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` or `node:worker_threads`, with or without the `node:` prefix.
+    - Check that `node:crypto` is imported only in `src/checksum.ts` and only for `createHash`, and that `node:util` is imported only in `src/tagged.ts` and only for `types.isProxy`.
+    - Check that no `src` file holds `eval`, `new Function`, a dynamic `import(` or `typebox/compile`.
+    - Check that `packages/core/package.json` has `typebox` as its only runtime dependency and no `@lich/` dependency.
+    - Snapshot the keys of `globalThis`, the own names of `Object.prototype` and `process.env`, then import `../src/index.js` with a dynamic import, and check all three are unchanged.
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 12.1, 27.10_
+
+- [ ] 14. Capture the Real_Value_Fixtures and round-trip them
+  - [ ] 14.1 Write and run the capture script in `fixtures/capture/`
+    - Create `fixtures/capture/package.json` (private, ESM) with exact versions of `url-regex@5.0.0`, `useragent@2.3.0`, `is_js@0.9.0`, `joi@18.3.2` and `async@3.2.6`, and its own `package-lock.json`. Do not add the folder to the root workspaces, so `@lich/core` and the root lockfile gain no dependency.
+    - Write `fixtures/capture/capture.ts`. It imports `@lich/core` from the built output, so run `npm run build` first. A header comment gives the commands that install and run it.
+    - Capture values from each package:
+      - url-regex: the RegExps it returns and `exec` and `match` results on short inputs only, under 40 characters, because longer inputs can hang
+      - useragent: parse results for a few user-agent strings, which are class instances with getters
+      - is_js: boolean results of several checks on a few inputs
+      - joi: a chained schema builder and the result of a passing and a failing `validate`
+      - async: values from a callback API and a promise API, including the functions passed in
+    - Encode each value with `encode` and an `idPrefix` such as `fx#`. Settle each pending promise and iterator with `completePending` as it completes.
+    - Remove every `stack` field before writing, so no local file path goes into a committed file. The `stack` is optional and never compared.
+    - Write one file per package to `packages/core/test/fixtures/real/<package>@<version>.json`, holding the package name, its version, the Node version used and the labelled Tagged_Values, with two-space indentation and `\n` line endings.
+    - Make sure `npm run typecheck` and `npm run lint` still pass with the new folder. If lint needs a tsconfig for the script, add a small `fixtures/capture/tsconfig.json`.
+    - _Requirements: 27.4, 27.5_
+
+  - [ ] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
+    - Check there are five fixture files, one per package kind, each naming its package and the exact version from `fixtures/capture/package.json`.
+    - For every Tagged_Value `t` in every fixture, check `encode(decode(t)).value` has the same JSON text as `t`.
+    - For every `t` with no Unsupported_Marker or Redacted_Marker, check `equalTagged(encode(decode(t)).value, t)` is true.
+    - Check the url-regex fixture holds a RegExp with an Instance_Id, the useragent fixture a class instance, and the async fixture a function and a settled promise.
+    - _Requirements: 13.2, 13.3, 27.4, 27.5_
+
+- [ ] 15. Checkpoint: run the root checks for part 2
+  - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
+  - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 27.1_
+
+- [ ] 16. Finish the spec
+  - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
+  - Read the full diff of `p2/core-contracts` against `origin/main` and remove anything no task needed.
+  - Confirm that `packages/core/src` uses no file system, network, process or thread module, and that its only built-in uses are `createHash` from `node:crypto` in `src/checksum.ts` and `types.isProxy` from `node:util` in `src/tagged.ts`. The test from 13.2 must pass.
+  - Tick every task in this file.
+  - _Requirements: 1.1, 1.2, 1.4, 1.5, 12.1, 27.1_
+
 ## Notes
 
 - No sub-task is optional, because the design marks no test as optional.
 - Every property test runs at least 1,000 generated values (`{ numRuns: 1000 }`) and carries the comment `// Feature: core-contracts, Property N: <property text>`.
 - Never edit a fixture, a pinned value or a test to make a check pass.
-- Sub-tasks 3.5, 3.11 and 5.1 each name a point the design leaves open. Settle each one through the spec process before that sub-task starts.
+
+## Task Dependency Graph
+
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1"] },
+    { "id": 1, "tasks": ["2.1"] },
+    { "id": 2, "tasks": ["2.2", "2.3"] },
+    { "id": 3, "tasks": ["3.1"] },
+    { "id": 4, "tasks": ["3.2"] },
+    { "id": 5, "tasks": ["3.3"] },
+    { "id": 6, "tasks": ["3.4"] },
+    { "id": 7, "tasks": ["3.5"] },
+    { "id": 8, "tasks": ["3.6", "3.8"] },
+    { "id": 9, "tasks": ["3.7", "3.9"] },
+    { "id": 10, "tasks": ["3.10", "3.11"] },
+    { "id": 11, "tasks": ["3.12"] },
+    { "id": 12, "tasks": ["3.13", "4.1"] },
+    { "id": 13, "tasks": ["4.2"] },
+    { "id": 14, "tasks": ["4.3"] },
+    { "id": 15, "tasks": ["4.4"] },
+    { "id": 16, "tasks": ["4.5"] },
+    { "id": 17, "tasks": ["4.6"] },
+    { "id": 18, "tasks": ["4.7", "5.1"] },
+    { "id": 19, "tasks": ["5.2", "5.3"] },
+    { "id": 20, "tasks": ["5.4"] },
+    { "id": 21, "tasks": ["5.5"] },
+    { "id": 22, "tasks": ["5.6", "6.1"] },
+    { "id": 23, "tasks": ["6.2", "6.3", "6.7", "6.9"] },
+    { "id": 24, "tasks": ["6.4", "6.10"] },
+    { "id": 25, "tasks": ["6.5"] },
+    { "id": 26, "tasks": ["6.6"] },
+    { "id": 27, "tasks": ["6.8"] },
+    { "id": 28, "tasks": ["6.11", "6.12", "7.1"] },
+    { "id": 29, "tasks": ["7.2"] },
+    { "id": 30, "tasks": ["7.3", "7.6"] },
+    { "id": 31, "tasks": ["7.4", "7.5", "7.7"] },
+    { "id": 32, "tasks": ["7.8"] },
+    { "id": 33, "tasks": ["8"] },
+    { "id": 34, "tasks": ["9.1", "10.1"] },
+    { "id": 35, "tasks": ["9.2", "9.3", "10.2"] },
+    { "id": 36, "tasks": ["9.4", "9.7", "10.3"] },
+    { "id": 37, "tasks": ["9.5", "10.4"] },
+    { "id": 38, "tasks": ["9.6", "10.5"] },
+    { "id": 39, "tasks": ["11.1"] },
+    { "id": 40, "tasks": ["11.2"] },
+    { "id": 41, "tasks": ["11.3", "12.1"] },
+    { "id": 42, "tasks": ["12.2"] },
+    { "id": 43, "tasks": ["12.3", "12.4", "12.5"] },
+    { "id": 44, "tasks": ["12.6", "12.7", "12.8"] },
+    { "id": 45, "tasks": ["12.9", "12.10", "12.11", "12.12"] },
+    { "id": 46, "tasks": ["13.1"] },
+    { "id": 47, "tasks": ["13.2", "14.1"] },
+    { "id": 48, "tasks": ["14.2"] },
+    { "id": 49, "tasks": ["15"] },
+    { "id": 50, "tasks": ["16"] }
+  ]
+}
+```
