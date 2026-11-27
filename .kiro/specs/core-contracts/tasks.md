@@ -17,21 +17,21 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - Do not use `typebox/compile`, `eval`, `new Function` or dynamic import anywhere in `src/`.
   - _Requirements: 1.1, 1.4, 1.5, 12.1, 27.1, 27.3_
 
-- [ ] 2. Write the Tagged_Value types, their schema definitions and the shared test generators
-  - [~] 2.1 Write the Tagged_Value types in `src/tagged.ts`
+- [x] 2. Write the Tagged_Value types, their schema definitions and the shared test generators
+  - [x] 2.1 Write the Tagged_Value types in `src/tagged.ts`
     - Write the hand-written `TaggedValue` union and every member interface exactly as the design's "Tagged values" section gives them, including `WithIds`, `TArrayItem`, `TObjectEntry`, `TIteratorEnd`, `TRef`, `TTableRef`, `TUnsupported` and `TRedacted`.
     - Add `ValueTable`, `EncodeResult`, `EncodeOptions`, `EqualOptions`, `PendingHandle` and `DEPTH_LIMIT = 1000`, plus a `DecodeError` class that carries a JSON Pointer.
     - Add the function signatures of `encode`, `decode`, `equalTagged` and `behaviourIdsOf` from the design, with bodies that throw "not implemented" until later tasks fill them.
     - No `any` in any exported signature.
     - _Requirements: 1.8, 2.1, 2.2, 2.6, 10.1, 10.2, 11.7, 14.1, 14.12_
 
-  - [~] 2.2 Write the TypeBox definition of each Tagged_Value kind in `src/schema-defs.ts`
+  - [x] 2.2 Write the TypeBox definition of each Tagged_Value kind in `src/schema-defs.ts`
     - One TypeBox builder per kind, with each child position pointing at the shared definition through `Type.Unsafe<TaggedValue>(Type.Ref("TaggedValue"))`.
     - Add a compile-time check in `test/tagged-types.test.ts` that the `Static` type of each kind's definition equals the matching member of the hand-written union, so `npm run typecheck` fails if they drift.
     - `schema-defs.ts` stays pure data and imports nothing with side effects.
     - _Requirements: 1.3, 2.6, 25.1, 25.3_
 
-  - [~] 2.3 Write the shared value generator in `test/arbitraries.ts`
+  - [x] 2.3 Write the shared value generator in `test/arbitraries.ts`
     - Write `arbitraryValue`, which builds random nested values that mix every Kind.
     - Include the edge cases the design lists: sparse-array holes, null-prototype objects, non-enumerable properties, the keys `__proto__`, `constructor` and `prototype`, lone surrogate halves, null characters, NaN, Infinity, -0, subnormal numbers, large bigints, shared references and cycles.
     - Also export a narrower generator for values built only from Exact_Kinds, for Properties 1 and 15.
