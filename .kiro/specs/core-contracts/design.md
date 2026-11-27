@@ -105,7 +105,7 @@ export interface EncodeResult {
 export interface EncodeOptions {
   readonly depthLimit?: number; // defaults to DEPTH_LIMIT
   readonly idPrefix?: string;   // defaults to ""; used by the default Callback_Ids
-  readonly callbackIdFor?: (fn: Function) => string;
+  readonly callbackIdFor?: (fn: (...args: never[]) => unknown) => string;
   readonly instanceIdFor?: (obj: object) => string | undefined;
 }
 
