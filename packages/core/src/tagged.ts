@@ -156,6 +156,22 @@ export type PendingEvent =
     };
 
 export interface EqualOptions {
+  /**
+   * Behaviour_Ids (14.12). A part of either side that carries one of these Instance_Ids equals the
+   * part at the same place on the other side when both have the same Kind and both carry an
+   * Instance_Id. The content of both parts, including their Instance_Id strings and any marker
+   * inside them, is not compared (14.13). An empty or absent set compares every part in full (14.14).
+   *
+   * Behaviour_Match rule (14.16): a result compared with Behaviour_Ids counts as matching only when
+   * every later Soul_Call that targets one of those Instance_Ids also matches. `true` from
+   * `equalTagged` is therefore only half of a match. The checker replays those later calls and
+   * decides when to pass Behaviour_Ids; this package does neither (14.17). `behaviourIdsOf` gives
+   * the ids a later call targets.
+   *
+   * Sharing is still compared at a skipped part, so `[r, r]` differs from `[r, copy of r]`. An
+   * object inside a skipped part that is also reached from outside it is compared in full at the
+   * outside place, because the app can see it there without calling the skipped object.
+   */
   readonly behaviourIds?: ReadonlySet<string>;
   readonly table?: ValueTable;
 }
@@ -1799,8 +1815,364 @@ export function decode(tagged: TaggedValue, table?: ValueTable): unknown {
   });
 }
 
+// The comparator, like the codec, walks with explicit stacks so a value at the Depth_Limit cannot
+// overflow the engine's stack (11.4). Each side is scanned first for its Reference_Ids and its
+// Value_Table keys, so a missing key or an undefined id is reported however the two sides differ.
+
+// The Value_Table keys open on the path from the root to one part, so a table that leads back
+// to itself is found instead of being expanded forever.
+interface OpenKeys { readonly key: string; readonly up: OpenKeys | undefined }
+
+// One part met by the scan. The parent link builds a JSON Pointer only when an error needs one.
+interface ScanItem {
+  readonly value: unknown;
+  readonly parent: ScanItem | undefined;
+  readonly step: string; // this part's pointer segment below its parent
+  readonly open: OpenKeys | undefined;
+}
+
+function pointerOf(item: ScanItem): string {
+  const steps: string[] = [];
+  for (let at: ScanItem | undefined = item; at !== undefined; at = at.parent) steps.push(at.step);
+  return steps.reverse().join("");
+}
+
+function tableEntry(table: ValueTable | undefined, key: unknown, pointer: () => string): TaggedValue {
+  if (typeof key !== "string") throw new DecodeError("tableRef key is not a string", pointer());
+  if (table === undefined) {
+    throw new DecodeError(`Value_Table key ${key} cannot be resolved because no Value_Table was given`, pointer());
+  }
+  // An own-property check, so a key such as "__proto__" cannot reach Object.prototype.
+  if (!Object.hasOwn(table, key)) throw new DecodeError(`Value_Table has no key ${key}`, pointer());
+  return table[key] as TaggedValue;
+}
+
+interface IdScan {
+  // Each Reference_Id, mapped to the node that defines it.
+  readonly targets: ReadonlyMap<number, TaggedValue>;
+  // An id that no ref names marks no sharing, so only these ids count as shared structure.
+  readonly referenced: ReadonlySet<number>;
+}
+
+// A tableRef stands for its entry written in its place (10.5), so the entry's ids and refs join
+// the id space of the value around it, as `decode` treats them. Each entry is scanned once.
+function scanIds(root: TaggedValue, table: ValueTable | undefined): IdScan {
+  const targets = new Map<number, TaggedValue>();
+  const firstRefs = new Map<number, ScanItem>();
+  const visited = new Set<object>();
+  const stack: ScanItem[] = [{ value: root, parent: undefined, step: "", open: undefined }];
+  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    const value = item.value;
+    if (typeof value !== "object" || value === null || visited.has(value)) continue;
+    visited.add(value);
+    const fields = value as Readonly<Record<string, unknown>>;
+    const kind = Array.isArray(value) ? undefined : fields.t;
+    if (kind === "tableRef") {
+      const at = item;
+      const entry = tableEntry(table, fields.key, () => pointerOf(at));
+      const key = fields.key as string;
+      for (let open = item.open; open !== undefined; open = open.up) {
+        if (open.key === key) throw new DecodeError(`Value_Table key ${key} leads back to itself`, pointerOf(item));
+      }
+      // The entry takes the tableRef's place, so it keeps the tableRef's pointer.
+      stack.push({ value: entry, parent: item.parent, step: item.step, open: { key, up: item.open } });
+      continue;
+    }
+    if (kind === "ref" && typeof fields.ref === "number") {
+      if (!firstRefs.has(fields.ref)) firstRefs.set(fields.ref, item);
+    } else if (typeof kind === "string" && KINDS_WITH_IDS.has(kind) && typeof fields.id === "number") {
+      if (!targets.has(fields.id)) targets.set(fields.id, value as TaggedValue);
+    }
+    for (const [key, child] of Object.entries(fields)) {
+      stack.push({ value: child, parent: item, step: `/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`, open: item.open });
+    }
+  }
+  for (const [id, item] of firstRefs) {
+    if (!targets.has(id)) throw new DecodeError(`Reference_Id ${id} is not defined`, pointerOf(item));
+  }
+  return { targets, referenced: new Set(firstRefs.keys()) };
+}
+
+// The scan has checked every key, so this only follows the chain. The set guards an in-memory
+// table whose entry is the very tableRef object that points at it, which the scan skips as visited.
+function followTable(node: TaggedValue, table: ValueTable | undefined): TaggedValue {
+  const keys = new Set<string>();
+  let out = node;
+  while (out.t === "tableRef") {
+    const key = out.key;
+    if (keys.has(key)) throw new DecodeError(`Value_Table key ${key} leads back to itself`, "");
+    keys.add(key);
+    out = tableEntry(table, key, () => "");
+  }
+  return out;
+}
+
+// The node a part stands for, after tableRefs and refs, and the Reference_Id that names it when
+// the object is shared. Undefined means a malformed ref, which describes no value.
+function identify(
+  part: TaggedValue,
+  scan: IdScan,
+  table: ValueTable | undefined,
+): { readonly node: TaggedValue; readonly id: number | undefined } | undefined {
+  const node = followTable(part, table);
+  if (node.t === "ref") {
+    const target = scan.targets.get(node.ref);
+    return target === undefined ? undefined : { node: target, id: node.ref };
+  }
+  const id: unknown = (node as WithIds).id;
+  const shared = typeof id === "number" && KINDS_WITH_IDS.has(node.t) && scan.referenced.has(id);
+  return { node, id: shared ? id : undefined };
+}
+
+type PartPair = readonly [TaggedValue, TaggedValue];
+
+interface CompareContext {
+  readonly table: ValueTable | undefined;
+  readonly stack: PartPair[];
+}
+
+const isMarker = (node: TaggedValue): boolean => node.t === "unsupported" || node.t === "redacted";
+
+// JSON cannot hold NaN, the infinities or -0 as numbers, so they arrive as tagged strings.
+// Turning both forms into numbers lets `Object.is` give NaN equal to NaN and -0 unequal to 0.
+function numberValue(v: TNumber["v"]): number {
+  switch (v) {
+    case "NaN": return NaN;
+    case "Infinity": return Infinity;
+    case "-Infinity": return -Infinity;
+    case "-0": return -0;
+    default: return v;
+  }
+}
+
+const isHole = (item: TaggedValue | TArrayItem): item is TArrayItem => (item as Partial<TArrayItem>).hole === true;
+
+// Both present and queued, or both absent.
+function pushOptional(x: TaggedValue | undefined, y: TaggedValue | undefined, stack: PartPair[]): boolean {
+  if (x === undefined || y === undefined) return x === y;
+  stack.push([x, y]);
+  return true;
+}
+
+// Order counts, as it does for Map and Set entries (O6).
+function pushInOrder(xs: readonly TaggedValue[], ys: readonly TaggedValue[], stack: PartPair[]): boolean {
+  if (xs.length !== ys.length) return false;
+  for (const [i, x] of xs.entries()) stack.push([x, ys[i] as TaggedValue]);
+  return true;
+}
+
+// A key as text that two equal keys share. Symbols compare by registration kind and
+// description (14.6). JSON text keeps a missing description apart from the text "null".
+function keySignature(key: TaggedValue, table: ValueTable | undefined): string | undefined {
+  const node = followTable(key, table);
+  if (node.t === "string") return JSON.stringify(["string", node.v]);
+  if (node.t === "symbol") return JSON.stringify(["symbol", node.kind, node.description ?? null]);
+  return undefined;
+}
+
+function groupByKey(
+  entries: readonly TObjectEntry[],
+  table: ValueTable | undefined,
+): Map<string, TObjectEntry[]> | undefined {
+  const groups = new Map<string, TObjectEntry[]>();
+  for (const entry of entries) {
+    const signature = keySignature(entry.key, table);
+    if (signature === undefined) return undefined;
+    const group = groups.get(signature);
+    if (group === undefined) groups.set(signature, [entry]);
+    else group.push(entry);
+  }
+  return groups;
+}
+
+// Entries pair by key, so the order of plain object keys does not count (O6). Unique symbols
+// with one description cannot be told apart by key, so within such a group they pair in order.
+// The accessor and non-enumerable flags are part of an entry (O11).
+function matchEntries(xs: readonly TObjectEntry[], ys: readonly TObjectEntry[], ctx: CompareContext): boolean {
+  if (xs.length !== ys.length) return false;
+  const xGroups = groupByKey(xs, ctx.table);
+  const yGroups = groupByKey(ys, ctx.table);
+  if (xGroups === undefined || yGroups === undefined || xGroups.size !== yGroups.size) return false;
+  for (const [signature, xGroup] of xGroups) {
+    const yGroup = yGroups.get(signature);
+    if (yGroup?.length !== xGroup.length) return false;
+    for (const [i, x] of xGroup.entries()) {
+      const y = yGroup[i] as TObjectEntry;
+      if ((x.accessor === true) !== (y.accessor === true)) return false;
+      if ((x.enumerable === false) !== (y.enumerable === false)) return false;
+      if (!pushOptional(x.value, y.value, ctx.stack)) return false;
+    }
+  }
+  return true;
+}
+
+// Compares the fields of one pair of nodes and queues their children.
+function compareNode(x: TaggedValue, y: TaggedValue, ctx: CompareContext): boolean {
+  // A value Lich could not describe or did not store never counts as a match (14.8).
+  if (isMarker(x) || isMarker(y) || x.t !== y.t) return false;
+  // The Instance_Id ties a value to the later calls on it, so it is compared like a Callback_Id.
+  if ((x as WithIds).instanceId !== (y as WithIds).instanceId) return false;
+  const { stack } = ctx;
+  switch (x.t) {
+    case "undefined":
+    case "null":
+      return true;
+    case "boolean":
+    case "string":
+    case "bigint":
+      return x.v === (y as typeof x).v;
+    case "number":
+      return Object.is(numberValue(x.v), numberValue((y as TNumber).v));
+    case "date":
+      return x.v === (y as TDate).v;
+    case "regexp": {
+      const o = y as TRegExp;
+      return x.source === o.source && x.flags === o.flags && x.lastIndex === o.lastIndex;
+    }
+    case "binary": {
+      const o = y as TBinary;
+      return x.sub === o.sub && x.v === o.v;
+    }
+    case "symbol": {
+      const o = y as TSymbol;
+      return x.kind === o.kind && x.description === o.description;
+    }
+    case "function":
+      return x.callbackId === (y as TFunction).callbackId;
+    case "array": {
+      const o = y as TArray;
+      if (x.v.length !== o.v.length) return false;
+      for (const [i, item] of x.v.entries()) {
+        const other = o.v[i] as TaggedValue | TArrayItem;
+        // A hole stays distinct from an undefined item (14.4).
+        if (isHole(item) || isHole(other)) {
+          if (isHole(item) !== isHole(other)) return false;
+          continue;
+        }
+        stack.push([item, other]);
+      }
+      return matchEntries(x.props ?? [], o.props ?? [], ctx);
+    }
+    case "object": {
+      const o = y as TObject;
+      return x.proto === o.proto && matchEntries(x.v, o.v, ctx);
+    }
+    case "error": {
+      // The stack is never compared (O5).
+      const o = y as TError;
+      if (x.name !== o.name || x.message !== o.message) return false;
+      if (!pushOptional(x.code, o.code, stack) || !pushOptional(x.cause, o.cause, stack)) return false;
+      if (x.errors === undefined || o.errors === undefined) {
+        if (x.errors !== o.errors) return false;
+      } else if (!pushInOrder(x.errors, o.errors, stack)) {
+        return false;
+      }
+      return matchEntries(x.own ?? [], o.own ?? [], ctx);
+    }
+    case "map": {
+      const o = y as TMap;
+      if (x.v.length !== o.v.length) return false;
+      for (const [i, [key, value]] of x.v.entries()) {
+        const [otherKey, otherValue] = o.v[i] as [TaggedValue, TaggedValue];
+        stack.push([key, otherKey], [value, otherValue]);
+      }
+      return true;
+    }
+    case "set":
+      return pushInOrder(x.v, (y as TSet).v, stack);
+    case "promise": {
+      const s = x.state;
+      const t = (y as TPromise).state;
+      if (s.status === "fulfilled" && t.status === "fulfilled") {
+        stack.push([s.value, t.value]);
+        return s.at === t.at;
+      }
+      if (s.status === "rejected" && t.status === "rejected") {
+        stack.push([s.reason, t.reason]);
+        return s.at === t.at;
+      }
+      return s.status === t.status;
+    }
+    case "iterator": {
+      const o = y as TIterator;
+      if (x.async !== o.async || x.yields.length !== o.yields.length) return false;
+      for (const [i, item] of x.yields.entries()) {
+        const other = o.yields[i] as { value: TaggedValue; at: number };
+        if (item.at !== other.at) return false;
+        stack.push([item.value, other.value]);
+      }
+      if (x.end.kind !== o.end.kind || x.end.at !== o.end.at) return false;
+      return pushOptional(x.end.value, o.end.value, stack);
+    }
+    case "class": {
+      const o = y as TClass;
+      return x.className === o.className && matchEntries(x.own, o.own, ctx);
+    }
+    // `identify` has already followed these, so they cannot reach here from valid input.
+    case "ref":
+    case "tableRef":
+    case "unsupported":
+    case "redacted":
+      return false;
+    default:
+      // An unknown Kind describes no value Lich knows, so it never matches.
+      return false;
+  }
+}
+
+// Only an object Kind can carry an Instance_Id (8.5), so a crafted primitive with one is not skipped.
+function carriedInstanceId(node: TaggedValue): string | undefined {
+  const id: unknown = (node as WithIds).instanceId;
+  return typeof id === "string" && id !== "" && KINDS_WITH_IDS.has(node.t) ? id : undefined;
+}
+
+// Undefined when neither part carries a Behaviour_Id, so the pair compares in full. Testing either
+// side keeps the result the same with the arguments swapped (14.9).
+function behaviourMatch(x: TaggedValue, y: TaggedValue, ids: ReadonlySet<string>): boolean | undefined {
+  const xId = carriedInstanceId(x);
+  const yId = carriedInstanceId(y);
+  const named = (xId !== undefined && ids.has(xId)) || (yId !== undefined && ids.has(yId));
+  if (!named) return undefined;
+  return x.t === y.t && xId !== undefined && yId !== undefined;
+}
+
 export function equalTagged(a: TaggedValue, b: TaggedValue, options?: EqualOptions): boolean {
-  return notImplemented("equalTagged", a, b, options);
+  const table = options?.table;
+  const behaviourIds = options?.behaviourIds;
+  const scanA = scanIds(a, table);
+  const scanB = scanIds(b, table);
+  // Reference_Ids pair as the walk meets them, so a different first-reach order on the two sides,
+  // such as from a different key order, does not change the result. The pairing must stay one to
+  // one, which makes `[a, a]` differ from `[a, copy of a]` (O7).
+  const pairedAB = new Map<number, number>();
+  const pairedBA = new Map<number, number>();
+  const ctx: CompareContext = { table, stack: [[a, b]] };
+  for (let pair = ctx.stack.pop(); pair !== undefined; pair = ctx.stack.pop()) {
+    const x = identify(pair[0], scanA, table);
+    const y = identify(pair[1], scanB, table);
+    if (x === undefined || y === undefined) return false;
+    if (x.id !== undefined || y.id !== undefined) {
+      if (x.id === undefined || y.id === undefined) return false;
+      const known = pairedAB.get(x.id);
+      // Already compared, or being compared further down the stack.
+      if (known !== undefined) {
+        if (known !== y.id) return false;
+        continue;
+      }
+      if (pairedBA.has(y.id)) return false;
+      pairedAB.set(x.id, y.id);
+      pairedBA.set(y.id, x.id);
+    }
+    // After the Reference_Id pairing, so a skipped part still counts as shared structure (O7).
+    // Its children are never queued, which is how markers inside it stay uncompared (14.8).
+    if (behaviourIds !== undefined && behaviourIds.size > 0) {
+      const skipped = behaviourMatch(x.node, y.node, behaviourIds);
+      if (skipped === false) return false;
+      if (skipped === true) continue;
+    }
+    if (!compareNode(x.node, y.node, ctx)) return false;
+  }
+  return true;
 }
 
 // Returns the Instance_Ids carried by the result of the call at `position`

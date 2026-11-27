@@ -199,7 +199,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - **Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5**
 
 - [ ] 6. Implement the comparator and the later-calls helper
-  - [ ] 6.1 Implement `equalTagged`
+  - [x] 6.1 Implement `equalTagged`
     - Treat NaN as equal to NaN, -0 as different from 0, and a hole as different from `undefined`.
     - Compare errors on name, `message`, `code`, `cause`, the `errors` list and other own data fields, and never on `stack`.
     - Compare functions by Callback_Id and symbols by registration kind and description.
@@ -210,12 +210,12 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Walk with an explicit work stack.
     - _Requirements: 10.5, 10.6, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10, 14.11, 14.14, 14.18_
 
-  - [ ] 6.2 Write the property test for Stand_In re-encoding in `test/tagged-props.test.ts`
+  - [x] 6.2 Write the property test for Stand_In re-encoding in `test/tagged-props.test.ts`
     - **Property 5: Stand-in re-encode equality**
     - It sits here because it needs `equalTagged`.
     - **Validates: Requirements 6.5, 7.5, 9.4, 13.2**
 
-  - [ ] 6.3 Write the property test for comparison against Deep_Equal in `test/compare-props.test.ts`
+  - [x] 6.3 Write the property test for comparison against Deep_Equal in `test/compare-props.test.ts`
     - **Property 15: Comparison agrees with Deep_Equal**
     - Include pairs that differ only in Map or Set order, only in shared structure and only in a non-enumerable property, and check each compares as different.
     - **Validates: Requirements 14.2, 14.3, 14.4, 14.7, 14.10, 14.11, 14.18**

@@ -3,8 +3,8 @@ import { isDeepStrictEqual, types } from "node:util";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
-  completePending, decode, DecodeError, encode, type EncodeOptions, type PendingHandle, type TaggedValue,
-  type ValueTable,
+  completePending, decode, DecodeError, encode, type EncodeOptions, equalTagged, type PendingHandle,
+  type TaggedValue, type ValueTable,
 } from "../src/tagged.js";
 import { arbitraryExactValue, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
 
@@ -918,6 +918,45 @@ test("Property 4: codec idempotence over tagged values", () => {
       const text = JSON.stringify(result.value);
       const t = JSON.parse(text) as TaggedValue;
       expect(JSON.stringify(encode(decode(t)).value)).toBe(text);
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// True when some object in the JSON tree passes `test`. The tree is shallow, but the walk keeps
+// to a work stack like the codec does.
+function someNode(json: unknown, test: (node: Record<string, unknown>) => boolean): boolean {
+  const stack: unknown[] = [json];
+  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    if (typeof item !== "object" || item === null) continue;
+    const fields = item as Record<string, unknown>;
+    if (test(fields)) return true;
+    stack.push(...Object.values(fields));
+  }
+  return false;
+}
+
+// The Stand_In_Kinds from the glossary, plus a plain-object accessor, which the design also
+// decodes as a Stand_In (Open point 4).
+const STAND_IN_KINDS: ReadonlySet<unknown> = new Set(["error", "function", "promise", "iterator", "class"]);
+const isStandInNode = (node: Record<string, unknown>): boolean =>
+  STAND_IN_KINDS.has(node.t) || (node.t === "symbol" && node.kind === "unique") || node.accessor === true;
+const isMarkerNode = (node: Record<string, unknown>): boolean => node.t === "unsupported" || node.t === "redacted";
+
+// Feature: core-contracts, Property 5: Stand-in re-encode equality.
+// Validates: Requirements 6.5, 7.5, 9.4, 13.2
+// An Unsupported_Marker or a Redacted_Marker never compares equal (14.8), so values that hold
+// one are skipped. Property 4 checks their text and Property 6 the Redacted_Marker byte for byte.
+// Settled promises and iterators are included, so their Stand_Ins replay what was recorded.
+test("Property 5: stand-in re-encode equality", () => {
+  fc.assert(
+    fc.property(arbitraryValue, fc.array(settlement, { maxLength: 4 }), (x, plan) => {
+      const result = encode(x, recorderOptions("p1#"));
+      settleSome(result, plan, (at) => recorderOptions(`p1#s${String(at)}:`));
+      // The decoder reads stored JSON, so the first encoding goes through JSON on the way.
+      const first = JSON.parse(JSON.stringify(result.value)) as TaggedValue;
+      fc.pre(someNode(first, isStandInNode) && !someNode(first, isMarkerNode));
+      expect(equalTagged(encode(decode(first)).value, first)).toBe(true);
     }),
     { numRuns: 1000 },
   );
