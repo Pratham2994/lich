@@ -85,6 +85,7 @@ Two files sit outside the runtime API and never ship in the browser bundle:
 
 - **`typebox@1.4.7`**: the schema library. Pure, ESM, no import side effects, one transitive dependency. Used to define each format once and to derive the JSON Schema files and the static types.
 - **`node:crypto`** (built-in): sha256 only, in `checksum.ts`. Hashing changes no global state, touches no file and opens no socket (O8).
+- **`node:util`** (built-in): `types.isProxy` only, in `tagged.ts`, to find a Proxy without running its traps (Requirement 11.2). It is a built-in that only inspects a value and has no side effects.
 
 No other runtime dependency. `fast-check` is added as a dev dependency for the property tests.
 
@@ -103,9 +104,31 @@ export interface EncodeResult {
 
 export interface EncodeOptions {
   readonly depthLimit?: number; // defaults to DEPTH_LIMIT
+  readonly idPrefix?: string;   // defaults to ""; used by the default Callback_Ids
+  readonly callbackIdFor?: (fn: Function) => string;
+  readonly instanceIdFor?: (obj: object) => string | undefined;
 }
 
 export function encode(value: unknown, options?: EncodeOptions): EncodeResult;
+
+// The caller sees only these fields. The link to the node is internal.
+export interface PendingHandle {
+  readonly kind: "promise" | "iterator";
+  readonly pointer: string; // JSON Pointer to the node inside EncodeResult.value
+}
+
+export type PendingEvent =
+  | { readonly kind: "fulfilled"; readonly value: TaggedValue; readonly at: number }
+  | { readonly kind: "rejected"; readonly reason: TaggedValue; readonly at: number }
+  | { readonly kind: "yield"; readonly value: TaggedValue; readonly at: number }
+  | {
+      readonly kind: "end";
+      readonly end: "return" | "throw" | "early";
+      readonly value?: TaggedValue;
+      readonly at: number;
+    };
+
+export function completePending(handle: PendingHandle, event: PendingEvent): void;
 
 export function decode(tagged: TaggedValue, table?: ValueTable): unknown;
 
@@ -123,6 +146,10 @@ export function behaviourIdsOf(soul: SoulDocument, position: number): ReadonlySe
 
 `encode` returns a plain `TaggedValue` for a value with no pending parts; the `pending` list is empty then. When the value holds a promise or an iterator, `encode` returns the pending or not-finished Tagged_Value and one `PendingHandle` per part, which the recorder settles as the app consumes the value. The core only defines the handle shape and the completion function; it does not await or drain anything (O9). `encode` never mutates the input, including every RegExp `lastIndex` in it (Requirement 13.4).
 
+**Ids.** When `callbackIdFor` is absent, `encode` gives functions the Callback_Ids `<idPrefix>cb0`, `<idPrefix>cb1` and so on, in first-reach order. This counter starts again on each `encode` call. So a caller that encodes several values into one soul must pass `callbackIdFor` or a different `idPrefix` on each call, or two functions can get the same id (Requirement 8.6). An object gets an `instanceId` only when `instanceIdFor` returns a string for it. The recorder supplies both functions, so it controls uniqueness across calls, processes and test files (Requirements 8.5 to 8.7).
+
+**Completing pending parts.** `completePending` updates the handle's node in place inside `EncodeResult.value`, which is plain JSON the caller owns. A `fulfilled` or `rejected` event sets the promise's `state` and its Settlement_Position `at`. A `yield` event appends one entry to the iterator's `yields`. An `end` event sets the iterator's `end`. Each event carries its own Settlement_Position (Requirement 7.7). The event's value is already a Tagged_Value: the recorder encodes it with `encode` and keeps any new handles that call returns. `completePending` throws a named error when the event does not fit the handle's kind, or when the node has already settled or ended. The recorder completes every handle before it calls `internLargeValues`.
+
 ### Checksum (`src/checksum.ts`)
 
 ```ts
@@ -135,6 +162,15 @@ export function verifyChecksum(soul: SoulDocument): boolean;
 ```
 
 `soulChecksum` canonicalises the Soul_Document with its `checksum` field removed (O2), including the Value_Table (O3), then returns the lower-case hex sha256.
+
+### Soul helpers (`src/soul.ts`)
+
+```ts
+// Pure. Returns a new soul with every large Tagged_Value moved into the Value_Table.
+export function internLargeValues(soul: SoulDocument): SoulDocument;
+```
+
+The recorder calls `internLargeValues` before it writes a soul. "Reference ids, instance ids and the value table" gives the rule.
 
 ### Afterlife paths and names (`src/afterlife.ts`)
 
@@ -360,6 +396,12 @@ The Value_Table stores any Tagged_Value whose canonical JSON is **1,024 bytes or
 ```ts
 export type ValueTable = Record<string, TaggedValue>; // sha256 hex -> value
 ```
+
+`internLargeValues(soul)` in `src/soul.ts` fills the Value_Table. It is pure: it leaves its input unchanged and returns a new soul. It walks every Tagged_Value in the calls (arguments, results, thrown values and Instance_State). Each Tagged_Value whose canonical JSON is 1,024 bytes or more moves into the Value_Table under the sha256 of that canonical JSON, and a `tableRef` to that key takes its place. Entries already in the table are kept.
+
+A value nested inside another large value is handled innermost first. The walk interns the children of a node before it measures the node, so the node is measured with its large children already replaced by `tableRef`s. If the node is still 1,024 bytes or more, it is interned too. A table entry can therefore hold `tableRef`s. This keeps one rule for every Tagged_Value, and a 10 KB string nested in different objects is still stored once. `decode` puts the stored value back in place, so the Reference_Ids inside it still resolve.
+
+`internLargeValues` does not update `checksum`. The recorder sets it with `soulChecksum` on the interned soul, so the checksum covers the interned form.
 
 #### Depth limit
 
@@ -880,7 +922,7 @@ For all Soul_Documents and Call_Positions, `behaviourIdsOf` returns exactly the 
 
 ### Property 21: Large values are stored once
 
-For all Soul_Documents, every Tagged_Value whose canonical form is at least the Value_Table threshold appears once in the serialised document, through a `tableRef`, and a `tableRef` to a missing key throws a named error.
+For all Soul_Documents `s`, let `i = internLargeValues(s)`. Then `s` is unchanged, and every Tagged_Value in the calls of `i` whose canonical form, measured after its own large children are interned, is at least the Value_Table threshold appears once in the serialised `i`: as one Value_Table entry under its sha256 key, with a `tableRef` to that key at every place it was. When every `tableRef` is resolved, including those inside table entries, the calls of `i` have the same canonical JSON as the calls of `s`. Calling `internLargeValues` on `i` gives the same JSON text as `i`. A `tableRef` to a missing key throws a named error.
 
 **Validates: Requirements 10.3, 10.4, 10.5, 10.6**
 
