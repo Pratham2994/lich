@@ -194,7 +194,7 @@ Requirement 11 names one Web_PR, so all tasks land on one branch and in one pull
     - Do not push, open the pull request or merge
     - _Requirements: 11.1_
 
-- [~] 14. Checkpoint: by-hand Preview_Deployment checks on the Web_PR
+- [x] 14. Checkpoint: by-hand Preview_Deployment checks on the Web_PR
   - These run after the user pushes the branch and opens the Web_PR. If Vercel's preview protection is on, sign in to Vercel first
   - CI passes on both Node 22 and Node 24 jobs, including the Chromium install and the E2E_Run
   - The build log shows the Framework Preset as Vite, shows ``Running "install" command: `cd ../.. && npm ci` `` twice (once for the app, once for the function), and shows no plain `npm install`
@@ -207,7 +207,7 @@ Requirement 11 names one Web_PR, so all tasks land on one branch and in one pull
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 11.1, 11.2, 11.3, 11.4_
 
-- [~] 15. Final checkpoint: ensure all checks pass
+- [x] 15. Final checkpoint: ensure all checks pass
   - Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e` from the repo root and expect each to exit 0
   - Ensure all tests pass, ask the user if questions arise.
 
