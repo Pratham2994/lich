@@ -11,7 +11,7 @@ Two findings from short trials shaped the design, and the "Research findings" se
 - The schema library's own validator recurses on the value. On this Node version it overflows the stack at about 250 levels of nesting, far below the Depth_Limit of 1,000 that Requirement 11 asks for. So the runtime validator is hand-written and iterative. The schema library stays the single source of truth for the types and the JSON Schema files, and a test cross-checks the hand-written validator against it on shallow examples.
 - `JSON.stringify` and `util.isDeepStrictEqual` also recurse and overflow at a few thousand levels. So the codec, the comparator and the canonical-form function are iterative too, with an explicit work stack.
 
-This document settles every point the requirements delegate to the design, gives the full type and JSON shapes, names the library and version, and records four points raised during review under "Open points".
+This document settles every point the requirements delegate to the design, gives the full type and JSON shapes, names the library and version, and records two points raised during review under "Open points". The review decisions D4 to D6 (the Timing_Tolerance, the old Growth_Class and the project id of each soul) are part of the Proof_Report model below.
 
 ## Research findings
 
@@ -158,6 +158,15 @@ export function originalFromSegment(segment: string): string;
 
 Every function returns a Repo_Path with `/` as the separator on every OS (Requirement 23.5). Each throws a named error for an invalid package name or project id (Requirements 23.7, 23.8).
 
+A valid project id matches `PROJECT_ID_PATTERN`:
+
+```ts
+export const PROJECT_ID_PATTERN =
+  "^(?!(con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]{0,127}$";
+```
+
+That is 1 to 128 characters of `a`-`z`, `0`-`9`, `-` and `_`, starting with a letter or digit, and not a Windows device word. The pattern allows no `/`, `\` or `.`, so no `..`, and no upper case, so two project ids never collide on a case-insensitive file system and `<id>.json` is a safe file name on every OS. The same pattern checks the `projectId` of a soul entry in the Proof_Report (Requirement 18.2).
+
 ### Format versions (`src/versions.ts`)
 
 ```ts
@@ -191,6 +200,19 @@ export function validateCatalogueIndex(doc: unknown): ValidationResult;
 ```
 
 Each validator walks the document iteratively, checks the shape against the format, and adds the extra rules from Requirements 15, 20 and 21. It returns every error it finds, each with a JSON Pointer and a message. A valid document gives `{ valid: true, errors: [] }`.
+
+`validateProofReport` rejects a report with any of these, on top of the schema shape:
+
+- a matched count larger than its run or replayed count (20.1);
+- the verdict `pass` with a failure entry, a safety check with status `fail` or `not run`, an advisory with status `fail`, a set `weakProof` flag, or a recorded-calls total replayed that differs from the total matched (20.2 to 20.5);
+- the verdict `pass`, or an advisory with status `pass`, together with an attack input or Slow_Case whose `growth` is `exponential`; `oldGrowth` is never checked (20.6);
+- an advisory with status `pass` and a Slow_Case for which `newMs <= oldMs * timingTolerance` is false, evaluated as in "Slow-input advisories and the timing rule" (20.7);
+- a seed whose lower-case hex sha256 differs from the commitment (20.8);
+- a safety check with status `not applicable` and an empty detail (20.9);
+- a slow-input advisory with no `timingTolerance`, or one that is not a finite number or is below 1 (20.10);
+- a soul entry whose `projectId` does not match `PROJECT_ID_PATTERN` (18.2).
+
+Each message names what the requirement asks for: both fields, the safety check, or the advisory and the input.
 
 ### Schema set (`schema/*.json`) and definitions (`src/schema-defs.ts`)
 
@@ -440,14 +462,17 @@ export type SafetyName =
 export type SafetyStatus = "pass" | "fail" | "not run" | "not applicable";
 export interface SafetyCheck { name: SafetyName; status: SafetyStatus; detail: string } // (18.10)
 
-export type GrowthClass = "exponential" | "polynomial" | "none"; // of the new version (18.16)
+export type GrowthClass = "exponential" | "polynomial" | "none"; // (18.16)
 
-export interface SlowCase {
+// One timed input of a slow-input advisory: an attack input or a Slow_Case (18.16, D5).
+export interface TimedInput {
   input: TaggedValue;
   oldMs: number;
   newMs: number;
-  growth: GrowthClass;
+  oldGrowth: GrowthClass;   // old version on this input; shown only, decides no rule
+  growth: GrowthClass;      // new version on this input; decides the exponential rule (20.6)
 }
+export type SlowCase = TimedInput;
 
 export type DeadReasonKind =
   | "advisory" | "deprecated" | "archived" | "stale" | "node-incompatible" | "replaceable";
@@ -457,8 +482,10 @@ export interface AdvisoryResult {
   attackInputsRun: number;
   attackInputsSafe: number;
   status: "pass" | "fail" | "not run";
-  slowInput?: boolean;      // advisory about slow input, e.g. ReDoS
-  slowCases?: SlowCase[];   // (18.16)
+  slowInput?: boolean;          // advisory about slow input, e.g. ReDoS
+  timingTolerance?: number;     // finite, >= 1; required on a slow-input advisory (18.18, 20.10, D4)
+  attackTimings?: TimedInput[]; // one per attack input (18.16)
+  slowCases?: SlowCase[];       // (18.16)
 }
 
 export interface NodeCompatResult {
@@ -470,6 +497,7 @@ export interface NodeCompatResult {
 
 export interface SoulUsage {
   checksum: string;
+  projectId?: string;       // the project id in soulPath(); absent for a local soul (18.2, D6)
   env: SoulEnvironment;
   replayed: number; matched: number;
   allMatched: boolean;
@@ -522,7 +550,116 @@ export interface ProofReport {
 }
 ```
 
-Every count is a non-negative integer, the mutation score keeps both integers rather than only a percentage, and AI credits and durations are non-negative numbers (Requirement 19).
+Every count is a non-negative integer, the mutation score keeps both integers rather than only a percentage, and AI credits and durations are non-negative numbers (Requirement 19). A Timing_Tolerance is a finite number of at least 1 (Requirement 18.18).
+
+**Slow-input advisories and the timing rule** (D4, D5). An advisory counts as a slow-input advisory when `slowInput` is true or it holds `attackTimings` or `slowCases`. A slow-input advisory must hold `timingTolerance`. The checker spec sets its value. The core only stores it and checks it.
+
+A Slow_Case meets the timing rule when `newMs <= oldMs * timingTolerance`. The checker and the Format_Validator both evaluate this expression exactly as written, in IEEE 754 double arithmetic with JavaScript's `*` and `<=`. There is no epsilon, no rounding and no rewritten form such as `newMs / oldMs <= timingTolerance`, which can round differently. So a Slow_Case whose `newMs` equals the product passes. The timing rule covers Slow_Cases only (18.17, 20.7). The exponential rule looks at `growth`, the Growth_Class of the new version, on every attack input and every Slow_Case (20.6). `oldGrowth` is stored so a reader can see the old version was slow, and it decides no rule.
+
+The TypeBox definitions of the new parts, from `src/schema-defs.ts`:
+
+```ts
+const Count = Type.Integer({ minimum: 0 });
+const Ms = Type.Number({ minimum: 0 });
+const Sha256Hex = Type.String({ pattern: "^[0-9a-f]{64}$" });
+const TaggedValueRef = Type.Unsafe<TaggedValue>(Type.Ref("TaggedValue"));
+const Growth = Type.Union([
+  Type.Literal("exponential"), Type.Literal("polynomial"), Type.Literal("none"),
+]);
+
+export const TimedInputDef = Type.Object({
+  input: TaggedValueRef,
+  oldMs: Ms,
+  newMs: Ms,
+  oldGrowth: Growth,
+  growth: Growth,
+});
+
+export const AdvisoryResultDef = Type.Object({
+  advisoryId: Type.String({ minLength: 1 }),
+  attackInputsRun: Count,
+  attackInputsSafe: Count,
+  status: Type.Union([Type.Literal("pass"), Type.Literal("fail"), Type.Literal("not run")]),
+  slowInput: Type.Optional(Type.Boolean()),
+  timingTolerance: Type.Optional(Type.Number({ minimum: 1 })),
+  attackTimings: Type.Optional(Type.Array(TimedInputDef)),
+  slowCases: Type.Optional(Type.Array(TimedInputDef)),
+});
+
+export const SoulUsageDef = Type.Object({
+  checksum: Sha256Hex,
+  projectId: Type.Optional(Type.String({ pattern: PROJECT_ID_PATTERN })),
+  env: SoulEnvironmentDef,
+  replayed: Count,
+  matched: Count,
+  allMatched: Type.Boolean(),
+});
+```
+
+The matching part of `proof-report.schema.json`, shown in short form. The exact text, such as the `$ref` strings and how a union of literals is written, is whatever `scripts/gen-schema.ts` writes, and the drift test pins it:
+
+```jsonc
+"TimedInput": {
+  "type": "object",
+  "required": ["input", "oldMs", "newMs", "oldGrowth", "growth"],
+  "properties": {
+    "input": { "$ref": "#/$defs/TaggedValue" },
+    "oldMs": { "type": "number", "minimum": 0 },
+    "newMs": { "type": "number", "minimum": 0 },
+    "oldGrowth": { "anyOf": [{ "const": "exponential" }, { "const": "polynomial" }, { "const": "none" }] },
+    "growth": { "anyOf": [{ "const": "exponential" }, { "const": "polynomial" }, { "const": "none" }] }
+  }
+},
+"AdvisoryResult": {
+  "type": "object",
+  "required": ["advisoryId", "attackInputsRun", "attackInputsSafe", "status"],
+  "properties": {
+    // ...advisoryId, counts, status, slowInput as before
+    "timingTolerance": { "type": "number", "minimum": 1 },
+    "attackTimings": { "type": "array", "items": { "$ref": "#/$defs/TimedInput" } },
+    "slowCases": { "type": "array", "items": { "$ref": "#/$defs/TimedInput" } }
+  }
+},
+"SoulUsage": {
+  "type": "object",
+  "required": ["checksum", "env", "replayed", "matched", "allMatched"],
+  "properties": {
+    "checksum": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "projectId": { "type": "string", "pattern": "^(?!(con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]{0,127}$" },
+    // ...env, replayed, matched, allMatched as before
+  }
+}
+```
+
+Two rules cannot live in the schema, so the Format_Validator adds them. First, "required on a slow-input advisory" depends on other fields. Second, JSON Schema has no "finite" test, and `JSON.parse` turns `1e400` into `Infinity`, which passes `minimum: 1`. So the validator also checks `Number.isFinite(timingTolerance)`.
+
+An example of the `souls` and `advisories` parts of a Proof_Report, with checksums shortened. The first soul comes from the pile and names its project. The second is local and has no `projectId`. The Slow_Case sits exactly on the tolerance boundary (`100 * 1.5 === 150`), so it passes:
+
+```jsonc
+"souls": [
+  { "checksum": "3f9a…", "projectId": "acme-shop",
+    "env": { "node": "22.12.0", "platform": "linux", "locale": "en-GB", "timeZone": "Europe/London" },
+    "replayed": 12408, "matched": 12408, "allMatched": true },
+  { "checksum": "b71c…",
+    "env": { "node": "22.12.0", "platform": "darwin", "locale": "en-GB", "timeZone": "Europe/London" },
+    "replayed": 310, "matched": 310, "allMatched": true }
+],
+"advisories": [
+  { "advisoryId": "GHSA-xxxx-xxxx-xxxx",
+    "attackInputsRun": 1, "attackInputsSafe": 1,
+    "status": "pass",
+    "slowInput": true,
+    "timingTolerance": 1.5,
+    "attackTimings": [
+      { "input": { "t": "string", "v": "aaaaaaaaaaaaaaaaaaaaaaaaaaaa!" },
+        "oldMs": 4210, "newMs": 0.4, "oldGrowth": "exponential", "growth": "none" }
+    ],
+    "slowCases": [
+      { "input": { "t": "string", "v": "http://a.a.a.a.a.a.a.a.a" },
+        "oldMs": 100, "newMs": 150, "oldGrowth": "polynomial", "growth": "polynomial" }
+    ] }
+]
+```
 
 ### Scan result
 
@@ -779,9 +916,16 @@ For all invalid package names, and for all project ids that are empty or hold `/
 
 ### Property 27: A pass verdict implies a consistent report
 
-For all Proof_Reports the validator accepts with the verdict `pass`, the report holds no failure entry, no safety check with status `fail` or `not run`, no advisory with status `fail`, equal totals of recorded calls replayed and matched, no set `weak proof` flag, no attack input or Slow_Case with Growth_Class `exponential`, no Slow_Case whose new duration exceeds its old duration, and a seed whose sha256 equals its commitment.
+For all Proof_Reports the validator accepts:
 
-**Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8**
+- every matched count is at most its run or replayed count, and the seed's sha256 equals its commitment;
+- every slow-input advisory holds a `timingTolerance` that is a finite number of at least 1;
+- every advisory with status `pass` holds no attack input or Slow_Case whose new-version `growth` is `exponential`, and no Slow_Case for which `newMs <= oldMs * timingTolerance` is false;
+- when the verdict is `pass`, the report also holds no failure entry, no safety check with status `fail` or `not run`, no advisory with status `fail`, equal totals of recorded calls replayed and matched, no set `weakProof` flag, and no attack input or Slow_Case whose `growth` is `exponential`.
+
+`oldGrowth` never changes whether a report is accepted. The generator for this property draws tolerances of at least 1, including exactly 1, and Slow_Cases with `newMs` exactly equal to `oldMs * timingTolerance` as JavaScript computes it. The boundary case and the tolerance of exactly 1 each get a fixed share of the draws, so every run covers them. It draws `oldGrowth` independently of `growth`, including `exponential`.
+
+**Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.10**
 
 ### Property 28: Unsupported or redacted calls are marked not provable
 
@@ -808,7 +952,7 @@ The package throws only for programming errors and malformed input, never for a 
 - **`encode`** never throws on a hostile value. A part that throws when read, a part below the Depth_Limit, a Proxy and an unknown type each become an Unsupported_Marker (Requirements 11.1 to 11.5). The caller finds the markers and adds Not_Provable_Entries.
 - **`decode`** throws a typed error with a JSON Pointer for an invalid Tagged_Value (12.3), for an undefined Reference_Id naming the id (12.4), for an unknown Kind naming the Kind and its path (12.5) and for a missing Value_Table key naming the key (10.6). It never runs code from the input and never changes a prototype (12.1, 12.2).
 - **Afterlife path functions** throw a named error for an invalid npm package name (23.7) and for an empty or unsafe project id (23.8).
-- **The Format_Validator** does not throw on a bad document. It returns `{ valid: false, errors }`, each error carrying a JSON Pointer and a message, so a caller can report every problem at once (25.5). It rejects a missing integrity hash (15.9), an unsupported Format_Version naming the version found and the versions supported (26.2), a lone `replaceable` reason (21.18) and every Proof_Report consistency breach in Requirement 20.
+- **The Format_Validator** does not throw on a bad document. It returns `{ valid: false, errors }`, each error carrying a JSON Pointer and a message, so a caller can report every problem at once (25.5). It rejects a missing integrity hash (15.9), an unsupported Format_Version naming the version found and the versions supported (26.2), a lone `replaceable` reason (21.18) and every Proof_Report rule listed under "Format validator", including a slow-input advisory whose `timingTolerance` is missing, not finite or below 1 (20.10).
 
 Error types are a small set exported from the package (for example `DecodeError`, `InvalidNameError`) so callers can branch on them without matching message text.
 
@@ -823,7 +967,7 @@ Property-based testing applies here because the codec, comparator, checksum and 
 - Each of Properties 1 to 30 is one property test, configured with at least 1,000 runs (`{ numRuns: 1000 }`), meeting Requirement 27.3.
 - Each test carries a comment tag: `// Feature: core-contracts, Property N: <property text>`.
 - A shared `arbitraryValue` generator produces random nested values mixing every Kind, including the edge cases the prework pulled out: sparse-array holes, null-prototype objects, non-enumerable properties, the keys `__proto__`/`constructor`/`prototype`, lone surrogate halves, null characters, NaN, Infinity, -0, subnormal numbers, large bigints, shared references and cycles (Requirements 27.3, 27.9).
-- A `arbitrarySoul`, `arbitraryProofReport` and `arbitraryScanResult` generator drive Properties 20 to 23 and 27 to 29.
+- A `arbitrarySoul`, `arbitraryProofReport` and `arbitraryScanResult` generator drive Properties 20 to 23 and 27 to 29. `arbitraryProofReport` draws tolerances of at least 1 (including exactly 1), Slow_Cases on the exact `newMs === oldMs * timingTolerance` boundary, `oldGrowth` independent of `growth`, and soul entries with and without a `projectId`.
 - A `arbitraryNpmName` generator (unscoped, scoped, mixed-case, device words) drives Properties 24 to 26 (Requirement 27.8).
 
 ### Example and edge-case tests
@@ -834,7 +978,10 @@ Property-based testing applies here because the codec, comparator, checksum and 
 - A soul with `exec` and `test` `method` calls on a `g`-flag RegExp, whose Instance_State holds `lastIndex` before and after, accepted by the validator (27.11).
 - A regex-factory result whose fixed RegExp has a different `source`: `equalTagged` false without Behaviour_Ids, true with the result's Instance_Id in the Behaviour_Ids, and `behaviourIdsOf` returns that Instance_Id (27.12).
 - A soul joining records from two processes with per-process id prefixes, accepted by the validator with every id distinct (27.13).
-- A Proof_Report with verdict `pass` and an `exponential` attack input, rejected with the Requirement 20 message (27.14).
+- A Proof_Report with verdict `pass` and an attack input whose new-version `growth` is `exponential`, rejected with the Requirement 20.6 message naming the advisory and the input (27.14). A second report that differs only in having `oldGrowth: "exponential"` and `growth: "none"` is accepted, which shows `oldGrowth` decides no rule.
+- Slow-input advisories with `timingTolerance` missing, `0.5`, and `Infinity` (built in memory and also from the JSON text `1e400`), each rejected with a message naming the advisory and the `timingTolerance` field (20.10).
+- A Proof_Report with verdict `pass` and a Slow_Case exactly on the boundary (`oldMs: 100`, `timingTolerance: 1.5`, `newMs: 150`), accepted, and the same report with `newMs: 150.001`, rejected with the Requirement 20.7 message. A tolerance of exactly 1 with `newMs` equal to `oldMs` is also accepted (20.7, 18.18).
+- A soul entry with `projectId: "acme-shop"` and one with no `projectId`, both accepted, and one with `projectId: "Acme/Shop"`, rejected with a JSON Pointer to the field (18.2).
 - A test that no `src` module imports `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` or `node:worker_threads` (27.10, Requirement 1.2). It reads the built dependency graph, so it also catches a transitive import.
 
 ### Checksum and cross-platform tests
@@ -862,15 +1009,15 @@ Property-based testing applies here because the codec, comparator, checksum and 
 - **Instance_State per kind**: RegExp `{ lastIndex }`, Date `{ time }`, generic class instance or builder a snapshot of own enumerable data fields, otherwise `{}`.
 - **O4 name mapping**: the injective, reversible `S`/`R` encoding above, safe on every OS and on case-insensitive file systems, with the proof and Properties 24 and 25.
 - **Tagged_Value payload shapes**: fixed for every Kind in the Data Models section.
+- **Timing rule (D4)**: `timingTolerance` on each slow-input advisory, a finite number of at least 1 set by the checker spec. A Slow_Case passes when `newMs <= oldMs * timingTolerance`, as plain IEEE 754 double arithmetic with no epsilon.
+- **Old Growth_Class (D5)**: `oldGrowth` next to `growth` on every attack input and Slow_Case, through the shared `TimedInput` type. Only `growth` decides the exponential rule.
+- **Project id (D6)**: optional `projectId` on each soul entry, checked with the same `PROJECT_ID_PATTERN` as `soulPath`.
+- **Format_Version**: stays 1 for every format, because no format has shipped.
 
 ## Open points
 
-These four points were raised during review. The design handles each within the approved requirements, and none needs a requirements change except where stated.
+These points were raised during review. The design handles each within the approved requirements, and neither needs a requirements change. Open points 2 (timing tolerance) and 3 (old Growth_Class) are settled by D4 and D5 and are part of the Proof_Report model, so they are no longer listed. The remaining points keep their numbers.
 
-1. **Pairing ids across runs.** The old soul and a new run use different Instance_Id and Callback_Id strings, and Requirement 14.6 compares function references by Callback_Id. This is consistent within one soul. Across the old soul and the new run, the checker replays the *recorded* calls and drives the new version with the recorded ids (it passes Stand_In callbacks that carry the recorded Callback_Id), so the ids match by construction and no pairing step is needed. The core provides id-equality comparison and `behaviourIdsOf`; the choice of when to pass Behaviour_Ids and how to drive the replay is left to the checker (Requirement 14.17). No requirement change. If a future checker needs to compare two independently recorded souls, it should pair ids by first-appearance order; that belongs in the checker spec.
+**Open point 1. Pairing ids across runs.** The old soul and a new run use different Instance_Id and Callback_Id strings, and Requirement 14.6 compares function references by Callback_Id. This is consistent within one soul. Across the old soul and the new run, the checker replays the *recorded* calls and drives the new version with the recorded ids (it passes Stand_In callbacks that carry the recorded Callback_Id), so the ids match by construction and no pairing step is needed. The core provides id-equality comparison and `behaviourIdsOf`; the choice of when to pass Behaviour_Ids and how to drive the replay is left to the checker (Requirement 14.17). No requirement change. If a future checker needs to compare two independently recorded souls, it should pair ids by first-appearance order; that belongs in the checker spec.
 
-2. **Timing tolerance.** Requirement 20.7 makes a `pass` require every Slow_Case to have a new duration no longer than its old duration. There is no tolerance band in the Proof_Report for normal timing noise. The core enforces the strict rule as written. A tolerance factor, and recording it, should be set by the checker spec. Adding a tolerance field to the Proof_Report would be a format change to raise there (Open for the checker spec).
-
-3. **Growth_Class of the old version is not recorded.** The Proof_Report records the Growth_Class of the new version only (Requirement 18.16), so a report can show the new version is not exponential and is no slower than the old version, but it cannot show the old version *was* exponential. This is a reporting gap, not a core defect. If the afterlife wants to show the improvement, the checker spec should add the old version's Growth_Class to the slow-case record (Open for the checker spec).
-
-4. **Plain-object accessors cannot round-trip exactly.** Requirement 4.6 records an own accessor with no value and leaves the getter uncalled, so `decode` cannot restore a live getter. The design treats an accessor as a Stand_In: `decode` recreates the key as an accessor whose getter throws, so re-encoding sees an accessor again and the Tagged_Value round-trips under Requirement 13.2. An object that holds an accessor is therefore not "built only from Exact_Kinds", so it is outside the exact round-trip property (Property 1, Requirement 13.1) and inside the re-encode property (Property 5, Requirement 13.2). This is consistent with the requirements and needs no change.
+**Open point 4. Plain-object accessors cannot round-trip exactly.** Requirement 4.6 records an own accessor with no value and leaves the getter uncalled, so `decode` cannot restore a live getter. The design treats an accessor as a Stand_In: `decode` recreates the key as an accessor whose getter throws, so re-encoding sees an accessor again and the Tagged_Value round-trips under Requirement 13.2. An object that holds an accessor is therefore not "built only from Exact_Kinds", so it is outside the exact round-trip property (Property 1, Requirement 13.1) and inside the re-encode property (Property 5, Requirement 13.2). This is consistent with the requirements and needs no change.
