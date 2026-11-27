@@ -1,0 +1,22 @@
+{
+  "name": "lich",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*", "actions/*"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "typecheck": "tsc -b tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "npm run build --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspace @lich/web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
