@@ -4,6 +4,12 @@ coverage/
 *.tsbuildinfo
 *.log
 
+test-results/
+playwright-report/
+blob-report/
+**/playwright/.cache/
+.vercel
+
 .env
 .env.*
 !.env.example

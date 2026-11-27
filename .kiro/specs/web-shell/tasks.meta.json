@@ -1,0 +1,510 @@
+{
+  "pbtResults": {
+    "4.3 Write the property test for GET with any query string": {
+      "status": "passed",
+      "lastRunTimestamp": 1795767438467
+    },
+    "4.4 Write the property test for any non-GET method": {
+      "status": "passed",
+      "lastRunTimestamp": 1795767434898
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `apps/web/package.json`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912206
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766924439
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766969292
+      }
+    ],
+    "1.2 Install from the root and commit the lockfile": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912259
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766972689
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767049618
+      }
+    ],
+    "2.1 Create `apps/web/tsconfig.src.json` and `apps/web/tsconfig.json`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912304
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767055009
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767090562
+      }
+    ],
+    "2.2 Add the two web references to the root `tsconfig.json`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912365
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767055414
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767090965
+      }
+    ],
+    "3. Add the Placeholder_Page and the Vite config": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912425
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767097926
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767163935
+      }
+    ],
+    "4.1 Create `apps/web/api/health.ts`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912466
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767097992
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767164138
+      }
+    ],
+    "4.2 Create `apps/web/test/health.test.ts` with the plain GET example": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912505
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767249067
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767284086
+      }
+    ],
+    "4.3 Write the property test for GET with any query string": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912543
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767287608
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767322171
+      }
+    ],
+    "4.4 Write the property test for any non-GET method": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912607
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767325924
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767368995
+      }
+    ],
+    "5. Create the Vercel_Config `apps/web/vercel.json`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912650
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767099169
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767164818
+      }
+    ],
+    "6. Edit the Lint_Config `eslint.config.js`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912689
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767099693
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767165833
+      }
+    ],
+    "7. Add the Git ignore rules to `.gitignore`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912731
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767100201
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767166254
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767189177
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767243829
+      }
+    ],
+    "8.1 Create `apps/web/playwright.config.ts` and `apps/web/e2e/home.spec.ts`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912777
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767189238
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767244815
+      }
+    ],
+    "8.2 Add the `test:e2e` script to the root `package.json`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912821
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767189295
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767245234
+      }
+    ],
+    "9. Checkpoint: ensure the root scripts pass": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912901
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767372776
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767450399
+      }
+    ],
+    "10.1 Check what each root script covers": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912940
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767454342
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767502487
+      }
+    ],
+    "10.2 Run the type-environment checks and revert them": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766912978
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767506251
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767580127
+      }
+    ],
+    "10.3 Run Step L1: Lint uses the browser project for `src/`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913021
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767585895
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767665394
+      }
+    ],
+    "10.4 Run the other failure checks and revert them": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913063
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767672039
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767790968
+      }
+    ],
+    "11. Edit the CI_Workflow `.github/workflows/ci.yml`": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913108
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767794695
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767840826
+      }
+    ],
+    "12. Checkpoint: Vercel preconditions before the Web_PR": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913150
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767978923
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768000023
+      }
+    ],
+    "13.1 Run the clean-install check on Windows": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913191
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768005752
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768065677
+      }
+    ],
+    "13.2 Check the ignore rules": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913272
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768070259
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768138780
+      }
+    ],
+    "13.3 Check the fixed facts in the diff": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913326
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768070519
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768138960
+      }
+    ],
+    "13.4 Prepare the Web_PR description text": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913367
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768142764
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768255685
+      }
+    ],
+    "13.5 Tick the tasks and commit": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913407
+      },
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795768261858
+      }
+    ],
+    "14. Checkpoint: by-hand Preview_Deployment checks on the Web_PR": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913476
+      }
+    ],
+    "15. Final checkpoint: ensure all checks pass": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795766913526
+      }
+    ],
+    "1. Add the web workspace manifest and install it": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767049683
+      }
+    ],
+    "2. Add the two TypeScript projects": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767091008
+      }
+    ],
+    "8. Add the E2E_Test and the root `test:e2e` script": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767245283
+      }
+    ],
+    "4. Add the Health_Function and the Health_Test": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767369042
+      }
+    ],
+    "10. Verify the root scripts cover the Web_App": [
+      {
+        "executionId": "a4051797-cfe3-468d-b176-101611a9f101",
+        "chatSessionId": "sess_d206c725-4e8b-4f99-93f4-368e5f131f8f",
+        "timestamp": 1795767791062
+      }
+    ]
+  }
+}
