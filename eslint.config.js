@@ -10,14 +10,32 @@ const nodeGlobals = {
 };
 
 export default defineConfig([
-  globalIgnores(["**/dist/", "**/coverage/", "**/*.tsbuildinfo"]),
+  globalIgnores([
+    "**/dist/",
+    "**/coverage/",
+    "**/*.tsbuildinfo",
+    "**/test-results/",
+    "**/playwright-report/",
+    "**/blob-report/",
+    "**/playwright/.cache/",
+    "**/.vercel/",
+  ]),
   {
-    files: ["**/*.{js,mjs,cjs,ts,mts,cts}"],
+    files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: "./apps/web/tsconfig.src.json",
       },
     },
   },
