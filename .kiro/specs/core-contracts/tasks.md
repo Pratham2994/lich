@@ -544,7 +544,8 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Encode each value with `encode` and an `idPrefix` such as `fx#`. Settle each pending promise and iterator with `completePending` as it completes.
     - Remove every `stack` field before writing, so no local file path goes into a committed file. The `stack` is optional and never compared.
     - Write one file per package to `packages/core/test/fixtures/real/<package>@<version>.json`, holding the package name, its version, the Node version used and the labelled Tagged_Values, with two-space indentation and `\n` line endings.
-    - Make sure `npm run typecheck` and `npm run lint` still pass with the new folder. If lint needs a tsconfig for the script, add a small `fixtures/capture/tsconfig.json`.
+    - Add `"fixtures/capture/"` to the `globalIgnores` list in the root `eslint.config.js`. The root `npm run lint` runs `eslint .` with type-checked rules, and CI runs lint before the build and never installs the capture folder's own packages. So in CI the imports of `url-regex`, `useragent`, `is_js`, `joi`, `async` and the built `@lich/core` would not resolve, every value from them would be `any`, and the `no-unsafe-*` rules would fail the job, even though lint passes where the folder is installed. Nothing in CI needs the script, because the tests read the committed JSON files under `packages/core/test/fixtures/real/`.
+    - Make sure `npm run typecheck` and `npm run lint` still pass. The root typecheck does not reference `fixtures/`, and lint now ignores the folder, so the script needs no tsconfig for the root checks.
     - _Requirements: 27.4, 27.5_
 
   - [ ] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
