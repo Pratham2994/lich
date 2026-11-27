@@ -264,20 +264,20 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - A pair of Tagged_Values that each hold the same Redacted_Marker, for which `equalTagged` returns false.
     - _Requirements: 8.6, 8.7, 14.6, 14.8, 14.13, 14.15, 16.13, 27.12, 27.13, 27.15_
 
-- [ ] 7. Implement the canonical form and the soul checksum
-  - [~] 7.1 Implement `canonicalJson` in `src/checksum.ts`
+- [x] 7. Implement the canonical form and the soul checksum
+  - [x] 7.1 Implement `canonicalJson` in `src/checksum.ts`
     - Write the RFC 8785 canonical JSON of any JSON value: object keys sorted by UTF-16 code units, no whitespace, and numbers and strings written as JavaScript's `JSON.stringify` writes them.
     - Build the text with an explicit work stack, so a value nested 3,000 JSON levels deep, which is a Tagged_Value at the Depth_Limit, finishes without a stack overflow.
     - Add example tests in `test/checksum.test.ts`: key order, nested arrays, `1e21`, `5e-324`, a lone surrogate half, and the deep value.
     - _Requirements: 1.9, 11.4, 17.1_
 
-  - [~] 7.2 Implement `soulChecksum` and `verifyChecksum`
+  - [x] 7.2 Implement `soulChecksum` and `verifyChecksum`
     - `soulChecksum` removes the `checksum` field, keeps the Value_Table, takes the canonical JSON and returns the lower-case hex sha256, 64 characters long.
     - Use only `createHash` from `node:crypto`.
     - `verifyChecksum` returns true when the stored `checksum` equals `soulChecksum`, and false otherwise.
     - _Requirements: 1.5, 17.1, 17.2, 17.3, 17.7_
 
-  - [~] 7.3 Implement `internLargeValues` in `src/soul.ts`
+  - [x] 7.3 Implement `internLargeValues` in `src/soul.ts`
     - Write `internLargeValues(soul: SoulDocument): SoulDocument` as the design's "Reference ids, instance ids and the value table" section gives it. It is pure: it leaves its input unchanged and returns a new soul.
     - Walk every Tagged_Value in the calls: arguments, results, thrown values and Instance_State. Each Tagged_Value whose canonical JSON (`canonicalJson` from 7.1) is 1,024 bytes or more moves into the Value_Table under the lower-case hex sha256 of that canonical JSON, and a `tableRef` to that key takes its place. Use the threshold constant from 5.1. Keep the entries already in the table.
     - Work innermost first. Intern the children of a node before measuring the node, so the node is measured with its large children already replaced by `tableRef`s. If the node is still 1,024 bytes or more, intern it too.
@@ -286,7 +286,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Running it twice gives the same JSON: `internLargeValues` on its own output returns a soul with the same canonical JSON.
     - _Requirements: 10.1, 10.3, 10.4, 17.1, 17.3_
 
-  - [~] 7.4 Extend the Property 21 test to the "stored once" half in `test/tagged-props.test.ts`
+  - [x] 7.4 Extend the Property 21 test to the "stored once" half in `test/tagged-props.test.ts`
     - **Property 21: Large values are stored once**
     - Extend the test from 5.2 rather than writing a second one. Keep its lookup checks, so the missing-key `DecodeError` still holds.
     - For each generated soul from `arbitrarySoul`, check that the input is unchanged after `internLargeValues`.
@@ -294,29 +294,29 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Check that resolving every `tableRef` through the Value_Table gives back the original calls.
     - **Validates: Requirements 10.3, 10.4**
 
-  - [~] 7.5 Write the "stored once" example test in `test/soul.test.ts`
+  - [x] 7.5 Write the "stored once" example test in `test/soul.test.ts`
     - Build a soul with 1,000 Soul_Calls that each hold the same 10 KB string. After `internLargeValues`, check that the serialised soul contains the string once.
     - Check that `soulChecksum` on the interned soul differs from `soulChecksum` on the soul before interning, since the checksum covers the Value_Table.
     - _Requirements: 10.4, 17.3_
 
-  - [~] 7.6 Write the property test for checksum stability in `test/checksum.test.ts`
+  - [x] 7.6 Write the property test for checksum stability in `test/checksum.test.ts`
     - **Property 22: Checksum is stable under re-serialisation**
     - Write each soul as JSON with shuffled key order, random whitespace between tokens and `\r\n` or `\n` line endings, parse it again and compare checksums.
     - **Validates: Requirements 17.1, 17.2, 17.3, 17.4**
 
-  - [~] 7.7 Write the property test for checksum sensitivity in `test/checksum.test.ts`
+  - [x] 7.7 Write the property test for checksum sensitivity in `test/checksum.test.ts`
     - **Property 23: Checksum is sensitive to any change**
     - Make one change at a time to a Soul_Call, the environment, the package, the version, the integrity hash or the Recorder_Info, and check the checksum changes. Check `verifyChecksum` is true exactly when the stored checksum matches.
     - **Validates: Requirements 17.5, 17.7**
 
-  - [~] 7.8 Write the pinned checksum test in `test/checksum.test.ts`
+  - [x] 7.8 Write the pinned checksum test in `test/checksum.test.ts`
     - Commit one fixed soul at `packages/core/test/fixtures/pinned-soul.json`. It holds a Value_Table entry, a tagged NaN, a lone surrogate half and keys whose order differs from sorted order.
     - Pin its checksum as a hex literal in the test. Compute the value once when the test is first written. After that, never change the fixture or the value to make the test pass.
     - Add a test that the same soul written with `\r\n` line endings gives the same checksum.
     - CI runs this on Ubuntu with Node 22 and Node 24. Run it by hand on Windows and macOS until those join CI.
     - _Requirements: 1.9, 17.4, 17.6, 27.7_
 
-- [~] 8. Checkpoint: run the root checks
+- [x] 8. Checkpoint: run the root checks
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_

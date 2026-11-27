@@ -1,12 +1,15 @@
 // Property tests for the tagged codec (design, Correctness Properties).
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual, types } from "node:util";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { canonicalJson, type JsonValue } from "../src/checksum.js";
+import { internLargeValues, type SoulDocument } from "../src/soul.js";
 import {
   completePending, decode, DecodeError, encode, type EncodeOptions, equalTagged, type PendingHandle,
-  type TaggedValue, type ValueTable,
+  type TaggedValue, type ValueTable, VALUE_TABLE_THRESHOLD,
 } from "../src/tagged.js";
-import { arbitraryExactValue, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
+import { arbitraryExactValue, arbitrarySoul, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
 
 // The decoder reads stored JSON, so each value goes through JSON on the way.
 function throughJson(value: unknown): TaggedValue {
@@ -1137,10 +1140,137 @@ function moveToTable(tagged: TaggedValue, picks: readonly number[], salt: string
 }
 const movePicks = fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 1, maxLength: 40 });
 const hexKey = fc.stringMatching(/^[0-9a-f]{64}$/);
+
+// Cases the "stored once" test must reach, counted from the oracle's output so the test fails
+// if the generator stops producing them.
+interface InternStats { atThreshold: number; justBelow: number; multiByte: number; nested: number; repeated: number }
+const utf8Bytes = (text: string): number => Buffer.byteLength(text, "utf8");
+const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
+// The expected calls, written from Requirement 10.3 rather than from soul.ts: every JSON object
+// with a string `t` is a Tagged_Value, children are interned before their parent is measured,
+// and a tableRef stays where it is. New entries go into `table` under the sha256 of the text.
+function internOracle(json: unknown, table: ValueTable, stats: InternStats): unknown {
+  if (typeof json !== "object" || json === null) return json;
+  if (isTaggedNode(json) && json.t === "tableRef") return json;
+  const copy: unknown = Array.isArray(json)
+    ? json.map((item) => internOracle(item, table, stats))
+    : Object.fromEntries(Object.entries(json).map(([field, item]) => [field, internOracle(item, table, stats)]));
+  if (!isTaggedNode(json)) return copy;
+  const text = canonicalJson(copy as JsonValue);
+  const bytes = utf8Bytes(text);
+  if (bytes === VALUE_TABLE_THRESHOLD - 1) stats.justBelow += 1;
+  if (bytes < VALUE_TABLE_THRESHOLD) return copy;
+  if (bytes === VALUE_TABLE_THRESHOLD) stats.atThreshold += 1;
+  if (text.length < VALUE_TABLE_THRESHOLD) stats.multiByte += 1;
+  const key = sha256(text);
+  if (!Object.hasOwn(table, key)) table[key] = copy as TaggedValue;
+  return { t: "tableRef", key };
+}
+// Follows every tableRef, including those inside table entries, back to the stored value.
+function resolveRefs(json: unknown, table: ValueTable): unknown {
+  if (typeof json !== "object" || json === null) return json;
+  if (isTaggedNode(json) && json.t === "tableRef") {
+    if (!Object.hasOwn(table, json.key)) throw new Error(`no Value_Table entry for ${json.key}`);
+    return resolveRefs(table[json.key], table);
+  }
+  return Array.isArray(json)
+    ? json.map((item) => resolveRefs(item, table))
+    : Object.fromEntries(Object.entries(json).map(([field, item]) => [field, resolveRefs(item, table)]));
+}
+function tableRefCounts(json: unknown, counts: Map<string, number>): Map<string, number> {
+  if (typeof json !== "object" || json === null) return counts;
+  if (isTaggedNode(json) && json.t === "tableRef") counts.set(json.key, (counts.get(json.key) ?? 0) + 1);
+  else for (const item of Object.values(json)) tableRefCounts(item, counts);
+  return counts;
+}
+
+const tString = (v: string): TaggedValue => ({ t: "string", v });
+const alnum = fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789");
+// `{"t":"string","v":""}` is 21 bytes, so 1,002, 1,003 and 1,004 ASCII characters give 1,023,
+// 1,024 and 1,025 bytes. The "é" and "€" strings are under 1,024 characters but over 1,024 bytes.
+const largeLeaf = fc
+  .oneof(
+    fc.string({ unit: alnum, minLength: 1002, maxLength: 1004 }),
+    fc.string({ unit: alnum, minLength: 1005, maxLength: 3000 }),
+    fc.string({ unit: fc.constantFrom("é", "€"), minLength: 520, maxLength: 1000 }),
+  )
+  .map(tString);
+// An array or object holding a large value among 100-character strings. With enough of them the
+// parent is still large once its large child is a tableRef, so it is interned too.
+const wrapLarge = (inner: fc.Arbitrary<TaggedValue>): fc.Arbitrary<TaggedValue> =>
+  fc
+    .record({
+      inner,
+      filler: fc.array(fc.string({ unit: alnum, minLength: 80, maxLength: 120 }).map(tString), { maxLength: 14 }),
+      at: fc.nat(),
+      asObject: fc.boolean(),
+    })
+    .map(({ inner: value, filler, at, asObject }): TaggedValue => {
+      const items = [...filler];
+      items.splice(at % (items.length + 1), 0, value);
+      if (!asObject) return { t: "array", v: items };
+      return { t: "object", proto: "object", v: items.map((item, i) => ({ key: tString(`k${String(i)}`), value: item })) };
+    });
+const largeOnce = wrapLarge(largeLeaf);
+const largeTree = fc.oneof(largeLeaf, largeOnce, wrapLarge(largeOnce));
+// A soul from `arbitrarySoul` with up to 3 large values placed up to 8 times, so the same
+// value often sits in several calls. Each place gets its own copy, as a parsed soul would.
+const soulWithLargeValues: fc.Arbitrary<SoulDocument> = fc
+  .record({
+    soul: arbitrarySoul,
+    pool: fc.array(largeTree, { minLength: 1, maxLength: 3 }),
+    places: fc.array(fc.record({ value: fc.nat(), call: fc.nat(), inState: fc.boolean() }), { minLength: 1, maxLength: 8 }),
+  })
+  .map(({ soul, pool, places }) => {
+    const out = structuredClone(soul);
+    places.forEach((place, i) => {
+      const call = out.calls[place.call % out.calls.length];
+      const value = structuredClone(pool[place.value % pool.length]);
+      if (call === undefined || value === undefined) return;
+      if (place.inState && call.stateBefore !== undefined) call.stateBefore[`large${String(i)}`] = value;
+      else call.args.push(value);
+    });
+    return out;
+  });
+
 // Feature: core-contracts, Property 21: Large values are stored once.
-// Validates: Requirements 10.5, 10.6
-// These tests check the lookup half. Task 7.4 adds the "stored once" half with `internLargeValues`.
+// Validates: Requirements 10.3, 10.4, 10.5, 10.6
 describe("Property 21: large values are stored once", () => {
+  test("internLargeValues stores each large value once and loses nothing", () => {
+    const stats: InternStats = { atThreshold: 0, justBelow: 0, multiByte: 0, nested: 0, repeated: 0 };
+    fc.assert(
+      fc.property(soulWithLargeValues, (soul) => {
+        const before = structuredClone(soul);
+        const interned = internLargeValues(soul);
+        expect(isDeepStrictEqual(soul, before)).toBe(true);
+
+        const expectedTable = structuredClone(soul.valueTable);
+        const expectedCalls = internOracle(soul.calls, expectedTable, stats);
+        expect(canonicalJson(interned.calls as unknown as JsonValue)).toBe(canonicalJson(expectedCalls as JsonValue));
+        expect(Object.keys(interned.valueTable).sort()).toEqual(Object.keys(expectedTable).sort());
+        for (const [key, entry] of Object.entries(expectedTable)) {
+          expect(canonicalJson(interned.valueTable[key] as unknown as JsonValue)).toBe(canonicalJson(entry as unknown as JsonValue));
+        }
+
+        // Each new entry's text appears once in the serialised soul: in the table, not in a call.
+        const serialised = JSON.stringify(interned);
+        const newKeys = Object.keys(expectedTable).filter((key) => !Object.hasOwn(soul.valueTable, key));
+        const refs = tableRefCounts([interned.calls, interned.valueTable], new Map());
+        for (const key of newKeys) {
+          const text = JSON.stringify(interned.valueTable[key]);
+          expect(serialised.split(text).length - 1).toBe(1);
+          if ((refs.get(key) ?? 0) >= 2) stats.repeated += 1;
+          if (newKeys.some((other) => other !== key && text.includes(other))) stats.nested += 1;
+        }
+
+        const resolved = resolveRefs(interned.calls, interned.valueTable);
+        expect(canonicalJson(resolved as JsonValue)).toBe(canonicalJson(resolveRefs(soul.calls, soul.valueTable) as JsonValue));
+        expect(JSON.stringify(internLargeValues(interned))).toBe(serialised);
+      }),
+      { numRuns: 1000 },
+    );
+    for (const [name, count] of Object.entries(stats)) expect(count, name).toBeGreaterThan(0);
+  });
   test("a tableRef decodes to the value stored under its key", () => {
     fc.assert(
       fc.property(arbitraryExactValue, movePicks, hexKey, (x, picks, salt) => {
