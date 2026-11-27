@@ -687,3 +687,172 @@ export const arbitrarySoul: fc.Arbitrary<SoulDocument> = fc
       checksum: "0".repeat(64),
     };
   });
+
+// Package names and project ids
+
+const MAX_NAME_LENGTH = 214;
+const LOWER_DIGITS = "abcdefghijklmnopqrstuvwxyz0123456789";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+// Every character npm allows in a name besides letters and digits.
+const NAME_PUNCT = "-_.!~*'()";
+const DEVICE_WORDS = [
+  "con", "prn", "aux", "nul",
+  ..."123456789".split("").map((d) => `com${d}`),
+  ..."123456789".split("").map((d) => `lpt${d}`),
+];
+
+const unitOf = (chars: string): fc.Arbitrary<string> => fc.constantFrom(...chars);
+// A name may start with any allowed character except `.`, `-` and `_`.
+const firstUnit = fc.oneof({ arbitrary: unitOf(ALNUM), weight: 4 }, { arbitrary: unitOf("!~*'()"), weight: 1 });
+const anyUnit = unitOf(ALNUM + NAME_PUNCT);
+// Characters the path mapping escapes, so long names of them give the longest segments.
+const escapedUnit = fc.oneof({ arbitrary: unitOf(UPPER + "._~!*'()"), weight: 4 }, { arbitrary: anyUnit, weight: 1 });
+
+function segmentOf(first: fc.Arbitrary<string>, rest: fc.Arbitrary<string>, minLength: number, maxLength: number): fc.Arbitrary<string> {
+  return fc
+    .tuple(first, fc.string({ unit: rest, minLength: minLength - 1, maxLength: maxLength - 1 }))
+    .map(([head, tail]) => head + tail);
+}
+
+// One part of a name (the whole unscoped name, or a scope or name part), from 1 to `maxLength` long.
+function nameSegment(minLength: number, maxLength: number): fc.Arbitrary<string> {
+  return fc.oneof(
+    segmentOf(unitOf(LOWER_DIGITS), unitOf(LOWER_DIGITS + "-"), minLength, maxLength),
+    segmentOf(unitOf(ALNUM), unitOf(ALNUM), minLength, maxLength),
+    segmentOf(firstUnit, anyUnit, minLength, maxLength),
+    segmentOf(firstUnit, escapedUnit, minLength, maxLength),
+  );
+}
+
+function randomCase(word: string): fc.Arbitrary<string> {
+  return fc
+    .array(fc.boolean(), { minLength: word.length, maxLength: word.length })
+    .map((flips) => [...word].map((ch, i) => (flips[i] === true ? ch.toUpperCase() : ch)).join(""));
+}
+
+const deviceNameArb: fc.Arbitrary<string> = fc
+  .tuple(
+    fc.constantFrom(...DEVICE_WORDS).chain(randomCase),
+    fc.oneof(
+      fc.constantFrom("", "", ".js", ".json", ".txt", ".d.ts", "."),
+      nameSegment(1, 8).map((ext) => `.${ext}`),
+    ),
+  )
+  .map(([word, ext]) => word + ext);
+
+// A length that is often exactly the limit and otherwise near it.
+const longLengthArb = (limit: number): fc.Arbitrary<number> =>
+  fc.oneof(fc.constant(limit), fc.integer({ min: Math.floor(limit / 2), max: limit }));
+
+// validate-npm-package-name@8.0.0 checks the first character of the full name only, plus a
+// leading `.` after `@scope/`. So a scope may start with `.`, `-` or `_`, and the part after
+// `@scope/` may start with `-` or `_`.
+function scopePart(minLength: number, maxLength: number): fc.Arbitrary<string> {
+  return fc.oneof(
+    { arbitrary: nameSegment(minLength, maxLength), weight: 4 },
+    { arbitrary: segmentOf(unitOf(".-_"), anyUnit, minLength, maxLength), weight: 1 },
+  );
+}
+function namePart(minLength: number, maxLength: number): fc.Arbitrary<string> {
+  return fc.oneof(
+    { arbitrary: nameSegment(minLength, maxLength), weight: 4 },
+    { arbitrary: segmentOf(unitOf("-_"), anyUnit, minLength, maxLength), weight: 1 },
+  );
+}
+// A scoped name `@scope/name` whose full length is `total`.
+function scopedOfLength(total: number): fc.Arbitrary<string> {
+  return fc
+    .integer({ min: 1, max: total - 3 })
+    .chain((scopeLength) => fc.tuple(scopePart(scopeLength, scopeLength), namePart(total - 2 - scopeLength, total - 2 - scopeLength)))
+    .map(([scope, name]) => `@${scope}/${name}`);
+}
+
+/**
+ * Random valid existing npm names for Properties 24 to 26: unscoped and scoped names,
+ * legacy names with capitals, names full of `.`, `_`, `~` and the other allowed
+ * punctuation, scoped names such as `@scope/-foo`, `@scope/_foo` and `@_scope/foo`, device words in any case with and without an extension, and names whose
+ * full length reaches the 214-character limit, including ones made mostly of characters
+ * the path mapping escapes. Every value passes `isValidPackageName`.
+ */
+export const arbitraryNpmName: fc.Arbitrary<string> = fc.oneof(
+  { arbitrary: nameSegment(1, 20), weight: 3 },
+  { arbitrary: deviceNameArb, weight: 2 },
+  { arbitrary: longLengthArb(MAX_NAME_LENGTH).chain((length) => nameSegment(length, length)), weight: 2 },
+  {
+    arbitrary: fc
+      .tuple(scopePart(1, 12), fc.oneof(namePart(1, 20), deviceNameArb))
+      .map(([scope, name]) => `@${scope}/${name}`),
+    weight: 2,
+  },
+  { arbitrary: longLengthArb(MAX_NAME_LENGTH).chain(scopedOfLength), weight: 2 },
+);
+
+function flipCase(name: string): fc.Arbitrary<string> {
+  return fc
+    .array(fc.boolean(), { minLength: name.length, maxLength: name.length })
+    .map((flips) =>
+      [...name]
+        .map((ch, i) => (flips[i] === true ? (ch === ch.toLowerCase() ? ch.toUpperCase() : ch.toLowerCase()) : ch))
+        .join(""),
+    );
+}
+
+/**
+ * Pairs of different valid npm names for Property 24. Half the pairs differ only in
+ * the case of some letters, such as `JSONStream` and `jsonstream`.
+ */
+export const arbitraryNpmNamePair: fc.Arbitrary<[string, string]> = fc
+  .oneof(
+    arbitraryNpmName.chain((name) => flipCase(name).map((other): [string, string] => [name, other])),
+    fc.tuple(arbitraryNpmName, arbitraryNpmName),
+  )
+  .filter(([a, b]) => a !== b);
+
+function insertInto(base: fc.Arbitrary<string>, piece: fc.Arbitrary<string>): fc.Arbitrary<string> {
+  return fc.tuple(base, fc.nat(), piece).map(([text, at, p]) => {
+    const i = at % (text.length + 1);
+    return text.slice(0, i) + p + text.slice(i);
+  });
+}
+
+const badLeadArb = fc
+  .tuple(unitOf(".-_"), fc.string({ unit: anyUnit, maxLength: 20 }))
+  .map(([lead, rest]) => lead + rest);
+
+/**
+ * Random invalid npm names for Property 26: the empty string, a leading `.`, `-` or `_`
+ * in an unscoped name, a leading `.` after `@scope/`, spaces and other disallowed
+ * characters, a bare `@scope`, and names of 215 characters or more.
+ * No value passes `isValidPackageName`.
+ */
+export const arbitraryInvalidNpmName: fc.Arbitrary<string> = fc.oneof(
+  fc.constant(""),
+  badLeadArb,
+  fc.tuple(nameSegment(1, 12), fc.string({ unit: anyUnit, maxLength: 20 })).map(([scope, rest]) => `@${scope}/.${rest}`),
+  insertInto(arbitraryNpmName, fc.constant(" ")),
+  insertInto(arbitraryNpmName, fc.constantFrom("/", "@", "#", "%", "?", ":", "é", "\0", "\ud800")),
+  fc.oneof(fc.constant("@"), nameSegment(1, 20).map((scope) => `@${scope}`), nameSegment(1, 20).map((scope) => `@${scope}/`)),
+  nameSegment(1, 20).map((name) => `@/${name}`),
+  fc.oneof(fc.constant(MAX_NAME_LENGTH + 1), fc.integer({ min: MAX_NAME_LENGTH + 1, max: 300 })).chain((length) => nameSegment(length, length)),
+  fc.constant(MAX_NAME_LENGTH + 1).chain(scopedOfLength),
+);
+
+const MAX_PROJECT_ID_LENGTH = 128;
+const projectIdArb = (minLength: number, maxLength: number): fc.Arbitrary<string> =>
+  segmentOf(unitOf(LOWER_DIGITS), unitOf(LOWER_DIGITS + "-_"), minLength, maxLength);
+
+/**
+ * Random invalid project ids for Property 26: the empty string, ids holding `/`, `\`,
+ * `..` or an upper-case letter, a leading `-`, `_` or `.`, a device word, and ids of
+ * 129 characters or more. No value matches `PROJECT_ID_PATTERN`.
+ */
+export const arbitraryInvalidProjectId: fc.Arbitrary<string> = fc.oneof(
+  fc.constantFrom("", ".", ".."),
+  insertInto(projectIdArb(1, 20), fc.constantFrom("/", "\\", "..", "../", "..\\")),
+  insertInto(projectIdArb(1, 20), unitOf(UPPER)),
+  fc.tuple(unitOf("-_."), fc.string({ unit: unitOf(LOWER_DIGITS + "-_"), maxLength: 20 })).map(([lead, rest]) => lead + rest),
+  fc.constantFrom(...DEVICE_WORDS),
+  fc
+    .oneof(fc.constant(MAX_PROJECT_ID_LENGTH + 1), fc.integer({ min: MAX_PROJECT_ID_LENGTH + 1, max: 200 }))
+    .chain((length) => projectIdArb(length, length)),
+);

@@ -41,7 +41,7 @@ An encoded Tagged_Value is two to three times deeper than the value it describes
 
 ### Path and name rules (O4)
 
-`validate-npm-package-name@8.0.0` fixes the rules the Afterlife_Paths must respect: a valid name is URL-safe, at most 214 characters, cannot start with `.`, `-` or `_`, and a scoped name has the form `@scope/name`. Modern names are lower case, but legacy names such as `JSONStream` keep capitals. Windows reserves the device names `con`, `prn`, `aux`, `nul`, `com1` to `com9` and `lpt1` to `lpt9`, with or without an extension, and forbids the characters `< > : " | ? * \`, control characters and a trailing dot or space. A case-insensitive file system treats `JSONStream` and `jsonstream` as one name. The mapping in "Afterlife paths and names" handles all of this and is injective; the proof is given there.
+`validate-npm-package-name@8.0.0` fixes the rules the Afterlife_Paths must respect: a valid name is URL-safe and at most 214 characters, the full name cannot start with `.`, `-` or `_`, and a scoped name has the form `@scope/name`. In a scoped name only the part after `@scope/` has a rule of its own: it cannot start with `.`. So `@types/_foo` and `@scope/-foo` are valid, `@scope/.foo` is not, and the scope itself has no rule on its first character. Modern names are lower case, but legacy names such as `JSONStream` keep capitals. Windows reserves the device names `con`, `prn`, `aux`, `nul`, `com1` to `com9` and `lpt1` to `lpt9`, with or without an extension, and forbids the characters `< > : " | ? * \`, control characters and a trailing dot or space. A case-insensitive file system treats `JSONStream` and `jsonstream` as one name. The mapping in "Afterlife paths and names" handles all of this and is injective on accepted names (Requirement 24.6 refuses names whose mapping is too long); the proof is given there.
 
 ### Trial projects
 
@@ -175,6 +175,7 @@ The recorder calls `internLargeValues` before it writes a soul. "Reference ids, 
 ### Afterlife paths and names (`src/afterlife.ts`)
 
 ```ts
+export class NameTooLongError extends InvalidNameError {}
 export function revivalName(pkg: string): string;           // "@lich-afterlife/<token>"
 export function originalFromRevivalName(name: string): string;
 
@@ -192,7 +193,7 @@ export function npmCachePath(pkg: string): string;          // "cache/npm/<segme
 export function originalFromSegment(segment: string): string;
 ```
 
-Every function returns a Repo_Path with `/` as the separator on every OS (Requirement 23.5). Each throws a named error for an invalid package name or project id (Requirements 23.7, 23.8).
+Every function returns a Repo_Path with `/` as the separator on every OS (Requirement 23.5). Each throws a named error for an invalid package name or project id (Requirements 23.7, 23.8), and a `NameTooLongError` for a valid name that is not accepted (Requirement 24.6).
 
 A valid project id matches `PROJECT_ID_PATTERN`:
 
@@ -792,7 +793,13 @@ Then:
 
 `revivalDir`, `soulPath` and `npmCachePath` use `S(name)`; `revivalName` uses `R(name)`. Decoding reverses the escapes (strip an optional leading `0` for a revival token, then replace each `_hhhh` with its character).
 
-**Why this is injective** (Requirements 24.3, 24.4, 24.5). `E` is a prefix-free escape: a reader sees `_` and always consumes exactly four hex digits, so `E` is reversible and injective. A `simple` name has no `_` and is already lower case, so `S` of a simple name has no `_`. A non-simple valid npm name always contains at least one escaped character: a valid npm name cannot start with `-`, `.` or `_`, so a non-simple name is non-simple because it has an upper-case letter, a `.`, `_`, `~`, a scope `@`/`/`, or it is a device word (whose first character is then escaped). Each of these puts a `_` in `E(name)`. So `S` outputs split into two disjoint sets: simple names (no `_`) and escaped names (at least one `_`). Within each set `S` is injective (identity on simple names, `E` on the rest). Therefore `S` is injective. Because every `S` output is already lower case, two different names cannot collide even on a case-insensitive file system (24.3). The same argument gives injectivity for `R`, where the extra leading `0` keeps the token a valid npm name (a name may not start with `_`, but may start with a digit) and does not break the `_`-based split. Every output uses only `a`-`z`, `0`-`9`, `-` and `_`, so it has none of the forbidden Windows characters, no trailing dot or space, and no bare device word (24.2). `originalFromSegment` and `originalFromRevivalName` recover the original (24.5).
+**Length limits** (Requirement 24.6). Every output is ASCII, so its length in bytes equals its length in characters. A name is accepted when it is a valid npm name, `revivalName(name)` is at most 214 characters (the npm limit for a name), and `S(name)` is at most 250 characters (so `<segment>.json` fits in the 255-byte file name limit of common file systems). Every other valid name is refused with a `NameTooLongError` whose message names the input and the limit it broke. One shared check applies this rule in `revivalName`, in every path function and in both decoders: a decoder throws `NameTooLongError` when the name it decodes is not accepted. So the accepted names are one set for every Afterlife_Paths function. The revival name is always 16 or 17 characters longer than the segment, so an accepted name has a segment of at most 198 characters; the 250 limit still guards the file name if the mapping changes.
+
+No reversible mapping can avoid refusing some names. The token after `@lich-afterlife/` has at most 198 characters (214 minus the 16 of `@lich-afterlife/`), each one of 38 safe characters (`a`-`z`, `0`-`9`, `-` and `_`), so there are fewer than 38^199 tokens. Valid unscoped names of exactly 214 characters number at least 62 × 71^213 (a letter or digit, then letters, digits and `- _ . ! ~ * ' ( )`), which is far more than 38^199. So no injective mapping into tokens can hold every valid 214-character name.
+
+The refusal restricts the domain. Injectivity (24.3, 24.4) and the round trip (24.5) are claimed, and proved below, only over accepted names.
+
+**Why this is injective** (Requirements 24.3, 24.4, 24.5). `E` is a prefix-free escape: a reader sees `_` and always consumes exactly four hex digits, so `E` is reversible and injective. A `simple` name has no `_` and is already lower case, so `S` of a simple name has no `_`. A non-simple valid npm name always contains at least one escaped character. If it is a device word, `E` escapes its first character. Otherwise it fails `^[a-z0-9][a-z0-9-]*$`, so either it holds a character outside `a`-`z`, `0`-`9` and `-` (an upper-case letter, one of `. _ ~ ! * ' ( )`, or the `@` and `/` that every scoped name holds), or it starts with `-`. A valid npm name cannot start with `-`, `.` or `_` as a whole, so the second case cannot happen. A scoped name whose name part starts with `-` or `_`, such as `@scope/-foo`, is valid, but it holds `@` and `/`, so it is in the first case. Each of these puts a `_` in `E(name)`. So `S` outputs split into two disjoint sets: simple names (no `_`) and escaped names (at least one `_`). Within each set `S` is injective (identity on simple names, `E` on the rest). Therefore `S` is injective. Because every `S` output is already lower case, two different names cannot collide even on a case-insensitive file system (24.3). The same argument gives injectivity for `R`, where the extra leading `0` does not break the `_`-based split. Version 8.0.0 lets the part after a scope start with `_`, so the revival name would be valid without the `0`; the `0` keeps the token a valid unscoped name on its own as well. Every output uses only `a`-`z`, `0`-`9`, `-` and `_`, so it has none of the forbidden Windows characters, no trailing dot or space, and no bare device word (24.2). `originalFromSegment` and `originalFromRevivalName` recover the original of every accepted name (24.5).
 
 ## Correctness Properties
 
@@ -940,13 +947,13 @@ For all Soul_Documents and any single change to a Soul_Call, the environment, th
 
 ### Property 24: Name mapping is injective and safe
 
-For all pairs of different valid npm package names, their path segments differ even when compared without regard to case, and their revival names differ and are each a valid lower-case npm name; every segment and revival name uses only safe characters and no Windows device word.
+For all pairs of different accepted names, their path segments differ even when compared without regard to case, and their revival names differ and are each a valid lower-case npm name; every segment and revival name uses only safe characters and no Windows device word. For every valid npm name that is not accepted, every Afterlife_Paths function throws a `NameTooLongError`, and the mapped revival name or segment really is over its limit (214 or 250 characters).
 
-**Validates: Requirements 24.1, 24.2, 24.3, 24.4**
+**Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6**
 
 ### Property 25: Name mapping round trips
 
-For all valid npm package names, the original name is recovered from its path segment and from its revival package name.
+For all accepted names, the original name is recovered from its path segment and from its revival package name.
 
 **Validates: Requirements 24.5**
 

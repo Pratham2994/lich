@@ -321,8 +321,8 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
 
-- [ ] 9. Implement the afterlife names and paths
-  - [~] 9.1 Implement the name check and the S and R name mapping in `src/afterlife.ts`
+- [x] 9. Implement the afterlife names and paths
+  - [x] 9.1 Implement the name check and the S and R name mapping in `src/afterlife.ts`
     - Write the npm name check by hand from the rules of `validate-npm-package-name@8.0.0` that the design lists, for an existing name: at most 214 characters, URL-safe, no leading `.`, `-` or `_`, a scoped name in the form `@scope/name`, and legacy capitals allowed. Add no dependency for it.
     - Write the escape `E`, the path segment `S` and the revival token `R` exactly as the design's "Afterlife path and name mapping" section gives them, including the rule that escapes the first character of a device word.
     - Write `revivalName`, `originalFromRevivalName` and `originalFromSegment`. Each decoder throws for a string that no valid name maps to.
@@ -331,7 +331,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Pure string code: no `node:path`, no file system.
     - _Requirements: 23.6, 23.7, 23.8, 24.1, 24.2, 24.3, 24.4, 24.5_
 
-  - [~] 9.2 Implement the path functions in `src/afterlife.ts`
+  - [x] 9.2 Implement the path functions in `src/afterlife.ts`
     - Write `revivalDir`, `revivalSourceDir`, `revivalSpecPath`, `revivalProofReportPath`, `revivalHistoryPath`, `soulPath`, `catalogueIndexPath`, `catalogueEntryPath` and `npmCachePath` with the signatures in the design.
     - Use the paths the design fixes: `revivals/<segment>/`, `souls/<segment>/<project-id>.json`, `catalogue/index.json` and `cache/npm/<segment>.json`, where `<segment>` is `S(name)`.
     - The design does not fix the other paths. Use `revivals/<segment>/source/`, `revivals/<segment>/spec/`, `revivals/<segment>/proof/<version>.json`, `revivals/<segment>/history.json` and `catalogue/entries/<segment>.json`. The catalogue entries sit in their own folder because a package named `index` would otherwise get the path `catalogue/index.json`.
@@ -340,27 +340,28 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Build every path with `/`, on every OS.
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.7, 23.8_
 
-  - [~] 9.3 Write the name generator in `test/arbitraries.ts`
+  - [x] 9.3 Write the name generator in `test/arbitraries.ts`
     - Add `arbitraryNpmName`, which draws unscoped names, scoped names, legacy names with capitals, names with `.`, `_` and `~`, device words such as `con`, `nul`, `com1` and `lpt9` with and without an extension, pairs that differ only in case, and names at the 214-character limit.
     - Add `arbitraryInvalidNpmName` and `arbitraryInvalidProjectId` for Property 26: empty strings, a leading `.`, `-` or `_`, spaces, a bare `@scope`, 215 characters, and project ids with `/`, `\`, `..`, upper case, a device word or 129 characters.
     - _Requirements: 27.8_
 
-  - [~] 9.4 Write the property test for injective names in `test/afterlife-props.test.ts`
+  - [x] 9.4 Write the property test for injective names in `test/afterlife-props.test.ts`
     - **Property 24: Name mapping is injective and safe**
     - Compare segments after lower-casing both. Check every segment and revival name uses only `a`-`z`, `0`-`9`, `-` and `_`, is not a device word, and that each revival name passes the npm name check from 9.1 in lower case.
-    - If a long name makes a revival name or segment break a length limit, do not narrow the generator to hide it. Stop and report, because the fix needs a spec change.
-    - **Validates: Requirements 24.1, 24.2, 24.3, 24.4**
+    - The generator stays as it is. For each name the test checks one of two cases: either every function throws `NameTooLongError` and the mapped length, computed in the test from the escape rule, is over the limit (214 for the revival name, 250 for the segment), or the full property holds. The pair test skips a pair only when one side throws `NameTooLongError`.
+    - **Validates: Requirements 24.1, 24.2, 24.3, 24.4, 24.6**
 
-  - [~] 9.5 Write the property test for the name round trip in `test/afterlife-props.test.ts`
+  - [x] 9.5 Write the property test for the name round trip in `test/afterlife-props.test.ts`
     - **Property 25: Name mapping round trips**
+    - The generator stays as it is. For each name the test checks one of two cases: either both decoders throw `NameTooLongError` and the mapped length, computed in the test from the escape rule, is over the limit, or the name round trips.
     - **Validates: Requirements 24.5**
 
-  - [~] 9.6 Write the property test for invalid path inputs in `test/afterlife-props.test.ts`
+  - [x] 9.6 Write the property test for invalid path inputs in `test/afterlife-props.test.ts`
     - **Property 26: Invalid inputs to path functions throw**
     - Check each error is an `InvalidNameError` whose message holds the input.
     - **Validates: Requirements 23.7, 23.8**
 
-  - [~] 9.7 Write the afterlife example tests in `test/afterlife.test.ts`
+  - [x] 9.7 Write the afterlife example tests in `test/afterlife.test.ts`
     - Unscoped: `express` maps to the segment `express` and the revival name `@lich-afterlife/express`.
     - Scoped: `@babel/core` maps to the segment `_0040babel_002fcore` and the revival name `@lich-afterlife/0_0040babel_002fcore`, and both decode back to `@babel/core`.
     - Capitals: `JSONStream` and `jsonstream` get segments that differ after lower-casing.

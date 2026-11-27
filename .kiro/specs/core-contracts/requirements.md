@@ -135,6 +135,7 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 - **Catalogue_Index**: the TypeScript type and JSON form of `catalogue/index.json`: a list of Catalogue_Summary items.
 - **Catalogue_Summary**: one short item in the Catalogue_Index for one revived package.
 - **Afterlife_Paths**: the pure functions in `src/afterlife.ts` that return paths in the `lich-afterlife` repo and revival package names.
+- **Accepted_Name**: a valid npm package name that criterion 24.6 does not refuse. Every Afterlife_Paths function, the decoders included, uses this one rule, so the Accepted_Names are one set.
 - **Repo_Path**: a relative path inside the `lich-afterlife` repo, with `/` as the separator on every platform.
 - **Schema_Set**: the JSON Schema files in `packages/core/schema/`: soul, proof report, scan result, catalogue entry and catalogue index.
 - **Format_Validator**: the code that checks a JSON document against one schema in the Schema_Set and the rules in Requirements 15, 20 and 21. The design decides whether the Public_API exports it.
@@ -513,9 +514,10 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 
 1. THE Afterlife_Paths SHALL map a scoped name (`@scope/name`) and an unscoped name to path segments that are valid on every Supported_OS, with the mappings that the design picks (O4).
 2. THE Afterlife_Paths SHALL map package names to path segments with no characters from `< > : " | ? * \`, no control characters, no trailing dot or space, and no Windows device name such as `con`, `nul`, `com1` or `lpt1`, with or without an extension.
-3. FOR ALL pairs of different valid npm package names, THE Afterlife_Paths SHALL return paths that differ even when compared without regard to letter case.
-4. FOR ALL pairs of different valid npm package names, THE Afterlife_Paths SHALL return different revival package names, each a valid npm name in lower case.
-5. FOR ALL valid npm package names, THE Afterlife_Paths SHALL give back the original package name from its path segment and from its revival package name (round-trip property).
+3. FOR ALL pairs of different valid npm package names that the Afterlife_Paths accept, THE Afterlife_Paths SHALL return paths that differ even when compared without regard to letter case.
+4. FOR ALL pairs of different valid npm package names that the Afterlife_Paths accept, THE Afterlife_Paths SHALL return different revival package names, each a valid npm name in lower case.
+5. FOR ALL valid npm package names that the Afterlife_Paths accept, THE Afterlife_Paths SHALL give back the original package name from its path segment and from its revival package name (round-trip property).
+6. IF a valid npm package name would give a revival package name longer than 214 characters or a path segment longer than 250 characters, THEN THE Afterlife_Paths SHALL throw a NameTooLongError that names the input and the limit it broke.
 
 ### Requirement 25: JSON Schemas and types stay in step
 
