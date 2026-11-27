@@ -2,6 +2,9 @@
 // The union is hand-written because a recursive TypeBox `Static` type costs
 // seconds of type-checking; `schema-defs.ts` points its schema at these types.
 
+// Approved in the design for this one check: it finds a Proxy without running a trap (11.5).
+import { types } from "node:util";
+
 export type TaggedValue =
   | TUndefined | TNull | TBool | TNumber | TBigInt | TString
   | TArray | TObject | TDate | TRegExp | TError | TMap | TSet | TBinary
@@ -171,16 +174,1227 @@ function notImplemented(fn: string, ...args: unknown[]): never {
   throw new Error(`${fn}: not implemented`);
 }
 
-export function encode(value: unknown, options?: EncodeOptions): EncodeResult {
-  return notImplemented("encode", value, options);
+// The codec walks values with an explicit stack instead of recursing, so a value
+// nested to the Depth_Limit cannot overflow the engine's stack (Requirement 11.4).
+// Each kind has one handler per direction; container kinds return their node with
+// empty slots and one child frame per slot.
+
+interface Frame<In, Out> {
+  readonly input: In;
+  // Carried on every frame so the Depth_Limit and error locations need no second pass.
+  readonly depth: number;
+  readonly pointer: string; // JSON Pointer to this node in the Tagged_Value tree
+  // Writes this frame's result into the slot its parent made for it.
+  readonly place: (out: Out) => void;
 }
 
+interface Step<In, Out> {
+  readonly out: Out;
+  // Frames that fill the empty slots of `out`, listed in first-reach order.
+  readonly children?: readonly Frame<In, Out>[];
+  // Runs once every child, and every child's child, has been placed. A decoded Map
+  // or Set takes its entries here, when each key and value is complete.
+  readonly finish?: () => void;
+}
+
+function walk<In, Out>(input: In, run: (frame: Frame<In, Out>) => Step<In, Out>): Out {
+  const root: { out?: Out } = {};
+  // A function on the stack is a `finish` step. It sits below its node's children, so it pops after them.
+  const stack: (Frame<In, Out> | (() => void))[] = [
+    { input, depth: 0, pointer: "", place: (out) => { root.out = out; } },
+  ];
+  for (let task = stack.pop(); task !== undefined; task = stack.pop()) {
+    if (typeof task === "function") {
+      task();
+      continue;
+    }
+    const step = run(task);
+    task.place(step.out);
+    if (step.finish !== undefined) stack.push(step.finish);
+    // Pushed in reverse so they pop in order, which keeps Reference_Ids in first-reach order (8.3).
+    for (const child of (step.children ?? []).toReversed()) stack.push(child);
+  }
+  return root.out as Out;
+}
+
+function childFrame<In, Out>(
+  parent: Frame<In, Out>,
+  path: string,
+  input: In,
+  place: (out: Out) => void,
+): Frame<In, Out> {
+  return { input, depth: parent.depth + 1, pointer: parent.pointer + path, place };
+}
+
+// Holds a container slot until its child frame runs. The walk fills every slot before it returns.
+const UNFILLED: TaggedValue = { t: "undefined" };
+
+// The canonical text of an array index: 0 to 2^32 - 2, with no leading zeros.
+function isArrayIndex(key: string): boolean {
+  return /^(?:0|[1-9][0-9]*)$/.test(key) && Number(key) < 2 ** 32 - 1;
+}
+
+type EncodeFrame = Frame<unknown, TaggedValue>;
+type EncodeStep = Step<unknown, TaggedValue>;
+
+// State shared by every handler during one `encode` call.
+interface EncodeContext {
+  readonly depthLimit: number;
+  readonly pending: PendingHandle[];
+  readonly idPrefix: string;
+  readonly callbackIdFor: EncodeOptions["callbackIdFor"];
+  // The next default Callback_Id number. It starts at 0 on each `encode` call (8.6).
+  nextCallback: number;
+}
+
+// Each Stand_In that `decode` makes for a function, a promise or an iterator, mapped to
+// the Tagged_Value it came from, so it re-encodes to that value without running (13.2).
+const standIns = new WeakMap<object, TaggedValue>();
+
+// The link from each handle `encode` returns to its node. The caller sees only the handle.
+const pendingNodes = new WeakMap<PendingHandle, TPromise | TIterator>();
+
+// Captured at load, like the built-in getters below, so a replaced global cannot change the check.
+const promiseProto: object = Promise.prototype;
+const iteratorProto = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())) as object;
+// %AsyncGeneratorPrototype% sits between a generator's own prototype and %AsyncIteratorPrototype%.
+const asyncIteratorProto = Object.getPrototypeOf(Object.getPrototypeOf(asyncStandIn.prototype)) as object;
+
+// Captured at load, so a replaced `util.types` cannot hide a Proxy.
+const isProxy = types.isProxy;
+
+const unsupported = (typeName: string): TUnsupported => ({ t: "unsupported", v: typeName });
+
+// Reading the prototype of a Proxy runs its `getPrototypeOf` trap, so the chain is checked one
+// link at a time before anything walks it. An object that inherits from a Proxy has a type only
+// the Proxy's traps could tell, so it is marked as a Proxy too.
+function inheritsFromProxy(value: object): boolean {
+  for (let p = Object.getPrototypeOf(value) as object | null; p !== null; p = Object.getPrototypeOf(p) as object | null) {
+    if (isProxy(p)) return true;
+  }
+  return false;
+}
+
+// Walks the prototype chain only, so no `then` or `next` runs and no user code is called.
+function inheritsFrom(value: object, target: object): boolean {
+  for (let p = Object.getPrototypeOf(value) as object | null; p !== null; p = Object.getPrototypeOf(p) as object | null) {
+    if (p === target) return true;
+  }
+  return false;
+}
+
+interface TypeofMap {
+  undefined: undefined;
+  object: object | null;
+  boolean: boolean;
+  number: number;
+  bigint: bigint;
+  string: string;
+  symbol: symbol;
+  function: (...args: never[]) => unknown;
+}
+
+type EncodeHandler<V> = (value: V, frame: EncodeFrame, ctx: EncodeContext) => EncodeStep;
+
+const encoders: { readonly [K in keyof TypeofMap]: EncodeHandler<TypeofMap[K]> } = {
+  undefined: () => ({ out: { t: "undefined" } }),
+  object: (value, frame, ctx) => {
+    if (value === null) return { out: { t: "null" } };
+    const standIn = standIns.get(value);
+    if (standIn !== undefined) return { out: structuredClone(standIn) };
+    if (inheritsFromProxy(value)) return { out: unsupported("Proxy") };
+    const proto: unknown = Object.getPrototypeOf(value);
+    // An Array subclass is a class instance, so only a plain array matches here.
+    if (Array.isArray(value) && (proto === Array.prototype || proto === null)) return encodeArray(value, frame);
+    if (proto === Object.prototype || proto === null) {
+      // A built-in whose prototype was changed after construction still holds its data in
+      // internal slots, which own fields cannot show, so it is marked under the built-in's name.
+      const slots = slotBuiltin(value);
+      if (slots !== undefined) return { out: unsupported(slots) };
+      return encodePlainObject(value, proto === null, frame);
+    }
+    // A subclass of Date or RegExp would lose its class here, so only the plain built-ins match.
+    if (proto === Date.prototype && isDate(value)) return { out: encodeDate(value) };
+    if (proto === RegExp.prototype && isRegExp(value)) return { out: encodeRegExp(value) };
+    // A Map or Set subclass is a class instance, so it does not match here either.
+    if (proto === Map.prototype && hasBrand(mapSize, value)) return encodeMap(value, frame);
+    if (proto === Set.prototype && hasBrand(setSize, value)) return encodeSet(value, frame);
+    // The app's own use settles these later, through `completePending` (7.3, O9).
+    if (inheritsFrom(value, promiseProto)) {
+      return { out: track({ t: "promise", state: { status: "pending" } }, frame, ctx) };
+    }
+    const isAsync = inheritsFrom(value, asyncIteratorProto);
+    if (isAsync || inheritsFrom(value, iteratorProto)) {
+      // An unfinished end has no Settlement_Position yet, so it holds 0 until `completePending` ends it.
+      const node: TIterator = { t: "iterator", async: isAsync, yields: [], end: { kind: "unfinished", at: 0 } };
+      return { out: track(node, frame, ctx) };
+    }
+    const binary = encodeBinary(value, proto);
+    if (binary !== undefined) return { out: binary };
+    const typeName = unsupportedTypeName(value, proto as object);
+    if (typeName !== undefined) return { out: unsupported(typeName) };
+    if (value instanceof Error) return encodeError(value, frame);
+    return encodeClass(value, proto as object, frame);
+  },
+  boolean: (value) => ({ out: { t: "boolean", v: value } }),
+  number: (value) => ({ out: { t: "number", v: encodeNumber(value) } }),
+  // Radix 10 is locale-free; `toLocaleString` would add grouping marks (2.5).
+  bigint: (value) => ({ out: { t: "bigint", v: value.toString(10) } }),
+  // JSON.stringify escapes lone surrogates, so every string survives JSON as it is (3.4).
+  string: (value) => ({ out: { t: "string", v: value } }),
+  symbol: (value) => ({ out: encodeSymbol(value) }),
+  function: (value, _frame, ctx) => ({ out: encodeFunction(value, ctx) }),
+};
+
+function track<N extends TPromise | TIterator>(node: N, frame: EncodeFrame, ctx: EncodeContext): N {
+  const handle: PendingHandle = Object.freeze({ kind: node.t, pointer: frame.pointer });
+  pendingNodes.set(handle, node);
+  ctx.pending.push(handle);
+  return node;
+}
+
+// Read once, so a replaced `Symbol.keyFor` or `description` getter cannot answer for the engine.
+const symbolKeyFor = Object.getOwnPropertyDescriptor(Symbol, "keyFor")?.value as (sym: symbol) => string | undefined;
+const symbolDescriptionGetter: unknown = Reflect.get(
+  Object.getOwnPropertyDescriptor(Symbol.prototype, "description") ?? {},
+  "get",
+);
+const symbolDescription = (sym: symbol): string | undefined =>
+  typeof symbolDescriptionGetter === "function"
+    ? (Reflect.apply(symbolDescriptionGetter, sym, []) as string | undefined)
+    : undefined;
+
+// The `Symbol.*` statics, keyed by description. Each well-known symbol's description is
+// its full name, such as "Symbol.iterator", so the description alone finds it again (6.2).
+const wellKnownSymbols: ReadonlyMap<string, symbol> = new Map(
+  Reflect.ownKeys(Symbol).flatMap((key) => {
+    const value: unknown = Object.getOwnPropertyDescriptor(Symbol, key)?.value;
+    const description = typeof value === "symbol" ? symbolDescription(value) : undefined;
+    return typeof value === "symbol" && description !== undefined ? [[description, value] as const] : [];
+  }),
+);
+
+function encodeSymbol(sym: symbol): TSymbol {
+  const key = symbolKeyFor(sym);
+  if (key !== undefined) return { t: "symbol", kind: "registered", description: key };
+  const description = symbolDescription(sym);
+  if (description !== undefined && wellKnownSymbols.get(description) === sym) {
+    return { t: "symbol", kind: "well-known", description };
+  }
+  // `Symbol()` has no description and `Symbol("")` has an empty one, so the two stay distinct.
+  const out: TSymbol = { t: "symbol", kind: "unique" };
+  if (description !== undefined) out.description = description;
+  return out;
+}
+
+// Only the Callback_Id, `name` and `length` are kept; the source never is (6.4). Both are read
+// through own data descriptors, so a static getter on a class does not run.
+function encodeFunction(fn: (...args: never[]) => unknown, ctx: EncodeContext): TaggedValue {
+  const standIn = standIns.get(fn);
+  if (standIn !== undefined) return structuredClone(standIn);
+  let callbackId: string;
+  if (ctx.callbackIdFor === undefined) {
+    callbackId = `${ctx.idPrefix}cb${ctx.nextCallback}`;
+    ctx.nextCallback += 1;
+  } else {
+    callbackId = ctx.callbackIdFor(fn);
+    if (typeof callbackId !== "string" || callbackId === "") {
+      throw new TypeError("callbackIdFor did not return a non-empty string");
+    }
+  }
+  const name = dataString(Object.getOwnPropertyDescriptor(fn, "name")) ?? "";
+  const length: unknown = Object.getOwnPropertyDescriptor(fn, "length")?.value;
+  return {
+    t: "function",
+    callbackId,
+    name,
+    length: typeof length === "number" && Number.isSafeInteger(length) && length >= 0 ? length : 0,
+  };
+}
+
+// The kinds that can carry an Instance_Id (8.5).
+const KINDS_WITH_IDS: ReadonlySet<string> = new Set([
+  "array", "object", "regexp", "error", "map", "set", "binary", "function", "promise", "iterator", "class",
+]);
+
+// JSON has no NaN or Infinity, and JSON.stringify writes -0 as 0 (3.2). A finite
+// number stays a JSON number: JSON.stringify writes the shortest decimal that
+// parses back to the same double, and that text does not depend on the locale.
+function encodeNumber(n: number): TNumber["v"] {
+  if (Number.isNaN(n)) return "NaN";
+  if (n === Infinity) return "Infinity";
+  if (n === -Infinity) return "-Infinity";
+  if (Object.is(n, -0)) return "-0";
+  return n;
+}
+
+// Items are read through descriptors, so no index getter runs, and a missing own
+// index is a hole, which stays distinct from an undefined item (4.1).
+function encodeArray(arr: readonly unknown[], frame: EncodeFrame): EncodeStep {
+  const children: EncodeFrame[] = [];
+  const v: (TaggedValue | TArrayItem)[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    const desc = Object.getOwnPropertyDescriptor(arr, i);
+    if (desc === undefined) {
+      v.push({ hole: true });
+    } else if (!("value" in desc)) {
+      // An array item has no accessor form, so the item is marked and its getter is left uncalled.
+      v.push(unsupported("accessor"));
+    } else {
+      v.push(UNFILLED);
+      children.push(childFrame(frame, `/v/${i}`, desc.value, (out) => { v[i] = out; }));
+    }
+  }
+  const out: TArray = { t: "array", v };
+  // Every other own key, such as the index, input and groups of an exec result (4.2).
+  const props = encodeEntries(arr, (key) => key !== "length" && !isArrayIndex(key), frame, "/props", children);
+  if (props.length > 0) out.props = props;
+  return { out, children };
+}
+
+function encodePlainObject(obj: object, nullProto: boolean, frame: EncodeFrame): EncodeStep {
+  const children: EncodeFrame[] = [];
+  const v = encodeEntries(obj, () => true, frame, "/v", children);
+  return { out: { t: "object", v, proto: nullProto ? "null" : "object" }, children };
+}
+
+// Built-in getters are taken once, before any user code can replace them on the prototypes.
+// Calling them on a value runs engine code only, and each one throws for the wrong type.
+function builtin(
+  proto: object,
+  key: string | symbol,
+  part: "get" | "value",
+): ((target: object, ...args: unknown[]) => unknown) | undefined {
+  const desc = Object.getOwnPropertyDescriptor(proto, key);
+  const fn: unknown = desc === undefined ? undefined : Reflect.get(desc, part);
+  return typeof fn === "function" ? (target, ...args) => Reflect.apply(fn, target, args) as unknown : undefined;
+}
+const builtinGetter = (proto: object, key: string | symbol) => builtin(proto, key, "get");
+
+const dateTimeValue = builtin(Date.prototype, "getTime", "value");
+const regExpSource = builtinGetter(RegExp.prototype, "source");
+// `flags` itself reads each flag through ordinary property gets, which a user getter could
+// answer, so the flags are read one by one and joined in the order the engine uses.
+const regExpFlags = (
+  [
+    ["d", "hasIndices"], ["g", "global"], ["i", "ignoreCase"], ["m", "multiline"],
+    ["s", "dotAll"], ["u", "unicode"], ["v", "unicodeSets"], ["y", "sticky"],
+  ] as const
+).flatMap(([flag, key]) => {
+  const get = builtinGetter(RegExp.prototype, key);
+  return get === undefined ? [] : [{ flag, get }];
+});
+
+// True when the built-in accepts `value`, which means `value` has that built-in's internal slots.
+function hasBrand(read: ((target: object) => unknown) | undefined, value: object): boolean {
+  if (read === undefined) return false;
+  try {
+    read(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isDate = (value: object): value is Date => hasBrand(dateTimeValue, value);
+const isRegExp = (value: object): value is RegExp => hasBrand(regExpSource, value);
+
+function encodeDate(date: Date): TDate {
+  const time = dateTimeValue?.(date) as number;
+  return { t: "date", v: Number.isNaN(time) ? "invalid" : time };
+}
+
+// Reads the internal slots and the own `lastIndex` data property, so `lastIndex` stays as it was (13.4).
+function encodeRegExp(re: RegExp): TRegExp | TUnsupported {
+  const source = regExpSource?.(re) as string;
+  const flags = regExpFlags.filter(({ get }) => get(re) === true).map(({ flag }) => flag).join("");
+  const lastIndex: unknown = Object.getOwnPropertyDescriptor(re, "lastIndex")?.value;
+  // The format stores `lastIndex` as a finite number, so any other value has no faithful encoding.
+  if (typeof lastIndex !== "number" || !Number.isFinite(lastIndex)) return unsupported("RegExp");
+  // JSON writes -0 as 0, so the Tagged_Value holds 0 from the start.
+  return { t: "regexp", source, flags, lastIndex: lastIndex === 0 ? 0 : lastIndex };
+}
+
+// The prototype `forEach` is saved here, so an own `forEach` or `entries` on the instance, or a
+// replaced iterator `next`, never runs. The callback only collects the entries.
+const mapSize = builtinGetter(Map.prototype, "size");
+const setSize = builtinGetter(Set.prototype, "size");
+const mapForEach = builtin(Map.prototype, "forEach", "value");
+const setForEach = builtin(Set.prototype, "forEach", "value");
+
+function encodeMap(map: object, frame: EncodeFrame): EncodeStep {
+  const children: EncodeFrame[] = [];
+  const v: [TaggedValue, TaggedValue][] = [];
+  mapForEach?.(map, (value: unknown, key: unknown) => {
+    const i = v.length;
+    const pair: [TaggedValue, TaggedValue] = [UNFILLED, UNFILLED];
+    v.push(pair);
+    children.push(
+      childFrame(frame, `/v/${i}/0`, key, (out) => { pair[0] = out; }),
+      childFrame(frame, `/v/${i}/1`, value, (out) => { pair[1] = out; }),
+    );
+  });
+  return { out: { t: "map", v }, children };
+}
+
+function encodeSet(set: object, frame: EncodeFrame): EncodeStep {
+  const children: EncodeFrame[] = [];
+  const v: TaggedValue[] = [];
+  setForEach?.(set, (item: unknown) => {
+    const i = v.length;
+    v.push(UNFILLED);
+    children.push(childFrame(frame, `/v/${i}`, item, (out) => { v[i] = out; }));
+  });
+  return { out: { t: "set", v }, children };
+}
+
+// The typed array constructors Node 22 has. Their names are the Binary type names (5.7).
+const TYPED_ARRAYS = {
+  Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array,
+  Float32Array, Float64Array, BigInt64Array, BigUint64Array,
+} as const;
+type TypedArrayName = keyof typeof TYPED_ARRAYS;
+// Read once, so a browser build of this module, which has no Buffer, still loads.
+const NodeBuffer = typeof Buffer === "function" ? Buffer : undefined;
+
+// The engine getters below read internal slots, so a view cannot lie about its type or its bytes.
+// The %TypedArray% `Symbol.toStringTag` getter gives the type name, and undefined for anything else.
+const typedArrayProto = Object.getPrototypeOf(Uint8Array.prototype) as object;
+const typedArrayTag = builtinGetter(typedArrayProto, Symbol.toStringTag);
+const viewSlots = {
+  typed: {
+    buffer: builtinGetter(typedArrayProto, "buffer"),
+    byteOffset: builtinGetter(typedArrayProto, "byteOffset"),
+    byteLength: builtinGetter(typedArrayProto, "byteLength"),
+  },
+  dataView: {
+    buffer: builtinGetter(DataView.prototype, "buffer"),
+    byteOffset: builtinGetter(DataView.prototype, "byteOffset"),
+    byteLength: builtinGetter(DataView.prototype, "byteLength"),
+  },
+};
+// This getter throws for a SharedArrayBuffer, so it also tells the two apart.
+const arrayBufferByteLength = builtinGetter(ArrayBuffer.prototype, "byteLength");
+const arrayBufferResizable = builtinGetter(ArrayBuffer.prototype, "resizable");
+const arrayBufferDetached = builtinGetter(ArrayBuffer.prototype, "detached");
+
+// Returns undefined when `value` is not a Binary with exactly a built-in prototype.
+function encodeBinary(value: object, proto: unknown): TBinary | TUnsupported | undefined {
+  if (proto === ArrayBuffer.prototype && hasBrand(arrayBufferByteLength, value)) {
+    if (!isPlainBuffer(value)) return unsupported("ArrayBuffer");
+    return { t: "binary", sub: "ArrayBuffer", v: toBase64(new Uint8Array(value as ArrayBuffer)) };
+  }
+  if (!ArrayBuffer.isView(value)) return undefined;
+  const tag = typedArrayTag?.(value);
+  let sub: string;
+  let slots: (typeof viewSlots)[keyof typeof viewSlots];
+  if (typeof tag === "string" && Object.hasOwn(TYPED_ARRAYS, tag)) {
+    // Buffer is a Uint8Array subclass that Node ships, so it keeps its own name.
+    if (proto === NodeBuffer?.prototype && tag === "Uint8Array") sub = "Buffer";
+    else if (proto === TYPED_ARRAYS[tag as TypedArrayName].prototype) sub = tag;
+    else return undefined;
+    slots = viewSlots.typed;
+  } else if (proto === DataView.prototype) {
+    sub = "DataView";
+    slots = viewSlots.dataView;
+  } else {
+    return undefined;
+  }
+  const buffer = slots.buffer?.(value) as ArrayBuffer;
+  if (!isPlainBuffer(buffer)) return unsupported(sub);
+  // Only the bytes the view covers, so a Buffer from Node's shared pool does not leak the rest of the pool.
+  const bytes = new Uint8Array(buffer, slots.byteOffset?.(value) as number, slots.byteLength?.(value) as number);
+  return { t: "binary", sub, v: toBase64(bytes) };
+}
+
+// A detached, resizable or shared buffer would decode to a buffer that behaves differently.
+function isPlainBuffer(buffer: object): boolean {
+  return (
+    hasBrand(arrayBufferByteLength, buffer) &&
+    arrayBufferDetached?.(buffer) !== true &&
+    arrayBufferResizable?.(buffer) !== true
+  );
+}
+
+// Plain code instead of Buffer, so a replaced `Buffer.prototype.toString` cannot change the bytes.
+const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function toBase64(bytes: Uint8Array): string {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i] ?? 0;
+    const b = bytes[i + 1] ?? 0;
+    const c = bytes[i + 2] ?? 0;
+    const n = (a << 16) | (b << 8) | c;
+    text += BASE64.charAt(n >> 18) + BASE64.charAt((n >> 12) & 63);
+    text += i + 1 < bytes.length ? BASE64.charAt((n >> 6) & 63) : "=";
+    text += i + 2 < bytes.length ? BASE64.charAt(n & 63) : "=";
+  }
+  return text;
+}
+
+// The fields are found through own data descriptors, so no getter runs. V8 installs `stack`
+// as an own accessor, so only a `stack` that is a plain data string is recorded.
+function encodeError(err: Error, frame: EncodeFrame): EncodeStep {
+  const ownData = (key: string): PropertyDescriptor | undefined => {
+    const desc = Object.getOwnPropertyDescriptor(err, key);
+    return desc !== undefined && "value" in desc ? desc : undefined;
+  };
+  const ownName = dataString(ownData("name"));
+  const message = dataString(ownData("message"));
+  const out: TError = { t: "error", name: ownName ?? constructorName(err), message: message ?? "" };
+  const children: EncodeFrame[] = [];
+  // Keys stored in their own fields. A non-string `name` or `message` stays an ordinary own field.
+  const handled = new Set<string>(["stack"]);
+  if (ownName !== undefined) handled.add("name");
+  if (message !== undefined) handled.add("message");
+
+  const code = ownData("code");
+  if (code !== undefined) {
+    handled.add("code");
+    out.code = UNFILLED;
+    children.push(childFrame(frame, "/code", code.value, (v) => { out.code = v; }));
+  }
+  const cause = ownData("cause");
+  if (cause !== undefined) {
+    handled.add("cause");
+    out.cause = UNFILLED;
+    children.push(childFrame(frame, "/cause", cause.value, (v) => { out.cause = v; }));
+  }
+  // Only a dense list with no extra keys fits the `errors` field; any other value stays an own field.
+  const errors: unknown = ownData("errors")?.value;
+  if (isDenseList(errors)) {
+    handled.add("errors");
+    const items: TaggedValue[] = errors.map(() => UNFILLED);
+    out.errors = items;
+    items.forEach((_, i) => {
+      const item: unknown = Object.getOwnPropertyDescriptor(errors, i)?.value;
+      children.push(childFrame(frame, `/errors/${i}`, item, (v) => { items[i] = v; }));
+    });
+  }
+  const own = encodeEntries(err, (key) => !handled.has(key), frame, "/own", children);
+  if (own.length > 0) out.own = own;
+  const stack = dataString(ownData("stack"));
+  if (stack !== undefined) out.stack = stack;
+  return { out, children };
+}
+
+function dataString(desc: PropertyDescriptor | undefined): string | undefined {
+  const value: unknown = desc !== undefined && "value" in desc ? desc.value : undefined;
+  return typeof value === "string" ? value : undefined;
+}
+
+// The name of the first `constructor` on the prototype chain, read through data descriptors.
+function constructorName(obj: object): string {
+  for (let p = Object.getPrototypeOf(obj) as object | null; p !== null; p = Object.getPrototypeOf(p) as object | null) {
+    const desc = Object.getOwnPropertyDescriptor(p, "constructor");
+    if (desc === undefined) continue;
+    const ctor: unknown = "value" in desc ? desc.value : undefined;
+    const name = typeof ctor === "function" ? dataString(Object.getOwnPropertyDescriptor(ctor, "name")) : undefined;
+    return name !== undefined && name !== "" ? name : "Error";
+  }
+  return "Error";
+}
+
+// The prototypes of built-ins whose data sits in internal slots that own fields cannot show:
+// boxed primitives, weak collections and the like, and the Kind built-ins themselves, which
+// reach here only when the value failed their brand check. These are not class instances.
+// Each maps to its type name, taken at load, so a replaced `constructor` cannot rename it.
+const BUILTIN_TYPES: ReadonlyMap<object, string> = new Map(
+  [
+    ...Object.entries({
+      Number, String, Boolean, Symbol, BigInt, WeakMap, WeakSet, WeakRef, FinalizationRegistry, SharedArrayBuffer,
+      Date, RegExp, Map, Set, Array, ArrayBuffer, DataView, Promise, Function, ...TYPED_ARRAYS,
+    }),
+    // Newer than Node 22 and not a Binary type name, so it has no Kind (5.7).
+    ["Float16Array", Object.getOwnPropertyDescriptor(globalThis, "Float16Array")?.value] as const,
+    // The Intl constructors are read through data descriptors, so no getter on `Intl` runs.
+    ...Reflect.ownKeys(Intl).map((key) => [`Intl.${String(key)}`, Object.getOwnPropertyDescriptor(Intl, key)?.value] as const),
+  ].flatMap(([name, ctor]: readonly [string, unknown]) => {
+    const proto: unknown = typeof ctor === "function" ? Object.getOwnPropertyDescriptor(ctor, "prototype")?.value : undefined;
+    return typeof proto === "object" && proto !== null ? [[proto, name] as const] : [];
+  }),
+);
+
+const sharedArrayBufferByteLength = builtinGetter(SharedArrayBuffer.prototype, "byteLength");
+const dataViewBuffer = viewSlots.dataView.buffer;
+
+// A saved built-in method bound to fixed arguments, for a brand check through `hasBrand`.
+function brandCheck(proto: object, key: string, ...args: unknown[]): ((target: object) => unknown) | undefined {
+  const fn = builtin(proto, key, "value");
+  return fn === undefined ? undefined : (target) => fn(target, ...args);
+}
+
+// `resolvedOptions` on these two follows the legacy fallback, which reads a property of the value,
+// so the strict `formatToParts` checks them instead.
+const INTL_BRAND_METHODS: Readonly<Record<string, string>> = {
+  DateTimeFormat: "formatToParts", NumberFormat: "formatToParts", Locale: "toString",
+};
+
+// The built-ins with no Kind, each with a saved method that throws for a value without its
+// internal slots and changes nothing on a value with them. The fresh `{}` is never registered,
+// so `has` and `unregister` find nothing. `deref` only keeps the target alive until the current job ends.
+const NO_KIND_BRANDS: readonly (readonly [string, ((target: object) => unknown) | undefined])[] = [
+  ["Number", brandCheck(Number.prototype, "valueOf")],
+  ["String", brandCheck(String.prototype, "valueOf")],
+  ["Boolean", brandCheck(Boolean.prototype, "valueOf")],
+  ["Symbol", brandCheck(Symbol.prototype, "valueOf")],
+  ["BigInt", brandCheck(BigInt.prototype, "valueOf")],
+  ["WeakMap", brandCheck(WeakMap.prototype, "has", {})],
+  ["WeakSet", brandCheck(WeakSet.prototype, "has", {})],
+  ["WeakRef", brandCheck(WeakRef.prototype, "deref")],
+  ["FinalizationRegistry", brandCheck(FinalizationRegistry.prototype, "unregister", {})],
+  ...Reflect.ownKeys(Intl).flatMap((key) => {
+    const ctor: unknown = Object.getOwnPropertyDescriptor(Intl, key)?.value;
+    const proto: unknown = typeof ctor === "function" ? Object.getOwnPropertyDescriptor(ctor, "prototype")?.value : undefined;
+    if (typeof key !== "string" || typeof proto !== "object" || proto === null) return [];
+    return [[`Intl.${key}`, brandCheck(proto, INTL_BRAND_METHODS[key] ?? "resolvedOptions")] as const];
+  }),
+];
+
+// The built-in whose internal slots `value` has, found by brand checks that run engine code only.
+function slotBuiltin(value: object): string | undefined {
+  if (isDate(value)) return "Date";
+  if (isRegExp(value)) return "RegExp";
+  if (hasBrand(mapSize, value)) return "Map";
+  if (hasBrand(setSize, value)) return "Set";
+  if (hasBrand(arrayBufferByteLength, value)) return "ArrayBuffer";
+  if (hasBrand(sharedArrayBufferByteLength, value)) return "SharedArrayBuffer";
+  if (hasBrand(dataViewBuffer, value)) return "DataView";
+  const tag = typedArrayTag?.(value);
+  if (typeof tag === "string") return tag;
+  return NO_KIND_BRANDS.find(([, check]) => hasBrand(check, value))?.[0];
+}
+
+// The type name of a value with no Kind (11.1), or undefined for a class instance. A value that
+// reaches here with a built-in's slots is a subclass, or wears another prototype. Its time value,
+// entries, bytes or boxed value sit in those slots, which own fields cannot show, so it is marked
+// instead of being encoded as a class instance that drops them. An Array subclass is not
+// checked, because its items are own fields.
+function unsupportedTypeName(value: object, proto: object): string | undefined {
+  const builtinName = BUILTIN_TYPES.get(proto);
+  if (builtinName !== undefined) return builtinName;
+  const slots = slotBuiltin(value);
+  if (slots === undefined) return undefined;
+  const name = classNameOf(proto);
+  return name === "" ? slots : name;
+}
+
+// Own fields only, read through descriptors, so no getter on the instance or its prototype chain runs (9.2).
+// Data in internal slots, such as the entries of a Map subclass, is not an own field and is not kept.
+function encodeClass(obj: object, proto: object, frame: EncodeFrame): EncodeStep {
+  const children: EncodeFrame[] = [];
+  const own = encodeEntries(obj, () => true, frame, "/own", children);
+  return { out: { t: "class", className: classNameOf(proto), own }, children };
+}
+
+// The prototype's own `constructor`, then that function's own `name`, both read as data
+// descriptors. A missing or accessor `constructor` or `name` gives "", as an anonymous class has.
+function classNameOf(proto: object): string {
+  const ctor: unknown = Object.getOwnPropertyDescriptor(proto, "constructor")?.value;
+  return typeof ctor === "function" ? (dataString(Object.getOwnPropertyDescriptor(ctor, "name")) ?? "") : "";
+}
+
+// A Proxy fails first, so none of its traps runs; it then becomes an own field and is marked there.
+function isDenseList(value: unknown): value is unknown[] {
+  if (isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return false;
+  // `length` plus one key per index means there are no holes and no extra keys.
+  if (Reflect.ownKeys(value).length !== value.length + 1) return false;
+  for (let i = 0; i < value.length; i++) {
+    const desc = Object.getOwnPropertyDescriptor(value, i);
+    if (desc === undefined || !("value" in desc)) return false;
+  }
+  return true;
+}
+
+// One entry per own key in own-key order, non-enumerable ones flagged (4.7).
+// Keys go through the walk too, so symbol keys need no code here.
+// An own accessor gets an entry with no value, so its getter never runs (4.6).
+function encodeEntries(
+  obj: object,
+  keep: (key: string) => boolean,
+  frame: EncodeFrame,
+  base: string,
+  children: EncodeFrame[],
+): TObjectEntry[] {
+  const entries: TObjectEntry[] = [];
+  for (const key of Reflect.ownKeys(obj)) {
+    if (typeof key === "string" && !keep(key)) continue;
+    const desc = readDescriptor(obj, key);
+    if (desc === undefined) continue; // the key went away while it was read
+    const at = `${base}/${entries.length}`;
+    if (desc === UNREADABLE) {
+      const entry: TObjectEntry = { key: UNFILLED, value: unsupported(UNREADABLE) };
+      entries.push(entry);
+      children.push(childFrame(frame, `${at}/key`, key, (out) => { entry.key = out; }));
+      continue;
+    }
+    const isData = "value" in desc;
+    const entry: TObjectEntry = isData ? { key: UNFILLED, value: UNFILLED } : { key: UNFILLED, accessor: true };
+    if (desc.enumerable === false) entry.enumerable = false;
+    entries.push(entry);
+    children.push(childFrame(frame, `${at}/key`, key, (out) => { entry.key = out; }));
+    if (isData) children.push(childFrame(frame, `${at}/value`, desc.value, (out) => { entry.value = out; }));
+  }
+  return entries;
+}
+
+// The payload for a part whose read threw. Its type is unknown, because the read is what failed.
+const UNREADABLE = "unreadable";
+
+// On an ordinary object this never throws, but a module namespace throws for a binding that
+// is not initialised yet. Only that part is marked, and the rest is still encoded (11.2).
+function readDescriptor(obj: object, key: string | symbol): PropertyDescriptor | undefined | typeof UNREADABLE {
+  try {
+    return Object.getOwnPropertyDescriptor(obj, key);
+  } catch {
+    return UNREADABLE;
+  }
+}
+
+export function encode(value: unknown, options?: EncodeOptions): EncodeResult {
+  const ctx: EncodeContext = {
+    depthLimit: options?.depthLimit ?? DEPTH_LIMIT,
+    pending: [],
+    idPrefix: options?.idPrefix ?? "",
+    callbackIdFor: options?.callbackIdFor,
+    nextCallback: 0,
+  };
+  const instanceIdFor = options?.instanceIdFor;
+  const tagged = walk<unknown, TaggedValue>(value, (frame) => {
+    const input = frame.input;
+    // Before any other read, because every read of a Proxy can run a trap (11.5).
+    if (isProxy(input)) return { out: unsupported("Proxy") };
+    // `typeof` picks the handler, so the input always has the type that handler takes.
+    const handler = encoders[typeof input] as EncodeHandler<unknown>;
+    const step = handler(input, frame, ctx);
+    const isObject = (typeof input === "object" && input !== null) || typeof input === "function";
+    if (instanceIdFor !== undefined && isObject && KINDS_WITH_IDS.has(step.out.t)) {
+      const instanceId = instanceIdFor(input);
+      if (instanceId !== undefined) {
+        if (typeof instanceId !== "string" || instanceId === "") {
+          throw new TypeError("instanceIdFor did not return a non-empty string or undefined");
+        }
+        (step.out as WithIds).instanceId = instanceId;
+      }
+    }
+    return step;
+  });
+  return { value: tagged, pending: ctx.pending };
+}
+
+// Callers branch on the class instead of parsing the message.
+export class PendingError extends Error {
+  override readonly name = "PendingError";
+}
+
+const END_KINDS: ReadonlySet<unknown> = new Set(["return", "throw", "early"]);
+
 export function completePending(handle: PendingHandle, event: PendingEvent): void {
-  notImplemented("completePending", handle, event);
+  const node = pendingNodes.get(handle);
+  if (node === undefined) throw new PendingError("the handle did not come from encode");
+  if (!Number.isSafeInteger(event.at) || event.at < 0) {
+    throw new PendingError("the event's at is not a Settlement_Position");
+  }
+  if (node.t === "promise") {
+    if (event.kind !== "fulfilled" && event.kind !== "rejected") {
+      throw new PendingError(`a ${String(event.kind)} event does not fit a promise handle`);
+    }
+    if (node.state.status !== "pending") throw new PendingError("the promise has already settled");
+    node.state = event.kind === "fulfilled"
+      ? { status: "fulfilled", value: event.value, at: event.at }
+      : { status: "rejected", reason: event.reason, at: event.at };
+    return;
+  }
+  if (event.kind !== "yield" && event.kind !== "end") {
+    throw new PendingError(`a ${String(event.kind)} event does not fit an iterator handle`);
+  }
+  if (node.end.kind !== "unfinished") throw new PendingError("the iterator has already ended");
+  if (event.kind === "yield") {
+    node.yields.push({ value: event.value, at: event.at });
+    return;
+  }
+  if (!END_KINDS.has(event.end)) throw new PendingError('the end is not "return", "throw" or "early"');
+  const end: TIteratorEnd = { kind: event.end, at: event.at };
+  if (event.value !== undefined) end.value = event.value;
+  node.end = end;
+}
+
+type DecodeFrame = Frame<TaggedValue, unknown>;
+type DecodeStep = Step<TaggedValue, unknown>;
+
+// State shared by every handler during one `decode` call.
+interface DecodeContext {
+  readonly table: ValueTable | undefined;
+}
+
+type Kind = TaggedValue["t"];
+type DecodeHandler<K extends Kind> = (
+  node: Extract<TaggedValue, { t: K }>,
+  frame: DecodeFrame,
+  ctx: DecodeContext,
+) => DecodeStep;
+
+// Payloads are read as `unknown` because a Tagged_Value may come from an untrusted file.
+const decoders: { readonly [K in Kind]?: DecodeHandler<K> } = {
+  undefined: () => ({ out: undefined }),
+  null: () => ({ out: null }),
+  boolean: (node, frame) => ({ out: expectPayload(node.v, "boolean", frame) }),
+  number: (node, frame) => ({ out: decodeNumber(node.v, frame) }),
+  bigint: (node, frame) => ({ out: decodeBigInt(node.v, frame) }),
+  string: (node, frame) => ({ out: expectPayload(node.v, "string", frame) }),
+  array: (node, frame) => decodeArray(node, frame),
+  object: (node, frame) => decodePlainObject(node, frame),
+  date: (node, frame) => ({ out: decodeDate(node.v, frame) }),
+  regexp: (node, frame) => ({ out: decodeRegExp(node, frame) }),
+  error: (node, frame) => decodeError(node, frame),
+  map: (node, frame) => decodeMap(node, frame),
+  set: (node, frame) => decodeSet(node, frame),
+  binary: (node, frame) => ({ out: decodeBinary(node, frame) }),
+  symbol: (node, frame) => ({ out: decodeSymbol(node, frame) }),
+  function: (node, frame) => ({ out: decodeFunction(node, frame) }),
+  promise: (node, frame) => decodePromise(node, frame),
+  iterator: (node, frame) => decodeIterator(node, frame),
+  class: (node, frame) => decodeClass(node, frame),
+  unsupported: (node, frame) => ({ out: decodeUnsupported(node, frame) }),
+  redacted: (node, frame) => ({ out: decodeRedacted(node, frame) }),
+};
+
+// The original value was never recorded, so the Stand_In holds only the marker's payload.
+// It is mapped to its node, so `encode` writes the same marker back, key order included (13.5).
+function decodeUnsupported(node: TUnsupported, frame: DecodeFrame): object {
+  const typeName: unknown = node.v;
+  if (typeof typeName !== "string") throw new DecodeError("unsupported payload is not a string", frame.pointer);
+  return keepStandIn(Object.freeze({ unsupported: typeName }), node);
+}
+
+// The recorder chose what to redact; this only carries the marker through a round trip (11.8).
+function decodeRedacted(node: TRedacted, frame: DecodeFrame): object {
+  const { typeName, reason } = node as { typeName: unknown; reason: unknown };
+  if (typeof typeName !== "string" || typeof reason !== "string") {
+    throw new DecodeError("redacted typeName or reason is not a string", frame.pointer);
+  }
+  return keepStandIn(Object.freeze({ redacted: typeName, reason }), node);
+}
+
+function decodeSymbol(node: TSymbol, frame: DecodeFrame): symbol {
+  const { kind, description } = node as { kind: unknown; description: unknown };
+  if (description !== undefined && typeof description !== "string") {
+    throw new DecodeError("symbol description is not a string", frame.pointer);
+  }
+  if (kind === "unique") return Symbol(description);
+  if (description === undefined) throw new DecodeError(`a ${String(kind)} symbol has no description`, frame.pointer);
+  if (kind === "registered") return Symbol.for(description);
+  if (kind === "well-known") {
+    const sym = wellKnownSymbols.get(description);
+    if (sym === undefined) throw new DecodeError("symbol is not a well-known symbol", frame.pointer);
+    return sym;
+  }
+  throw new DecodeError('symbol kind is not "registered", "well-known" or "unique"', frame.pointer);
+}
+
+// A Stand_In is mapped to a copy of its node, so a later change to the caller's tree does not reach it.
+function keepStandIn<T extends object>(standIn: T, node: TaggedValue): T {
+  standIns.set(standIn, structuredClone(node));
+  return standIn;
+}
+
+function decodeFunction(node: TFunction, frame: DecodeFrame): unknown {
+  const { callbackId, name, length } = node as { callbackId: unknown; name: unknown; length: unknown };
+  if (typeof callbackId !== "string" || callbackId === "") {
+    throw new DecodeError("function callbackId is not a non-empty string", frame.pointer);
+  }
+  if (typeof name !== "string") throw new DecodeError("function name is not a string", frame.pointer);
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0) {
+    throw new DecodeError("function length is not a whole number of 0 or more", frame.pointer);
+  }
+  const standIn = (): never => {
+    throw new Error(`the function for Callback_Id ${callbackId} is a Stand_In and cannot be called`);
+  };
+  // The same attributes the engine gives `name` and `length` on a real function.
+  Object.defineProperty(standIn, "name", { value: name, configurable: true });
+  Object.defineProperty(standIn, "length", { value: length, configurable: true });
+  return keepStandIn(standIn, node);
+}
+
+function decodePromise(node: TPromise, frame: DecodeFrame): DecodeStep {
+  const state: unknown = node.state;
+  const status: unknown = typeof state === "object" && state !== null ? Reflect.get(state, "status") : undefined;
+  if (status === "pending") return { out: keepStandIn(new Promise<never>(() => undefined), node) };
+  if (status !== "fulfilled" && status !== "rejected") {
+    throw new DecodeError('promise state is not "pending", "fulfilled" or "rejected"', frame.pointer);
+  }
+  const field = status === "fulfilled" ? "value" : "reason";
+  const inner: unknown = Reflect.get(state as object, field);
+  if (inner === undefined) throw new DecodeError(`promise state has no ${field}`, frame.pointer);
+  const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+  // Handled at once, so a rejected Stand_In raises no `unhandledRejection` (7.4).
+  if (status === "rejected") void promise.catch(() => undefined);
+  // The child settles the promise when its frame runs, before its own children fill it, so
+  // `resolve` finds no `then` on it and fulfils with the value instead of adopting it.
+  const child = childFrame(frame, `/state/${field}`, inner as TaggedValue, status === "fulfilled" ? resolve : reject);
+  return { out: keepStandIn(promise, node), children: [child] };
+}
+
+type StandInEnd = { readonly kind: TIteratorEnd["kind"]; value?: unknown };
+
+function decodeIterator(node: TIterator, frame: DecodeFrame): DecodeStep {
+  const { async: isAsync, yields, end } = node as { async: unknown; yields: unknown; end: unknown };
+  if (typeof isAsync !== "boolean") throw new DecodeError("iterator async is not a boolean", frame.pointer);
+  if (!Array.isArray(yields)) throw new DecodeError("iterator yields is not a list", frame.pointer);
+  const kind: unknown = typeof end === "object" && end !== null ? Reflect.get(end, "kind") : undefined;
+  if (kind !== "unfinished" && !END_KINDS.has(kind)) {
+    throw new DecodeError('iterator end is not "return", "throw", "early" or "unfinished"', frame.pointer);
+  }
+  const values: unknown[] = new Array<unknown>(yields.length);
+  const children = yields.map((item: unknown, i) => {
+    const value: unknown = typeof item === "object" && item !== null ? Reflect.get(item, "value") : undefined;
+    if (value === undefined) throw new DecodeError("iterator yield has no value", `${frame.pointer}/yields/${i}`);
+    return childFrame(frame, `/yields/${i}/value`, value as TaggedValue, (v) => { values[i] = v; });
+  });
+  const ending: StandInEnd = { kind: kind as TIteratorEnd["kind"] };
+  const endValue: unknown = Reflect.get(end as object, "value");
+  if (endValue !== undefined) {
+    children.push(childFrame(frame, "/end/value", endValue as TaggedValue, (v) => { ending.value = v; }));
+  }
+  const out = isAsync ? asyncStandIn(values, ending) : syncStandIn(values, ending);
+  return { out: keepStandIn(out, node), children };
+}
+
+// The generators read `values` and `ending` only when the app first calls `next`,
+// which is after `decode` has filled them.
+function* syncStandIn(values: readonly unknown[], ending: StandInEnd): Generator<unknown, unknown, unknown> {
+  for (let i = 0; i < values.length; i++) yield values[i];
+  return endStandIn(ending);
+}
+
+// An async generator, so the Stand_In has the same prototypes as the async iterators `encode` detects.
+// eslint-disable-next-line @typescript-eslint/require-await -- the recorded values are already settled
+async function* asyncStandIn(values: readonly unknown[], ending: StandInEnd): AsyncGenerator<unknown, unknown, unknown> {
+  for (let i = 0; i < values.length; i++) yield values[i];
+  return endStandIn(ending);
+}
+
+function endStandIn(ending: StandInEnd): unknown {
+  switch (ending.kind) {
+    case "return": return ending.value;
+    // The recorded iterator threw this value, which need not be an Error.
+    case "throw": throw ending.value;
+    // The app stopped early, so nothing past the last yield was seen.
+    case "early": return undefined;
+    // The recording has no values past this point to give.
+    case "unfinished": throw new Error("the iterator Stand_In has no recorded values past this point");
+  }
+}
+
+// The entries go in at the `finish` step, when every key and value is complete. A repeated
+// key would merge two entries into one, and `encode` never writes one, so it is an error.
+function decodeMap(node: TMap, frame: DecodeFrame): DecodeStep {
+  const entries: unknown = node.v;
+  if (!Array.isArray(entries)) throw new DecodeError("map payload is not a list", frame.pointer);
+  const out = new Map<unknown, unknown>();
+  const pairs: [unknown, unknown][] = entries.map(() => [undefined, undefined]);
+  const children: DecodeFrame[] = [];
+  entries.forEach((entry: unknown, i) => {
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      throw new DecodeError("map entry is not a key and value pair", `${frame.pointer}/v/${i}`);
+    }
+    const [key, value] = entry as [TaggedValue, TaggedValue];
+    const pair = pairs[i] as [unknown, unknown];
+    children.push(
+      childFrame(frame, `/v/${i}/0`, key, (k) => { pair[0] = k; }),
+      childFrame(frame, `/v/${i}/1`, value, (v) => { pair[1] = v; }),
+    );
+  });
+  const finish = (): void => {
+    pairs.forEach(([key, value], i) => {
+      if (out.has(key)) throw new DecodeError("map key is repeated", `${frame.pointer}/v/${i}/0`);
+      out.set(key, value);
+    });
+  };
+  return { out, children, finish };
+}
+
+function decodeSet(node: TSet, frame: DecodeFrame): DecodeStep {
+  const items: unknown = node.v;
+  if (!Array.isArray(items)) throw new DecodeError("set payload is not a list", frame.pointer);
+  const out = new Set<unknown>();
+  const values: unknown[] = new Array<unknown>(items.length);
+  const children = items.map((item: TaggedValue, i) =>
+    childFrame(frame, `/v/${i}`, item, (v) => { values[i] = v; }),
+  );
+  const finish = (): void => {
+    values.forEach((value, i) => {
+      if (out.has(value)) throw new DecodeError("set item is repeated", `${frame.pointer}/v/${i}`);
+      out.add(value);
+    });
+  };
+  return { out, children, finish };
+}
+
+// Every Binary gets a buffer of its own. `Buffer.alloc` never takes memory from Node's shared pool.
+function decodeBinary(node: TBinary, frame: DecodeFrame): object {
+  const { sub, v } = node as { sub: unknown; v: unknown };
+  const bytes = typeof v === "string" ? fromBase64(v) : undefined;
+  if (bytes === undefined) throw new DecodeError("binary payload is not canonical base64", frame.pointer);
+  if (sub === "ArrayBuffer") return bytes.buffer;
+  if (sub === "DataView") return new DataView(bytes.buffer);
+  if (sub === "Buffer") {
+    if (NodeBuffer === undefined) throw new DecodeError("a Buffer cannot be made without Node", frame.pointer);
+    const out = NodeBuffer.alloc(bytes.length);
+    out.set(bytes);
+    return out;
+  }
+  if (typeof sub !== "string" || !Object.hasOwn(TYPED_ARRAYS, sub)) {
+    throw new DecodeError("binary type name is not a known Binary", frame.pointer);
+  }
+  const Ctor = TYPED_ARRAYS[sub as TypedArrayName];
+  if (bytes.length % Ctor.BYTES_PER_ELEMENT !== 0) {
+    throw new DecodeError(`binary byte count does not fit a ${sub}`, frame.pointer);
+  }
+  return new Ctor(bytes.buffer);
+}
+
+// Accepts only the padded text `toBase64` writes, so each byte string has exactly one encoding.
+function fromBase64(text: string): Uint8Array<ArrayBuffer> | undefined {
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(text)) {
+    return undefined;
+  }
+  const pad = text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0;
+  const bytes = new Uint8Array((text.length / 4) * 3 - pad);
+  let j = 0;
+  for (let i = 0; i < text.length; i += 4) {
+    const n = [0, 1, 2, 3].reduce((acc, k) => (acc << 6) | Math.max(BASE64.indexOf(text.charAt(i + k)), 0), 0);
+    for (const shift of [16, 8, 0]) if (j < bytes.length) bytes[j++] = (n >> shift) & 255;
+  }
+  return toBase64(bytes) === text ? bytes : undefined;
+}
+
+// The largest time value a Date can hold (ECMAScript TimeClip).
+const MAX_TIME = 8.64e15;
+
+function decodeDate(v: unknown, frame: DecodeFrame): Date {
+  if (v === "invalid") return new Date(NaN);
+  // `encode` only writes whole time values in range; anything else would decode to a different value.
+  if (typeof v !== "number" || !Number.isInteger(v) || Math.abs(v) > MAX_TIME) {
+    throw new DecodeError('date payload is not a time value or "invalid"', frame.pointer);
+  }
+  return new Date(v);
+}
+
+function decodeRegExp(node: TRegExp, frame: DecodeFrame): RegExp {
+  const { source, flags, lastIndex } = node as { source: unknown; flags: unknown; lastIndex: unknown };
+  if (typeof source !== "string" || typeof flags !== "string") {
+    throw new DecodeError("regexp source or flags is not a string", frame.pointer);
+  }
+  if (typeof lastIndex !== "number" || !Number.isFinite(lastIndex)) {
+    throw new DecodeError("regexp lastIndex is not a finite number", frame.pointer);
+  }
+  let re: RegExp;
+  try {
+    re = new RegExp(source, flags);
+  } catch {
+    throw new DecodeError("regexp source or flags is not valid", frame.pointer);
+  }
+  re.lastIndex = lastIndex;
+  return re;
+}
+
+// The error classes a Stand_In can take. Any other recorded name gets a plain `Error`.
+const ERROR_CLASSES: Readonly<Record<string, ErrorConstructor>> = {
+  Error, EvalError, RangeError, ReferenceError, SyntaxError, TypeError, URIError,
+};
+
+// An own field with one of these keys would clash with the field of its own. `encode` writes
+// an own `code` or `cause` only for an accessor, and then the field of its own is absent.
+function errorFieldClash(node: TError, key: string): boolean {
+  return key === "stack" || (key === "code" && node.code !== undefined) || (key === "cause" && node.cause !== undefined);
+}
+
+function decodeError(node: TError, frame: DecodeFrame): DecodeStep {
+  const { name, message, stack, errors } = node as {
+    name: unknown; message: unknown; stack: unknown; errors: unknown;
+  };
+  if (typeof name !== "string" || typeof message !== "string") {
+    throw new DecodeError("error name or message is not a string", frame.pointer);
+  }
+  if (stack !== undefined && typeof stack !== "string") {
+    throw new DecodeError("error stack is not a string", frame.pointer);
+  }
+  if (errors !== undefined && !Array.isArray(errors)) {
+    throw new DecodeError("error errors is not a list", frame.pointer);
+  }
+
+  const known = name === "AggregateError" || Object.hasOwn(ERROR_CLASSES, name);
+  let out: Error;
+  if (name === "AggregateError") out = new AggregateError([], message);
+  else out = new (known ? (ERROR_CLASSES[name] ?? Error) : Error)(message);
+  // The engine gave the Stand_In a live stack that points at this decoder. Only the recorded one is kept.
+  Reflect.deleteProperty(out, "stack");
+  // AggregateError adds its own empty `errors`, which the recording may not have had.
+  Reflect.deleteProperty(out, "errors");
+  if (stack !== undefined) defineData(out, "stack", stack, false);
+  // A plain Error stands in for an unknown class, so it carries the recorded name itself.
+  if (!known) defineData(out, "name", name, false);
+
+  const children: DecodeFrame[] = [];
+  if (node.code !== undefined) {
+    children.push(childFrame(frame, "/code", node.code, (v) => { defineData(out, "code", v, true); }));
+  }
+  if (node.cause !== undefined) {
+    children.push(childFrame(frame, "/cause", node.cause, (v) => { defineData(out, "cause", v, false); }));
+  }
+  if (errors !== undefined) {
+    const list: unknown[] = new Array<unknown>(errors.length);
+    defineData(out, "errors", list, false);
+    errors.forEach((item: TaggedValue, i) => {
+      children.push(childFrame(frame, `/errors/${i}`, item, (v) => { list[i] = v; }));
+    });
+  }
+  if (node.own !== undefined) decodeEntries(out, node.own, (key) => errorFieldClash(node, key), frame, "/own", children);
+  return { out, children };
+}
+
+function defineData(target: object, key: string, value: unknown, enumerable: boolean): void {
+  Object.defineProperty(target, key, { value, writable: true, enumerable, configurable: true });
+}
+
+function decodeArray(node: TArray, frame: DecodeFrame): DecodeStep {
+  const items: unknown = node.v;
+  if (!Array.isArray(items)) throw new DecodeError("array payload is not a list", frame.pointer);
+  // Starts with every slot a hole, so a hole item needs no work.
+  const out: unknown[] = new Array<unknown>(items.length);
+  const children: DecodeFrame[] = [];
+  items.forEach((item: unknown, i) => {
+    if (typeof item === "object" && item !== null && "hole" in item && item.hole === true) return;
+    children.push(childFrame(frame, `/v/${i}`, item as TaggedValue, (value) => { out[i] = value; }));
+  });
+  if (node.props !== undefined) {
+    // An index or `length` here would overwrite the items, and `encode` never writes one.
+    decodeEntries(out, node.props, (key) => key === "length" || isArrayIndex(key), frame, "/props", children);
+  }
+  return { out, children };
+}
+
+// The Stand_In is an object of a fresh class named `className` that cannot be constructed.
+// Its prototype's own `constructor` is a data property, so `encode` reads the same name back,
+// and the own fields stay live, so a change the app makes to them shows when it is re-encoded.
+function decodeClass(node: TClass, frame: DecodeFrame): DecodeStep {
+  const className: unknown = node.className;
+  if (typeof className !== "string") throw new DecodeError("class className is not a string", frame.pointer);
+  const standInClass = function (): never {
+    throw new Error(`the class ${className} is a Stand_In and cannot be constructed`);
+  };
+  Object.defineProperty(standInClass, "name", { value: className, configurable: true });
+  const out = Object.create(standInClass.prototype as object) as object;
+  const children: DecodeFrame[] = [];
+  decodeEntries(out, node.own, () => false, frame, "/own", children);
+  return { out, children };
+}
+
+function decodePlainObject(node: TObject, frame: DecodeFrame): DecodeStep {
+  const proto: unknown = node.proto;
+  if (proto !== "object" && proto !== "null") {
+    throw new DecodeError('object proto is not "object" or "null"', frame.pointer);
+  }
+  const out: object = proto === "null" ? (Object.create(null) as object) : {};
+  const children: DecodeFrame[] = [];
+  decodeEntries(out, node.v, () => false, frame, "/v", children);
+  return { out, children };
+}
+
+function decodeEntries(
+  target: object,
+  entries: unknown,
+  reserved: (key: string) => boolean,
+  frame: DecodeFrame,
+  base: string,
+  children: DecodeFrame[],
+): void {
+  if (!Array.isArray(entries)) throw new DecodeError("entries are not a list", frame.pointer + base);
+  entries.forEach((entry: TObjectEntry, j) => {
+    const at = `${base}/${j}`;
+    const accessor = entry.accessor === true;
+    if (accessor && entry.value !== undefined) {
+      throw new DecodeError("accessor entry has a value", frame.pointer + at);
+    }
+    if (!accessor && entry.value === undefined) throw new DecodeError("entry has no value", frame.pointer + at);
+    const enumerable = entry.enumerable !== false;
+    let key: string | symbol = "";
+    children.push(
+      childFrame(frame, `${at}/key`, entry.key, (out) => {
+        const allowed = typeof out === "symbol" || (typeof out === "string" && !reserved(out));
+        if (!allowed) {
+          throw new DecodeError("entry key is not an allowed string or a symbol", frame.pointer + at + "/key");
+        }
+        key = out;
+        // `defineProperty` makes keys such as `__proto__` own properties.
+        if (accessor) Object.defineProperty(target, out, { get: standInGetter(out), enumerable, configurable: true });
+      }),
+    );
+    const value = entry.value;
+    if (value === undefined) return;
+    // The walk places the key frame before it runs the value frame, so `key` is set here.
+    children.push(
+      childFrame(frame, `${at}/value`, value, (out) => {
+        Object.defineProperty(target, key, { value: out, writable: true, enumerable, configurable: true });
+      }),
+    );
+  });
+}
+
+// The recording has no value for an accessor, so the Stand_In's getter throws instead of
+// inventing one. `encode` sees an accessor again, so the Tagged_Value round-trips (Open point 4).
+function standInGetter(key: string | symbol): () => never {
+  return () => {
+    throw new Error(`the getter for ${String(key)} is a Stand_In and was not recorded`);
+  };
+}
+
+function expectPayload<K extends "boolean" | "string">(
+  v: unknown,
+  type: K,
+  frame: DecodeFrame,
+): TypeofMap[K] {
+  if (typeof v !== type) throw new DecodeError(`${type} payload is not a ${type}`, frame.pointer);
+  return v as TypeofMap[K];
+}
+
+function decodeNumber(v: unknown, frame: DecodeFrame): number {
+  switch (v) {
+    case "NaN": return NaN;
+    case "Infinity": return Infinity;
+    case "-Infinity": return -Infinity;
+    case "-0": return -0;
+  }
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  throw new DecodeError("number payload is not a finite number or a tagged number string", frame.pointer);
+}
+
+// BigInt() also accepts hex, octal, binary, surrounding spaces and "" as 0n,
+// so only the canonical decimal text that `encode` writes is let through.
+const BIGINT_TEXT = /^(?:0|-?[1-9][0-9]*)$/;
+
+function decodeBigInt(v: unknown, frame: DecodeFrame): bigint {
+  if (typeof v !== "string" || !BIGINT_TEXT.test(v)) {
+    throw new DecodeError("bigint payload is not decimal text", frame.pointer);
+  }
+  return BigInt(v);
 }
 
 export function decode(tagged: TaggedValue, table?: ValueTable): unknown {
-  return notImplemented("decode", tagged, table);
+  const ctx: DecodeContext = { table };
+  return walk<TaggedValue, unknown>(tagged, (frame) => {
+    const kind: unknown = frame.input.t;
+    // An own-property check, so a crafted kind such as "constructor" cannot reach Object.prototype.
+    const handler =
+      typeof kind === "string" && Object.hasOwn(decoders, kind) ? decoders[kind as Kind] : undefined;
+    if (handler === undefined) {
+      return notImplemented(`decode (${typeof kind === "string" ? kind : typeof kind})`);
+    }
+    // The kind picks the handler, so the node always has the type that handler takes.
+    return (handler as DecodeHandler<Kind>)(frame.input, frame, ctx);
+  });
 }
 
 export function equalTagged(a: TaggedValue, b: TaggedValue, options?: EqualOptions): boolean {

@@ -37,21 +37,21 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Also export a narrower generator for values built only from Exact_Kinds, for Properties 1 and 15.
     - _Requirements: 27.3, 27.9_
 
-- [ ] 3. Implement the tagged codec, kind group by kind group
-  - [~] 3.1 Implement the codec walk, primitives and numbers
+- [x] 3. Implement the tagged codec, kind group by kind group
+  - [x] 3.1 Implement the codec walk, primitives and numbers
     - Write `encode` and `decode` as loops over an explicit work stack, with no language recursion, so later kinds plug into the same walk.
     - Encode `undefined`, `null`, booleans, strings, bigints as exact decimal text, and numbers, with NaN, Infinity, -Infinity and -0 stored as the tagged strings the design gives.
     - Payloads must not depend on locale, time zone or platform.
     - Add named examples to `test/tagged-kinds.test.ts`: the largest and smallest finite numbers, a subnormal number, a bigint above 2^64 and a negative bigint, the empty string, a lone surrogate half and a null character.
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 11.4, 27.2_
 
-  - [~] 3.2 Implement arrays with holes and extra properties
+  - [x] 3.2 Implement arrays with holes and extra properties
     - Record a hole in a sparse array as `{ "hole": true }`, distinct from an `undefined` item.
     - Store own properties other than the index items and `length` in `props`, so the `index`, `input` and `groups` of a RegExp `exec` or `match` result are kept.
     - Add named examples to `test/tagged-kinds.test.ts`, including a real `exec` result with named groups.
     - _Requirements: 4.1, 4.2, 27.2_
 
-  - [~] 3.3 Implement plain objects, dates, regexps and errors
+  - [x] 3.3 Implement plain objects, dates, regexps and errors
     - Plain objects: own enumerable data properties with string or symbol keys, `proto` as `object` or `null`, the keys `__proto__`, `constructor` and `prototype` as ordinary data properties, and own non-enumerable data properties as entries flagged `enumerable: false` that `decode` recreates as non-enumerable.
     - Dates by time value, with an invalid Date stored as `"invalid"`.
     - RegExps with `source`, `flags` and `lastIndex`, read without changing `lastIndex`.
@@ -61,13 +61,13 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Add an example test with a RegExp that has the `g` flag: encode it, call `exec`, encode it again, and check that `lastIndex` is 0 in the first Tagged_Value and the new position in the second, and that neither `encode` call changed the RegExp's `lastIndex`. The Soul_Call fields that hold this Instance_State come with the soul format, and task 12.4 checks them in a soul.
     - _Requirements: 4.3, 4.4, 4.5, 4.7, 5.1, 5.2, 5.3, 5.4, 5.8, 13.4, 27.2, 27.11_
 
-  - [~] 3.4 Implement maps, sets and binary data
+  - [x] 3.4 Implement maps, sets and binary data
     - Maps as ordered lists of key and value pairs, and Sets as ordered lists, each item a Tagged_Value.
     - Each Binary with its exact type name (`Buffer`, `ArrayBuffer`, `DataView` or the typed array name) and its exact bytes in base64. Store only the bytes the view covers, so a pooled Buffer does not leak the rest of its pool.
     - Add named examples to `test/tagged-kinds.test.ts`, including a `Float64Array` holding NaN and -0 and a `DataView` with a byte offset.
     - _Requirements: 5.5, 5.6, 5.7, 27.2_
 
-  - [~] 3.5 Implement symbols, functions, promises and iterators
+  - [x] 3.5 Implement symbols, functions, promises and iterators
     - Symbols with `kind` (`registered`, `well-known` or `unique`) and `description`. A registered or well-known symbol decodes to the same symbol, and a unique symbol decodes to a new symbol with the same description.
     - Functions as `TFunction` with a Callback_Id, `name` and `length`, never the source. `decode` returns a Stand_In function with the recorded `name` and `length` that throws an error naming the Callback_Id when called.
     - Add `idPrefix`, `callbackIdFor` and `instanceIdFor` to `EncodeOptions`, as the design's "Tagged codec and comparator" section gives them. Type `callbackIdFor` as `(fn: (...args: never[]) => unknown) => string` instead of using `Function`, so the `no-unsafe-function-type` lint rule passes. Without `callbackIdFor`, functions get the Callback_Ids `<idPrefix>cb0`, `<idPrefix>cb1` and so on in first-reach order, and the counter starts again on each `encode` call. With `callbackIdFor`, each function gets the id it returns. An object gets an `instanceId` only when `instanceIdFor` returns a string for it.
@@ -85,34 +85,34 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
       - the error for an event on a node that has already settled or ended
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 8.5, 8.6, 8.7, 13.2, 27.2_
 
-  - [~] 3.6 Write the property test for symbols in `test/tagged-props.test.ts`
+  - [x] 3.6 Write the property test for symbols in `test/tagged-props.test.ts`
     - **Property 10: Symbols decode by registration kind**
     - **Validates: Requirements 6.1, 6.2, 6.3**
 
-  - [~] 3.7 Write the property test for promise and iterator Stand_Ins in `test/tagged-props.test.ts`
+  - [x] 3.7 Write the property test for promise and iterator Stand_Ins in `test/tagged-props.test.ts`
     - **Property 11: Promise and iterator stand-ins match what was seen**
     - Listen for `unhandledRejection` during the run and fail if it fires.
     - **Validates: Requirements 7.4, 7.5, 7.8, 7.9**
 
-  - [~] 3.8 Implement class instances and getters
+  - [x] 3.8 Implement class instances and getters
     - Encode an instance of a class other than the built-ins as `TClass` with its constructor name and its own data fields.
     - Read own properties through their descriptors, so no getter on the instance or its prototype chain is called.
     - `decode` returns a Stand_In that holds `className` and the decoded own fields, and that re-encodes to an equal Tagged_Value.
     - Add named examples to `test/tagged-kinds.test.ts`, including a parser-style result whose prototype has getters that count their calls.
     - _Requirements: 9.1, 9.2, 9.4, 13.2, 27.2_
 
-  - [~] 3.9 Implement plain-object accessors as Stand_Ins
+  - [x] 3.9 Implement plain-object accessors as Stand_Ins
     - Encode an own accessor property as an entry with `accessor: true` and no value, with the getter left uncalled.
     - `decode` recreates the key as an accessor whose getter throws, so re-encoding sees an accessor again (design, Open point 4).
     - Add a named example to `test/tagged-kinds.test.ts` that encodes, decodes and re-encodes an object with an accessor and checks the two Tagged_Values have the same JSON text.
     - _Requirements: 4.6, 13.2, 27.2_
 
-  - [~] 3.10 Write the property test for getters in `test/tagged-props.test.ts`
+  - [x] 3.10 Write the property test for getters in `test/tagged-props.test.ts`
     - **Property 8: Getters are never called during encoding**
     - Cover own accessors on plain objects and getters on class instances and their prototype chains.
     - **Validates: Requirements 4.6, 9.2**
 
-  - [~] 3.11 Implement Unsupported_Markers and Redacted_Markers
+  - [x] 3.11 Implement Unsupported_Markers and Redacted_Markers
     - A value with no Kind, such as a `WeakMap`, a `WeakRef` or a boxed primitive, becomes `{ "t": "unsupported", "v": "<type name>" }`.
     - When reading a part of a value throws, that part becomes an Unsupported_Marker and the rest of the value is still encoded.
     - A Proxy becomes an Unsupported_Marker with the payload `Proxy`, and no trap runs. Check for a Proxy before any other read, with `types.isProxy` from `node:util`. The design's dependency list approves this built-in for that check only.
@@ -120,11 +120,11 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Add named examples to `test/tagged-kinds.test.ts`, including a Redacted_Marker, a `WeakMap`, a boxed number and an error subclass whose `message` getter throws.
     - _Requirements: 11.1, 11.2, 11.5, 11.7, 11.8, 11.9, 13.5, 27.2_
 
-  - [~] 3.12 Write the property test for Redacted_Markers in `test/tagged-props.test.ts`
+  - [x] 3.12 Write the property test for Redacted_Markers in `test/tagged-props.test.ts`
     - **Property 6: Redacted marker round trip**
     - **Validates: Requirements 11.7, 11.9, 13.5**
 
-  - [~] 3.13 Write the property test for Proxies and unknown types in `test/tagged-props.test.ts`
+  - [x] 3.13 Write the property test for Proxies and unknown types in `test/tagged-props.test.ts`
     - **Property 13: Proxies and unknown types become unsupported markers without running**
     - Build each Proxy with traps that record every call, and fail if any trap ran.
     - **Validates: Requirements 11.1, 11.2, 11.5**

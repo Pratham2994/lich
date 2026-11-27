@@ -490,3 +490,17 @@ export const arbitraryValue: fc.Arbitrary<unknown> = valueArbitrary(false);
  * `!==`, so two invalid Dates are never Deep_Equal and no round trip could pass.
  */
 export const arbitraryExactValue: fc.Arbitrary<unknown> = valueArbitrary(true);
+/**
+ * Random symbols of each registration kind, for Property 10. Descriptions include the
+ * full names of well-known symbols, such as "Symbol.iterator", so a registered or
+ * unique symbol can share a description with a well-known one.
+ */
+export const arbitrarySymbol: fc.Arbitrary<{ kind: "registered" | "well-known" | "unique"; symbol: symbol }> = (() => {
+  const lookalike = fc.constantFrom(...WELL_KNOWN_SYMBOLS.map((sym) => String(sym.description)));
+  const description = fc.oneof(stringArb, lookalike);
+  return fc.oneof(
+    description.map((d) => ({ kind: "registered" as const, symbol: Symbol.for(d) })),
+    wellKnownSymbolArb.map((sym) => ({ kind: "well-known" as const, symbol: sym })),
+    fc.option(description, { nil: undefined }).map((d) => ({ kind: "unique" as const, symbol: Symbol(d) })),
+  );
+})();
