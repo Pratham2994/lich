@@ -556,7 +556,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Check the url-regex fixture holds a RegExp with an Instance_Id, the useragent fixture a class instance, and the async fixture a function and a settled promise.
     - _Requirements: 13.2, 13.3, 27.4, 27.5_
 
-- [~] 15. Checkpoint: run the root checks for part 2
+- [x] 15. Checkpoint: run the root checks for part 2
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
