@@ -1,0 +1,9 @@
+{
+  "name": "lich-fixture-target",
+  "version": "1.0.0",
+  "description": "Small ESM package that the recorder's mocha fixture records.",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js"]
+}
