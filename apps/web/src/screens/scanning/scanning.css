@@ -256,8 +256,6 @@
 
 .scan-fail-body {
   margin: var(--space-18) 0 var(--space-26);
-  /* Foundation_Fix pending: the 46ch measure token. Until it lands this
-     resolves to no limit. */
   max-width: var(--radiology-measure-fail);
   color: var(--bone-2);
 }

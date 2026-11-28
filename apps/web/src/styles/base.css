@@ -340,6 +340,10 @@ kbd {
     white-space: normal;
     text-align: center;
   }
+
+  .display-2 {
+    font-size: var(--text-46);
+  }
 }
 
 /* ---------- large monitors ----------

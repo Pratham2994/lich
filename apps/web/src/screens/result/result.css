@@ -222,8 +222,6 @@
 
 .sheet-sum {
   margin: var(--space-14) 0 var(--space-6);
-  /* Foundation_Fix pending: the 64ch measure token. Until it lands this
-     resolves to no limit. */
   max-width: var(--radiology-measure-report);
   font-size: var(--text-15-5);
   color: var(--ink-2);
@@ -381,8 +379,6 @@
 .entry-reason {
   margin: var(--space-10) 0 0;
   font-size: var(--text-15-5);
-  /* Foundation_Fix pending: the 60ch measure token. Until it lands this
-     resolves to no limit. */
   max-width: var(--radiology-measure-reason);
 }
 
@@ -438,7 +434,6 @@
   margin: var(--space-12) 0 0;
   font-size: var(--text-14-5);
   color: var(--ink-2);
-  /* Foundation_Fix pending: the 64ch measure token, as on .sheet-sum. */
   max-width: var(--radiology-measure-report);
 }
 
@@ -473,8 +468,6 @@
 
 .clean-sum {
   margin: 0;
-  /* Foundation_Fix pending: the 50ch measure token. Until it lands this
-     resolves to no limit. */
   max-width: var(--radiology-measure-clean);
   font-size: var(--text-17);
 }

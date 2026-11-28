@@ -48,8 +48,6 @@
   display: block;
 }
 
-/* Foundation_Fix pending: the 46ch measure token for this line. Until it
-   lands the line has no measure of its own and the copy box limits it. */
 .lede {
   margin: clamp(var(--space-20), calc(3vh / var(--z)), var(--space-32)) 0 0;
   max-width: var(--radiology-measure-lede);

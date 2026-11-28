@@ -177,6 +177,8 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 | `--radiology-jacket-ghost` | `rgba(226, 233, 236, 0.26)` | Ghost outline where the patient will stand |
 | `--radiology-jacket-blank` | `rgba(12, 20, 26, 0.1)` | Blank jacket while loading |
 | `--radiology-jacket-blank-tab` | `#b9c3c8` | Blank jacket tab on a phone |
+| `--radiology-jacket-fog-hi` | `#c9d3d7` | Light leak on a fogged jacket film, bright end |
+| `--radiology-jacket-fog-lo` | `#7d8a90` | Light leak on a fogged jacket film, faint end |
 
 #### Scanning
 
@@ -361,6 +363,7 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 
 | Token | Value | Use |
 |---|---|---|
+| `--measure-sign-in-state` | `42ch` | Longest line of the cancelled and error state text |
 | `--lobby-printer-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.1)` | Callback printer body |
 | `--lobby-led-shadow` | `0 0 0 2px #1a1f22` | Callback printer lamp |
 | `--lobby-printer-slot-shadow` | `inset 0 8px 14px rgba(0, 0, 0, 0.6)` | Callback printer slot |
@@ -371,6 +374,10 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 
 | Token | Value | Use |
 |---|---|---|
+| `--measure-install-head` | `56ch` | Longest line of the install heading text |
+| `--measure-install-line` | `40ch` | Longest line of a consent form's line |
+| `--measure-install-go` | `52ch` | Longest line of the text beside "Continue to GitHub" |
+| `--measure-install-done` | `48ch` | Longest line of the filed slip text |
 | `--lobby-consent-shadow` | `0 2px 0 rgba(0, 0, 0, 0.25), 0 20px 40px rgba(0, 0, 0, 0.45)` | Consent form |
 | `--lobby-consent-on-shadow` | `0 0 0 3px var(--bone), 0 2px 0 rgba(0, 0, 0, 0.25), 0 30px 50px rgba(0, 0, 0, 0.55)` | Chosen consent form |
 
@@ -380,6 +387,8 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 
 | Token | Value | Use |
 |---|---|---|
+| `--radiology-measure-lede` | `46ch` | Longest line of the hero line under the headline |
+| `--radiology-measure-section` | `58ch` | Longest line of a section's lede |
 | `--radiology-lens-ring-shadow` | `0 0 0 1px rgba(12, 20, 26, 0.6), inset 0 0 0 6px rgba(226, 233, 236, 0.04)` | Landing lens ring |
 | `--radiology-safelight-glow` | `inset 0 -10px 0 #c8321e, 0 40px 120px 40px rgba(200, 50, 30, 0.16)` | Safelight glow over the proof preview |
 | `--radiology-proof-frame-shadow` | `inset 0 1px 0 rgba(255, 220, 170, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6)` | Proof preview frame |
@@ -392,6 +401,7 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 
 | Token | Value | Use |
 |---|---|---|
+| `--radiology-measure-line` | `44ch` | Longest line of the text under the heading and of the empty cabinet note |
 | `--radiology-drawer-inside-shadow` | `inset 0 0 0 1px #2a3236, inset 0 30px 40px rgba(0, 0, 0, 0.6)` | Inside of the drawer |
 | `--radiology-drawer-front-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 30px rgba(0, 0, 0, 0.5)` | Drawer front |
 | `--radiology-drawer-pull-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 6px rgba(0, 0, 0, 0.45)` | Drawer pull |
@@ -407,12 +417,16 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 
 | Token | Value | Use |
 |---|---|---|
+| `--radiology-measure-fail` | `46ch` | Longest line of the scan failure text |
 | `--radiology-machine-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px rgba(0, 0, 0, 0.4)` | X-ray machine |
 
 #### Result
 
 | Token | Value | Use |
 |---|---|---|
+| `--radiology-measure-report` | `64ch` | Longest line of the report summary and an entry's advice |
+| `--radiology-measure-reason` | `60ch` | Longest line of an entry's reason |
+| `--radiology-measure-clean` | `50ch` | Longest line of the clean report summary |
 | `--radiology-bone-tip-shadow` | `0 8px 18px rgba(0, 0, 0, 0.45)` | Bone name tip |
 | `--radiology-sheet-shadow` | `0 2px 0 rgba(0, 0, 0, 0.25), 0 24px 48px rgba(0, 0, 0, 0.5)` | Report sheet |
 | `--radiology-sheet-clip-shadow` | `inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.35)` | Report sheet clip |

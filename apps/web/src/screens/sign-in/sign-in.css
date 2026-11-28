@@ -84,11 +84,10 @@
   line-height: var(--leading-1-45);
 }
 
-/* X caps this text at 42ch. That measure has no token yet, so it waits on a
-   foundation fix rather than a raw value here. */
 .adm-state-body {
   margin: 0;
   font-size: var(--text-17);
+  max-width: var(--measure-sign-in-state);
 }
 
 .adm-actions {

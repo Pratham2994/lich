@@ -266,7 +266,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 19.8, 19.13, 19.14, 25.10, 25.11, 25.12_
 
-- [ ] 17. Checkpoint: the six screens work end to end
+- [-] 17. Checkpoint: the six screens work end to end
   - Run the root checks. Skip `npm run test:e2e` until task 18.1
   - Run the two token greps in the design's Design tokens section and expect no output from either
   - By hand, in `npm run preview` run in your own terminal: walk Landing, sign in, callback, install, repos, the `acme/linkboard` result, "Scan again" and "Revive", and compare each screen with X side by side

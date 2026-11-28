@@ -27,8 +27,6 @@
 .repos-sub {
   margin: 0;
   color: var(--bone-2);
-  /* Foundation_Fix pending: the 44ch measure token. Until it lands this
-     resolves to no limit. */
   max-width: var(--radiology-measure-line);
 }
 
@@ -259,8 +257,7 @@
   fill: var(--bone-a45);
 }
 
-/* The light leak that fogged the film. Foundation_Fix pending: the two fog
-   colour tokens. Until they land the leak draws dark. */
+/* The light leak that fogged the film. */
 .jf-leak-0 {
   stop-color: var(--radiology-jacket-fog-hi);
   stop-opacity: 0.55;
@@ -431,7 +428,6 @@
 
 .ce-body {
   margin: 0 0 var(--space-24);
-  /* Foundation_Fix pending, as for .repos-sub. */
   max-width: var(--radiology-measure-line);
 }
 

@@ -27,8 +27,6 @@
   align-items: end;
 }
 
-/* Foundation_Fix pending: the 58ch measure token for a section's lede.
-   Until it lands the lede has no measure of its own and its column limits it. */
 .sec-lede {
   margin: 0;
   max-width: var(--radiology-measure-section);
@@ -78,10 +76,6 @@
 
 /* --bp-phone */
 @media (max-width: 640px) {
-  .landing .display-2 {
-    font-size: var(--text-46);
-  }
-
   .sec-lede {
     font-size: var(--text-16-5);
   }
