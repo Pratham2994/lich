@@ -224,7 +224,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root. `npm test` runs only the existing core tests at this point.
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Write the end-to-end tests
+- [x] 10. Write the end-to-end tests
   - [x] 10.1 Write the test harness
     - Write `packages/recorder/test/global-setup.ts`. It runs the `build` scripts of `@lich/core` and then `@lich/recorder`, then `npm ci` in each fixture folder. Add it as `globalSetup` in the root `vitest.config.ts`.
     - Write `packages/recorder/test/helpers.ts` with:
@@ -237,7 +237,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/global-setup.ts`, `packages/recorder/test/helpers.ts`, `vitest.config.ts`
     - _Requirements: 13.8, 13.10, 16.3, 18.1, 18.7, 18.10_
 
-  - [ ] 10.2 Write the end-to-end test of the CommonJS fixture
+  - [x] 10.2 Write the end-to-end test of the CommonJS fixture
     - In `packages/recorder/test/cjs-node-test.test.ts`, write one test that calls `record` on `fixtures/recorder/cjs node-test é/` with no `command`, so it runs the default `npm test`.
     - Check the `RecordResult`: exit code 0, a Soul_File path, no `notWritten`, `mocked` false, `otherCopies` 0, `processes` 2, and the pinned counts of Soul_Calls and Not_Provable_Entries.
     - Check the soul with the helpers from 10.1, and these pinned values: `false` as the result of `test("not-a-url")` on the exact RegExp, the `match` results, one outer `Symbol.replace` call with its replacer `callback` calls and no inner `exec` call, `lastIndex` in `stateBefore` and `stateAfter`, `behaviourIdsOf` for the factory call giving the RegExp's Instance_Id, and the integrity token copied from the fixture's `package-lock.json`. Check `source` is `ci` with `repo`, `commit` and `runId` when `GITHUB_ACTIONS` is `true`, and `local` otherwise.
@@ -247,7 +247,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/cjs-node-test.test.ts`
     - _Requirements: 2.4, 2.9, 6.5, 13.10, 14.4, 14.7, 14.8, 16.1, 16.4, 18.2, 18.5, 18.7, 18.8, 18.11_
 
-  - [ ] 10.3 Write the end-to-end tests of the Vitest fixture, one per pool
+  - [x] 10.3 Write the end-to-end tests of the Vitest fixture, one per pool
     - In `packages/recorder/test/esm-vitest.test.ts`, write two tests, one with `--pool=forks` and one with `--pool=threads`. They share one fixture folder, and Vitest runs the tests of one file in order, so the two runs never overlap.
     - Each test calls `record` with a command that runs the fixture's Vitest with `--reporter=json` and an `--outputFile` in a fresh temporary folder. The run without the Recorder uses the same command.
     - Before each run, remove the outer Vitest's `VITEST` and `VITEST_*` variables from `process.env`, and restore them afterwards, so the inner Vitest does not take them as its own.
@@ -256,7 +256,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/esm-vitest.test.ts`
     - _Requirements: 16.1, 18.2, 18.4, 18.5, 18.7, 18.8, 18.11_
 
-  - [ ] 10.4 Write the end-to-end test of the Jest fixture
+  - [x] 10.4 Write the end-to-end test of the Jest fixture
     - In `packages/recorder/test/jest.test.ts`, write one test that calls `record` with a command that runs the fixture's Jest with `--json` and an `--outputFile` in a fresh temporary folder. The run without the Recorder uses the same command.
     - Check the same `RecordResult` fields as 10.2, with `processes` 2, one per test file. Pin the call count and the named results.
     - Check that the test of the project's own setup file passed in both runs, which shows the Jest_Setup kept it in the list.
@@ -264,7 +264,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/jest.test.ts`
     - _Requirements: 4.2, 4.3, 12.3, 16.1, 18.2, 18.5, 18.7, 18.8, 18.11_
 
-  - [ ] 10.5 Write the end-to-end test of the mocha fixture
+  - [x] 10.5 Write the end-to-end test of the mocha fixture
     - In `packages/recorder/test/mocha-esm.test.ts`, write one test that calls `record` on `fixtures/recorder/mocha-esm/` with a command that runs mocha with the `json` reporter writing to a fresh temporary folder. The run without the Recorder uses the same command.
     - Check the same `RecordResult` fields as 10.2, with `processes` 1. Pin the call count.
     - Pin these Soul_Calls: the `construct` call and both `method` calls on the class instance with Sequence_Numbers 0 and 1; the async call whose promise settled `fulfilled` with an instance that a later `method` call targets; the generator call with each value taken and its `return` end; a call on the default export; and the call made through `lib/load.cjs`.
