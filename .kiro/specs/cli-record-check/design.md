@@ -8,7 +8,7 @@ Three facts from the code shape the design.
 
 1. `CommandModule` has options but no positional argument, so `lich-cli record <package>` cannot be declared yet. A small change to `types.ts` and `program.ts` adds it.
 2. The recorder and the checker find their helper files with `new URL("../dist/<file>", import.meta.url)`: `register.cjs` and `jest-setup.cjs` for the recorder, `worker.cjs` and `guard.cjs` for the checker. The CLI is bundled into `packages/cli/dist/bin.js`, so the same lookup lands in `packages/cli/dist/`. The build must copy those four files there.
-3. The checker finds `@lich/core` at run time with `createRequire(import.meta.url).resolve("@lich/core")`. Inside this repo that resolves through the workspace link. It would not resolve in a published install (see the last list).
+3. The checker finds `@lich/core` at run time with `createRequire(import.meta.url).resolve("@lich/core")`. Inside this repo that resolves through the workspace link.
 
 ## Architecture
 
@@ -38,8 +38,9 @@ flowchart LR
 | `src/commands/check.ts` | The `check` command. | rewritten |
 | `package.json`, `tsconfig.json`, `tsup.config.ts` | Build wiring, see below. | changed |
 | `test/record.test.ts`, `test/check.test.ts` | One end-to-end file per command. | new |
+| `test/build-cli.ts`, `test/cli.test.ts` | Build the helper packages first. Take `record` and `check` out of the stub list. | changed |
 
-`scan.ts`, `revive.ts`, `init.ts`, `doctor.ts`, `verify.ts`, `mcp.ts`, `stub.ts`, `output.ts`, `errors.ts` and `exit-codes.ts` stay as they are. `scan.ts` is still a stub on this branch, so there is no open pattern to copy. The pattern comes from `stub.ts` and `program.ts`.
+`scan.ts` (already implemented on this branch, with `test/scan.test.ts`), `revive.ts`, `init.ts`, `doctor.ts`, `verify.ts`, `mcp.ts`, `stub.ts`, `output.ts`, `errors.ts` and `exit-codes.ts` stay as they are. `program.ts` already registers every command in `commands/index.ts` and reads `self.optsWithGlobals()`; the change here only adds positional arguments.
 
 ### proof-io.ts
 
@@ -62,8 +63,8 @@ export function progress(ctx: CommandContext, line: string): void;
 ### Build wiring
 
 - `tsconfig.json` gets `references` to `../core/tsconfig.build.json`, `../recorder/tsconfig.build.json` and `../checker/tsconfig.build.json`, as `checker` does for core.
-- The `build` script becomes: build `@lich/core`, `@lich/recorder` and `@lich/checker`, then run `tsup`. The root build runs workspaces in folder order, so `cli` would otherwise build before `recorder`.
-- `tsup.config.ts` gets an `onSuccess` step that copies `recorder/dist/register.cjs`, `recorder/dist/jest-setup.cjs`, `checker/dist/worker.cjs` and `checker/dist/guard.cjs` into `packages/cli/dist/`. It fails with the missing file named when one is absent.
+- The `build` script becomes: build `@lich/core`, `@lich/recorder` and `@lich/checker`, then run `tsup`. The root build runs workspaces in folder order, so `cli` would otherwise build before `recorder`. The helper files only exist after those builds.
+- `tsup.config.ts` already bundles every `@lich/*` package with `noExternal: [/^@lich\//, "commander"]` and resolves them to source with the `@lich/source` condition. Keep both. Make the config a function of `options` and add an `onSuccess` step that copies `recorder/dist/register.cjs`, `recorder/dist/jest-setup.cjs`, `checker/dist/worker.cjs` and `checker/dist/guard.cjs` into the build's output folder (`options.outDir`, default `dist`). It fails with the missing file named when one is absent. `scan` needs no change.
 
 ## Data flow
 
@@ -98,25 +99,24 @@ Next steps by `notWritten.reason`: `no-integrity` "Install from a lockfile with 
 6. Call `check({ souls, oldPackage: { name, version, pins, tarballCache }, newDir, aiCredits })`. `tarballCache` is set only when `--tarball-cache` is given.
 7. If `result.kind === "environment-mismatch"`: in `--json` mode emit the result. Write no report. Throw `CliError` listing each field as `node: recorded 22.12.0, live 24.1.0` with next step "Record again on this machine". Exit 2. A mismatch with no `fields` but a `call` prints the call position and the limit reached.
 8. Otherwise create `.lich/reports/` if needed, write `result.report` as indented JSON to `reportFile(...)`, and emit.
-9. Return 0 when `totals.recordedReplayed > 0` and `recordedMatched === recordedReplayed`. Otherwise return 1.
+9. Return 0 when `totals.recordedReplayed > 0` and `recordedMatched === recordedReplayed`, whatever the verdict is. Otherwise return 1.
 
-Human lines on a report:
+Human lines on a report, when every call matched but the verdict is "fail" (core allows no pass before the safety checks run):
 
 ```
-12 of 12 calls match
-Verdict: pass
+15 of 15 calls match. Verdict: fail (safety checks not run yet)
 Report: <reportFile>
 AI credits: 0
 ```
 
-When `firstDifference` is set, one more line follows the count: `First difference: soul <soulChecksum>, call <call>`.
+The first line is `<N> of <M> calls match. Verdict: <verdict>`. The suffix ` (safety checks not run yet)` is added only when `N === M`, `M > 0` and the verdict is "fail". When a call differed, the line is for example `13 of 15 calls match. Verdict: fail`, and `First difference: soul <soulChecksum>, call <call>` follows it.
 
 ## Exit-code mapping
 
 | Situation | Code |
 | --- | --- |
 | `record`: soul written, tests passed or failed | 0 |
-| `check`: every replayed call matched | 0 |
+| `check`: every replayed call matched, whatever the verdict | 0 |
 | `check`: any replayed call differed, or none were replayed | 1 |
 | Missing argument, bad option value, missing file, bad soul, bad lockfile | 2 |
 | Package not installed, `notWritten`, any thrown error from `record()` or `check()` | 2 |
@@ -161,7 +161,7 @@ Each row is one task. No two tasks write the same file, so tasks 3, 4 and 5 can 
 | 3 | `record` command | `src/commands/record.ts` | 1, 2 |
 | 4 | Lockfile reader | `src/lockfile.ts` | none |
 | 5 | `check` command | `src/commands/check.ts` | 1, 2, 4 |
-| 6 | End-to-end tests | `test/record.test.ts`, `test/check.test.ts`, `test/prepare.ts` | 3, 5 |
+| 6 | End-to-end tests | `test/record.test.ts`, `test/check.test.ts`, `test/prepare.ts`, `test/build-cli.ts`, `test/cli.test.ts` | 3, 5 |
 
 Nobody else edits `index.ts` in `commands/`: the stubs are replaced in place and keep their default exports, so the registration order does not change.
 
@@ -172,7 +172,8 @@ Nobody else edits `index.ts` in `commands/`: the stubs are replaced in place and
 - Positional argument support goes into `types.ts` and `program.ts`: it is the smallest change that gives `record <package>`, and it keeps the commander usage and exit-2 behaviour for a missing argument.
 - `--soul` is a variadic option (`--soul <files...>`): it can repeat, and it needs no change to `OptionSpec`. The package argument goes before it on the command line.
 - `check` exits 1 when no call was replayed: a proof of zero calls proves nothing.
-- Exit code comes from the counts, not from the verdict: Requirement 3 says "every replayed call matched". The verdict is printed.
+- Exit code comes from the counts, not from the verdict: Requirement 3 says "every replayed call matched". The verdict is printed on the summary line, with " (safety checks not run yet)" when every call matched but the verdict is "fail".
+- Published install: `@lich/core`, `@lich/recorder` and `@lich/checker` are bundled into `packages/cli/dist` with tsup (`noExternal` for the three), and the four helper files (`register.cjs`, `jest-setup.cjs`, `worker.cjs`, `guard.cjs`) are copied into `dist`, so the package needs nothing from the monorepo.
 - `--tarball-cache <dir>` is added to `check` and passed as `oldPackage.tarballCache`: Requirement 7.4 needs a no-network run, and the checker already takes this field.
 - The old package's pins are every locked dependency with an integrity, not only the package's own tree: Requirement 3.4 says "every other dependency", and the checker keeps pins it does not need unused.
 - Soul files from `--soul` are not copied into the project: the report records their checksums, so the files can stay where they are.
@@ -183,10 +184,11 @@ Nobody else edits `index.ts` in `commands/`: the stubs are replaced in place and
 One end-to-end test file per command, `test/record.test.ts` and `test/check.test.ts`. Each runs the built CLI (`dist/bin.js`) as a child process on the existing fixtures, with fixed expected values. `check` uses the checker's tarball cache in `fixtures/checker/cache` through `--tarball-cache`, so no network is used. The tests are written and run only in the last task. Every earlier task ends with typecheck, lint and build.
 
 - `record.test.ts`: runs `record url-regex --cwd` on `fixtures/recorder/cjs node-test é` and expects exit 0, a valid soul under `.lich/souls/` and 10 calls. It removes `.lich` afterwards.
-- `check.test.ts`: uses a temporary project folder holding a copy of `fixtures/checker/package-lock.json`, and the soul `fixtures/checker/souls/url-regex@5.0.0.node<major>.json` for the running Node major. A run on `revivals/url-regex-good` expects "N of N calls match", a report file and exit 0. A run on `revivals/url-regex-wrong` expects the first differing call in the output and exit 1. The tasks fix N as a literal from the soul's call count.
+- `cli.test.ts`: the only change is that `record` and `check` leave the list of stubs, as `scan` did.
+- `check.test.ts`: uses a temporary project folder holding a copy of `fixtures/checker/package-lock.json`, and the soul `fixtures/checker/souls/url-regex@5.0.0.node<major>.json` for the running Node major. A run on `revivals/url-regex-good` expects "N of N calls match. Verdict: fail (safety checks not run yet)", a report file and exit 0. A run on `revivals/url-regex-wrong` expects the first differing call in the output and exit 1. The tasks fix N as a literal from the soul's call count.
 
 `test/prepare.ts` builds `@lich/core`, `@lich/recorder`, `@lich/checker` and the CLI, and runs `npm ci` in the recorder fixture, the same way `packages/recorder/test/global-setup.ts` does, because CI runs tests before the build.
 
 ## Needs a decision from others
 
-- Published install: the checker's `createRequire(import.meta.url).resolve("@lich/core")` and the helper-file copy work inside the monorepo but have not been shown to work in a package installed from npm. The owner of the CLI publishing spec should decide how `lich-cli` ships the checker's helper files and `@lich/core`. This spec does not change that.
+None

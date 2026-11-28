@@ -57,14 +57,15 @@ Both commands call the existing `record()` of `@lich/recorder` and `check()` of 
 2. WHERE the user gives one or more `--soul <file>` options, THE Check_Command SHALL read those files instead of the default Soul_File.
 3. WHEN the Check_Command reads a Soul_File that does not match the soul format of `@lich/core`, THE Check_Command SHALL print the file path and the format error, and exit with code 2.
 4. WHEN the Check_Command builds `oldPackage`, THE Check_Command SHALL take the version of the package and the name, version and integrity of every other dependency from the Lockfile.
-5. WHEN `check()` returns a report, THE Check_Command SHALL print "N of M calls match", where N and M are the counts from the proof report.
+5. WHEN `check()` returns a report, THE Check_Command SHALL print one summary line, "N of M calls match. Verdict: V", where N and M are the counts and V is the verdict from the proof report.
 6. WHEN `check()` returns a report with a first difference, THE Check_Command SHALL print the soul checksum and the call position of the first differing call.
 7. WHEN `check()` returns a report, THE Check_Command SHALL write the proof report to the Report_File, creating `.lich/reports/` when it is missing.
-8. WHEN `check()` returns a report, THE Check_Command SHALL print the verdict from the proof report, the Report_File path and the AI credits used.
-9. WHEN every replayed call matched, THE Check_Command SHALL exit with code 0.
+8. WHEN `check()` returns a report, THE Check_Command SHALL print the Report_File path and the AI credits used.
+9. WHEN every replayed call matched, THE Check_Command SHALL exit with code 0, whatever the verdict is.
 10. WHEN any replayed call differed, THE Check_Command SHALL exit with code 1.
-11. THE Check_Command SHALL pass `aiCredits` to `check()` as 0, or as the value of `--ai-credits <n>` when the user gives it.
-12. WHERE the user gives `--tarball-cache <dir>`, THE Check_Command SHALL pass that folder to `check()` as `oldPackage.tarballCache`, so that the old package is read from that folder and no network is used.
+11. WHEN every replayed call matched and the verdict is "fail", THE Check_Command SHALL end the summary line with " (safety checks not run yet)", for example "15 of 15 calls match. Verdict: fail (safety checks not run yet)".
+12. THE Check_Command SHALL pass `aiCredits` to `check()` as 0, or as the value of `--ai-credits <n>` when the user gives it.
+13. WHERE the user gives `--tarball-cache <dir>`, THE Check_Command SHALL pass that folder to `check()` as `oldPackage.tarballCache`, so that the old package is read from that folder and no network is used.
 
 ### Requirement 4: Check error handling
 
@@ -108,7 +109,7 @@ Both commands call the existing `record()` of `@lich/recorder` and `check()` of 
 #### Acceptance Criteria
 
 1. WHEN the built CLI runs `record` as a child process on the recorder's CommonJS fixture project (`fixtures/recorder/cjs node-test é`), THE test SHALL find a valid Soul_File under `.lich/souls/` with the fixed call count of that fixture.
-2. WHEN the built CLI runs `check` on a checker prototype revival from `fixtures/checker/`, THE test SHALL find the output "N of N calls match" with the fixed count of that fixture, a Report_File, and exit code 0.
+2. WHEN the built CLI runs `check` on a checker prototype revival from `fixtures/checker/`, THE test SHALL find the output "N of N calls match. Verdict: fail (safety checks not run yet)" with the fixed count of that fixture, a Report_File, and exit code 0.
 3. WHEN the built CLI runs `check` on the planted wrong revival from `fixtures/checker/`, THE test SHALL find the first differing call in the output and exit code 1.
 4. THE tests SHALL use the checker's tarball cache so that no network is used.
 5. THE tests SHALL compare against plain fixed values and SHALL pass on Node 22 and Node 24.
@@ -117,6 +118,7 @@ Both commands call the existing `record()` of `@lich/recorder` and `check()` of 
 ## Decisions
 
 - Record exits 0 when a soul is written even if the tests failed: the recorder keeps the soul from failing tests, and the test exit code is printed instead.
+- Check exits 0 when every replayed call matched, even when the verdict is "fail": the safety checks have not run yet, and core allows no pass before they do. The summary line says so in plain words.
 - Check uses the Soul_File's own `checksum` and call position for the first difference: `check()` already returns exactly these, so no extra replay is needed.
 - The version of the old package comes from the Lockfile entry for `node_modules/<package>`: the soul must be replayed against the exact version the project ran.
 - `--soul` may repeat and, once given, replaces the default: this matches the pile idea of many souls for one package.
