@@ -1,0 +1,16 @@
+﻿{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "dead-dependency-gate",
+      "description": "Block npm installs of deprecated packages or packages with an unfixed advisory.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/dead-dependency-gate.mjs"
+      },
+      "timeout": 30
+    }
+  ]
+}
