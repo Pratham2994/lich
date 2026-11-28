@@ -2,7 +2,7 @@ import type { DeadReason, SoulDocument } from "@lich/core";
 import { oneLine, unchanged, type Clause } from "./ears.js";
 import { groupCalls, type CallGroup } from "./group.js";
 import { reasonClauses } from "./reason.js";
-import { renderArgs, renderOutcome } from "./render.js";
+import { callText, renderOutcome } from "./render.js";
 import { packagePart, writeBugfix, writeConfig, writeDesign, writeTasks, type ClauseCounts } from "./write.js";
 
 export interface SoulInput {
@@ -17,6 +17,7 @@ export interface AdvisoryDetail {
 
 export interface SoulToSpecInput {
   readonly packageName: string;
+  readonly revivalDir: string; // the revival folder, e.g. "revivals/<name>/", written as given
   readonly souls: readonly SoulInput[]; // one or more
   readonly deadReasons: readonly DeadReason[];
   readonly badInputs?: Readonly<Record<string, readonly string[]>>; // Advisory id to attack inputs
@@ -47,9 +48,9 @@ function bareVerb(outcome: string): string {
   return outcome.replace(/^(return|throw)s /, "$1 ");
 }
 
-function groupClause(group: CallGroup): Clause {
+function groupClause(group: CallGroup, packageName: string): Clause {
   return {
-    condition: `the project makes \`${group.key}\` with ${renderArgs(group.first, group.firstSoul)}, as in ${plural(group.count, "recorded call")} of this group`,
+    condition: `the project calls ${callText(group, packageName)} (${plural(group.count, "recorded call")} like this)`,
     behaviour: bareVerb(renderOutcome(group.first, group.firstSoul)),
   };
 }
@@ -68,7 +69,7 @@ export function soulToSpec(input: SoulToSpecInput): SpecOutput {
   if (part === "") throw new TypeError(`package name gives an empty folder name: ${input.packageName}`);
 
   const groups = groupCalls(input.souls);
-  const unchangedClauses = groups.slice(0, CLAUSE_CAP).map(groupClause);
+  const unchangedClauses = groups.slice(0, CLAUSE_CAP).map((g) => groupClause(g, input.packageName));
   if (groups.length > CLAUSE_CAP) unchangedClauses.push(pointerClause(input, groups.slice(CLAUSE_CAP)));
   const unchangedTexts = unchangedClauses.map(unchanged);
 

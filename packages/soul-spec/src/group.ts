@@ -7,6 +7,7 @@ export interface CallGroup {
   readonly key: string; // the Group_Key text, e.g. "call default"
   readonly first: SoulCall; // first call with this key, in reading order
   readonly firstSoul: SoulDocument; // the soul that holds `first`, for its Value_Table
+  readonly creator?: SoulCall; // the call that created the instance `first` acts on, when recorded
   readonly count: number; // calls in the group, across all souls
 }
 
@@ -14,6 +15,7 @@ interface GroupBuilder {
   readonly key: string;
   readonly first: SoulCall;
   readonly firstSoul: SoulDocument;
+  readonly creator?: SoulCall;
   count: number;
 }
 
@@ -44,28 +46,35 @@ function pathText(exportPath: readonly string[]): string {
   return exportPath.length === 0 ? "default" : exportPath.join(".");
 }
 
-function groupKey(call: SoulCall, position: number, index: ReadonlyMap<string, readonly string[]>): string {
+function creatorOf(call: SoulCall, position: number, index: ReadonlyMap<string, SoulCall>): SoulCall | undefined {
+  if (call.kind === "callback" || call.instanceId === undefined) return undefined;
+  if (call.kind === "call" || call.kind === "construct" || (call.kind === "get" && call.exportPath !== undefined)) {
+    return undefined;
+  }
+  return index.get(`${position}:${call.instanceId}`);
+}
+
+function groupKey(call: SoulCall, creator: SoulCall | undefined): string {
   if (call.kind === "callback") return "callback";
   if (call.kind === "call" || call.kind === "construct" || (call.kind === "get" && call.exportPath !== undefined)) {
     return `${call.kind} ${pathText(call.exportPath ?? [])}`;
   }
   const member = call.member ?? "";
-  const creator = call.instanceId === undefined ? undefined : index.get(`${position}:${call.instanceId}`);
-  if (creator === undefined) return `${call.kind} #${member}`;
-  return `${call.kind} ${pathText(creator)}#${member}`;
+  // A creator with no exportPath (a method or callback) has no export to name the group by.
+  if (creator?.exportPath === undefined) return `${call.kind} #${member}`;
+  return `${call.kind} ${pathText(creator.exportPath)}#${member}`;
 }
 
 export function groupCalls(souls: readonly SoulInput[]): CallGroup[] {
   // Keyed by `<soul position>:<instanceId>`, so ids from two souls never mix. First creator wins.
-  const index = new Map<string, readonly string[]>();
+  const index = new Map<string, SoulCall>();
   souls.forEach(({ soul }, position) => {
     for (const call of soul.calls) {
-      // A call with no exportPath (a method or callback) has no export to name the instance by.
-      if (call.result === undefined || call.exportPath === undefined) continue;
+      if (call.result === undefined) continue;
       const id = instanceIdOf(resolve(call.result, soul));
       if (id === undefined) continue;
       const key = `${position}:${id}`;
-      if (!index.has(key)) index.set(key, call.exportPath ?? []);
+      if (!index.has(key)) index.set(key, call);
     }
   });
 
@@ -73,10 +82,12 @@ export function groupCalls(souls: readonly SoulInput[]): CallGroup[] {
   const groups = new Map<string, GroupBuilder>();
   souls.forEach(({ soul }, position) => {
     for (const call of soul.calls) {
-      const key = groupKey(call, position, index);
+      const creator = creatorOf(call, position, index);
+      const key = groupKey(call, creator);
       const group = groups.get(key);
-      if (group === undefined) groups.set(key, { key, first: call, firstSoul: soul, count: 1 });
-      else group.count += 1;
+      if (group !== undefined) group.count += 1;
+      else if (creator === undefined) groups.set(key, { key, first: call, firstSoul: soul, count: 1 });
+      else groups.set(key, { key, first: call, firstSoul: soul, creator, count: 1 });
     }
   });
   return [...groups.values()];

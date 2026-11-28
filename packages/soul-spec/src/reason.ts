@@ -31,13 +31,18 @@ export function isSlowInput(advisoryId: string, input: SoulToSpecInput): boolean
   return cwes.includes("CWE-400") && anyRegexpCall(input);
 }
 
-// An empty Bad_Inputs list says nothing about the attack, so it falls back like a missing one.
-function attackText(advisory: Advisory, input: SoulToSpecInput): string {
+// The first form whose data exists. An empty Bad_Inputs list or summary says nothing about the
+// attack, so it falls back like a missing one.
+function advisoryCondition(advisory: Advisory, input: SoulToSpecInput): string {
   const bad = own(input.badInputs, advisory.id);
-  if (bad !== undefined && bad.length > 0) return oneLine(bad.join("; "));
+  if (bad !== undefined && bad.length > 0) {
+    return `the package receives the attack input for ${label(advisory)}: ${oneLine(bad.join("; "))}`;
+  }
   const summary = own(input.advisoryDetails, advisory.id)?.summary;
-  if (summary !== undefined && oneLine(summary) !== "") return oneLine(summary);
-  return oneLine(advisory.id);
+  if (summary !== undefined && oneLine(summary) !== "") {
+    return `the package receives the attack input for ${label(advisory)} (${oneLine(summary)})`;
+  }
+  return `the package receives an input of the kind described in ${label(advisory)}`;
 }
 
 function label(advisory: Advisory): string {
@@ -47,7 +52,7 @@ function label(advisory: Advisory): string {
 }
 
 function advisoryPair(advisory: Advisory, input: SoulToSpecInput): [Clause, Clause] {
-  const condition = `the package receives the attack input for ${label(advisory)}: ${attackText(advisory, input)}`;
+  const condition = advisoryCondition(advisory, input);
   if (isSlowInput(advisory.id, input)) {
     return [
       { condition, behaviour: "takes time that grows faster than linear in the input length" },

@@ -1,6 +1,6 @@
 // Builds the folder name and the text of the four generated files (Requirements 2, 5, 7 and 8).
 // Each writer builds an array of lines and joins them with "\n", so every file ends with one "\n".
-import { revivalDir, type DeadReason } from "@lich/core";
+import type { DeadReason } from "@lich/core";
 import { current, expected, oneLine, type Clause } from "./ears.js";
 import type { SoulToSpecInput } from "./index.js";
 import { isSlowInput } from "./reason.js";
@@ -37,9 +37,11 @@ function distinct(values: readonly string[]): string[] {
   return [...new Set(values)];
 }
 
+// "this reason: advisory" for one kind, "these reasons: advisory, stale" for more.
 function kindsText(reasons: readonly DeadReason[]): string {
   const kinds = distinct(reasons.map((r) => r.kind));
-  return kinds.length === 0 ? "none" : kinds.join(", ");
+  if (kinds.length === 0) return "these reasons: none";
+  return `${kinds.length === 1 ? "this reason" : "these reasons"}: ${kinds.join(", ")}`;
 }
 
 function fileNames(input: SoulToSpecInput): string {
@@ -72,7 +74,7 @@ export function writeBugfix(
     "",
     "## Introduction",
     "",
-    `${input.packageName}@${versions} is dead for these reasons: ${kindsText(input.deadReasons)}. ` +
+    `${input.packageName}@${versions} is dead for ${kindsText(input.deadReasons)}. ` +
       "This spec asks for the smallest change that removes the defect below and keeps every recorded call the same. " +
       `The souls are ${fileNames(input)}, with ${plural(total, "recorded call")}.`,
     "",
@@ -197,12 +199,12 @@ export function writeDesign(
   expectedClauses: Clause[],
   counts: ClauseCounts,
 ): string {
-  const dir = revivalDir(input.packageName);
+  const dir = input.revivalDir;
   const lines = [
     `# ${input.packageName} Bugfix Design`,
     "",
     "## Overview",
-    `${input.packageName} is dead for these reasons: ${kindsText(input.deadReasons)}. ` +
+    `${input.packageName} is dead for ${kindsText(input.deadReasons)}. ` +
       "The fix is the smallest change to the package that gives the Expected Behavior and keeps every recorded call the same. " +
       "`lich-cli check` proves it by replaying the souls against the old and new versions.",
     "",
@@ -246,7 +248,7 @@ export function writeDesign(
 }
 
 export function writeTasks(input: SoulToSpecInput, counts: ClauseCounts): string {
-  const dir = revivalDir(input.packageName);
+  const dir = input.revivalDir;
   const lines = [
     "# Implementation Plan",
     "",

@@ -24,10 +24,11 @@ Out of scope: the CLI command that calls `soulToSpec`, writing the files to disk
 - **Slow_Input_Advisory**: an Advisory whose Advisory_Details `cwes` include `CWE-1333`, or include `CWE-400` while some Soul_Call in the Souls has an argument or a result that is a `regexp` Tagged_Value.
 - **Clause_Cap**: 30.
 - **Pointer_Clause**: the last Unchanged Behavior clause when Call_Groups exceed the Clause_Cap. It names every Soul_Input file name and the number of Soul_Calls in the Call_Groups past the cap.
-- **revivalDir**: the function `revivalDir(packageName)` from `@lich/core` that gives the revival folder for a package, for example `revivals/url-regex/`.
+- **revivalDir**: the revival folder string the caller passes, for example `revivals/url-regex/`, written as given.
+- **Call_Text**: the text that shows a Soul_Call in a clause, for example `urlRegex()` or `.test("https://example.com") on the object returned by urlRegex()`, where the export name is the camel-cased package name without its scope.
 - **Bug_Details**: the `## Bug Details` section of the generated `design.md`.
 - **Fixture_Soul**: a Soul of `url-regex@5.0.0`, committed under `packages/soul-spec/test/fixtures/`.
-- **Fixture_Advisory**: the Advisory `GHSA-v4rh-8p82-6h5w`, alias `CVE-2020-7661`, severity `HIGH`, range `>=0`, fixed `none`, with Advisory_Details `cwes` `CWE-400` and `CWE-1333`.
+- **Fixture_Advisory**: the Advisory `GHSA-v4rh-8p82-6h5w`, alias `CVE-2020-7661`, severity `HIGH`, range `>=0`, fixed `none`, with Advisory_Details `cwes` `CWE-400` and `CWE-1333` and the OSV summary "Regular Expression Denial of Service in url-regex".
 
 ## Requirements
 
@@ -39,7 +40,7 @@ Out of scope: the CLI command that calls `soulToSpec`, writing the files to disk
 
 1. THE Soul_Spec SHALL be an npm workspace package named `@lich/soul-spec`, laid out like `packages/scanner`, that depends only on `@lich/core` among the internal packages.
 2. THE Soul_Spec SHALL keep its source in `group.ts`, `render.ts`, `ears.ts`, `reason.ts`, `write.ts` and `index.ts` under `packages/soul-spec/src/`, and `index.ts` SHALL export `soulToSpec` and its input and output types.
-3. THE Soul_Spec SHALL accept a package name, a list of one or more Soul_Inputs, a list of Dead_Reasons, optional Bad_Inputs, optional Advisory_Details and an optional spec id.
+3. THE Soul_Spec SHALL accept a package name, a revivalDir, a list of one or more Soul_Inputs, a list of Dead_Reasons, optional Bad_Inputs, optional Advisory_Details and an optional spec id.
 4. THE Soul_Spec SHALL return a Spec_Output.
 5. THE Soul_Spec source SHALL import no `node:` built-in module, and the root `eslint.config.js` SHALL report an error for any `node:` import under `packages/soul-spec/src/`.
 6. THE Soul_Spec SHALL make no network request, write no file, call no AI model and run no package code.
@@ -88,7 +89,7 @@ Out of scope: the CLI command that calls `soulToSpec`, writing the files to disk
 1. THE Soul_Spec SHALL produce a `bugfix.md` with the title `# Bugfix Requirements Document` and the sections `## Introduction` and `## Bug Analysis`, and inside Bug Analysis the sections `### Current Behavior (Defect)`, `### Expected Behavior (Correct)` and `### Unchanged Behavior (Regression Prevention)`, in that order.
 2. THE Soul_Spec SHALL number the clauses of the three sections `1.n`, `2.n` and `3.n`, starting at 1 in each section.
 3. THE Soul_Spec SHALL write each Current Behavior clause as `WHEN <condition> THEN the system <defect>`, each Expected Behavior clause as `WHEN <condition> THEN the system SHALL <behaviour>`, and each Unchanged Behavior clause as `WHEN <condition> THEN the system SHALL CONTINUE TO <behaviour>`.
-4. THE Soul_Spec SHALL write one Unchanged Behavior clause per Call_Group, naming the Group_Key, the rendered arguments and the rendered result or thrown error of the group's first Soul_Call, and the number of Soul_Calls in the group.
+4. THE Soul_Spec SHALL write one Unchanged Behavior clause per Call_Group, naming the Call_Text and the rendered result or thrown error of the group's first Soul_Call, and the number of Soul_Calls in the group.
 5. WHEN there are more Call_Groups than the Clause_Cap, THE Soul_Spec SHALL write Unchanged Behavior clauses for the first 30 Call_Groups followed by one Pointer_Clause.
 6. THE Soul_Spec SHALL state in the Introduction the package name, the package version from the Souls, and each Dead_Reason kind.
 
@@ -117,9 +118,9 @@ Out of scope: the CLI command that calls `soulToSpec`, writing the files to disk
 3. THE Soul_Spec SHALL state in Property 1 that every input in Current Behavior now gets the Expected Behavior, and in Property 2 that every recorded call in the Souls gives the recorded result.
 4. THE Soul_Spec SHALL name `lich-cli check` as the check for both properties.
 5. THE Soul_Spec SHALL list in Bug_Details, per Advisory, the Advisory id, aliases, severity, range and fixed version, plus the CWE ids and summary from Advisory_Details when known, and, per `node-incompatible` reason, the Node version and the detail.
-6. THE Soul_Spec SHALL state in Fix Implementation the allowed difference from `proof-rules.md` for each Dead_Reason, and that the change stays inside `revivalDir(package)`.
+6. THE Soul_Spec SHALL state in Fix Implementation the allowed difference from `proof-rules.md` for each Dead_Reason, and that the change stays inside the revivalDir.
 7. THE Soul_Spec SHALL produce a `tasks.md` titled `# Implementation Plan` with the sections `## Overview`, `## Tasks` and `## Notes`, and no `## Task Dependency Graph` section.
-8. THE Soul_Spec SHALL write under Tasks the `- [ ]` tasks: 1 shows the bug on the unfixed code with `lich-cli check`; 2 confirms the Souls pass on the unfixed code with `lich-cli check`; 3 fixes the package, with 3.1 making the smallest change inside `revivalDir(package)`, 3.2 re-running step 1 and 3.3 re-running step 2; and 4 is a checkpoint.
+8. THE Soul_Spec SHALL write under Tasks the `- [ ]` tasks: 1 shows the bug on the unfixed code with `lich-cli check`; 2 confirms the Souls pass on the unfixed code with `lich-cli check`; 3 fixes the package, with 3.1 making the smallest change inside the revivalDir, 3.2 re-running step 1 and 3.3 re-running step 2; and 4 is a checkpoint.
 9. THE Soul_Spec SHALL give tasks 1, 2 and 3.1 in `tasks.md` an `_Requirements:` line naming the 1.x, 3.x and 2.x clauses respectively.
 
 ### Requirement 8: Same output every time

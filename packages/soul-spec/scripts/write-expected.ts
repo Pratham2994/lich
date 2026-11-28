@@ -15,6 +15,7 @@ const soul = JSON.parse(readFileSync(SOUL_FILE, "utf8")) as SoulDocument;
 
 const output = soulToSpec({
   packageName: "url-regex",
+  revivalDir: "revivals/url-regex/",
   souls: [{ fileName: "souls/url-regex.soul.json", soul }],
   deadReasons: [
     {
@@ -24,7 +25,12 @@ const output = soulToSpec({
       ],
     },
   ],
-  advisoryDetails: { "GHSA-v4rh-8p82-6h5w": { cwes: ["CWE-400", "CWE-1333"] } },
+  advisoryDetails: {
+    "GHSA-v4rh-8p82-6h5w": {
+      summary: "Regular Expression Denial of Service in url-regex",
+      cwes: ["CWE-400", "CWE-1333"],
+    },
+  },
   specId: "00000000-0000-4000-8000-000000000000",
 });
 

@@ -1,7 +1,7 @@
 # url-regex Bugfix Design
 
 ## Overview
-url-regex is dead for these reasons: advisory. The fix is the smallest change to the package that gives the Expected Behavior and keeps every recorded call the same. `lich-cli check` proves it by replaying the souls against the old and new versions.
+url-regex is dead for this reason: advisory. The fix is the smallest change to the package that gives the Expected Behavior and keeps every recorded call the same. `lich-cli check` proves it by replaying the souls against the old and new versions.
 
 ## Glossary
 - Soul: the recorded calls listed in souls/url-regex.soul.json.
@@ -12,7 +12,8 @@ url-regex is dead for these reasons: advisory. The fix is the smallest change to
 ## Bug Details
 - GHSA-v4rh-8p82-6h5w, also CVE-2020-7661, severity HIGH, range >=0, fixed none
   - CWE: CWE-400, CWE-1333
-- 1.1 the package receives the attack input for GHSA-v4rh-8p82-6h5w, also CVE-2020-7661: GHSA-v4rh-8p82-6h5w
+  - Summary: Regular Expression Denial of Service in url-regex
+- 1.1 the package receives the attack input for GHSA-v4rh-8p82-6h5w, also CVE-2020-7661 (Regular Expression Denial of Service in url-regex)
 
 ## Expected Behavior
 - 2.1 return within the check's time limit, and nothing else may change

@@ -49,7 +49,7 @@ The `package.json` copies `packages/scanner/package.json`: an `exports` entry wi
 1. **Check input.** Throw when the rules in Error Handling fail.
 2. **Folder name.** `write.ts` computes the Package_Part and the Folder_Name.
 3. **Group.** `group.ts` builds the instanceId index in one pass, then the Call_Groups in a second pass.
-4. **Unchanged clauses.** For each of the first 30 Call_Groups, `render.ts` renders the first call's arguments and result or thrown error, and `ears.ts` builds one clause. When there are more groups, one Pointer_Clause follows.
+4. **Unchanged clauses.** For each of the first 30 Call_Groups, `render.ts` renders the first call's call text and result or thrown error, and `ears.ts` builds one clause. When there are more groups, one Pointer_Clause follows.
 5. **Reason clauses.** `reason.ts` walks the Dead_Reasons in list order and returns the Current and Expected clauses.
 6. **Write.** `write.ts` builds the four file texts from the clauses and the input.
 
@@ -72,6 +72,7 @@ export interface AdvisoryDetail {
 
 export interface SoulToSpecInput {
   readonly packageName: string;
+  readonly revivalDir: string; // the revival folder, e.g. "revivals/url-regex/", written as given
   readonly souls: readonly SoulInput[]; // one or more
   readonly deadReasons: readonly DeadReason[];
   readonly badInputs?: Readonly<Record<string, readonly string[]>>; // Advisory id to attack inputs
@@ -101,13 +102,14 @@ export interface CallGroup {
   readonly key: string;         // the Group_Key text, e.g. "call default"
   readonly first: SoulCall;     // first call with this key, in reading order
   readonly firstSoul: SoulDocument; // the soul that holds `first`, for its Value_Table
+  readonly creator?: SoulCall;  // the call that created the instance `first` acts on, when recorded
   readonly count: number;       // calls in the group, across all souls
 }
 
 export function groupCalls(souls: readonly SoulInput[]): CallGroup[];
 ```
 
-**Pass 1, the instanceId index.** For every call in every soul, in order, resolve `result` through the Value_Table when it is a `tableRef`. When the resolved result has an `instanceId` and the index has no entry for it yet, map that `instanceId` to the call's `exportPath`. The first creating call wins. The index is one `Map<string, readonly string[]>` across all souls, keyed by `<soul position>:<instanceId>`, so ids from two souls never mix.
+**Pass 1, the instanceId index.** For every call in every soul, in order, resolve `result` through the Value_Table when it is a `tableRef`. When the resolved result has an `instanceId` and the index has no entry for it yet, map that `instanceId` to the call itself. The first creating call wins. The index is one `Map<string, SoulCall>` across all souls, keyed by `<soul position>:<instanceId>`, so ids from two souls never mix. The Group_Key uses the creating call's `exportPath`, and the clause text uses the whole creating call (see render.ts).
 
 **Pass 2, the groups.** For every call in the same order, compute its Group_Key text:
 
@@ -126,9 +128,28 @@ An empty `exportPath` (the module itself) is written as `default`. A `Map<string
 export function renderValue(value: TaggedValue, soul: SoulDocument): string;
 export function renderOutcome(call: SoulCall, soul: SoulDocument): string; // "returns X" or "throws X"
 export function renderArgs(call: SoulCall, soul: SoulDocument): string;    // "(a, b)"
+export function exportName(packageName: string): string;                 // "url-regex" gives "urlRegex"
+export function callText(group: CallGroup, packageName: string): string;  // "urlRegex()"
 ```
 
-`renderValue` reads the Tagged_Value fields and never calls `decode`. It looks only at the top level of a value plus a count of its parts, so the output is short and the same value always gives the same text.
+**Export name.** `exportName` drops a leading `@scope/`, splits the rest on every character outside `[A-Za-z0-9]`, drops empty words, lower-cases the first word, upper-cases the first letter of each later word and joins them. `url-regex` gives `urlRegex` and `@scope/my.pkg` gives `myPkg`. When no word is left, the name is `default`. The name comes from the input, so the source never names a package. An empty `exportPath` renders as the name, and a non-empty one as `<name>.<exportPath joined with ".">`, written `<export>` below.
+
+**Call text.** `callText` renders the group's first call. The Group_Key does not change, only the text shown in the clause.
+
+| Call | Call text |
+|---|---|
+| `call` | `<export><renderArgs>`, e.g. `urlRegex()` |
+| `construct` | `new <export><renderArgs>` |
+| `get` with `exportPath` | `<export>` |
+| `method` with a recorded creator | `.<member><renderArgs> on the object returned by <creator text>` |
+| `get` with a recorded creator | `.<member> on the object returned by <creator text>` |
+| `set` with a recorded creator | `.<member> = <value> on the object returned by <creator text>`, where `<value>` is the first argument rendered |
+| `method`, `get`, `set` with an unknown `instanceId` | the same member text, then `on an object from an unrecorded call` |
+| `callback` | `a callback` |
+
+The creator text is the creating call rendered by the same table with its own arguments, for example `urlRegex()`. When the creator is itself an instance call, its text is its member text alone (`.<member><renderArgs>`, `.<member>` or `.<member> = <value>`), so the text never chains more than one level.
+
+`renderValue` reads the Tagged_Value fields and never calls `decode`. It looks only at the top level of a value plus a count of its parts, so the output is short and the same value always gives the same text. Every count uses the singular noun when it is 1, as in `array(1 item)`, `object(1 key)`, `Map(1 entry)`, `Set(1 value)` and `(1 char)`.
 
 | Kind | Text |
 |---|---|
@@ -142,7 +163,7 @@ export function renderArgs(call: SoulCall, soul: SoulDocument): string;    // "(
 | `object` | `object(<n> keys)` |
 | `date` | `Date(<v>)` |
 | `error` | `<name>(<JSON.stringify(message)>)`, with the same 80-character cut |
-| `map`, `set` | `Map(<n>)`, `Set(<n>)` |
+| `map`, `set` | `Map(<n> entries)`, `Set(<n> values)` |
 | `binary` | `<sub>(<base64 length> base64 chars)` |
 | `symbol` | `Symbol(<description>)` or `Symbol()` |
 | `function` | `function <name>` or `function (anonymous)` |
@@ -169,14 +190,14 @@ Every text that comes from input (advisory summaries, Bad_Inputs, details, depre
 
 **Unchanged clause per Call_Group:**
 
-- condition: ``the project makes `<key>` with <renderArgs(first)>, as in <count> recorded call(s) of this group``
+- condition: `the project calls <callText(group)> (<count> recorded call(s) like this)`, with `call` when the count is 1 and `calls` otherwise
 - behaviour: `<renderOutcome(first)>` with "returns" and "throws" written as "return" and "throw" after CONTINUE TO
 
 The Fixture_Soul gives three groups, in this order:
 
-- `call default`, 3 calls, first call `urlRegex()`: ``3.1 WHEN the project makes `call default` with (), as in 3 recorded calls of this group THEN the system SHALL CONTINUE TO return /<first 80 chars of the source>.../gi (<length> chars)``
-- `method default#test`, 2 calls, first call `.test("https://example.com")`: ``3.2 WHEN the project makes `method default#test` with ("https://example.com"), as in 2 recorded calls of this group THEN the system SHALL CONTINUE TO return true``
-- `method default#match`, 1 call, `.match("see https://example.com now")`: ``3.3 WHEN the project makes `method default#match` with ("see https://example.com now"), as in 1 recorded call of this group THEN the system SHALL CONTINUE TO return <rendered result>``
+- `call default`, 3 calls, first call `urlRegex()`: `3.1 WHEN the project calls urlRegex() (3 recorded calls like this) THEN the system SHALL CONTINUE TO return /<first 80 chars of the source>.../gi (<length> chars)`
+- `method default#test`, 2 calls, first call `.test("https://example.com")`: `3.2 WHEN the project calls .test("https://example.com") on the object returned by urlRegex() (2 recorded calls like this) THEN the system SHALL CONTINUE TO return true`
+- `method default#match`, 1 call, `.match("see https://example.com now")`: `3.3 WHEN the project calls .match("see https://example.com now") on the object returned by urlRegex() (1 recorded call like this) THEN the system SHALL CONTINUE TO return array(1 item)`
 
 The committed expected `bugfix.md` holds the exact source length and the `.match` result as recorded.
 
@@ -194,11 +215,19 @@ export function isSlowInput(advisoryId: string, input: SoulToSpecInput): boolean
 
 `isSlowInput` is true when the advisory's `cwes` include `CWE-1333`, or include `CWE-400` while some call in any soul has a top-level argument or result that is a `regexp` after `tableRef` lookup.
 
-The attack text for an Advisory is the first of these that exists: the Bad_Inputs entries joined with `"; "`, the Advisory_Details summary, or the Advisory id. The label is `<id>` plus `, also <aliases joined with ", ">` when there are aliases.
+The label is `<id>` plus `, also <aliases joined with ", ">` when there are aliases. The advisory condition is the first of these forms whose data exists:
+
+| Data | Advisory condition |
+|---|---|
+| Bad_Inputs entry for the id | `the package receives the attack input for <label>: <Bad_Inputs joined with "; ">` |
+| Advisory_Details summary | `the package receives the attack input for <label> (<summary>)` |
+| neither | `the package receives an input of the kind described in <label>` |
+
+With the Fixture_Advisory and its summary, the Current clause is `1.1 WHEN the package receives the attack input for GHSA-v4rh-8p82-6h5w, also CVE-2020-7661 (Regular Expression Denial of Service in url-regex) THEN the system takes time that grows faster than linear in the input length`.
 
 | Reason | Current clause (condition / defect) | Expected clause (condition / behaviour) |
 |---|---|---|
-| `advisory`, one pair per Advisory | the package receives the attack input for <label>: <attack> / handles it unsafely | the package receives the attack input for <label>: <attack> / handle it safely, and nothing else may change |
+| `advisory`, one pair per Advisory | the advisory condition / handles it unsafely | the advisory condition / handle it safely, and nothing else may change |
 | `advisory`, Slow_Input_Advisory | same condition / takes time that grows faster than linear in the input length | same condition / return within the check's time limit, and nothing else may change |
 | `node-incompatible` | the package runs on Node <node> / fails: <detail> | the recorded calls run / give zero differences on the current Node and also pass on Node <node> |
 | `deprecated` | the project depends on the package / is unmaintained because npm marks it deprecated (<version>: <message>; ...) | the recorded calls run / give zero differences from the recorded results |
@@ -219,7 +248,7 @@ export function writeDesign(input: SoulToSpecInput, current: Clause[], expected:
 export function writeTasks(input: SoulToSpecInput, counts: ClauseCounts): string;
 ```
 
-`unchanged` in `ClauseCounts` includes the Pointer_Clause. The writers use the counts to list clause numbers, as in `2.1, 2.2` for two Expected clauses. A list with no clauses is written as `none`. The revival folder is `revivalDir(packageName)` from `@lich/core`, for example `revivals/url-regex/`.
+`unchanged` in `ClauseCounts` includes the Pointer_Clause. The writers use the counts to list clause numbers, as in `2.1, 2.2` for two Expected clauses. A list with no clauses is written as `none`. The revival folder is the `revivalDir` input string, written as given, for example `revivals/url-regex/`. Soul-spec does not call core's `revivalDir`.
 
 Each writer builds an array of lines and returns `lines.join("\n") + "\n"`. No line holds `\r`. The config text is exactly `{"specId": "<id>", "workflowType": "requirements-first", "specType": "bugfix"}` plus `\n`. The spec id defaults to `globalThis.crypto.randomUUID()`, which exists in Node 22, Node 24 and browsers.
 
@@ -232,9 +261,9 @@ Each writer builds an array of lines and returns `lines.join("\n") + "\n"`. No l
 
 ## Introduction
 
-<package>@<versions> is dead for these reasons: <kinds joined with ", ">. This spec asks for the
-smallest change that removes the defect below and keeps every recorded call the same. The souls
-are <file names>, with <total> recorded calls.
+<package>@<versions> is dead for <this reason | these reasons>: <kinds joined with ", ">. This spec
+asks for the smallest change that removes the defect below and keeps every recorded call the same.
+The souls are <file names>, with <total> recorded calls.
 
 ## Bug Analysis
 
@@ -251,7 +280,7 @@ are <file names>, with <total> recorded calls.
 3.1 WHEN ... THEN the system SHALL CONTINUE TO ...
 ```
 
-`<versions>` is the distinct soul versions joined with `", "`, in first-seen order. A section with no clauses keeps its heading and holds no clause lines.
+`<versions>` is the distinct soul versions joined with `", "`, in first-seen order. `<kinds>` is the distinct Dead_Reason kinds in list order, introduced by `this reason` when there is one kind and `these reasons` when there are more, so the Fixture input gives `is dead for this reason: advisory`. A section with no clauses keeps its heading and holds no clause lines.
 
 ### design.md
 
@@ -264,7 +293,7 @@ are <file names>, with <total> recorded calls.
 ## Glossary
 - Soul: the recorded calls listed in <file names>.
 - Bug Condition: the inputs named in Current Behavior (1.x).
-- Revival folder: <revivalDir(package)>, the only place the fix may change.
+- Revival folder: <revivalDir>, the only place the fix may change.
 - lich-cli check: the plain-code check that replays the souls against the old and new versions.
 
 ## Bug Details
@@ -289,7 +318,7 @@ are <file names>, with <total> recorded calls.
  advisory: handle the attack input safely, and change nothing else;
  node-incompatible: zero differences on the current Node, and the same calls pass on Node <node>;
  deprecated, archived, stale: zero differences>
-Make the smallest change, and only inside <revivalDir(package)>.
+Make the smallest change, and only inside <revivalDir>.
 
 ## Correctness Properties
 
@@ -316,7 +345,7 @@ The `##` sections appear in exactly this order. The rules for several reasons fo
 # Implementation Plan
 
 ## Overview
-<one sentence: fix <package> inside <revivalDir(package)>, proved by lich-cli check>
+<one sentence: fix <package> inside <revivalDir>, proved by lich-cli check>
 
 ## Tasks
 
@@ -329,7 +358,7 @@ The `##` sections appear in exactly this order. The rules for several reasons fo
   - _Requirements: 3.1, ..., 3.<unchanged count>_
 
 - [ ] 3. Fix the package
-  - [ ] 3.1 Make the smallest change inside <revivalDir(package)> that gives the Expected Behavior
+  - [ ] 3.1 Make the smallest change inside <revivalDir> that gives the Expected Behavior
     - _Requirements: 2.1, ..., 2.<expected count>_
   - [ ] 3.2 Re-run step 1 with `lich-cli check` and confirm the bug is gone
   - [ ] 3.3 Re-run step 2 with `lich-cli check` and confirm every recorded call still matches
@@ -338,7 +367,7 @@ The `##` sections appear in exactly this order. The rules for several reasons fo
 
 ## Notes
 - Do not edit the souls, the recorded fixtures or the check.
-- The change stays inside <revivalDir(package)>.
+- The change stays inside <revivalDir>.
 ```
 
 The file holds no `## Task Dependency Graph` section.
@@ -354,7 +383,7 @@ The input and output types are in `index.ts` above. All soul, call, value and re
 - `souls` is empty: "soulToSpec needs at least one soul".
 - The Package_Part is empty, for example for the name `@@`: "package name gives an empty folder name: <name>".
 
-`revivalDir` throws for a name that is not a valid npm name, and `soulToSpec` lets that error through unchanged.
+The `revivalDir` input is written as given. The caller gets it from core's `revivalDir`, which checks the package name.
 
 Missing optional data is not an error. A missing Bad_Inputs or Advisory_Details entry falls back as described in reason.ts. A missing Value_Table entry renders as `tableRef(<key>)`. An unknown `instanceId` falls back to the member name.
 
@@ -377,16 +406,16 @@ There is one end-to-end test, `packages/soul-spec/test/soul-spec.e2e.test.ts`, w
 
 The test reads the committed Fixture_Soul, replaces `globalThis.fetch` with a function that throws, and calls `soulToSpec` with:
 
-- `packageName` `url-regex` and the Fixture_Soul as `souls/url-regex.soul.json`
+- `packageName` `url-regex`, `revivalDir` `revivals/url-regex/` and the Fixture_Soul as `souls/url-regex.soul.json`
 - one `advisory` Dead_Reason holding the Fixture_Advisory
-- `advisoryDetails` `{ "GHSA-v4rh-8p82-6h5w": { cwes: ["CWE-400", "CWE-1333"] } }`
+- `advisoryDetails` `{ "GHSA-v4rh-8p82-6h5w": { summary: "Regular Expression Denial of Service in url-regex", cwes: ["CWE-400", "CWE-1333"] } }`, where the summary is the OSV summary
 - the spec id `00000000-0000-4000-8000-000000000000`
 
 It then checks, with plain fixed values:
 
 1. `folderName` is `revive-url-regex`.
 2. Each of the four files equals the committed text under `test/fixtures/expected/` by `===`.
-3. `bugfix.md` has the three Bug Analysis headings in order, every clause line matches its section's form by a regular expression, and the Unchanged Behavior section has exactly 3 clauses, for `call default`, `method default#test` and `method default#match` in that order.
+3. `bugfix.md` has the three Bug Analysis headings in order, every clause line matches its section's form by a regular expression, and the Unchanged Behavior section has exactly 3 clauses, for `urlRegex()`, `.test(...)` and `.match(...)` in that order, as listed under ears.ts.
 4. `design.md` contains `### Property 1: Bug Condition` and `### Property 2: Preservation`.
 5. `.config.kiro` parses as JSON with `specId`, `workflowType` `requirements-first` and `specType` `bugfix`.
 6. A second call with the same input returns the same text for every file.
@@ -420,3 +449,11 @@ The test uses only file reads, string comparison and `JSON.parse`, so it passes 
 23. **Root edits are additive.** One reference in `tsconfig.json`, one new `node:` ban block for `packages/soul-spec/src/**` in `eslint.config.js` and one workspace entry in `package-lock.json`; no existing entry changes.
 24. **The cut length is 80 characters.** It keeps each clause on one readable line and still shows enough of a value to recognise it.
 25. **The generated design and tasks follow Kiro's bugfix layout, with Validates lines.** Each property and task names its clause numbers, so a reviewer can trace every 2.x and 3.x clause to the check.
+26. **The default export is named by the camel-cased package name.** `urlRegex()` reads like the project's own code, and deriving it from the input keeps package names out of the source.
+27. **Clauses show call text, and the Group_Key only groups.** `.test("https://example.com") on the object returned by urlRegex()` tells a reviewer what the project does, while grouping stays as before.
+28. **Counts of 1 use the singular noun.** `array(1 item)` reads correctly where `array(1 items)` does not.
+29. **The advisory condition has one form per kind of data.** With no Bad_Inputs and no summary, repeating the id as the attack text said nothing, so the clause points to the advisory instead.
+30. **The Introduction says "this reason" for one kind.** "These reasons: advisory" is wrong English.
+31. **The revival folder is a caller input, written as given.** The brief makes it an input, so soul-spec no longer calls core's `revivalDir` and cannot disagree with the caller about the folder.
+32. **The test input carries the OSV summary.** The expected files then show the summary form of the advisory condition, which is the form real scans give.
+33. **A property read is not a call.** An instance `get` renders as `.<member>` with no parentheses, and a `set` as `.<member> = <value>`, so the text matches what the project wrote.
