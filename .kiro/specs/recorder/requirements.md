@@ -228,14 +228,15 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 1. WHEN a recorded call returns a promise, THE Recorder SHALL give the caller the same promise object that the Target returned, so that a strict equality check between the two gives `true`.
 2. WHEN a recorded call returns a promise, THE Recorder SHALL store the `result` of the Soul_Call as a Tagged_Value in the pending state.
 3. WHEN a promise that the Target returned settles, THE Recorder SHALL complete the pending Tagged_Value with `completePending`, with the settled value or reason and its Settlement_Position.
-4. IF a promise that the Target returned rejects and the app attaches no rejection handler to the promise, THEN THE Test_Process SHALL report the unhandled rejection with the same reason, by identity, as a run without the Recorder reports it.
-5. WHEN the app attaches a rejection handler to a promise that the Target returned and the promise rejects, THE Test_Process SHALL report the rejection as handled, as a run without the Recorder does.
+4. IF a promise that the Target returned rejects and no handler is attached to the promise, neither by the app nor by the Target before the Target returned the promise, THEN THE Test_Process SHALL report the unhandled rejection with the same reason, by identity, as a run without the Recorder reports it.
+5. WHEN a handler is attached to a promise that the Target returned, by the app or by the Target before the Target returned the promise, and the promise rejects, THE Test_Process SHALL report the rejection the same way as a run without the Recorder reports it.
 6. WHEN a recorded call returns a sync or async iterator or generator, THE Recorder SHALL record each value that the app takes from the iterator and how the iteration ended, each with its Settlement_Position, through `completePending`.
 7. THE Recorder SHALL take from a returned iterator only the values that the app takes, so that the Target runs as far as the app's own use makes it run.
 8. IF a promise is still pending or an iterator is unfinished when its Test_Process ends, THEN THE Merger SHALL keep the Tagged_Value in the pending or unfinished state.
 9. WHEN a recorded call returns a promise, THE Recorder SHALL attach its own observer handler to the promise before the caller receives the promise, so that the observer handler runs before every `then` handler and `await` continuation of the app (R-D12).
 10. WHEN a promise that the Target returned settles with an extensible RegExp, Map, Set, Date or class instance, THE Recorder SHALL give the object an Instance_Id in the settled Tagged_Value and SHALL record later method calls on the object as Requirements 7 and 8 set.
 11. WHEN the observer handler instruments a settled object, THE Recorder SHALL add the recorded methods to the object itself as own, non-enumerable properties before the app's handlers run, so that the `await` path and the `then` path receive the same object, by identity.
+12. IF a recorded call returns a promise that the Recorder cannot watch, namely an instance of a Promise subclass, a promise with its own `constructor` property, or any promise when the handler-tracking hook cannot be set up, THEN THE Recorder SHALL give the caller the promise unchanged, SHALL add a Not_Provable_Entry with reason `unsupported`, the Call_Position of that call and a detail that says the settlement is not recorded, and SHALL leave the settlement out of the soul instead of applying criteria 3 and 9.
 
 ### Requirement 10: Callbacks the app passes
 
@@ -257,7 +258,7 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 
 #### Acceptance Criteria
 
-1. IF a recorded call returns, or a promise that the Target returned settles with, a frozen, sealed or non-extensible object, THEN THE Recorder SHALL give the app the original object and SHALL add a Not_Provable_Entry with reason `unsupported`, the Call_Position of that call and a detail that says later calls on the object are not recorded.
+1. IF a recorded call returns, or a promise that the Target returned settles with, a frozen, sealed or non-extensible object other than a native promise, THEN THE Recorder SHALL give the app the original object and SHALL add a Not_Provable_Entry with reason `unsupported`, the Call_Position of that call and a detail that says later calls on the object are not recorded, because the Recorder cannot add its own methods to the object. A frozen, sealed or non-extensible native promise needs no entry: the Recorder records its settlement as Requirement 9 sets, without adding methods to the promise.
 2. WHEN an encoded value holds an Unsupported_Marker, THE Recorder SHALL add a Not_Provable_Entry for that Soul_Call with the reason that matches the marker: `unsupported`, `depth-limit`, `read-threw` or `proxy`.
 3. IF a Soul_Call has neither a result nor a thrown value when its Test_Process ends, THEN THE Merger SHALL keep the Soul_Call and add a Not_Provable_Entry with reason `unfinished-call` and that Call_Position.
 4. IF a recorded call returns, or a promise that the Target returned settles with, a class instance whose prototype chain holds a getter, THEN THE Recorder SHALL add a Not_Provable_Entry with reason `unsupported`, that Call_Position and a detail that names the class and says getter reads are not recorded yet.

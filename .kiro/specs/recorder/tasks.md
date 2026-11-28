@@ -120,8 +120,8 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/callbacks.ts`
     - _Requirements: 7.6, 10.1, 10.2, 10.3, 10.4, 10.5_
 
-- [ ] 5. Handle the values the Target returns
-  - [~] 5.1 Write `src/builtins.ts`
+- [x] 5. Handle the values the Target returns
+  - [x] 5.1 Write `src/builtins.ts`
     - Instrument a RegExp, Map, Set, Date or class instance in place: give it an Instance_Id and define own, non-enumerable recording methods on the object, each running the prototype method with the original object as `this`. Each method call goes through the routine from 4.2 as a `method` Soul_Call with the member name and that instance's next Sequence_Number.
     - For a RegExp, cover `exec`, `test`, `Symbol.match`, `Symbol.matchAll`, `Symbol.replace`, `Symbol.search` and `Symbol.split`, with `lastIndex` as `stateBefore` and `stateAfter`. For `Symbol.matchAll`, give the app the RegExp's own iterator and drain a second, independent `matchAll` iterator to record the full list of matches. Wrap a replacer function with `callbacks.ts`.
     - For a class instance, add the methods of its prototype chain below `Object.prototype`. When the chain holds a getter, write a Not_Provable_Entry with reason `unsupported` that names the class and says getter reads are not recorded yet.
@@ -131,9 +131,11 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/builtins.ts`
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 8.1, 8.2, 8.3, 11.1, 11.4_
 
-  - [~] 5.2 Write `src/promises.ts`
-    - Hand the caller the Target's own promise. Record the pending Tagged_Value as the result, and attach the observer with `Promise.prototype.then`, taken once at load, before the caller receives the promise.
-    - Follow the three steps of the design's "Promises" subsection: the observer handler, the own `then`, `catch`, `finally` and `constructor` that mark the promise as handled by the app, and the mirror rejected promise with the same reason by identity when no app handler was attached. When the app attaches a handler late, attach one to the mirror so Node emits `rejectionHandled`.
+  - [x] 5.2 Write `src/promises.ts`
+    - Hand the caller the Target's own promise. Record the pending Tagged_Value as the result, and attach the observer with `Promise.prototype.then`, taken once at load, before the caller receives the promise. The handler hook must not count the observer.
+    - Track handlers as the design's "Promises" subsection sets. Set up one `promiseHooks.onInit` hook when the module loads and never stop it. For each derived promise, mark a watched parent handled, and mark any other parent as having a handler with a private class field, or a `WeakSet` when V8 refuses the field. Let nothing throw out of the hook. Share the tracker across Jest test files in one worker through a `Symbol.for` key on `promiseHooks`.
+    - Start the promise's "handled" flag from whether it had a handler before. When the observed rejection fires and no other handler was attached, create the mirror rejected promise with the same reason by identity. When a handler is attached late, attach one to the mirror so Node emits `rejectionHandled`. Define no own `then`, `catch`, `finally` or `constructor` on the promise.
+    - Leave a Promise subclass and a promise with its own `constructor` alone, with a Not_Provable_Entry with reason `unsupported`. Do the same for every promise when the hook cannot be set up. Record frozen, sealed and non-extensible promises like any other.
     - On settlement, complete the pending Tagged_Value with `completePending` and write a `settle` event with the pointer, the settled Tagged_Value and the settle time.
     - Before the app's handlers run, apply the settled-value rules of the design's "Settled values" subsection: instrument a RegExp, Map, Set, Date or class instance in place with `builtins.ts`. For a plain function, or a plain object that holds functions, leave the value unchanged and write a Not_Provable_Entry with reason `unsupported` that says later calls on the settled value are not recorded.
     - Export the same settled-value rules for the resolve wrapper of a non-native thenable, which `wrap.ts` uses.
@@ -149,7 +151,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/iterators.ts`
     - _Requirements: 9.6, 9.7, 9.8_
 
-  - [~] 5.4 Write `src/wrap.ts`
+  - [x] 5.4 Write `src/wrap.ts`
     - Export `wrapNamespace`, which wraps a module's exports, and the result function that the other modules take as an argument.
     - Wrap a function in a `Proxy` with `apply` and `construct` traps, recorded as `call` and `construct` Soul_Calls with the Export_Path, and a plain object that holds functions in a `Proxy` whose method calls carry the Export_Path down to the property, such as `["default", "parse"]`. Give the Target the same `this` and arguments, with app functions swapped for the wrappers from `callbacks.ts`.
     - Keep `typeof`, `instanceof`, `Array.isArray`, own property reads and `Object.keys` equal to the original. Cache one `Proxy` per original object.
