@@ -1,0 +1,993 @@
+{
+  "package": "useragent",
+  "version": "2.3.0",
+  "node": "v22.23.5",
+  "values": [
+    {
+      "label": "parse(ua0)",
+      "value": {
+        "t": "class",
+        "className": "Agent",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Chrome"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "120"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "source"
+            },
+            "value": {
+              "t": "string",
+              "v": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+          }
+        ],
+        "instanceId": "fx#i0"
+      }
+    },
+    {
+      "label": "parse(ua0).os",
+      "value": {
+        "t": "class",
+        "className": "OperatingSystem",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Windows"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "10"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i1"
+      }
+    },
+    {
+      "label": "parse(ua0).device",
+      "value": {
+        "t": "class",
+        "className": "Device",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Other"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i2"
+      }
+    },
+    {
+      "label": "parse(ua0).toString()",
+      "value": {
+        "t": "string",
+        "v": "Chrome 120.0.0 / Windows 10.0.0"
+      }
+    },
+    {
+      "label": "parse(ua0).toJSON()",
+      "value": {
+        "t": "object",
+        "v": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Chrome"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "120"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "device"
+            },
+            "value": {
+              "t": "class",
+              "className": "Device",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "Other"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i2"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "os"
+            },
+            "value": {
+              "t": "class",
+              "className": "OperatingSystem",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "Windows"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "10"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i1"
+            }
+          }
+        ],
+        "proto": "object"
+      }
+    },
+    {
+      "label": "parse(ua1)",
+      "value": {
+        "t": "class",
+        "className": "Agent",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Mobile Safari"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "17"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "source"
+            },
+            "value": {
+              "t": "string",
+              "v": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+            }
+          }
+        ],
+        "instanceId": "fx#i3"
+      }
+    },
+    {
+      "label": "parse(ua1).os",
+      "value": {
+        "t": "class",
+        "className": "OperatingSystem",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "iOS"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "17"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i4"
+      }
+    },
+    {
+      "label": "parse(ua1).device",
+      "value": {
+        "t": "class",
+        "className": "Device",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "iPhone"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i5"
+      }
+    },
+    {
+      "label": "parse(ua1).toString()",
+      "value": {
+        "t": "string",
+        "v": "Mobile Safari 17.0.0 / iOS 17.0.0"
+      }
+    },
+    {
+      "label": "parse(ua1).toJSON()",
+      "value": {
+        "t": "object",
+        "v": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Mobile Safari"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "17"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "device"
+            },
+            "value": {
+              "t": "class",
+              "className": "Device",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "iPhone"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i5"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "os"
+            },
+            "value": {
+              "t": "class",
+              "className": "OperatingSystem",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "iOS"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "17"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i4"
+            }
+          }
+        ],
+        "proto": "object"
+      }
+    },
+    {
+      "label": "parse(ua2)",
+      "value": {
+        "t": "class",
+        "className": "Agent",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "curl"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "8"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "4"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "source"
+            },
+            "value": {
+              "t": "string",
+              "v": "curl/8.4.0"
+            }
+          }
+        ],
+        "instanceId": "fx#i6"
+      }
+    },
+    {
+      "label": "parse(ua2).os",
+      "value": {
+        "t": "class",
+        "className": "OperatingSystem",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Other"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i7"
+      }
+    },
+    {
+      "label": "parse(ua2).device",
+      "value": {
+        "t": "class",
+        "className": "Device",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "Other"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          }
+        ],
+        "instanceId": "fx#i8"
+      }
+    },
+    {
+      "label": "parse(ua2).toString()",
+      "value": {
+        "t": "string",
+        "v": "curl 8.4.0 / Other 0.0.0"
+      }
+    },
+    {
+      "label": "parse(ua2).toJSON()",
+      "value": {
+        "t": "object",
+        "v": [
+          {
+            "key": {
+              "t": "string",
+              "v": "family"
+            },
+            "value": {
+              "t": "string",
+              "v": "curl"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "major"
+            },
+            "value": {
+              "t": "string",
+              "v": "8"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "minor"
+            },
+            "value": {
+              "t": "string",
+              "v": "4"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "patch"
+            },
+            "value": {
+              "t": "string",
+              "v": "0"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "device"
+            },
+            "value": {
+              "t": "class",
+              "className": "Device",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "Other"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i8"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "os"
+            },
+            "value": {
+              "t": "class",
+              "className": "OperatingSystem",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "family"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "Other"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "major"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "minor"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patch"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "0"
+                  }
+                }
+              ],
+              "instanceId": "fx#i7"
+            }
+          }
+        ],
+        "proto": "object"
+      }
+    },
+    {
+      "label": "user-agent strings",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          },
+          {
+            "t": "string",
+            "v": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+          },
+          {
+            "t": "string",
+            "v": "curl/8.4.0"
+          }
+        ]
+      }
+    }
+  ]
+}

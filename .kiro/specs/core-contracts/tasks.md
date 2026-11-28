@@ -532,8 +532,8 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Snapshot the keys of `globalThis`, the own names of `Object.prototype` and `process.env`, then import `../src/index.js` with a dynamic import, and check all three are unchanged.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 12.1, 27.10_
 
-- [ ] 14. Capture the Real_Value_Fixtures and round-trip them
-  - [~] 14.1 Write and run the capture script in `fixtures/capture/`
+- [x] 14. Capture the Real_Value_Fixtures and round-trip them
+  - [x] 14.1 Write and run the capture script in `fixtures/capture/`
     - Create `fixtures/capture/package.json` (private, ESM) with exact versions of `url-regex@5.0.0`, `useragent@2.3.0`, `is_js@0.9.0`, `joi@18.3.2` and `async@3.2.6`, and its own `package-lock.json`. Do not add the folder to the root workspaces, so `@lich/core` and the root lockfile gain no dependency.
     - Write `fixtures/capture/capture.ts`. It imports `@lich/core` from the built output, so run `npm run build` first. A header comment gives the commands that install and run it.
     - Capture values from each package:
@@ -549,7 +549,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Make sure `npm run typecheck` and `npm run lint` still pass. The root typecheck does not reference `fixtures/`, and lint now ignores the folder, so the script needs no tsconfig for the root checks.
     - _Requirements: 27.4, 27.5_
 
-  - [~] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
+  - [x] 14.2 Write the round-trip tests over the fixtures in `test/real-values.test.ts`
     - Check there are five fixture files, one per package kind, each naming its package and the exact version from `fixtures/capture/package.json`.
     - For every Tagged_Value `t` in every fixture, check `encode(decode(t)).value` has the same JSON text as `t`.
     - For every `t` with no Unsupported_Marker or Redacted_Marker, check `equalTagged(encode(decode(t)).value, t)` is true.

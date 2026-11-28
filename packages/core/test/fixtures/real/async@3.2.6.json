@@ -1,0 +1,209 @@
+{
+  "package": "async",
+  "version": "3.2.6",
+  "node": "v22.23.5",
+  "values": [
+    {
+      "label": "async.map arguments",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 1
+              },
+              {
+                "t": "number",
+                "v": 2
+              },
+              {
+                "t": "number",
+                "v": 3
+              }
+            ]
+          },
+          {
+            "t": "function",
+            "callbackId": "fx#cb0",
+            "name": "double",
+            "length": 2,
+            "instanceId": "fx#i0"
+          },
+          {
+            "t": "function",
+            "callbackId": "fx#cb1",
+            "name": "done",
+            "length": 2,
+            "instanceId": "fx#i1"
+          }
+        ]
+      }
+    },
+    {
+      "label": "async.map callback (err, out)",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "null"
+          },
+          {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 2
+              },
+              {
+                "t": "number",
+                "v": 4
+              },
+              {
+                "t": "number",
+                "v": 6
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "async.mapSeries failing arguments",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 1
+              },
+              {
+                "t": "number",
+                "v": 2
+              },
+              {
+                "t": "number",
+                "v": 3
+              }
+            ]
+          },
+          {
+            "t": "function",
+            "callbackId": "fx#cb0",
+            "name": "fail",
+            "length": 2,
+            "instanceId": "fx#i2"
+          },
+          {
+            "t": "function",
+            "callbackId": "fx#cb1",
+            "name": "done",
+            "length": 2,
+            "instanceId": "fx#i3"
+          }
+        ]
+      }
+    },
+    {
+      "label": "async.mapSeries failing callback (err, out)",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "error",
+            "name": "Error",
+            "message": "too big: 2",
+            "instanceId": "fx#i4"
+          },
+          {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 1
+              },
+              {
+                "t": "number",
+                "v": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "label": "async.map promise arguments",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 4
+              },
+              {
+                "t": "number",
+                "v": 5
+              }
+            ]
+          },
+          {
+            "t": "function",
+            "callbackId": "fx#cb0",
+            "name": "asyncDouble",
+            "length": 1,
+            "instanceId": "fx#i5"
+          }
+        ]
+      }
+    },
+    {
+      "label": "async.map([4, 5], asyncDouble)",
+      "value": {
+        "t": "promise",
+        "state": {
+          "status": "fulfilled",
+          "value": {
+            "t": "array",
+            "v": [
+              {
+                "t": "number",
+                "v": 8
+              },
+              {
+                "t": "number",
+                "v": 10
+              }
+            ]
+          },
+          "at": 0
+        },
+        "instanceId": "fx#i6"
+      }
+    },
+    {
+      "label": "async.parallel rejected",
+      "value": {
+        "t": "promise",
+        "state": {
+          "status": "rejected",
+          "reason": {
+            "t": "error",
+            "name": "TypeError",
+            "message": "nope",
+            "instanceId": "fx#i8"
+          },
+          "at": 1
+        },
+        "instanceId": "fx#i7"
+      }
+    }
+  ]
+}

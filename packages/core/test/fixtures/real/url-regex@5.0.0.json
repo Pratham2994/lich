@@ -1,0 +1,252 @@
+{
+  "package": "url-regex",
+  "version": "5.0.0",
+  "node": "v22.23.5",
+  "values": [
+    {
+      "label": "urlRegex()",
+      "value": {
+        "t": "regexp",
+        "source": "(?:(?:(?:[a-z]+:)?\\/\\/)|www\\.)(?:\\S+(?::\\S*)?@)?(?:localhost|(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?:(?:[a-z\\u00a1-\\uffff0-9][-_]*)*[a-z\\u00a1-\\uffff0-9]+)(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*(?:\\.(?:[a-z\\u00a1-\\uffff]{2,}))\\.?)(?::\\d{2,5})?(?:[/?#][^\\s\"]*)?",
+        "flags": "gi",
+        "lastIndex": 0,
+        "instanceId": "fx#i0"
+      }
+    },
+    {
+      "label": "urlRegex({ exact: true })",
+      "value": {
+        "t": "regexp",
+        "source": "(?:^(?:(?:(?:[a-z]+:)?\\/\\/)|www\\.)(?:\\S+(?::\\S*)?@)?(?:localhost|(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?:(?:[a-z\\u00a1-\\uffff0-9][-_]*)*[a-z\\u00a1-\\uffff0-9]+)(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*(?:\\.(?:[a-z\\u00a1-\\uffff]{2,}))\\.?)(?::\\d{2,5})?(?:[/?#][^\\s\"]*)?$)",
+        "flags": "i",
+        "lastIndex": 0,
+        "instanceId": "fx#i1"
+      }
+    },
+    {
+      "label": "urlRegex().exec(\"see https://example.com now\")",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "https://example.com"
+          }
+        ],
+        "props": [
+          {
+            "key": {
+              "t": "string",
+              "v": "index"
+            },
+            "value": {
+              "t": "number",
+              "v": 4
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "input"
+            },
+            "value": {
+              "t": "string",
+              "v": "see https://example.com now"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "groups"
+            },
+            "value": {
+              "t": "undefined"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "\"see https://example.com now\".match(urlRegex())",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "https://example.com"
+          }
+        ]
+      }
+    },
+    {
+      "label": "urlRegex({ exact: true }).test(\"see https://example.com now\")",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "urlRegex().exec(\"www.lich.dev/a?b=1\")",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "www.lich.dev/a?b=1"
+          }
+        ],
+        "props": [
+          {
+            "key": {
+              "t": "string",
+              "v": "index"
+            },
+            "value": {
+              "t": "number",
+              "v": 0
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "input"
+            },
+            "value": {
+              "t": "string",
+              "v": "www.lich.dev/a?b=1"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "groups"
+            },
+            "value": {
+              "t": "undefined"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "\"www.lich.dev/a?b=1\".match(urlRegex())",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "www.lich.dev/a?b=1"
+          }
+        ]
+      }
+    },
+    {
+      "label": "urlRegex({ exact: true }).test(\"www.lich.dev/a?b=1\")",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "urlRegex().exec(\"mail me at a@b\")",
+      "value": {
+        "t": "null"
+      }
+    },
+    {
+      "label": "\"mail me at a@b\".match(urlRegex())",
+      "value": {
+        "t": "null"
+      }
+    },
+    {
+      "label": "urlRegex({ exact: true }).test(\"mail me at a@b\")",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "urlRegex().exec(\"http://127.0.0.1:8080/x\")",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "http://127.0.0.1:8080/x"
+          }
+        ],
+        "props": [
+          {
+            "key": {
+              "t": "string",
+              "v": "index"
+            },
+            "value": {
+              "t": "number",
+              "v": 0
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "input"
+            },
+            "value": {
+              "t": "string",
+              "v": "http://127.0.0.1:8080/x"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "groups"
+            },
+            "value": {
+              "t": "undefined"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "label": "\"http://127.0.0.1:8080/x\".match(urlRegex())",
+      "value": {
+        "t": "array",
+        "v": [
+          {
+            "t": "string",
+            "v": "http://127.0.0.1:8080/x"
+          }
+        ]
+      }
+    },
+    {
+      "label": "urlRegex({ exact: true }).test(\"http://127.0.0.1:8080/x\")",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "global before exec",
+      "value": {
+        "t": "regexp",
+        "source": "(?:(?:(?:[a-z]+:)?\\/\\/)|www\\.)(?:\\S+(?::\\S*)?@)?(?:localhost|(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?:(?:[a-z\\u00a1-\\uffff0-9][-_]*)*[a-z\\u00a1-\\uffff0-9]+)(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*(?:\\.(?:[a-z\\u00a1-\\uffff]{2,}))\\.?)(?::\\d{2,5})?(?:[/?#][^\\s\"]*)?",
+        "flags": "gi",
+        "lastIndex": 0,
+        "instanceId": "fx#i0"
+      }
+    },
+    {
+      "label": "global after exec",
+      "value": {
+        "t": "regexp",
+        "source": "(?:(?:(?:[a-z]+:)?\\/\\/)|www\\.)(?:\\S+(?::\\S*)?@)?(?:localhost|(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}|(?:(?:[a-z\\u00a1-\\uffff0-9][-_]*)*[a-z\\u00a1-\\uffff0-9]+)(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*(?:\\.(?:[a-z\\u00a1-\\uffff]{2,}))\\.?)(?::\\d{2,5})?(?:[/?#][^\\s\"]*)?",
+        "flags": "gi",
+        "lastIndex": 23,
+        "instanceId": "fx#i0"
+      }
+    }
+  ]
+}

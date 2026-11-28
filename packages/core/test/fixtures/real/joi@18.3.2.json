@@ -1,0 +1,3762 @@
+{
+  "package": "joi",
+  "version": "18.3.2",
+  "node": "v22.23.5",
+  "values": [
+    {
+      "label": "Joi.string().min(2).max(20).required()",
+      "value": {
+        "t": "class",
+        "className": "",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "type"
+            },
+            "value": {
+              "t": "string",
+              "v": "string"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_root"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_types"
+                  },
+                  "value": {
+                    "t": "set",
+                    "v": [
+                      {
+                        "t": "string",
+                        "v": "alternatives"
+                      },
+                      {
+                        "t": "string",
+                        "v": "any"
+                      },
+                      {
+                        "t": "string",
+                        "v": "array"
+                      },
+                      {
+                        "t": "string",
+                        "v": "boolean"
+                      },
+                      {
+                        "t": "string",
+                        "v": "date"
+                      },
+                      {
+                        "t": "string",
+                        "v": "function"
+                      },
+                      {
+                        "t": "string",
+                        "v": "link"
+                      },
+                      {
+                        "t": "string",
+                        "v": "number"
+                      },
+                      {
+                        "t": "string",
+                        "v": "object"
+                      },
+                      {
+                        "t": "string",
+                        "v": "string"
+                      },
+                      {
+                        "t": "string",
+                        "v": "symbol"
+                      },
+                      {
+                        "t": "string",
+                        "v": "binary"
+                      }
+                    ],
+                    "instanceId": "fx#i1"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alternatives"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb0",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i2",
+                    "id": 0
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "any"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb1",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i3"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "array"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb2",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i4"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "boolean"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb3",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i5",
+                    "id": 1
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "date"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb4",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i6"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "function"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb5",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i7",
+                    "id": 2
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "link"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb6",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i8"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "number"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb7",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i9"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "object"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb8",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i10"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "string"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb9",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i11"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "symbol"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb10",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i12"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "binary"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb11",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i13"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "allow"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb12",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i14"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "custom"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb13",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i15"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "disallow"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb14",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i16"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "equal"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb15",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i17"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "exist"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb16",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i18"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "forbidden"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb17",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i19"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "invalid"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb18",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i20"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "not"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb19",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i21"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "only"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb20",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i22"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "optional"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb21",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i23"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "options"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb22",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i24"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "prefs"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb23",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i25"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "preferences"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb24",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i26"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "required"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb25",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i27"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "strip"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb26",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i28"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "valid"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb27",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i29"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "when"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb28",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i30"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ValidationError"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb29",
+                    "name": "",
+                    "length": 3,
+                    "instanceId": "fx#i31"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "version"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "18.3.2"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "cache"
+                  },
+                  "value": {
+                    "t": "object",
+                    "v": [
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "provision"
+                        },
+                        "value": {
+                          "t": "function",
+                          "callbackId": "fx#cb30",
+                          "name": "provision",
+                          "length": 1,
+                          "instanceId": "fx#i32"
+                        }
+                      }
+                    ],
+                    "proto": "object"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "assert"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb31",
+                    "name": "assert",
+                    "length": 2,
+                    "instanceId": "fx#i33"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "attempt"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb32",
+                    "name": "attempt",
+                    "length": 2,
+                    "instanceId": "fx#i34"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "build"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb33",
+                    "name": "build",
+                    "length": 1,
+                    "instanceId": "fx#i35"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "checkPreferences"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb34",
+                    "name": "checkPreferences",
+                    "length": 1,
+                    "instanceId": "fx#i36"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "compile"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb35",
+                    "name": "compile",
+                    "length": 2,
+                    "instanceId": "fx#i37"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "defaults"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb36",
+                    "name": "defaults",
+                    "length": 1,
+                    "instanceId": "fx#i38"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "expression"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb37",
+                    "name": "expression",
+                    "length": 0,
+                    "instanceId": "fx#i39",
+                    "id": 3
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "extend"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb38",
+                    "name": "extend",
+                    "length": 0,
+                    "instanceId": "fx#i40"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isError"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb39",
+                    "name": "isError",
+                    "length": 1,
+                    "instanceId": "fx#i41"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isExpression"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb40",
+                    "name": "isTemplate",
+                    "length": 1,
+                    "instanceId": "fx#i42"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isRef"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb41",
+                    "name": "",
+                    "length": 1,
+                    "instanceId": "fx#i43"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isSchema"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb42",
+                    "name": "",
+                    "length": 1,
+                    "instanceId": "fx#i44"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "in"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb43",
+                    "name": "in",
+                    "length": 0,
+                    "instanceId": "fx#i45"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "override"
+                  },
+                  "value": {
+                    "t": "symbol",
+                    "kind": "unique",
+                    "description": "override"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ref"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb44",
+                    "name": "ref",
+                    "length": 0,
+                    "instanceId": "fx#i46"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "types"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb45",
+                    "name": "types",
+                    "length": 0,
+                    "instanceId": "fx#i47"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alt"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 0
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "bool"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 1
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "func"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 2
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "x"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 3
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "trace"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb46",
+                    "name": "trace",
+                    "length": 0,
+                    "instanceId": "fx#i48",
+                    "id": 4
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "untrace"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb47",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i49"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "symbol",
+                    "kind": "registered",
+                    "description": "@hapi/lab/coverage/initialize"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 4
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_temp"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ruleset"
+                  },
+                  "value": {
+                    "t": "boolean",
+                    "v": false
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "whens"
+                  },
+                  "value": {
+                    "t": "object",
+                    "v": [],
+                    "proto": "object"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_ids"
+            },
+            "value": {
+              "t": "class",
+              "className": "",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_byId"
+                  },
+                  "value": {
+                    "t": "map",
+                    "v": [],
+                    "instanceId": "fx#i51"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_byKey"
+                  },
+                  "value": {
+                    "t": "map",
+                    "v": [],
+                    "instanceId": "fx#i52"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_schemaChain"
+                  },
+                  "value": {
+                    "t": "boolean",
+                    "v": false
+                  }
+                }
+              ],
+              "instanceId": "fx#i50"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_preferences"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_valids"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_invalids"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_rules"
+            },
+            "value": {
+              "t": "array",
+              "v": [
+                {
+                  "t": "object",
+                  "v": [
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "name"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": "min"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "method"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": "length"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "args"
+                      },
+                      "value": {
+                        "t": "object",
+                        "v": [
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "limit"
+                            },
+                            "value": {
+                              "t": "number",
+                              "v": 2
+                            }
+                          }
+                        ],
+                        "proto": "object"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "operator"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": ">="
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "_resolve"
+                      },
+                      "value": {
+                        "t": "array",
+                        "v": []
+                      }
+                    }
+                  ],
+                  "proto": "object",
+                  "id": 5
+                },
+                {
+                  "t": "object",
+                  "v": [
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "name"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": "max"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "method"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": "length"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "args"
+                      },
+                      "value": {
+                        "t": "object",
+                        "v": [
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "limit"
+                            },
+                            "value": {
+                              "t": "number",
+                              "v": 20
+                            }
+                          }
+                        ],
+                        "proto": "object"
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "operator"
+                      },
+                      "value": {
+                        "t": "string",
+                        "v": "<="
+                      }
+                    },
+                    {
+                      "key": {
+                        "t": "string",
+                        "v": "_resolve"
+                      },
+                      "value": {
+                        "t": "array",
+                        "v": []
+                      }
+                    }
+                  ],
+                  "proto": "object",
+                  "id": 6
+                }
+              ]
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_singleRules"
+            },
+            "value": {
+              "t": "map",
+              "v": [
+                [
+                  {
+                    "t": "string",
+                    "v": "min"
+                  },
+                  {
+                    "t": "ref",
+                    "ref": 5
+                  }
+                ],
+                [
+                  {
+                    "t": "string",
+                    "v": "max"
+                  },
+                  {
+                    "t": "ref",
+                    "ref": 6
+                  }
+                ]
+              ],
+              "instanceId": "fx#i53"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_refs"
+            },
+            "value": {
+              "t": "class",
+              "className": "",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "refs"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                }
+              ],
+              "instanceId": "fx#i54"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_flags"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "presence"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "required"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_cache"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_terms"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alterations"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "examples"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "externals"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "metas"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "notes"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "shared"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "tags"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "whens"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "replacements"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_super"
+            },
+            "value": {
+              "t": "object",
+              "v": [],
+              "proto": "object"
+            }
+          }
+        ],
+        "instanceId": "fx#i0"
+      }
+    },
+    {
+      "label": "Joi.object({ name, age })",
+      "value": {
+        "t": "class",
+        "className": "",
+        "own": [
+          {
+            "key": {
+              "t": "string",
+              "v": "type"
+            },
+            "value": {
+              "t": "string",
+              "v": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_root"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_types"
+                  },
+                  "value": {
+                    "t": "set",
+                    "v": [
+                      {
+                        "t": "string",
+                        "v": "alternatives"
+                      },
+                      {
+                        "t": "string",
+                        "v": "any"
+                      },
+                      {
+                        "t": "string",
+                        "v": "array"
+                      },
+                      {
+                        "t": "string",
+                        "v": "boolean"
+                      },
+                      {
+                        "t": "string",
+                        "v": "date"
+                      },
+                      {
+                        "t": "string",
+                        "v": "function"
+                      },
+                      {
+                        "t": "string",
+                        "v": "link"
+                      },
+                      {
+                        "t": "string",
+                        "v": "number"
+                      },
+                      {
+                        "t": "string",
+                        "v": "object"
+                      },
+                      {
+                        "t": "string",
+                        "v": "string"
+                      },
+                      {
+                        "t": "string",
+                        "v": "symbol"
+                      },
+                      {
+                        "t": "string",
+                        "v": "binary"
+                      }
+                    ],
+                    "instanceId": "fx#i1"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alternatives"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb0",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i2",
+                    "id": 1
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "any"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb1",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i3"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "array"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb2",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i4"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "boolean"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb3",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i5",
+                    "id": 2
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "date"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb4",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i6"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "function"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb5",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i7",
+                    "id": 3
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "link"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb6",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i8"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "number"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb7",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i9"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "object"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb8",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i10"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "string"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb9",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i11"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "symbol"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb10",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i12"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "binary"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb11",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i13"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "allow"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb12",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i14"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "custom"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb13",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i15"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "disallow"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb14",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i16"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "equal"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb15",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i17"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "exist"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb16",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i18"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "forbidden"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb17",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i19"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "invalid"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb18",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i20"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "not"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb19",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i21"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "only"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb20",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i22"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "optional"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb21",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i23"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "options"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb22",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i24"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "prefs"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb23",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i25"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "preferences"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb24",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i26"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "required"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb25",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i27"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "strip"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb26",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i28"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "valid"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb27",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i29"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "when"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb28",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i30"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ValidationError"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb29",
+                    "name": "",
+                    "length": 3,
+                    "instanceId": "fx#i31"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "version"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "18.3.2"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "cache"
+                  },
+                  "value": {
+                    "t": "object",
+                    "v": [
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "provision"
+                        },
+                        "value": {
+                          "t": "function",
+                          "callbackId": "fx#cb30",
+                          "name": "provision",
+                          "length": 1,
+                          "instanceId": "fx#i32"
+                        }
+                      }
+                    ],
+                    "proto": "object"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "assert"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb31",
+                    "name": "assert",
+                    "length": 2,
+                    "instanceId": "fx#i33"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "attempt"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb32",
+                    "name": "attempt",
+                    "length": 2,
+                    "instanceId": "fx#i34"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "build"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb33",
+                    "name": "build",
+                    "length": 1,
+                    "instanceId": "fx#i35"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "checkPreferences"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb34",
+                    "name": "checkPreferences",
+                    "length": 1,
+                    "instanceId": "fx#i36"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "compile"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb35",
+                    "name": "compile",
+                    "length": 2,
+                    "instanceId": "fx#i37"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "defaults"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb36",
+                    "name": "defaults",
+                    "length": 1,
+                    "instanceId": "fx#i38"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "expression"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb37",
+                    "name": "expression",
+                    "length": 0,
+                    "instanceId": "fx#i39",
+                    "id": 4
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "extend"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb38",
+                    "name": "extend",
+                    "length": 0,
+                    "instanceId": "fx#i40"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isError"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb39",
+                    "name": "isError",
+                    "length": 1,
+                    "instanceId": "fx#i41"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isExpression"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb40",
+                    "name": "isTemplate",
+                    "length": 1,
+                    "instanceId": "fx#i42"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isRef"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb41",
+                    "name": "",
+                    "length": 1,
+                    "instanceId": "fx#i43"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isSchema"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb42",
+                    "name": "",
+                    "length": 1,
+                    "instanceId": "fx#i44"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "in"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb43",
+                    "name": "in",
+                    "length": 0,
+                    "instanceId": "fx#i45"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "override"
+                  },
+                  "value": {
+                    "t": "symbol",
+                    "kind": "unique",
+                    "description": "override"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ref"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb44",
+                    "name": "ref",
+                    "length": 0,
+                    "instanceId": "fx#i46"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "types"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb45",
+                    "name": "types",
+                    "length": 0,
+                    "instanceId": "fx#i47"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alt"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 1
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "bool"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 2
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "func"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 3
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "x"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 4
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "trace"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb46",
+                    "name": "trace",
+                    "length": 0,
+                    "instanceId": "fx#i48",
+                    "id": 5
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "untrace"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb47",
+                    "name": "",
+                    "length": 0,
+                    "instanceId": "fx#i49"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "symbol",
+                    "kind": "registered",
+                    "description": "@hapi/lab/coverage/initialize"
+                  },
+                  "value": {
+                    "t": "ref",
+                    "ref": 5
+                  }
+                }
+              ],
+              "proto": "object",
+              "id": 0
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_temp"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "ruleset"
+                  },
+                  "value": {
+                    "t": "boolean",
+                    "v": false
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "whens"
+                  },
+                  "value": {
+                    "t": "object",
+                    "v": [],
+                    "proto": "object"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_ids"
+            },
+            "value": {
+              "t": "class",
+              "className": "",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_byId"
+                  },
+                  "value": {
+                    "t": "map",
+                    "v": [],
+                    "instanceId": "fx#i57"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_byKey"
+                  },
+                  "value": {
+                    "t": "map",
+                    "v": [
+                      [
+                        {
+                          "t": "string",
+                          "v": "name"
+                        },
+                        {
+                          "t": "object",
+                          "v": [
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "schema"
+                              },
+                              "value": {
+                                "t": "class",
+                                "className": "",
+                                "own": [
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "type"
+                                    },
+                                    "value": {
+                                      "t": "string",
+                                      "v": "string"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_root"
+                                    },
+                                    "value": {
+                                      "t": "ref",
+                                      "ref": 0
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_temp"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "ruleset"
+                                          },
+                                          "value": {
+                                            "t": "boolean",
+                                            "v": false
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "whens"
+                                          },
+                                          "value": {
+                                            "t": "object",
+                                            "v": [],
+                                            "proto": "object"
+                                          }
+                                        }
+                                      ],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_ids"
+                                    },
+                                    "value": {
+                                      "t": "class",
+                                      "className": "",
+                                      "own": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_byId"
+                                          },
+                                          "value": {
+                                            "t": "map",
+                                            "v": [],
+                                            "instanceId": "fx#i61"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_byKey"
+                                          },
+                                          "value": {
+                                            "t": "map",
+                                            "v": [],
+                                            "instanceId": "fx#i62"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_schemaChain"
+                                          },
+                                          "value": {
+                                            "t": "boolean",
+                                            "v": false
+                                          }
+                                        }
+                                      ],
+                                      "instanceId": "fx#i60"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_preferences"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_valids"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_invalids"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_rules"
+                                    },
+                                    "value": {
+                                      "t": "array",
+                                      "v": [
+                                        {
+                                          "t": "object",
+                                          "v": [
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "name"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "min"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "method"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "length"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "args"
+                                              },
+                                              "value": {
+                                                "t": "object",
+                                                "v": [
+                                                  {
+                                                    "key": {
+                                                      "t": "string",
+                                                      "v": "limit"
+                                                    },
+                                                    "value": {
+                                                      "t": "number",
+                                                      "v": 2
+                                                    }
+                                                  }
+                                                ],
+                                                "proto": "object"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "operator"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": ">="
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "_resolve"
+                                              },
+                                              "value": {
+                                                "t": "array",
+                                                "v": []
+                                              }
+                                            }
+                                          ],
+                                          "proto": "object",
+                                          "id": 7
+                                        },
+                                        {
+                                          "t": "object",
+                                          "v": [
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "name"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "max"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "method"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "length"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "args"
+                                              },
+                                              "value": {
+                                                "t": "object",
+                                                "v": [
+                                                  {
+                                                    "key": {
+                                                      "t": "string",
+                                                      "v": "limit"
+                                                    },
+                                                    "value": {
+                                                      "t": "number",
+                                                      "v": 20
+                                                    }
+                                                  }
+                                                ],
+                                                "proto": "object"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "operator"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "<="
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "_resolve"
+                                              },
+                                              "value": {
+                                                "t": "array",
+                                                "v": []
+                                              }
+                                            }
+                                          ],
+                                          "proto": "object",
+                                          "id": 8
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_singleRules"
+                                    },
+                                    "value": {
+                                      "t": "map",
+                                      "v": [
+                                        [
+                                          {
+                                            "t": "string",
+                                            "v": "min"
+                                          },
+                                          {
+                                            "t": "ref",
+                                            "ref": 7
+                                          }
+                                        ],
+                                        [
+                                          {
+                                            "t": "string",
+                                            "v": "max"
+                                          },
+                                          {
+                                            "t": "ref",
+                                            "ref": 8
+                                          }
+                                        ]
+                                      ],
+                                      "instanceId": "fx#i63"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_refs"
+                                    },
+                                    "value": {
+                                      "t": "class",
+                                      "className": "",
+                                      "own": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "refs"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        }
+                                      ],
+                                      "instanceId": "fx#i64"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_flags"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "presence"
+                                          },
+                                          "value": {
+                                            "t": "string",
+                                            "v": "required"
+                                          }
+                                        }
+                                      ],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_cache"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_terms"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "alterations"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "examples"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "externals"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "metas"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "notes"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "shared"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "tags"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "whens"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "replacements"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        }
+                                      ],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_super"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [],
+                                      "proto": "object"
+                                    }
+                                  }
+                                ],
+                                "instanceId": "fx#i59",
+                                "id": 6
+                              }
+                            },
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "id"
+                              },
+                              "value": {
+                                "t": "string",
+                                "v": "name"
+                              }
+                            }
+                          ],
+                          "proto": "object"
+                        }
+                      ],
+                      [
+                        {
+                          "t": "string",
+                          "v": "age"
+                        },
+                        {
+                          "t": "object",
+                          "v": [
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "schema"
+                              },
+                              "value": {
+                                "t": "class",
+                                "className": "",
+                                "own": [
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "type"
+                                    },
+                                    "value": {
+                                      "t": "string",
+                                      "v": "number"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_root"
+                                    },
+                                    "value": {
+                                      "t": "ref",
+                                      "ref": 0
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_temp"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "ruleset"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "whens"
+                                          },
+                                          "value": {
+                                            "t": "object",
+                                            "v": [],
+                                            "proto": "object"
+                                          }
+                                        }
+                                      ],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_ids"
+                                    },
+                                    "value": {
+                                      "t": "class",
+                                      "className": "",
+                                      "own": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_byId"
+                                          },
+                                          "value": {
+                                            "t": "map",
+                                            "v": [],
+                                            "instanceId": "fx#i67"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_byKey"
+                                          },
+                                          "value": {
+                                            "t": "map",
+                                            "v": [],
+                                            "instanceId": "fx#i68"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "_schemaChain"
+                                          },
+                                          "value": {
+                                            "t": "boolean",
+                                            "v": false
+                                          }
+                                        }
+                                      ],
+                                      "instanceId": "fx#i66"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_preferences"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_valids"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_invalids"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_rules"
+                                    },
+                                    "value": {
+                                      "t": "array",
+                                      "v": [
+                                        {
+                                          "t": "object",
+                                          "v": [
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "name"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "integer"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "_resolve"
+                                              },
+                                              "value": {
+                                                "t": "array",
+                                                "v": []
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "method"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "integer"
+                                              }
+                                            }
+                                          ],
+                                          "proto": "object",
+                                          "id": 10
+                                        },
+                                        {
+                                          "t": "object",
+                                          "v": [
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "name"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "min"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "method"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": "compare"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "args"
+                                              },
+                                              "value": {
+                                                "t": "object",
+                                                "v": [
+                                                  {
+                                                    "key": {
+                                                      "t": "string",
+                                                      "v": "limit"
+                                                    },
+                                                    "value": {
+                                                      "t": "number",
+                                                      "v": 0
+                                                    }
+                                                  }
+                                                ],
+                                                "proto": "object"
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "operator"
+                                              },
+                                              "value": {
+                                                "t": "string",
+                                                "v": ">="
+                                              }
+                                            },
+                                            {
+                                              "key": {
+                                                "t": "string",
+                                                "v": "_resolve"
+                                              },
+                                              "value": {
+                                                "t": "array",
+                                                "v": []
+                                              }
+                                            }
+                                          ],
+                                          "proto": "object",
+                                          "id": 11
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_singleRules"
+                                    },
+                                    "value": {
+                                      "t": "map",
+                                      "v": [
+                                        [
+                                          {
+                                            "t": "string",
+                                            "v": "integer"
+                                          },
+                                          {
+                                            "t": "ref",
+                                            "ref": 10
+                                          }
+                                        ],
+                                        [
+                                          {
+                                            "t": "string",
+                                            "v": "min"
+                                          },
+                                          {
+                                            "t": "ref",
+                                            "ref": 11
+                                          }
+                                        ]
+                                      ],
+                                      "instanceId": "fx#i69"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_refs"
+                                    },
+                                    "value": {
+                                      "t": "class",
+                                      "className": "",
+                                      "own": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "refs"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        }
+                                      ],
+                                      "instanceId": "fx#i70"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_flags"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "_cache"
+                                    },
+                                    "value": {
+                                      "t": "null"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_terms"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "alterations"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "examples"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "externals"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "metas"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "notes"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "shared"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "tags"
+                                          },
+                                          "value": {
+                                            "t": "array",
+                                            "v": []
+                                          }
+                                        },
+                                        {
+                                          "key": {
+                                            "t": "string",
+                                            "v": "whens"
+                                          },
+                                          "value": {
+                                            "t": "null"
+                                          }
+                                        }
+                                      ],
+                                      "proto": "object"
+                                    }
+                                  },
+                                  {
+                                    "key": {
+                                      "t": "string",
+                                      "v": "$_super"
+                                    },
+                                    "value": {
+                                      "t": "object",
+                                      "v": [],
+                                      "proto": "object"
+                                    }
+                                  }
+                                ],
+                                "instanceId": "fx#i65",
+                                "id": 9
+                              }
+                            },
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "id"
+                              },
+                              "value": {
+                                "t": "string",
+                                "v": "age"
+                              }
+                            }
+                          ],
+                          "proto": "object"
+                        }
+                      ]
+                    ],
+                    "instanceId": "fx#i58"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_schemaChain"
+                  },
+                  "value": {
+                    "t": "boolean",
+                    "v": false
+                  }
+                }
+              ],
+              "instanceId": "fx#i56"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_preferences"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_valids"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_invalids"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_rules"
+            },
+            "value": {
+              "t": "array",
+              "v": []
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_singleRules"
+            },
+            "value": {
+              "t": "map",
+              "v": [],
+              "instanceId": "fx#i71"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_refs"
+            },
+            "value": {
+              "t": "class",
+              "className": "",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "refs"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                }
+              ],
+              "instanceId": "fx#i72"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_flags"
+            },
+            "value": {
+              "t": "object",
+              "v": [],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "_cache"
+            },
+            "value": {
+              "t": "null"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_terms"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "alterations"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "examples"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "externals"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "metas"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "notes"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "shared"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "tags"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": []
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "whens"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "dependencies"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "keys"
+                  },
+                  "value": {
+                    "t": "class",
+                    "className": "",
+                    "own": [
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "0"
+                        },
+                        "value": {
+                          "t": "object",
+                          "v": [
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "key"
+                              },
+                              "value": {
+                                "t": "string",
+                                "v": "name"
+                              }
+                            },
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "schema"
+                              },
+                              "value": {
+                                "t": "ref",
+                                "ref": 6
+                              }
+                            }
+                          ],
+                          "proto": "object"
+                        }
+                      },
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "1"
+                        },
+                        "value": {
+                          "t": "object",
+                          "v": [
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "key"
+                              },
+                              "value": {
+                                "t": "string",
+                                "v": "age"
+                              }
+                            },
+                            {
+                              "key": {
+                                "t": "string",
+                                "v": "schema"
+                              },
+                              "value": {
+                                "t": "ref",
+                                "ref": 9
+                              }
+                            }
+                          ],
+                          "proto": "object"
+                        }
+                      },
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "length"
+                        },
+                        "value": {
+                          "t": "number",
+                          "v": 2
+                        },
+                        "enumerable": false
+                      }
+                    ],
+                    "instanceId": "fx#i73"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "patterns"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "renames"
+                  },
+                  "value": {
+                    "t": "null"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "$_super"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "default"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb48",
+                    "name": "bound default",
+                    "length": 2,
+                    "instanceId": "fx#i74"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "isAsync"
+                  },
+                  "value": {
+                    "t": "function",
+                    "callbackId": "fx#cb49",
+                    "name": "bound isAsync",
+                    "length": 0,
+                    "instanceId": "fx#i75"
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          }
+        ],
+        "instanceId": "fx#i55"
+      }
+    },
+    {
+      "label": "schema.validate(passing)",
+      "value": {
+        "t": "object",
+        "v": [
+          {
+            "key": {
+              "t": "string",
+              "v": "value"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "name"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "Ada"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "age"
+                  },
+                  "value": {
+                    "t": "number",
+                    "v": 36
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          }
+        ],
+        "proto": "object"
+      }
+    },
+    {
+      "label": "schema.validate(failing)",
+      "value": {
+        "t": "object",
+        "v": [
+          {
+            "key": {
+              "t": "string",
+              "v": "value"
+            },
+            "value": {
+              "t": "object",
+              "v": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "name"
+                  },
+                  "value": {
+                    "t": "string",
+                    "v": "A"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "age"
+                  },
+                  "value": {
+                    "t": "number",
+                    "v": -1
+                  }
+                }
+              ],
+              "proto": "object"
+            }
+          },
+          {
+            "key": {
+              "t": "string",
+              "v": "error"
+            },
+            "value": {
+              "t": "error",
+              "name": "Error",
+              "message": "\"name\" length must be at least 2 characters long. \"age\" must be greater than or equal to 0",
+              "own": [
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "_original"
+                  },
+                  "value": {
+                    "t": "object",
+                    "v": [
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "name"
+                        },
+                        "value": {
+                          "t": "string",
+                          "v": "A"
+                        }
+                      },
+                      {
+                        "key": {
+                          "t": "string",
+                          "v": "age"
+                        },
+                        "value": {
+                          "t": "number",
+                          "v": -1
+                        }
+                      }
+                    ],
+                    "proto": "object"
+                  }
+                },
+                {
+                  "key": {
+                    "t": "string",
+                    "v": "details"
+                  },
+                  "value": {
+                    "t": "array",
+                    "v": [
+                      {
+                        "t": "object",
+                        "v": [
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "message"
+                            },
+                            "value": {
+                              "t": "string",
+                              "v": "\"name\" length must be at least 2 characters long"
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "path"
+                            },
+                            "value": {
+                              "t": "array",
+                              "v": [
+                                {
+                                  "t": "string",
+                                  "v": "name"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "type"
+                            },
+                            "value": {
+                              "t": "string",
+                              "v": "string.min"
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "context"
+                            },
+                            "value": {
+                              "t": "object",
+                              "v": [
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "limit"
+                                  },
+                                  "value": {
+                                    "t": "number",
+                                    "v": 2
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "value"
+                                  },
+                                  "value": {
+                                    "t": "string",
+                                    "v": "A"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "encoding"
+                                  },
+                                  "value": {
+                                    "t": "undefined"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "label"
+                                  },
+                                  "value": {
+                                    "t": "string",
+                                    "v": "name"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "key"
+                                  },
+                                  "value": {
+                                    "t": "string",
+                                    "v": "name"
+                                  }
+                                }
+                              ],
+                              "proto": "object"
+                            }
+                          }
+                        ],
+                        "proto": "object"
+                      },
+                      {
+                        "t": "object",
+                        "v": [
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "message"
+                            },
+                            "value": {
+                              "t": "string",
+                              "v": "\"age\" must be greater than or equal to 0"
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "path"
+                            },
+                            "value": {
+                              "t": "array",
+                              "v": [
+                                {
+                                  "t": "string",
+                                  "v": "age"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "type"
+                            },
+                            "value": {
+                              "t": "string",
+                              "v": "number.min"
+                            }
+                          },
+                          {
+                            "key": {
+                              "t": "string",
+                              "v": "context"
+                            },
+                            "value": {
+                              "t": "object",
+                              "v": [
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "limit"
+                                  },
+                                  "value": {
+                                    "t": "number",
+                                    "v": 0
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "value"
+                                  },
+                                  "value": {
+                                    "t": "number",
+                                    "v": -1
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "label"
+                                  },
+                                  "value": {
+                                    "t": "string",
+                                    "v": "age"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "t": "string",
+                                    "v": "key"
+                                  },
+                                  "value": {
+                                    "t": "string",
+                                    "v": "age"
+                                  }
+                                }
+                              ],
+                              "proto": "object"
+                            }
+                          }
+                        ],
+                        "proto": "object"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "instanceId": "fx#i76"
+            }
+          }
+        ],
+        "proto": "object"
+      }
+    }
+  ]
+}
