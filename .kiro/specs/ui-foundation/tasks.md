@@ -40,7 +40,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`. The Typecheck confirms that core's source builds under the browser project
     - _Requirements: 3.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 24.2_
 
-- [ ] 3. Write every Design_Token, Design_Steering and the motion reader
+- [x] 3. Write every Design_Token, Design_Steering and the motion reader
   - Write `src/styles/tokens.css`: every distinct value in X's `src/styles/tokens.css`, `film.css`, `shell.css`, `landing.css`, `admissions.css`, `repos.css` and `scan.css` becomes one custom property on `:root`. The file holds nothing else
   - Order the file by role, then by group (Shared, Lobby, Radiology), then by screen block inside each Room group, with a comment heading each block. The screen blocks are: Lobby (sign in with its callback, install) and Radiology (landing, repos, scanning, result). Shell tokens sit in Shared
   - Write every screen's block in full now, with its lines in Design_Steering. Screen tasks never edit `tokens.css` or Design_Steering
