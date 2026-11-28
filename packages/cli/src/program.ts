@@ -33,10 +33,14 @@ export function createProgram(onExit: (code: ExitCode) => void): Command {
     const cmd = program.command(mod.name).description(mod.description);
     for (const opt of mod.options) cmd.option(opt.flags, opt.description);
     if (mod.group === "tools") cmd.helpGroup("For tools:");
-    cmd.action(async (_options: unknown, self: Command) => {
+    if (mod.args !== undefined) cmd.argument(mod.args);
+    cmd.action(async (...actionArgs: unknown[]) => {
+      // commander passes the positional values, then the options, then the Command last.
+      const self = actionArgs[actionArgs.length - 1] as Command;
+      const args = mod.args === undefined ? [] : self.args.slice();
       const { cwd, json, verbose, ...options } = self.optsWithGlobals<RawGlobals & Record<string, unknown>>();
       const globals = toGlobals({ cwd, json, verbose });
-      onExit(await mod.run({ globals, options, output: createOutput(globals.json) }));
+      onExit(await mod.run({ globals, options, output: createOutput(globals.json), args }));
     });
   }
   return program;

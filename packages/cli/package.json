@@ -15,10 +15,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsup"
+    "build": "npm run build --workspace @lich/core && npm run build --workspace @lich/recorder && npm run build --workspace @lich/checker && tsup"
   },
   "devDependencies": {
+    "@lich/checker": "0.0.0",
     "@lich/core": "0.0.0",
+    "@lich/recorder": "0.0.0",
     "@lich/scanner": "0.0.0",
     "commander": "15.1.0",
     "tsup": "8.5.1"
