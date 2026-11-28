@@ -83,14 +83,14 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - _Requirements: 5.10, 18.3, 18.5, 26.2_
 
 - [ ] 7. Write the shell parts
-  - [ ] 7.1 Write the Edge_Strip `src/shell/EdgeStrip.tsx`
+  - [x] 7.1 Write the Edge_Strip `src/shell/EdgeStrip.tsx`
     - A `header` with a `nav` labelled "Where you are" and an ordered list. `items(route, session)` returns X's items for every route in the table, including the scanning failure label "Exposure stopped", "Lockfile pending" and the Being_Built_Screen routes
     - "Lich radiology" links to `/repos` signed in and `/` signed out. "Film cabinet" shows only signed in. The current item is a `span` with `aria-current="page"`
     - 36 px tall on a desktop and 44 px on a phone, where it scrolls sideways, with X's narrow-screen behaviour for items after the third
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8_
 
-  - [ ] 7.2 Write the Lift_Panel and the Account_Menu
+  - [x] 7.2 Write the Lift_Panel and the Account_Menu
     - `src/shell/LiftPanel.tsx`: a `nav` labelled "Rooms", the floor display with `role="status"` and "Floor `<floor>`", and the three buttons with X's labels and lit rules, 92 px wide on a desktop and a bottom row on a phone
     - The floor tick steps through G, B1, B2, B3, B4, B5 one floor at a time, each step the shorter of 150 ms and 520 ms divided by the number of steps, the arrow lit until 260 ms after the last step, all from motion tokens. Under Reduced_Motion the display jumps at once
     - Signed out: the "Sign in" link. Signed in: the "Account" button with "SO" and `aria-expanded`
@@ -98,7 +98,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9, 10.10, 10.11, 10.12, 12.9_
 
-  - [ ] 7.3 Write the Guide and the Toast_Stack
+  - [x] 7.3 Write the Guide and the Toast_Stack
     - `src/shell/Guide.tsx`: an `aside` labelled "Guide" in the corner the screen asks for, a polite live region for the note and the always-present live region for Toasts
     - The writing timeline as X does it: the hand rises 26 px and fades in over 0.22 s, the note opens over `min(1.1, 0.25 + 0.024 × characters)` seconds in `max(8, round(0.9 × characters))` steps, and the hand bobs while it writes. The step rule is named constants in this file. Then the mood mark: the strike for error, the tick for success, the tap loop for loading. The timeline runs in a `gsap.context` that is reverted on the next note and on unmount
     - Tuck the note while scrolled more than 40 px. At widths up to 1023 px use the film tape, tuck after 5 s, and pin under the Edge_Strip when the tape would cover a visible `[data-guide-avoid]` element. Under Reduced_Motion show the note whole
@@ -107,7 +107,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 12.1, 12.2, 12.3, 12.6, 12.7, 12.8_
 
-  - [ ] 7.4 Write the Dialog `src/shell/Dialog.tsx`
+  - [x] 7.4 Write the Dialog `src/shell/Dialog.tsx`
     - A native `dialog` opened with `showModal()`, with the design's props and X's five paper variants
     - On open, remember the opener and focus the title with no focus ring. Tab order: content, actions, then "Close" last in the markup and drawn top right
     - Esc, "Close" and a backdrop click close it. On close, focus the opener only if it is still in the page and not inside an `inert` page
@@ -115,7 +115,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7_
 
-  - [ ] 7.5 Write the Sample_Stamp, Step_Line, Way_Back and Being_Built_Screen
+  - [x] 7.5 Write the Sample_Stamp, Step_Line, Way_Back and Being_Built_Screen
     - `src/shell/SampleStamp.tsx`: "Sample data" with "Synthetic repo. Not a real patient.", red, with the shared ink filter, a tilt prop and `role="note"`
     - Build the Way_Back and the Step_Line as X shows them at the X_Commit `68b2ec8`, which Pratham approved (19.9)
     - `src/shell/WayBack.tsx`: the in-page way back with a label and a link, carrying `data-rd="RD2"`. Where X lacks one on a screen, draw it from X's ghost button (`btn btn-ghost`) in that screen's action row (19.12)

@@ -265,6 +265,12 @@ The length scale covers every pixel length outside a shadow: margins, padding, g
 
 `--radius-1` 1px, `--radius-2` 2px, `--radius-3` 3px, `--radius-4` 4px, `--radius-5` 5px, `--radius-6` 6px, `--radius-8` 8px, `--radius-9` 9px, `--radius-10` 10px, `--radius-12` 12px, `--radius-38` 38px.
 
+#### Text measures
+
+| Token | Value | Use |
+|---|---|---|
+| `--measure-built-detail` | `56ch` | Longest line of the detail text on the being-built screen |
+
 #### Zoom on large monitors
 
 | Token | Value | Use |

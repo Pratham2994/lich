@@ -884,6 +884,7 @@
 
 .built-detail {
   margin: var(--space-22) 0 var(--space-30);
+  max-width: var(--measure-built-detail);
   color: var(--bone-2);
 }
 
