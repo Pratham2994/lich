@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src", "test", "tsup.config.ts", "package.json"]
+}
