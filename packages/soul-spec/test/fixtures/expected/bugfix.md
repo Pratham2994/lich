@@ -16,8 +16,8 @@ url-regex@5.0.0 is dead for this reason: advisory. This spec asks for the smalle
 
 ### Unchanged Behavior (Regression Prevention)
 
-3.1 WHEN the project calls urlRegex() (3 recorded calls like this) THEN the system SHALL CONTINUE TO return /(?:(?:(?:[a-z]+:)?\/\/)|www\.)(?:\S+(?::\S*)?@)?(?:localhost|(?:25[0-5]|2[0-4]\d.../gi (325 chars)
+3.1 WHEN the project calls urlRegex() (3 recorded calls like this) THEN the system SHALL CONTINUE TO return regular expression with flags gi
 
 3.2 WHEN the project calls .test("https://example.com") on the object returned by urlRegex() (2 recorded calls like this) THEN the system SHALL CONTINUE TO return true
 
-3.3 WHEN the project calls .match("see https://example.com now") on the object returned by urlRegex() (1 recorded call like this) THEN the system SHALL CONTINUE TO return array(1 item)
+3.3 WHEN the project calls .match("see https://example.com now") on the object returned by urlRegex() (1 recorded call like this) THEN the system SHALL CONTINUE TO return ["https://example.com"]

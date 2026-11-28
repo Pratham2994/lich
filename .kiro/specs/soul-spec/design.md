@@ -149,7 +149,7 @@ export function callText(group: CallGroup, packageName: string): string;  // "ur
 
 The creator text is the creating call rendered by the same table with its own arguments, for example `urlRegex()`. When the creator is itself an instance call, its text is its member text alone (`.<member><renderArgs>`, `.<member>` or `.<member> = <value>`), so the text never chains more than one level.
 
-`renderValue` reads the Tagged_Value fields and never calls `decode`. It looks only at the top level of a value plus a count of its parts, so the output is short and the same value always gives the same text. Every count uses the singular noun when it is 1, as in `array(1 item)`, `object(1 key)`, `Map(1 entry)`, `Set(1 value)` and `(1 char)`.
+`renderValue` reads the Tagged_Value fields and never calls `decode`. It looks only at the top level of a value plus a count of its parts, so the output is short and the same value always gives the same text. Every count uses the singular noun when it is 1, as in `(1 item)`, `object(1 key)`, `Map(1 entry)`, `Set(1 value)` and `(1 char)`.
 
 | Kind | Text |
 |---|---|
@@ -158,8 +158,8 @@ The creator text is the creating call rendered by the same table with its own ar
 | `number` | `v` as text, so `NaN`, `Infinity`, `-Infinity` and `-0` appear as stored |
 | `bigint` | `<v>n` |
 | `string` | `JSON.stringify(v)`; longer than 80 characters: `JSON.stringify(first 80) + "... (<length> chars)"` |
-| `regexp` | `/<source>/<flags>`; source longer than 80 characters: `/<first 80>.../<flags> (<length> chars)` |
-| `array` | `array(<n> items)` |
+| `regexp` | `regular expression with flags <flags>`, or `regular expression with no flags`. The source is never shown, because a revival may change it and the checker compares a returned RegExp by flags and `lastIndex`, then checks its behaviour through the later calls on it |
+| `array` | `[<item>, <item>]`, each item in its own text and a hole as `<empty>`; text longer than 80 characters: `<first 80>... (<n> items)` |
 | `object` | `object(<n> keys)` |
 | `date` | `Date(<v>)` |
 | `error` | `<name>(<JSON.stringify(message)>)`, with the same 80-character cut |
@@ -195,11 +195,11 @@ Every text that comes from input (advisory summaries, Bad_Inputs, details, depre
 
 The Fixture_Soul gives three groups, in this order:
 
-- `call default`, 3 calls, first call `urlRegex()`: `3.1 WHEN the project calls urlRegex() (3 recorded calls like this) THEN the system SHALL CONTINUE TO return /<first 80 chars of the source>.../gi (<length> chars)`
+- `call default`, 3 calls, first call `urlRegex()`: `3.1 WHEN the project calls urlRegex() (3 recorded calls like this) THEN the system SHALL CONTINUE TO return regular expression with flags gi`
 - `method default#test`, 2 calls, first call `.test("https://example.com")`: `3.2 WHEN the project calls .test("https://example.com") on the object returned by urlRegex() (2 recorded calls like this) THEN the system SHALL CONTINUE TO return true`
-- `method default#match`, 1 call, `.match("see https://example.com now")`: `3.3 WHEN the project calls .match("see https://example.com now") on the object returned by urlRegex() (1 recorded call like this) THEN the system SHALL CONTINUE TO return array(1 item)`
+- `method default#match`, 1 call, `.match("see https://example.com now")`: `3.3 WHEN the project calls .match("see https://example.com now") on the object returned by urlRegex() (1 recorded call like this) THEN the system SHALL CONTINUE TO return ["https://example.com"]`
 
-The committed expected `bugfix.md` holds the exact source length and the `.match` result as recorded.
+The committed expected `bugfix.md` holds the `.match` result as recorded.
 
 **Pointer_Clause** (only when groups exceed 30):
 
@@ -431,7 +431,7 @@ The test uses only file reads, string comparison and `JSON.parse`, so it passes 
 5. **Methods group under their creator.** `test` on a RegExp from `urlRegex()` means more to a reviewer than an opaque instance id.
 6. **Clause_Cap of 30 plus a Pointer_Clause.** Kiro reads a short spec well, and the check still replays every call.
 7. **Render from fields, never decode.** Decoding would run object code paths and could differ between Node versions.
-8. **Long strings and RegExp sources are cut at 80 characters.** The url-regex RegExp source is thousands of characters, and the full value is in the soul.
+8. **Long strings and arrays are cut at 80 characters, and a RegExp shows only its flags.** A fix may change the source, so a clause that pins it asks for the impossible; the full value is in the soul.
 9. **Slow input from CWE tags.** CWE-1333 always means slow regular expressions, and CWE-400 means that only when the calls involve a RegExp.
 10. **Attack text falls back from Bad_Inputs to summary to id.** The clause always names an attack, even with no extra data.
 11. **Every reason applies, in list order.** `proof-rules.md` says every matching rule applies, and list order keeps output stable.
@@ -451,7 +451,7 @@ The test uses only file reads, string comparison and `JSON.parse`, so it passes 
 25. **The generated design and tasks follow Kiro's bugfix layout, with Validates lines.** Each property and task names its clause numbers, so a reviewer can trace every 2.x and 3.x clause to the check.
 26. **The default export is named by the camel-cased package name.** `urlRegex()` reads like the project's own code, and deriving it from the input keeps package names out of the source.
 27. **Clauses show call text, and the Group_Key only groups.** `.test("https://example.com") on the object returned by urlRegex()` tells a reviewer what the project does, while grouping stays as before.
-28. **Counts of 1 use the singular noun.** `array(1 item)` reads correctly where `array(1 items)` does not.
+28. **Counts of 1 use the singular noun.** `(1 item)` reads correctly where `(1 items)` does not.
 29. **The advisory condition has one form per kind of data.** With no Bad_Inputs and no summary, repeating the id as the attack text said nothing, so the clause points to the advisory instead.
 30. **The Introduction says "this reason" for one kind.** "These reasons: advisory" is wrong English.
 31. **The revival folder is a caller input, written as given.** The brief makes it an input, so soul-spec no longer calls core's `revivalDir` and cannot disagree with the caller about the folder.

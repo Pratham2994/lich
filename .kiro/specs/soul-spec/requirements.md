@@ -77,7 +77,7 @@ Out of scope: the CLI command that calls `soulToSpec`, writing the files to disk
 
 1. THE Soul_Spec SHALL render each Tagged_Value from its fields directly, without decoding the Tagged_Value into a JavaScript value.
 2. WHEN a Tagged_Value is a `tableRef`, THE Soul_Spec SHALL render the entry the `tableRef` points to in the Soul's Value_Table.
-3. THE Soul_Spec SHALL render a `string` as a JSON string, a `regexp` as `/source/flags`, and every other kind as a fixed short form per kind.
+3. THE Soul_Spec SHALL render a `string` as a JSON string, a `regexp` by its flags only, as `regular expression with flags <flags>`, never its source, an `array` as its rendered items in square brackets, and every other kind as a fixed short form per kind.
 4. WHEN the same Tagged_Value is rendered twice, THE Soul_Spec SHALL produce the same text both times.
 
 ### Requirement 5: Generated bugfix.md

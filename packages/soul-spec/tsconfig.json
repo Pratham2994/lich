@@ -5,6 +5,6 @@
     "composite": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "test", "scripts"],
+  "include": ["src", "test"],
   "references": [{ "path": "../core/tsconfig.build.json" }]
 }

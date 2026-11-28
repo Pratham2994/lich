@@ -20,6 +20,8 @@ export default defineConfig([
     "**/playwright/.cache/",
     "**/.vercel/",
     "fixtures/capture/",
+    // These scripts import built output, so a clean checkout cannot type-check them.
+    "packages/soul-spec/scripts/",
   ]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],

@@ -17,9 +17,10 @@ function quoted(text: string): string {
   return `${JSON.stringify(text.slice(0, MAX_CHARS))}... (${count(text.length, "char", "chars")})`;
 }
 
-function regexpText(source: string, flags: string): string {
-  if (source.length <= MAX_CHARS) return `/${source}/${flags}`;
-  return `/${source.slice(0, MAX_CHARS)}.../${flags} (${count(source.length, "char", "chars")})`;
+// Flags only: a revival may change the source, and the checker compares a returned RegExp by
+// flags and lastIndex, then checks its behaviour through the later calls on it.
+function regexpText(flags: string): string {
+  return flags === "" ? "regular expression with no flags" : `regular expression with flags ${flags}`;
 }
 
 // `seen` holds the table keys already followed, so a table entry that points back at itself
@@ -38,9 +39,13 @@ function render(value: TaggedValue, soul: SoulDocument, seen: ReadonlySet<string
     case "string":
       return quoted(value.v);
     case "regexp":
-      return regexpText(value.source, value.flags);
-    case "array":
-      return `array(${count(value.v.length, "item", "items")})`;
+      return regexpText(value.flags);
+    case "array": {
+      const items = value.v.map((item) => ("hole" in item ? "<empty>" : render(item, soul, seen)));
+      const text = `[${items.join(", ")}]`;
+      if (text.length <= MAX_CHARS) return text;
+      return `${text.slice(0, MAX_CHARS)}... (${count(items.length, "item", "items")})`;
+    }
     case "object":
       return `object(${count(value.v.length, "key", "keys")})`;
     case "date":
