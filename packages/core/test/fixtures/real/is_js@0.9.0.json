@@ -1,0 +1,315 @@
+{
+  "package": "is_js",
+  "version": "0.9.0",
+  "node": "v22.23.5",
+  "values": [
+    {
+      "label": "is.string(string)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.number(string)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.array(string)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.empty(string)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.existy(string)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.email(string)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.not.object(string)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.string(number)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.number(number)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.array(number)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.empty(number)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.existy(number)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.email(number)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.not.object(number)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.string(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.number(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.array(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.empty(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.existy(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.email(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.not.object(empty array)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.string(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.number(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.array(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.empty(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.existy(object)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.email(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.not.object(object)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.string(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.number(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.array(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.empty(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.existy(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.email(null)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.not.object(null)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.string(email)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.number(email)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.array(email)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.empty(email)",
+      "value": {
+        "t": "boolean",
+        "v": false
+      }
+    },
+    {
+      "label": "is.existy(email)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.email(email)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.not.object(email)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.all.string(a, b)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "label": "is.any.number(a, 1)",
+      "value": {
+        "t": "boolean",
+        "v": true
+      }
+    }
+  ]
+}

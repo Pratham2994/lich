@@ -1,0 +1,81 @@
+{
+  "formatVersion": 1,
+  "package": "is_js",
+  "version": "0.9.0",
+  "integrity": "sha512-8Y5EHSH+TonfUHX2g3pMJljdbGavg55q4jmHzghJCdqYDbdNROC8uw/YFQwIRCRqRJT1EY3pJefz+kglw+o7sg==",
+  "env": {
+    "node": "22.12.0",
+    "platform": "linux",
+    "locale": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "source": {
+    "kind": "ci",
+    "repo": "lich-hq/pinned-example",
+    "commit": "3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a39",
+    "runId": "12345678901"
+  },
+  "mocked": false,
+  "recorder": {
+    "name": "@lich/recorder",
+    "version": "0.1.0"
+  },
+  "calls": [
+    {
+      "kind": "call",
+      "exportPath": [
+        "nan"
+      ],
+      "args": [
+        {
+          "t": "number",
+          "v": "NaN"
+        }
+      ],
+      "result": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "kind": "call",
+      "exportPath": [
+        "string"
+      ],
+      "args": [
+        {
+          "t": "string",
+          "v": "a\ud800b"
+        }
+      ],
+      "result": {
+        "t": "boolean",
+        "v": true
+      }
+    },
+    {
+      "kind": "call",
+      "exportPath": [
+        "url"
+      ],
+      "args": [
+        {
+          "t": "tableRef",
+          "key": "a1161673d2249a03cc985a397df3e3bb7532c4e136b2e7563e030e14ba6ed603"
+        }
+      ],
+      "result": {
+        "t": "boolean",
+        "v": true
+      }
+    }
+  ],
+  "valueTable": {
+    "a1161673d2249a03cc985a397df3e3bb7532c4e136b2e7563e030e14ba6ed603": {
+      "t": "string",
+      "v": "https://example.com/segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-segment-end"
+    }
+  },
+  "notProvable": [],
+  "checksum": "341fede3a02802d4e4ed423f564919cd490f40e853c67e8a948561b42112d706"
+}

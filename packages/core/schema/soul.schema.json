@@ -1,0 +1,1323 @@
+{
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "package",
+    "version",
+    "integrity",
+    "env",
+    "source",
+    "mocked",
+    "recorder",
+    "calls",
+    "valueTable",
+    "notProvable",
+    "checksum"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "package": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "integrity": {
+      "type": "string"
+    },
+    "env": {
+      "type": "object",
+      "required": [
+        "node",
+        "platform",
+        "locale",
+        "timeZone"
+      ],
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "local"
+            },
+            {
+              "type": "string",
+              "const": "ci"
+            }
+          ]
+        },
+        "repo": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {}
+          }
+        }
+      }
+    },
+    "mocked": {
+      "type": "boolean"
+    },
+    "recorder": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "args"
+        ],
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "call"
+              },
+              {
+                "type": "string",
+                "const": "construct"
+              },
+              {
+                "type": "string",
+                "const": "method"
+              },
+              {
+                "type": "string",
+                "const": "get"
+              },
+              {
+                "type": "string",
+                "const": "set"
+              },
+              {
+                "type": "string",
+                "const": "callback"
+              }
+            ]
+          },
+          "exportPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instanceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "member": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "callbackId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TaggedValue"
+            }
+          },
+          "result": {
+            "$ref": "#/$defs/TaggedValue"
+          },
+          "thrown": {
+            "$ref": "#/$defs/TaggedValue"
+          },
+          "duringCall": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stateBefore": {
+            "type": "object",
+            "patternProperties": {
+              "^.*$": {
+                "$ref": "#/$defs/TaggedValue"
+              }
+            }
+          },
+          "stateAfter": {
+            "type": "object",
+            "patternProperties": {
+              "^.*$": {
+                "$ref": "#/$defs/TaggedValue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "valueTable": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-9a-f]{64}$": {
+          "$ref": "#/$defs/TaggedValue"
+        }
+      }
+    },
+    "notProvable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "reason",
+          "detail"
+        ],
+        "properties": {
+          "exportPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "call": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "unsupported"
+              },
+              {
+                "type": "string",
+                "const": "redacted"
+              },
+              {
+                "type": "string",
+                "const": "unfinished-call"
+              },
+              {
+                "type": "string",
+                "const": "no-integrity"
+              },
+              {
+                "type": "string",
+                "const": "mocked"
+              },
+              {
+                "type": "string",
+                "const": "depth-limit"
+              },
+              {
+                "type": "string",
+                "const": "read-threw"
+              },
+              {
+                "type": "string",
+                "const": "proxy"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/Pratham2994/lich/main/packages/core/schema/soul.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "TaggedValue": {
+      "type": "object",
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "enum": [
+            "undefined",
+            "null",
+            "boolean",
+            "number",
+            "bigint",
+            "string",
+            "array",
+            "object",
+            "date",
+            "regexp",
+            "error",
+            "map",
+            "set",
+            "binary",
+            "symbol",
+            "function",
+            "promise",
+            "iterator",
+            "class",
+            "ref",
+            "tableRef",
+            "unsupported",
+            "redacted"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "undefined"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "undefined"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "null"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "boolean"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "boolean"
+              },
+              "v": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "number"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "number"
+              },
+              "v": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "const": "NaN"
+                  },
+                  {
+                    "type": "string",
+                    "const": "Infinity"
+                  },
+                  {
+                    "type": "string",
+                    "const": "-Infinity"
+                  },
+                  {
+                    "type": "string",
+                    "const": "-0"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "bigint"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "bigint"
+              },
+              "v": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]*)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "string"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "string"
+              },
+              "v": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "array"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "array"
+              },
+              "v": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "hole"
+                      ],
+                      "properties": {
+                        "hole": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "props": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "accessor": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "enumerable": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "object"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v",
+              "proto"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "object"
+              },
+              "v": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "accessor": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "enumerable": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "proto": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "object"
+                  },
+                  {
+                    "type": "string",
+                    "const": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "date"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "date"
+              },
+              "v": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "const": "invalid"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "regexp"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "source",
+              "flags",
+              "lastIndex"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "regexp"
+              },
+              "source": {
+                "type": "string"
+              },
+              "flags": {
+                "type": "string"
+              },
+              "lastIndex": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "error"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "name",
+              "message"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "error"
+              },
+              "name": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "code": {
+                "$ref": "#/$defs/TaggedValue"
+              },
+              "cause": {
+                "$ref": "#/$defs/TaggedValue"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TaggedValue"
+                }
+              },
+              "own": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "accessor": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "enumerable": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "stack": {
+                "type": "string"
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "map"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "map"
+              },
+              "v": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "additionalItems": false,
+                  "items": [
+                    {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    {
+                      "$ref": "#/$defs/TaggedValue"
+                    }
+                  ],
+                  "minItems": 2
+                }
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "set"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "set"
+              },
+              "v": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/TaggedValue"
+                }
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "binary"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "sub",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "binary"
+              },
+              "sub": {
+                "type": "string",
+                "minLength": 1
+              },
+              "v": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "symbol"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "kind"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "symbol"
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "registered"
+                  },
+                  {
+                    "type": "string",
+                    "const": "well-known"
+                  },
+                  {
+                    "type": "string",
+                    "const": "unique"
+                  }
+                ]
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "function"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "callbackId",
+              "name",
+              "length"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "function"
+              },
+              "callbackId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "promise"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "state"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "promise"
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "status"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "const": "pending"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "value",
+                      "at"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "const": "fulfilled"
+                      },
+                      "value": {
+                        "$ref": "#/$defs/TaggedValue"
+                      },
+                      "at": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "status",
+                      "reason",
+                      "at"
+                    ],
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "const": "rejected"
+                      },
+                      "reason": {
+                        "$ref": "#/$defs/TaggedValue"
+                      },
+                      "at": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                ]
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "iterator"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "async",
+              "yields",
+              "end"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "iterator"
+              },
+              "async": {
+                "type": "boolean"
+              },
+              "yields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "at"
+                  ],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "end": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "at"
+                ],
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "return"
+                      },
+                      {
+                        "type": "string",
+                        "const": "throw"
+                      },
+                      {
+                        "type": "string",
+                        "const": "early"
+                      },
+                      {
+                        "type": "string",
+                        "const": "unfinished"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "$ref": "#/$defs/TaggedValue"
+                  },
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "class"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "className",
+              "own"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "class"
+              },
+              "className": {
+                "type": "string"
+              },
+              "own": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key"
+                  ],
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "value": {
+                      "$ref": "#/$defs/TaggedValue"
+                    },
+                    "accessor": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "enumerable": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "instanceId": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "ref"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "ref"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "ref"
+              },
+              "ref": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "tableRef"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "key"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "tableRef"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "unsupported"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "v"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "unsupported"
+              },
+              "v": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "redacted"
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "required": [
+              "t",
+              "typeName",
+              "reason"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "const": "redacted"
+              },
+              "typeName": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
