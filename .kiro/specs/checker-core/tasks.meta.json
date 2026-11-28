@@ -40,6 +40,16 @@
         "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
         "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
         "timestamp": 1795866157749
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867972546
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470155
       }
     ],
     "3. Write the Network_Guard": [
@@ -98,6 +108,16 @@
         "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
         "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
         "timestamp": 1795866157993
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867973613
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470592
       }
     ],
     "6.1 Start, time, kill and restart one Side_Process": [
@@ -105,6 +125,16 @@
         "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
         "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
         "timestamp": 1795866158051
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867974004
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470998
       }
     ],
     "6.2 Add batches, the Run_Log and the State_Rebuild": [
@@ -164,6 +194,20 @@
         "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
         "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
         "timestamp": 1795866158573
+      }
+    ],
+    "2. Write the fixtures in `fixtures/checker/`": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470290
+      }
+    ],
+    "5. Write the Worker": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470844
       }
     ]
   }

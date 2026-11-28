@@ -23,7 +23,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.1, 1.2, 1.5, 12.7, 19.7, 20.1, 20.4_
 
-- [ ] 2. Write the fixtures in `fixtures/checker/`
+- [x] 2. Write the fixtures in `fixtures/checker/`
   - [x] 2.1 Write the fixture packages, the revivals and the pins
     - Files: `fixtures/checker/package.json`, `fixtures/checker/package-lock.json`, `fixtures/checker/async-fixture/**`, `fixtures/checker/revivals/**`, `fixtures/checker/pins/url-regex@5.0.0.json`, `fixtures/checker/pins/lich-async-fixture@1.0.0.json`
     - Write `package.json` as a folder that is not a workspace, following `fixtures/capture/package.json`, with `url-regex` pinned at exactly `5.0.0`. Run `npm install` in that folder to write its own `package-lock.json`.
@@ -35,7 +35,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Write `pins/url-regex@5.0.0.json` with the name, version and `integrity` of each dependency of url-regex 5.0.0 as `package-lock.json` gives them (the design expects `ip-regex` 4.3.0 and `tlds` 1.261.0). Write `pins/lich-async-fixture@1.0.0.json` as `[]`.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.8_
-  - [~] 2.2 Write the Fixture_Script and record the souls and the Tarball_Cache
+  - [x] 2.2 Write the Fixture_Script and record the souls and the Tarball_Cache
     - Files: `fixtures/checker/record.ts`, `fixtures/checker/souls/*.json`, `fixtures/checker/cache/**`
     - Write `record.ts` following `fixtures/capture/capture.ts`. It runs from its own folder after `npm ci`, with the built `@lich/core` from `packages/core/dist`.
     - For each registry package (url-regex 5.0.0 and each pin), run `npm pack <name>@<version>`, check the bytes against the lockfile `integrity`, and write the tarball to `cache/<name>/-/<base>-<version>.tgz`.
@@ -68,7 +68,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 19.2, 20.3_
 
-- [ ] 5. Write the Worker
+- [x] 5. Write the Worker
   - [x] 5.1 Write the Worker's load, call and encode path
     - Files: `packages/checker/src/worker.cts` (this task creates the file and writes the load, the call loop, the argument and result walks, Instance_State and the Sandbox_Block classification)
     - Load `@lich/core` with `require` from the absolute path the parent passes as an argument. Use `import type` for core's types.
@@ -82,7 +82,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Exit with code 70 on an uncaught exception or unhandled rejection from the package, and 71 on a broken parent message.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.9, 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 9.1, 9.2, 9.3, 11.2, 11.5, 12.1, 13.1, 13.2, 20.3_
-  - [~] 5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker
+  - [x] 5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker
     - Files: `packages/checker/src/worker.cts` (this task adds the Callback_Stand_In, the Started counter, the settlement waits, `finish`, `rebuild` and `resume`)
     - Extend the argument walk to put the Callback_Stand_In for each `function` node's Callback_Id in place, one stand-in per Callback_Id per Side_Process.
     - Invocation k of Callback_Id c answers from the k-th recorded `callback` call for c. Log `{ callbackId, index, args, during }`, with each argument encoded by its own `encode` call. An invocation past the recorded count logs `extra: true` and throws an `Error` naming the Callback_Id.
@@ -94,7 +94,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 10.6, 10.7_
 
 - [ ] 6. Write the Side_Controller
-  - [~] 6.1 Start, time, kill and restart one Side_Process
+  - [x] 6.1 Start, time, kill and restart one Side_Process
     - Files: `packages/checker/src/side.ts` (this task creates the file and writes `runSide` with every call sent one at a time)
     - Write `SideOptions` and `runSide(options, plan)` as the design gives them. Add one option field for a shared set of live Side_Processes, so the Check_Function can stop every process it started.
     - For a `nodePath` other than `process.execPath`, run `<nodePath> --version` once and cache it. Pick `--permission` for 22.13 and later and `--experimental-permission` for 22.12. Below 22.12 gives `worker-failed`.
