@@ -24,7 +24,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - _Requirements: 1.1, 1.2, 1.5, 12.7, 19.7, 20.1, 20.4_
 
 - [ ] 2. Write the fixtures in `fixtures/checker/`
-  - [~] 2.1 Write the fixture packages, the revivals and the pins
+  - [x] 2.1 Write the fixture packages, the revivals and the pins
     - Files: `fixtures/checker/package.json`, `fixtures/checker/package-lock.json`, `fixtures/checker/async-fixture/**`, `fixtures/checker/revivals/**`, `fixtures/checker/pins/url-regex@5.0.0.json`, `fixtures/checker/pins/lich-async-fixture@1.0.0.json`
     - Write `package.json` as a folder that is not a workspace, following `fixtures/capture/package.json`, with `url-regex` pinned at exactly `5.0.0`. Run `npm install` in that folder to write its own `package-lock.json`.
     - Write `async-fixture/` as the CommonJS package `lich-async-fixture` 1.0.0 with no dependencies, exporting `each(items, fn)`, `later(value, fail)` and `range(n)` as the design's "Fixtures" section describes.
@@ -47,7 +47,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 21.1, 21.2, 21.6, 21.9, 21.10_
 
-- [~] 3. Write the Network_Guard
+- [x] 3. Write the Network_Guard
   - Files: `packages/checker/src/guard.cts`
   - Replace `net.Socket.prototype.connect`, `dns.lookup`, every `dns.resolve*` function, the same functions on `dns.promises`, the methods of `dns.Resolver.prototype` and `dns.promises.Resolver.prototype`, and `dgram.createSocket`.
   - Each replacement logs `{ api, target }` and throws an `Error` with `code: "ERR_LICH_NETWORK_BLOCKED"`.
@@ -55,7 +55,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 5.6, 13.1, 13.2_
 
-- [~] 4. Write the Installer
+- [x] 4. Write the Installer
   - Files: `packages/checker/src/install.ts`
   - Write `prepareSides(pkg, newDir, souls)` and `prepareNewSide(sides, dir)` as the design's "Installer" section gives them.
   - Create the Work_Folder with `fs.mkdtemp` under `os.tmpdir()` and take its `fs.realpath`. Use the layout `node_modules/`, `old/node_modules/<name>/` and `new/node_modules/<name>/`.
@@ -69,7 +69,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 19.2, 20.3_
 
 - [ ] 5. Write the Worker
-  - [~] 5.1 Write the Worker's load, call and encode path
+  - [x] 5.1 Write the Worker's load, call and encode path
     - Files: `packages/checker/src/worker.cts` (this task creates the file and writes the load, the call loop, the argument and result walks, Instance_State and the Sandbox_Block classification)
     - Load `@lich/core` with `require` from the absolute path the parent passes as an argument. Use `import type` for core's types.
     - On `load`, load the package with `createRequire(<side folder>/index.cjs)(packageName)`. On `ERR_REQUIRE_ESM`, `ERR_REQUIRE_ASYNC_MODULE` or `ERR_PACKAGE_PATH_NOT_EXPORTED`, resolve the root export with the `node`, `import` and `default` conditions (or `module` and `main`) and load it with `import(pathToFileURL(file))`. Reply `ready` with the Node version, locale and time zone from `Intl.DateTimeFormat().resolvedOptions()`, or `load-failed`.
@@ -127,7 +127,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 5.10, 6.2, 7.4, 7.5, 7.6, 7.7, 10.7, 12.2, 12.3, 12.4, 12.5, 12.6, 13.3, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 15.1, 15.2, 15.3, 15.5, 19.3_
 
-- [~] 8. Write the Report_Builder
+- [x] 8. Write the Report_Builder
   - Files: `packages/checker/src/report.ts`
   - Write `buildReport(args)` with every field in the design's table: the format version, package, versions, `fix` from the New_Side's `package.json`, one `SoulUsage` per replayed soul in input order, the totals, the empty lists, `mutation`, `seed` with the sha256 of the empty string, the seven `safety` entries as `not run`, `aiCredits`, the times and `stepMs`. Leave `diff`, `specRef` and `nodeCompat` absent.
   - Set `allMatched` true only when the soul has at least one Replayed_Call and all matched.
