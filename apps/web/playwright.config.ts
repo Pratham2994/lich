@@ -17,6 +17,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
+        // The app then shows its still states, so no test waits on an animation.
+        reducedMotion: "reduce",
         // WebGL runs on Chromium's software renderer, SwiftShader, as it does
         // on CI machines without a GPU. A real GPU driver logs its own
         // performance warnings to the console, which the console check counts.
