@@ -31,9 +31,13 @@ function read(): MotionTokens {
     for (const name of Array.from(rule.style)) {
       const value = rule.style.getPropertyValue(name).trim();
       if (name.startsWith("--dur-")) {
-        const match = /^(\d+(?:\.\d+)?)ms$/.exec(value);
-        if (!match?.[1]) throw new Error(`Motion token ${name} must be in ms, got "${value}"`);
-        durations.set(name, Number(match[1]));
+        // tokens.css writes ms, but the build's CSS minifier rewrites a value
+        // to seconds where that is shorter (100ms becomes .1s), so both are read.
+        const match = /^(\d*\.?\d+)(ms|s)$/.exec(value);
+        if (!match?.[1]) throw new Error(`Motion token ${name} must be in ms or s, got "${value}"`);
+        const amount = Number(match[1]);
+        // Every token is a whole number of ms; rounding drops the float error of .14 * 1000.
+        durations.set(name, match[2] === "s" ? Math.round(amount * 1000) : amount);
       } else if (name.startsWith("--ease-js-")) {
         eases.set(name, value);
       }

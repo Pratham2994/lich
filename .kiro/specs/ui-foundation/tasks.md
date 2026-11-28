@@ -152,7 +152,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 17.1, 17.2, 17.5, 17.6, 17.7, 17.8, 17.9, 17.10, 17.11_
 
-- [ ] 9. Wire the app together
+- [x] 9. Wire the app together
   - Replace `src/App.tsx` with the shell layout: the "Skip to the screen" link first in the tab order, the shared SVG definitions, the Edge_Strip, the Lift_Panel, the stage with the Page_Stage, and the Guide. Set `document.title`, `html[data-room]` and `html[data-screen]` per route
   - Replace `src/main.tsx`: import the eight `@fontsource` weight files and the stylesheets, start the engine load, set `gsap.config({ nullTargetWarn: false })`, set `history.scrollRestoration = "manual"`, wait for the four first faces or 1,500 ms at most, then mount
   - Preload every other screen's chunk in idle time 1.2 s after the engine loads, or 4 s after start if the engine has not loaded by then

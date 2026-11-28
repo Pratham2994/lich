@@ -5,15 +5,33 @@ import type { Route } from "../router";
 // because a leaving page keeps showing the route it was opened for.
 export type ScreenProps = { route: Route };
 export type Screen = ComponentType<ScreenProps>;
+
 export type LazyScreen = Screen & {
-  /** Fetches the screen's chunk once. A failed fetch is forgotten, so the next call tries again. */
+  /**
+   * Fetches the screen's chunk once. After a failed fetch the next call
+   * tries again; render never calls this, so a failure is not retried in a loop.
+   */
   preload: () => Promise<Screen>;
 };
 
-// React's `use` reads `status` and `value` off a promise before it suspends.
-// Marking the promise fulfilled ourselves means a chunk fetched by an idle
-// preload renders straight away, even though React never saw that promise.
-type Tracked<T> = Promise<T> & { status?: "fulfilled"; value?: T };
+// React's `use` reads `status` and `value` (or `reason`) off a promise before
+// it suspends. Marking the promise settled ourselves means a chunk fetched by
+// an idle preload renders straight away, even though React never saw that
+// promise, and a failed fetch is thrown to the error boundary at once.
+type Tracked<T> = Promise<T> & ({ status?: undefined } | Settled<T>);
+type Settled<T> = { status: "fulfilled"; value: T } | { status: "rejected"; reason: unknown };
+
+function mark<T>(promise: Tracked<T>, settled: Settled<T>): void {
+  const target: { status?: string; value?: T; reason?: unknown } = promise;
+  target.status = settled.status;
+  if (settled.status === "fulfilled") target.value = settled.value;
+  else target.reason = settled.reason;
+}
+
+/** True for a screen in its own chunk, which can be fetched ahead of time. */
+export function isLazyScreen(screen: Screen): screen is LazyScreen {
+  return "preload" in screen && typeof screen.preload === "function";
+}
 
 /**
  * A screen in its own chunk. Not React.lazy: that suspends for a tick even
@@ -23,18 +41,17 @@ type Tracked<T> = Promise<T> & { status?: "fulfilled"; value?: T };
 export function lazyScreen(load: () => Promise<Screen>): LazyScreen {
   let cached: Tracked<Screen> | null = null;
 
-  function preload(): Promise<Screen> {
-    if (cached !== null) return cached;
+  function fetchChunk(): Tracked<Screen> {
     const pending: Tracked<Screen> = load().then(
       (screen) => {
-        pending.status = "fulfilled";
-        pending.value = screen;
+        mark(pending, { status: "fulfilled", value: screen });
         return screen;
       },
       (error: unknown) => {
-        // Forget the failure so a later visit fetches again, and rethrow so
-        // the error boundary round the page sees it.
-        if (cached === pending) cached = null;
+        // Kept, not forgotten: React renders the suspended screen again when
+        // the fetch settles, and a fresh fetch then would suspend again, so
+        // the failure would never reach the error boundary.
+        mark(pending, { status: "rejected", reason: error });
         throw error;
       },
     );
@@ -42,10 +59,22 @@ export function lazyScreen(load: () => Promise<Screen>): LazyScreen {
     return pending;
   }
 
+  // Render's way in: the one fetch, whether it is pending, done or failed.
+  function current(): Tracked<Screen> {
+    return cached ?? fetchChunk();
+  }
+
+  // Everyone else's way in (a navigation, the idle preload): a failed fetch is
+  // dropped and tried again, so the next visit to the screen loads it.
+  function preload(): Promise<Screen> {
+    if (cached?.status === "rejected") cached = null;
+    return current();
+  }
+
   function Lazy(props: ScreenProps) {
     // Suspends on the one fetch until the chunk arrives; the Page_Stage's
     // Suspense fallback is empty, so a deep link shows nothing until then.
-    const Loaded = use(preload());
+    const Loaded = use(current());
     return <Loaded {...props} />;
   }
 
