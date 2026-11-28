@@ -160,8 +160,8 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/wrap.ts`
     - _Requirements: 5.1, 5.2, 5.3, 5.6, 5.7, 6.1, 6.2, 6.5, 6.6_
 
-- [ ] 6. Load the Recording_Hook into each Test_Process
-  - [~] 6.1 Write `src/hooks.ts`
+- [x] 6. Load the Recording_Hook into each Test_Process
+  - [x] 6.1 Write `src/hooks.ts`
     - Export `moduleShape(entryPath)`, which decides from the Target_Copy's `package.json` `type`, the entry's extension and `exports` whether the Target is CommonJS or ESM. `run.ts` uses it for the Node floor check.
     - Export `install(options)`, which installs nothing on import. It patches `Module.prototype._compile` so that the Target_Copy's main file gets `module.exports` replaced with the Wrapped_Value. For an ESM Target it calls `module.registerHooks` with the `resolve` and `load` hooks from the design, reading the export names with `es-module-lexer`'s `initSync` and `parse` from the source on disk.
     - Write a Not_Provable_Entry with reason `unsupported` for each `export *` in the ESM Target_Copy, naming the re-exported module.
@@ -174,7 +174,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/hooks.ts`
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6, 3.7, 11.5, 12.5, 15.3, 16.2_
 
-  - [~] 6.2 Write `src/register.cts`
+  - [x] 6.2 Write `src/register.cts`
     - Read the Target name, the Target_Copy entry path and the Soul_Dir from `LICH_RECORDER_TARGET`, `LICH_RECORDER_TARGET_PATH` and `LICH_RECORDER_SOUL_DIR`. The Soul_Dir is a third variable on top of the two the design names, because a worker's working folder can differ from `projectDir`. When any of them is missing, do nothing.
     - Load `./hooks.js` with `require` and call `install`.
     - Write nothing to standard output or standard error.
@@ -182,7 +182,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/register.cts`
     - _Requirements: 2.6, 4.1, 4.4, 12.2, 12.6_
 
-  - [~] 6.3 Write the Jest setup file and its bundle
+  - [x] 6.3 Write the Jest setup file and its bundle
     - Write `src/jest-setup.ts`. It reads the same three variables as `register.cts`, then calls `jest.mock(<entry path>, () => wrapNamespace(jest.requireActual(<entry path>)))` and writes the `load` event inside that factory. Declare the small part of the `jest` global it uses as a local type, so the package needs no Jest dependency.
     - It imports only `wrap.ts`, `writer.ts`, `env.ts`, `segment.ts` and `@lich/core`. Jest loads one copy per test file, so each test file gets its own Id_Prefix and Process_File from `writer.ts`.
     - Write `rolldown.config.js`: input `dist/jest-setup.js`, output `dist/jest-setup.cjs`, CommonJS format for the Node platform, with Node core modules kept as `require` calls.
@@ -208,7 +208,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/merge.ts`
     - _Requirements: 1.3, 9.8, 11.2, 11.3, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 14.2, 14.3, 14.4, 14.5, 14.6, 14.10, 17.2_
 
-- [~] 8. Write the Record_Function in `src/run.ts`
+- [x] 8. Write the Record_Function in `src/run.ts`
   - Export `record`, `RecordOptions`, `RecordResult` and `NotWritten` as the design gives them, and follow steps 1 to 9 of its "`run.ts`" section.
   - Resolve the Target with `createRequire` on the Project's `package.json` path, falling back to the Target's `package.json`. Use `moduleShape` from `hooks.ts`, and stop an ESM Target on a Node below 22.15.0 with an error that names the version found and 22.15.0.
   - Point the preload at `new URL("../dist/register.cjs", import.meta.url)`, which gives the same file from `src/` and from `dist/`. Add it to the existing `NODE_OPTIONS` as `--require "<path>"`, with the raw path in double quotes and no extra escaping.
@@ -220,12 +220,12 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
   - Owns: `packages/recorder/src/run.ts`
   - _Requirements: 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.5, 4.1, 4.2, 16.3, 16.4, 17.1, 17.2_
 
-- [~] 9. Checkpoint: the Recorder builds as a whole
+- [x] 9. Checkpoint: the Recorder builds as a whole
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root. `npm test` runs only the existing core tests at this point.
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Write the end-to-end tests
-  - [~] 10.1 Write the test harness
+  - [-] 10.1 Write the test harness
     - Write `packages/recorder/test/global-setup.ts`. It runs the `build` scripts of `@lich/core` and then `@lich/recorder`, then `npm ci` in each fixture folder. Add it as `globalSetup` in the root `vitest.config.ts`.
     - Write `packages/recorder/test/helpers.ts` with:
       - a function that runs a fixture's command without the Recorder and returns its exit code
@@ -237,7 +237,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/global-setup.ts`, `packages/recorder/test/helpers.ts`, `vitest.config.ts`
     - _Requirements: 13.8, 13.10, 16.3, 18.1, 18.7, 18.10_
 
-  - [~] 10.2 Write the end-to-end test of the CommonJS fixture
+  - [ ] 10.2 Write the end-to-end test of the CommonJS fixture
     - In `packages/recorder/test/cjs-node-test.test.ts`, write one test that calls `record` on `fixtures/recorder/cjs node-test é/` with no `command`, so it runs the default `npm test`.
     - Check the `RecordResult`: exit code 0, a Soul_File path, no `notWritten`, `mocked` false, `otherCopies` 0, `processes` 2, and the pinned counts of Soul_Calls and Not_Provable_Entries.
     - Check the soul with the helpers from 10.1, and these pinned values: `false` as the result of `test("not-a-url")` on the exact RegExp, the `match` results, one outer `Symbol.replace` call with its replacer `callback` calls and no inner `exec` call, `lastIndex` in `stateBefore` and `stateAfter`, `behaviourIdsOf` for the factory call giving the RegExp's Instance_Id, and the integrity token copied from the fixture's `package-lock.json`. Check `source` is `ci` with `repo`, `commit` and `runId` when `GITHUB_ACTIONS` is `true`, and `local` otherwise.
@@ -247,7 +247,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/cjs-node-test.test.ts`
     - _Requirements: 2.4, 2.9, 6.5, 13.10, 14.4, 14.7, 14.8, 16.1, 16.4, 18.2, 18.5, 18.7, 18.8, 18.11_
 
-  - [~] 10.3 Write the end-to-end tests of the Vitest fixture, one per pool
+  - [ ] 10.3 Write the end-to-end tests of the Vitest fixture, one per pool
     - In `packages/recorder/test/esm-vitest.test.ts`, write two tests, one with `--pool=forks` and one with `--pool=threads`. They share one fixture folder, and Vitest runs the tests of one file in order, so the two runs never overlap.
     - Each test calls `record` with a command that runs the fixture's Vitest with `--reporter=json` and an `--outputFile` in a fresh temporary folder. The run without the Recorder uses the same command.
     - Before each run, remove the outer Vitest's `VITEST` and `VITEST_*` variables from `process.env`, and restore them afterwards, so the inner Vitest does not take them as its own.
@@ -256,7 +256,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/esm-vitest.test.ts`
     - _Requirements: 16.1, 18.2, 18.4, 18.5, 18.7, 18.8, 18.11_
 
-  - [~] 10.4 Write the end-to-end test of the Jest fixture
+  - [ ] 10.4 Write the end-to-end test of the Jest fixture
     - In `packages/recorder/test/jest.test.ts`, write one test that calls `record` with a command that runs the fixture's Jest with `--json` and an `--outputFile` in a fresh temporary folder. The run without the Recorder uses the same command.
     - Check the same `RecordResult` fields as 10.2, with `processes` 2, one per test file. Pin the call count and the named results.
     - Check that the test of the project's own setup file passed in both runs, which shows the Jest_Setup kept it in the list.
@@ -264,7 +264,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/jest.test.ts`
     - _Requirements: 4.2, 4.3, 12.3, 16.1, 18.2, 18.5, 18.7, 18.8, 18.11_
 
-  - [~] 10.5 Write the end-to-end test of the mocha fixture
+  - [ ] 10.5 Write the end-to-end test of the mocha fixture
     - In `packages/recorder/test/mocha-esm.test.ts`, write one test that calls `record` on `fixtures/recorder/mocha-esm/` with a command that runs mocha with the `json` reporter writing to a fresh temporary folder. The run without the Recorder uses the same command.
     - Check the same `RecordResult` fields as 10.2, with `processes` 1. Pin the call count.
     - Pin these Soul_Calls: the `construct` call and both `method` calls on the class instance with Sequence_Numbers 0 and 1; the async call whose promise settled `fulfilled` with an instance that a later `method` call targets; the generator call with each value taken and its `return` end; a call on the default export; and the call made through `lib/load.cjs`.
@@ -273,7 +273,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/mocha-esm.test.ts`
     - _Requirements: 3.3, 3.4, 9.3, 9.6, 9.10, 16.1, 18.3, 18.5, 18.6, 18.7, 18.8, 18.11_
 
-- [~] 11. Final checkpoint: run the root checks on Node 22 and Node 24
+- [ ] 11. Final checkpoint: run the root checks on Node 22 and Node 24
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root on Node 22 and again on Node 24, and fix what fails in `packages/recorder/src`. Never change a fixture or a pinned value to make a test pass.
   - Tick every task in this file.
   - Ensure all tests pass, ask the user if questions arise.

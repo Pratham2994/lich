@@ -291,6 +291,21 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969123
+      },
+      {
+        "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795875791461
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876426688
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876594196
       }
     ],
     "6.2 Write `src/register.cts`": [
@@ -298,6 +313,16 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969189
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876594547
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876935614
       }
     ],
     "6.3 Write the Jest setup file and its bundle": [
@@ -305,6 +330,16 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969276
+      },
+      {
+        "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795875791828
+      },
+      {
+        "executionId": "878c2a17-bf71-4402-83ce-3ad5196a50d0",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876394689
       }
     ],
     "7.1 Write `src/mocks.ts`": [
@@ -346,6 +381,26 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969540
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876597608
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876956422
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876959681
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795877067730
       }
     ],
     "9. Checkpoint: the Recorder builds as a whole": [
@@ -353,6 +408,16 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969631
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795877069668
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795877121861
       }
     ],
     "10.1 Write the test harness": [
@@ -360,6 +425,11 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795868969708
+      },
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795877123280
       }
     ],
     "10.2 Write the end-to-end test of the CommonJS fixture": [
@@ -430,6 +500,13 @@
         "executionId": "a3192a7d-6892-4e37-ae82-dd54111541c2",
         "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
         "timestamp": 1795875696215
+      }
+    ],
+    "6. Load the Recording_Hook into each Test_Process": [
+      {
+        "executionId": "95343bc9-ebc8-47c6-bb89-283b5036a8d8",
+        "chatSessionId": "sess_657a3b7e-979e-4524-92ed-43a52b6e9cf0",
+        "timestamp": 1795876935825
       }
     ]
   }
