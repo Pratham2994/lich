@@ -33,7 +33,7 @@ const ROOT_DEP_FIELDS = [
 // devDependencies of a non-root package are never installed, so they are not edges.
 const CHILD_DEP_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"] as const;
 
-export function parseLockfile(text: string): ParsedLockfile {
+export function parseLockfile(text: string, packageJsonText?: string): ParsedLockfile {
   let doc: unknown;
   try {
     doc = JSON.parse(text);
@@ -42,14 +42,28 @@ export function parseLockfile(text: string): ParsedLockfile {
   }
   if (!isObject(doc)) throw new Error("lockfile is not valid JSON");
   const version = doc.lockfileVersion;
+  const rootDeps = packageJsonText === undefined ? undefined : manifestDeps(packageJsonText);
   let graph: Graph;
-  if (version === 1) graph = graphFromV1(doc);
-  else if (version === 2 || version === 3) graph = graphFromPackages(doc);
+  if (version === 1) graph = graphFromV1(doc, rootDeps);
+  else if (version === 2 || version === 3) graph = graphFromPackages(doc, rootDeps);
   else throw new Error(`lockfile version ${String(version)} is not supported`);
   return summarise(String(version), graph);
 }
 
-function graphFromPackages(doc: Json): Graph {
+// The project's own package.json is the only record of what it asked for, so when the caller
+// passes it, it decides the direct names for every lockfile version (design, Decision 17).
+function manifestDeps(text: string): string[] {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    throw new Error("package.json is not valid JSON");
+  }
+  if (!isObject(doc)) throw new Error("package.json is not valid JSON");
+  return depNames(doc, ROOT_DEP_FIELDS);
+}
+
+function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
   const packages = isObject(doc.packages) ? doc.packages : {};
   const index = new Map<string, number>();
   const keys: string[] = [];
@@ -84,13 +98,13 @@ function graphFromPackages(doc: Json): Graph {
   });
 
   const rootEntry = isObject(packages[""]) ? packages[""] : {};
-  const roots = depNames(rootEntry, ROOT_DEP_FIELDS)
+  const roots = (rootDeps ?? depNames(rootEntry, ROOT_DEP_FIELDS))
     .map((dep) => resolve("", dep))
     .filter((n): n is number => n !== undefined);
   return { nodes, edges, roots };
 }
 
-function graphFromV1(doc: Json): Graph {
+function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
   const nodes: InstalledPair[] = [];
   const edges: number[][] = [];
   const topLevel: number[] = [];
@@ -112,7 +126,7 @@ function graphFromV1(doc: Json): Graph {
     return scope;
   };
 
-  addScope(isObject(doc.dependencies) ? doc.dependencies : {}, [], true);
+  const topScope = addScope(isObject(doc.dependencies) ? doc.dependencies : {}, [], true);
   // Scopes are built before resolving, because a `requires` can name a sibling listed later.
   const resolvable: { node: number; entry: Json; chain: Map<string, number>[] }[] = [];
   for (let i = 0; i < pending.length; i++) {
@@ -134,8 +148,11 @@ function graphFromV1(doc: Json): Graph {
     }
   }
 
-  // No root manifest in version 1, so direct means "nothing else requires it" (design, Decision 17).
-  const roots = topLevel.filter((n) => !required.has(n));
+  // Version 1 has no root manifest, so without package.json direct means "nothing else
+  // requires it" (design, Decision 17). Names absent from the lockfile are not installed.
+  const roots = rootDeps
+    ? rootDeps.map((dep) => topScope.get(dep)).filter((n): n is number => n !== undefined)
+    : topLevel.filter((n) => !required.has(n));
   return { nodes, edges, roots };
 }
 

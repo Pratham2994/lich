@@ -174,13 +174,16 @@ function applyOutcome(target: RepoTarget, outcome: RepoOutcome, failed: Set<Pack
   for (const state of target.states) {
     if (typeof committedDate === "string") state.lastCommit = committedDate;
     if (node.isArchived === true) {
-      // Repos archived before GitHub recorded the date have a null `archivedAt`. The schema
+      // Repos archived before GitHub recorded the date have a null `archivedAt`. An archived
+      // repo takes no pushes, so `pushedAt` is the closest known date (Decision 18). The schema
       // needs a string, and an empty one says the date is unknown without inventing one.
-      state.reasons.push({
-        kind: "archived",
-        repoUrl: target.url,
-        archivedAt: typeof node.archivedAt === "string" ? node.archivedAt : "",
-      });
+      const archivedAt =
+        typeof node.archivedAt === "string"
+          ? node.archivedAt
+          : typeof node.pushedAt === "string"
+            ? node.pushedAt
+            : "";
+      state.reasons.push({ kind: "archived", repoUrl: target.url, archivedAt });
     }
   }
 }

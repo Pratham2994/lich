@@ -129,8 +129,8 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Tick every task in this file.
   - _Requirements: 1.1, 10.2_
 
-- [ ] 8. Read direct names from `package.json` and fix the archive date
-  - [ ] 8.1 Use `package.json` for direct names and fall back to `pushedAt` for the archive date
+- [x] 8. Read direct names from `package.json` and fix the archive date
+  - [x] 8.1 Use `package.json` for direct names and fall back to `pushedAt` for the archive date
     - Add `packageJsonText?: string` to `ScanOptions` in `src/index.ts` and pass it to the lockfile parser.
     - In `src/lockfile.ts`, when `packageJsonText` is given, parse it. Bad JSON throws "package.json is not valid JSON". Take direct names from the keys of its four dependency fields for lockfile versions 1, 2 and 3, and ignore names absent from the lockfile. Without it, keep the current rules (design, Decision 17).
     - In `src/github.ts`, an archived repo with no `archivedAt` uses `pushedAt`. Use the empty string only when both are missing (design, Decision 18).
@@ -138,7 +138,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npx tsc -b packages/scanner` and `npx eslint packages/scanner`.
     - _Requirements: 1.7, 2.8, 2.9, 2.10, 2.11, 5.6, 5.7_
 
-  - [ ] 8.2 Cover direct names in the end-to-end test, then run the full check
+  - [x] 8.2 Cover direct names in the end-to-end test, then run the full check
     - In `packages/scanner/test/scan.e2e.test.ts`, add a case that scans `fixtures/scan-project/v1/package-lock.json` with `packageJsonText` read from `fixtures/scan-project/package.json`, the same fixed `now` and the Fake_Fetch. Check each dead entry's direct flag against plain fixed values written in the test.
     - Use the saved responses. Add a response to `responses.json` only if the case makes a request that no saved response holds, and save only that one, with no secret. Do not change the existing expected values.
     - Run `npx vitest run packages/scanner`, then the root `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` once. Tick task 8.

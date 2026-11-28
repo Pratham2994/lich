@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 const ROOT = new URL("../../../", import.meta.url);
 const V1 = "fixtures/scan-project/v1/package-lock.json";
 const V3 = "fixtures/scan-project/v3/package-lock.json";
+const PACKAGE_JSON = "fixtures/scan-project/package.json";
 const SAVED = JSON.parse(readFileSync(new URL("fixtures/responses.json", import.meta.url), "utf8")) as {
   now: string;
   responses: Record<string, { status: number; body: unknown }>;
@@ -40,9 +41,10 @@ function fakeFetch(failNpm = false): typeof globalThis.fetch {
   };
 }
 
-async function run(file: string, failNpm = false): Promise<ScanResult> {
+async function run(file: string, failNpm = false, packageJsonText?: string): Promise<ScanResult> {
   unknownRequests = [];
   const result = await scan(readLockfile(file), {
+    ...(packageJsonText === undefined ? {} : { packageJsonText }),
     fetch: fakeFetch(failNpm),
     githubToken: TOKEN,
     now: new Date(SAVED.now),
@@ -219,6 +221,19 @@ describe("scan end to end", () => {
 
     expect(result.dead.map(({ name, versions, direct }) => ({ name, versions, direct }))).toEqual(EXPECTED_SHAPE);
     expect(result).toEqual(expected(lockfileVersion));
+  });
+
+  it("takes the direct names from package.json for a version 1 lockfile", async () => {
+    const result = await run(V1, false, readLockfile(PACKAGE_JSON));
+
+    expect(result.dead.map(({ name, direct }) => ({ name, direct }))).toEqual([
+      { name: "devtools-detect", direct: true },
+      { name: "is-number", direct: true },
+      { name: "url-regex", direct: true },
+      { name: "uuid", direct: true },
+    ]);
+    expect(result).toEqual(expected("1"));
+    await expect(scan(readLockfile(V1), { packageJsonText: "{" })).rejects.toThrow("package.json is not valid JSON");
   });
 
   it("marks npm not answered and drops npm reasons when every npm request fails", async () => {

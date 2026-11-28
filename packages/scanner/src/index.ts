@@ -25,6 +25,7 @@ export type RevivalLookup = (name: string) => RevivalInfo | Promise<RevivalInfo>
 export interface ScanOptions {
   fetch?: typeof globalThis.fetch; // default: global fetch
   githubToken?: string; // no token: repo-host is not answered
+  packageJsonText?: string; // root package.json text; when given, it decides the direct names
   now?: Date; // default: new Date()
   nodeVersion?: string; // for replacement engines, e.g. "22.12.0"
   revivalLookup?: RevivalLookup; // none: revival { exists: false }
@@ -108,8 +109,8 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     ...(options.githubToken === undefined ? {} : { githubToken: options.githubToken }),
   };
 
-  // 1. Parse. A bad lockfile throws here, which rejects the promise.
-  const parsed = parseLockfile(lockfileText);
+  // 1. Parse. A bad lockfile or package.json throws here, which rejects the promise.
+  const parsed = parseLockfile(lockfileText, options.packageJsonText);
   const stateMap = new Map<string, PackageState>();
   for (const [name, pkg] of parsed.packages) stateMap.set(name, { ...pkg, reasons: [] });
   const states = [...stateMap.values()];
