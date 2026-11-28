@@ -49,14 +49,14 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Run the three package checks for apps/web
     - Commit, for example "Add session cookie and GitHub client helpers", and push
 
-- [ ] 3. GitHub App authentication (parallel with 2.2)
+- [x] 3. GitHub App authentication (parallel with 2.2)
   - [x] 3.1 Write the app JWT and installation token helper
     - Owns apps/web/api/_lib/github-app.ts
     - appJwt turns literal `\n` into newlines, reads the key with createPrivateKey, signs RS256 with iat 60 seconds in the past, exp iat plus 600 and iss GITHUB_APP_ID
     - installationToken POSTs to /app/installations/{id}/access_tokens with the JWT and returns the token
     - Uses env.ts from task 1 and githubHeaders from task 2.1
     - _Requirements: 7.1, 7.2, 7.3_
-  - [-] 3.2 Check and push
+  - [x] 3.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub App JWT and installation token", and push
 
@@ -95,7 +95,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Owns apps/web/api/webhooks/github.ts
     - createWebhook and default export; POST only; raw body by request.text(); HMAC SHA-256 compared in constant time after a length check; 401 when missing or wrong; 204 for every signed event; stores and logs nothing
     - _Requirements: 1.1, 6.1, 6.2, 6.3, 6.4_
-  - [~] 6.2 Check and push
+  - [-] 6.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add signed GitHub webhook route", and push
 
