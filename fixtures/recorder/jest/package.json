@@ -1,0 +1,20 @@
+{
+  "name": "lich-fixture-recorder-jest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Recorder end-to-end fixture: CommonJS tested with Jest. Not a workspace.",
+  "scripts": {
+    "test": "jest"
+  },
+  "dependencies": {
+    "url-regex": "5.0.0"
+  },
+  "devDependencies": {
+    "jest": "30.5.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": ["<rootDir>/test/setup.js"]
+  }
+}

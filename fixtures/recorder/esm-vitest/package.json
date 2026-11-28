@@ -1,0 +1,16 @@
+{
+  "name": "lich-fixture-recorder-esm-vitest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ESM project tested with Vitest, for the recorder end-to-end tests. Not a workspace.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "url-regex": "5.0.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

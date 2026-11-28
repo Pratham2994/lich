@@ -24,7 +24,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
   - Owns: `packages/recorder/package.json`, `packages/recorder/tsconfig.json`, `packages/recorder/tsconfig.build.json`, `packages/recorder/src/segment.ts`, `tsconfig.json`, `eslint.config.js`, `package-lock.json`
   - _Requirements: 1.1, 1.2, 1.4, 13.6_
 
-- [ ] 2. Create the fixture projects under `fixtures/recorder/`
+- [x] 2. Create the fixture projects under `fixtures/recorder/`
   - [x] 2.1 Create the CommonJS fixture tested with `node --test`
     - Create the folder `fixtures/recorder/cjs node-test é/`. The space and the `é` in its name make the end-to-end test cover a Project path that holds both.
     - Its `package.json` has `"type": "commonjs"`, `url-regex` at exactly `5.0.0`, and a `test` script that runs `node --test` with the `junit` reporter written to `test-results.xml`. The end-to-end test runs it through the default `npm test` and reads that file. Add a `.gitignore` that lists `test-results.xml`.
@@ -58,7 +58,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: every file under `fixtures/recorder/esm-target/`
     - _Requirements: 3.3, 18.3, 18.6_
 
-  - [~] 2.5 Create the mocha fixture with the packed ESM Target
+  - [x] 2.5 Create the mocha fixture with the packed ESM Target
     - Run `npm pack` in `fixtures/recorder/esm-target/` and commit the tarball as `fixtures/recorder/mocha-esm/vendor/lich-fixture-target-1.0.0.tgz`. Depend on it as `file:vendor/lich-fixture-target-1.0.0.tgz`, so the fixture's `package-lock.json` holds the tarball's `sha512` integrity. Check that the lockfile entry has an `integrity` field before you commit.
     - Add `*.tgz binary` to the root `.gitattributes`, so git never changes the tarball's bytes and with them its hash.
     - The project has `"type": "module"`, `mocha` at one exact version, and a `test` script of `mocha`.
@@ -100,7 +100,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/context.ts`
     - _Requirements: 7.4, 8.4, 10.3, 10.4, 10.6, 10.7_
 
-  - [~] 4.2 Write `src/recording.ts`
+  - [x] 4.2 Write `src/recording.ts`
     - Hold the per-thread state: the Id_Prefix from `writer.ts`, a local call counter, the Instance_Id `WeakMap`, the Callback_Id map, and the next Sequence_Number of each Instance_Id, starting at 0.
     - Build the `encode` options once, with `idPrefix`, `isProxy: types.isProxy`, `bufferPrototype: Buffer.prototype`, `instanceIdFor` and `callbackIdFor`. Drop the `stack` field from every error Tagged_Value before it is written.
     - Write the routine that every entry point uses. In *recorded call X* it runs the original with the same `this` and arguments and does nothing else. In *app callback of X* it records the call with `duringCall` set to X. In *app* it runs the caller check, and when the caller is Target code it runs the call unchanged and writes one Not_Provable_Entry per object that names the member.
@@ -190,7 +190,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - _Requirements: 4.3, 12.3_
 
 - [ ] 7. Join the events into one soul
-  - [~] 7.1 Write `src/mocks.ts`
+  - [x] 7.1 Write `src/mocks.ts`
     - Write `mockedStatus(events)` as the design's "`mocks.ts`" section gives it: no `load` event, a `load` event with zero Soul_Calls, or a `mock` event each set `mocked` to true with a `mocked` Not_Provable_Entry whose detail names the sign seen. Otherwise `mocked` is false.
     - Run the root typecheck, lint and build scripts.
     - Owns: `packages/recorder/src/mocks.ts`
