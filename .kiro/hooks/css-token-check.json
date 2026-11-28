@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "css-token-check",
+      "description": "Report raw colours and durations in CSS saved under apps/web/src.",
+      "trigger": "PostFileSave",
+      "matcher": "apps[\\\\/]web[\\\\/]src[\\\\/].*\\.css$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/check-css-tokens.mjs \"{{filePath}}\""
+      },
+      "timeout": 30
+    }
+  ]
+}

@@ -32,8 +32,8 @@ These rules apply to every spec and every task. The team decided them on 28 Nov 
 
 ## UI specs
 
-- The end-to-end tests are the Playwright screenshot comparison against X, the chosen UI prototype, plus a few flows: scan, revive and the browser Back button.
-- Check each listed screen size once per milestone. Do not loop on one size: if a size still differs after one fix, write it in the pull request and move on. Size polish happens at the end.
+- The only automated UI tests are a few flow tests, named in the spec (for example scan, revive and the browser Back button).
+- No automated screenshot comparison and no performance check task. The visual match and the lag check are done by hand outside the spec, at milestones and at the end.
 
 ## Speed
 

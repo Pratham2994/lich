@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "agent-stop-checks",
+      "description": "Run npm run typecheck and npm run lint when the agent finishes, and report failures.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/run-checks.mjs"
+      },
+      "timeout": 600
+    }
+  ]
+}
