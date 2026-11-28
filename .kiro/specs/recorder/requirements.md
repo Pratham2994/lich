@@ -43,6 +43,14 @@ Each item below is a later item. The design lists each one again.
 - The `lich-cli record` command (R7), which calls the Record_Function.
 - Checking that the installed files of the Target equal the npm tarball, for example after `patch-package`.
 
+#### Known limits
+
+These limits are known and accepted for this spec.
+
+- The Core_Package's Tagged_Value for a Date carries no Instance_Id, so the soul cannot link a call on a Date to the call that returned the Date. The Recorder still records calls on a Date, and adds a Not_Provable_Entry with reason `unsupported` at the call that returned the Date.
+- A Jest project with several projects makes the Record_Function stop with a clear error, because one setup file flag would apply to every project.
+- The Node floor of 22.15.0 for an ESM Target (Requirement 3.5) has not been run on a Node version below 22.15.0 in the end-to-end tests. The code path exists and is untested.
+
 ### Decisions
 
 These choices are settled. Each one names the requirements that carry it.
@@ -51,7 +59,7 @@ These choices are settled. Each one names the requirements that carry it.
 - **R-D2. Failing tests still give a soul.** The Record_Function writes the soul even when the Test_Command exits with a non-zero code, and returns that code. The caller decides what to do. (Requirement 17.1)
 - **R-D3. Mixed environments stop the merge.** When two processes of one run report a different Node version, platform, locale or time zone, the Merger writes no soul and reports the difference, because one soul holds one environment. (Requirement 14.3)
 - **R-D4. Zero calls counts as mocked.** A Target that loaded but got no calls is marked mocked. The reason text says which sign was seen, so a reader can tell "replaced" from "unused". (Requirement 15)
-- **R-D5. `registerHooks` only.** The Recorder hooks ESM loading with `module.registerHooks`, which Node added in 22.15.0, and has no `module.register` fallback. The Node docs deprecate `module.register` from 24.15.0 (DEP0205). On Node below 22.15.0, an ESM Target stops the Record_Function before the tests run. CommonJS Targets still work on Node 22.12, because their hook does not use the module customisation hooks. This leaves no code path that CI never runs. (Requirement 3.5)
+- **R-D5. `registerHooks` only.** The Recorder hooks ESM loading with `module.registerHooks`, which Node added in 22.15.0, and has no `module.register` fallback. The Node docs deprecate `module.register` from 24.15.0 (DEP0205). On Node below 22.15.0, an ESM Target stops the Record_Function before the tests run. Every Target, CommonJS or ESM, needs Node 22.12.0 or later, because the preload file loads the Recording_Hook through `require` of an ES module, which Node supports without a flag from 22.12.0. On Node below 22.12.0 that load throws inside the preload, and the run would end as a misleading "mocked" result, so the Record_Function stops first. (Requirements 2.10, 3.5)
 - **R-D6. The default Test_Command.** The `command` input is optional. Without it, the Record_Function runs the Project's `test` script with `npm test`. With neither a command nor a `test` script, the Record_Function stops with an error. (Requirements 2.4, 2.5)
 - **R-D7. Where souls live.** The Lich_Dir is `<projectDir>/.lich/` and the Soul_Dir is `<projectDir>/.lich/souls/`. The Record_Function writes `<projectDir>/.lich/.gitignore` holding `*` when that file is missing, so nothing under `.lich/` is committed by accident. The Project's own `.gitignore` files stay unchanged. (Requirements 2.7, 16.3)
 - **R-D8. No integrity hash, no soul.** The Core_Package requires an integrity hash in every soul. A `file:` or git dependency, a lockfile entry with no `integrity` field, or a Project without a `package-lock.json` gives no hash. In each case the Merger writes no soul and the Record_Result is "not provable yet" with the reason `no-integrity`. The Recorder does not fetch a hash from the npm registry, because that needs the network and cannot show that the installed files came from that tarball. (Requirement 14.5)
@@ -61,6 +69,7 @@ These choices are settled. Each one names the requirements that carry it.
 - **R-D12. Settled objects are instrumented in place.** The Recorder attaches its own observer handler to the Target's promise first, so the observer handler runs before the app's `await` continuation and `then` handlers. When the promise settles with a RegExp, Map, Set, Date or class instance, the observer handler adds own, non-enumerable methods to that object, the same way as for a returned object of the same kind. The `await` path and the `then` path then see the same instrumented object. A settled value is marked "not provable yet" only when recording it would need a replacement value: a plain function, or a plain object that would need a Proxy. A frozen or non-extensible settled object stays "not provable yet" under the frozen rule. (Requirements 9.9 to 9.11, 11.1, 11.4, 11.7)
 - **R-D13. Testing follows the testing steering rules.** The Recorder has end-to-end tests only, with no unit tests and no property-based tests, and this spec has no Correctness Properties section. There is one end-to-end test per fixture run. The tasks write the end-to-end tests at a milestone, in the last task or two. Until then, a task ends with typecheck, lint and build. Expected values are fixed values written in the test, and no Node comparison function is the oracle. (Requirements 13.10, 18)
 - **R-D14. Calls inside a recorded call are not recorded again.** An Instrumented_Object carries the Recorder's recording methods on the object itself (R-D12), and the app can pass it, or another Wrapped_Value, back into the Target. A recorded call is any call the Recorder records: a call on an export, on a returned function or on an Instrumented_Object. While a recorded call runs, the calls that the Target or built-in code makes on these values are part of that call. The outer Soul_Call already covers them, and a replay would run them twice, so the Recorder leaves them out of the soul. These calls still run as they would without the Recorder, give the same results and take no Sequence_Number. A call that the app makes from inside a callback that the recorded call invoked is the app's own call, so the Recorder records it with its `duringCall` (Requirement 10.4). The calls of the callbacks themselves stay recorded as `callback` Soul_Calls (Requirement 10.1). Requirement 7.4 is one case of this rule: `Symbol.replace` calling `exec` on the same RegExp is left out, and a call that the app's replacer function makes is recorded. (Requirements 8.4, 10.6, 10.7)
+- **R-D15. The Export_Path rule.** A call on `module.exports` itself, as when a CommonJS module exports one function, is recorded with the Export_Path `[]`. A call on the default export of an ESM module gets `["default"]`. A named export `x` gets `["x"]`. A function that is a property of an exported object adds the property name, so `["default", "parse"]` names `parse` on an ESM default export object, and `["parse"]` names `exports.parse` of a CommonJS module. (Requirement 5.10)
 
 ### Additions
 
@@ -96,7 +105,7 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 - **Jest_Setup**: the part of the Recorder that Jest loads as a setup file, so that Jest's own module registry gives the Wrapped_Values.
 - **Wrapped_Value**: a value that the Recorder hands to the app in place of a value from the Target, so that later calls on the value are recorded. The design picks the form for each kind of value.
 - **Instrumented_Object**: a RegExp, Map, Set, Date or class instance that a recorded call returned or that a promise from the Target settled with, which the Recorder gave an Instance_Id and whose recorded methods the Recorder added to the object itself (Requirements 7, 8, 9.10 and 9.11).
-- **Export_Path**: the list of strings that names a module export, for example `["default"]`, as in the Core_Package's Requirement 16.2.
+- **Export_Path**: the list of strings that names a module export, for example `["default"]` for the default export of an ESM module or `[]` for the `module.exports` of a CommonJS module, as in the Core_Package's Requirement 16.2 and R-D15.
 - **Process_File**: the file of recorded events that one Test_Process writes during a Recording_Run.
 - **Lich_Dir**: the folder `<projectDir>/.lich/` (R-D7).
 - **Soul_Dir**: the folder `souls/` inside the Lich_Dir.
@@ -137,7 +146,8 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 6. WHEN the Test_Command starts, THE Record_Function SHALL pass the Target name to every Test_Process and SHALL add the Recording_Hook to the `NODE_OPTIONS` value the Project already has, keeping every option already in it.
 7. WHEN a Recording_Run starts, THE Record_Function SHALL create the Soul_Dir when it is missing, and SHALL write `<projectDir>/.lich/.gitignore` holding `*` when that file is missing (R-D7).
 8. WHEN a Recording_Run starts, THE Record_Function SHALL remove the Process_Files that an earlier Recording_Run of the same Target left, so that the Merger joins only the files of this run.
-9. WHEN the path of the Project or of the Recorder's own files holds spaces or non-ASCII characters, THE Record_Function SHALL load the Recording_Hook in every Test_Process.
+9. WHEN the path of the Project or of the Recorder's own files holds spaces, backslashes or non-ASCII characters, THE Record_Function SHALL load the Recording_Hook in every Test_Process. THE Record_Function SHALL write the path of the preload file into `NODE_OPTIONS` wrapped in double quotes, with each backslash and each double quote inside the path escaped by a backslash.
+10. IF the Node version is below 22.12.0, THEN THE Record_Function SHALL stop before it runs anything, for every Target whether CommonJS or ESM, with an error that names the Node version found and 22.12.0 as the minimum (R-D5).
 
 ### Requirement 3: Module shapes
 
@@ -149,7 +159,7 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 2. WHEN ESM code in a Test_Process imports a CommonJS Target_Copy, THE Recording_Hook SHALL give the importing code Wrapped_Values of the default export and of every named export that Node gives for that package.
 3. WHEN ESM code in a Test_Process imports an ESM Target_Copy, THE Recording_Hook SHALL give the importing code a Wrapped_Value of every named export and of the default export.
 4. WHEN CommonJS code in a Test_Process loads an ESM Target_Copy with `require`, THE Recording_Hook SHALL give the requiring code a Wrapped_Value of the module namespace.
-5. IF the Target_Copy is an ESM package and the Node version is below 22.15.0, THEN THE Record_Function SHALL stop before the Test_Command runs, with an error that names the Node version found and 22.15.0 as the minimum (R-D5).
+5. IF the Target_Copy is an ESM package and the Node version is below 22.15.0, THEN THE Record_Function SHALL stop before the Test_Command runs, with an error that names the Node version found and 22.15.0 as the minimum (R-D5). This floor comes on top of the 22.12.0 floor of Requirement 2.10.
 6. WHILE a Test_Process loads a copy of the Target other than the Target_Copy, THE Recording_Hook SHALL hand that copy's exports to the loading code unchanged and SHALL count the copy for the Record_Result (R-D1).
 7. THE Recording_Hook SHALL record each Soul_Call once, however many of the paths in criteria 1 to 4 load the Target_Copy in one Test_Process.
 
@@ -173,13 +183,14 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 
 1. WHEN the app calls a function export of the Target, THE Recorder SHALL record a Soul_Call of kind `call` with the Export_Path of that function and the arguments as Tagged_Values.
 2. WHEN the app calls a function export of the Target with `new`, THE Recorder SHALL record a Soul_Call of kind `construct` with the Export_Path and the arguments as Tagged_Values.
-3. WHEN the app calls a function that is a property of an exported object, THE Recorder SHALL record the Soul_Call with the Export_Path from the module to that property, for example `["default", "parse"]`.
+3. WHEN the app calls a function that is a property of an exported object, THE Recorder SHALL record the Soul_Call with the Export_Path from the module to that property, for example `["default", "parse"]` for an ESM default export object, or `["parse"]` for `exports.parse` of a CommonJS module.
 4. WHEN a recorded call returns, THE Recorder SHALL store the returned value as the `result` of the Soul_Call.
 5. WHEN a recorded call throws, THE Recorder SHALL store the thrown value as the `thrown` of the Soul_Call and SHALL throw the same value, by identity, to the caller.
 6. WHEN a recorded call returns, THE Recorder SHALL give the caller the value the Target returned, or a Wrapped_Value of that value as Requirements 6 to 9 set.
 7. THE Recorder SHALL pass the Target the same `this` value and the same arguments that the caller passed, apart from the wrapped callbacks of Requirement 10.
 8. THE Recorder SHALL encode every value with the Core_Package's `encode`, passing `types.isProxy` from `node:util` as `isProxy` and `Buffer.prototype` as `bufferPrototype`.
 9. THE Recorder SHALL encode the arguments of a Soul_Call before the Target runs, so that a Target that changes an argument does not change the recorded argument.
+10. WHEN the app calls a function that is the `module.exports` of a CommonJS Target_Copy, or `new` on it, THE Recorder SHALL record the Soul_Call with the Export_Path `[]`. WHEN the app calls the default export of an ESM Target_Copy, THE Recorder SHALL use the Export_Path `["default"]`. WHEN the app calls a named export `x`, THE Recorder SHALL use the Export_Path `["x"]`. WHEN the app calls a property of an exported object, THE Recorder SHALL add the property name to the Export_Path of that object (R-D15).
 
 ### Requirement 6: Returned functions and objects
 
@@ -193,6 +204,8 @@ The design also probes the in-place instrumentation of settled objects (R-D12). 
 4. WHEN the app calls a method on a Stateful_Object, THE Recorder SHALL record a Soul_Call of kind `method` with the Instance_Id, the member name, the arguments and the next Sequence_Number on that Instance_Id, starting at 0.
 5. WHEN a later Soul_Call targets the Instance_Id carried by the result of an earlier Soul_Call, THE Recorder SHALL write the soul so that `behaviourIdsOf` for the earlier Call_Position returns that Instance_Id.
 6. WHEN a recorded call returns a function or an object, THE Wrapped_Value SHALL give the app the same results as the original for `typeof`, `instanceof`, `Array.isArray`, own property reads and `Object.keys`.
+7. WHEN the app calls a function that a recorded call returned, and that function is not an export, THE Recorder SHALL record a Soul_Call of kind `method` on the Instance_Id of that function with the member name "" (the empty string), which stands for calling the value itself.
+8. WHEN the app calls `new` on a function that a recorded call returned, and that function is not an export, THE Recorder SHALL run the `new` call as it would run without the Recorder, record no Soul_Call for it, and add a Not_Provable_Entry with reason `unsupported`, because the soul format has no `construct` call on an Instance_Id.
 
 ### Requirement 7: Returned RegExps and other built-ins
 
