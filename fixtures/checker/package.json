@@ -1,0 +1,10 @@
+{
+  "name": "lich-fixture-checker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Records the checker fixtures in fixtures/checker. Not a workspace.",
+  "dependencies": {
+    "url-regex": "5.0.0"
+  }
+}
