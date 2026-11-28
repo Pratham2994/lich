@@ -14,6 +14,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
 
 - [ ] 1. Set up the `@lich/checker` package and its shared types
   - Files: `packages/checker/package.json`, `packages/checker/tsconfig.json`, `packages/checker/tsconfig.build.json`, `packages/checker/src/protocol.ts`, `packages/checker/src/errors.ts`, `tsconfig.json`, `eslint.config.js`, `.gitattributes`, `package-lock.json`
+  - Run every task in this plan on the existing branch `p1/checker-core`, and create no other branches. This spec uses one branch and one pull request, an exception to the one-task-per-branch rule in `AGENTS.md`, because each task builds on the one before.
   - Write `package.json` as the design's "Package layout" gives it: `@lich/checker`, private, `"type": "module"`, the `exports` map with the `@lich/source`, `types` and `default` conditions, the `typecheck` and `build` scripts, and `"dependencies": { "@lich/core": "*" }` with no other runtime dependency. Run `npm install` at the root so `package-lock.json` gains the workspace.
   - Write `tsconfig.json` (src and test, a reference to `../core`) and `tsconfig.build.json` (src to dist, `"customConditions": []`, a reference to `../core/tsconfig.build.json`), following `packages/core`. Check that `.cts` files emit `.cjs` files in `dist`.
   - Add `{ "path": "./packages/checker" }` to the root `tsconfig.json` references. Add `fixtures/checker/` to the global ignores in `eslint.config.js`, next to `fixtures/capture/`. Add `fixtures/checker/cache/** binary` to `.gitattributes`.
@@ -42,7 +43,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Record the 15 url-regex calls from the design's table, one Instance_Id per live RegExp, with `lastIndex` as `stateBefore` and `stateAfter` on the method calls on `i0`. Record calls 12 and 13 by calling `regex[Symbol.match]` and `regex[Symbol.replace]`, with the members written `Symbol.match` and `Symbol.replace`.
     - Record the 7 async calls from the design's table, with the three `callback` calls at `duringCall` 0 and each promise settlement and iterator yield completed with `completePending` at the Settlement_Position the design gives.
     - Encode each argument and each result with its own `encode` call, with an empty `idPrefix`. Fill `env` from the running process, set `checksum` with `soulChecksum`, and run `validateSoul` on each soul before it is written.
-    - Write each soul to `souls/<name>@<version>.node<major>.json` for the running Node major. Run the script once on Node 22 and once on Node 24, and commit the four souls and the cache.
+    - Write each soul to `souls/<name>@<version>.node<major>.json` for the running Node major. Run the script once on the local Node 24, and once on Node 22 through `npx -y node@22`, which runs Node 22 without installing it. If Node 22 cannot run that way, record only the Node 24 souls here and record the Node 22 souls in a CI job instead. The task then says so in its result, and the E2E tests for Node 22 wait for those souls. Commit the souls and the cache that were recorded.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 21.1, 21.2, 21.6, 21.9, 21.10_
 
@@ -177,7 +178,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
 - No task has optional sub-tasks, and there are no unit tests or property-based tests (Requirement 23.1).
 - Requirements 11.5 and 14.10 have no test of their own. Tasks 5.1, 6.2 and 7 give them by design: one run function for both batch modes, and symmetric comparison rules.
 - The fixture tasks come early so later tasks can read real souls. They need only the built `@lich/core`.
-- Task 2.2 needs Node 22 and Node 24 on the machine that runs it, because each soul must be a real recording on its Node major.
+- Task 2.2 records the Node 24 souls on the local Node and the Node 22 souls through `npx -y node@22`. If that fails, the Node 22 souls are recorded on CI.
 
 ## Task Dependency Graph
 
