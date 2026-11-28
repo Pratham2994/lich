@@ -1,0 +1,208 @@
+import { REASON_KINDS_BY_SOURCE, SCAN_RESULT_FORMAT_VERSION, validateScanResult } from "@lich/core";
+import type { DataSource, DeadEntry, NotCheckedEntry, ScanResult } from "@lich/core";
+import { lookupReplacements, type ReplacementLookup } from "./e18e.js";
+import { recommendFix } from "./fix.js";
+import { checkGitHub } from "./github.js";
+import { parseLockfile } from "./lockfile.js";
+import { npmAbbreviated, npmFull } from "./npm.js";
+import { checkAdvisories } from "./osv.js";
+import { pulse } from "./pulse.js";
+import type { PackageState, ScanContext } from "./state.js";
+
+export interface ScanCache {
+  // Resolves to undefined on a miss; `unknown` already includes it, so lint rejects `unknown | undefined`.
+  getCached(key: string): Promise<unknown>;
+  putCached(key: string, value: unknown): Promise<void>;
+}
+
+export interface RevivalInfo {
+  exists: boolean;
+  name?: string; // for example "@lich-afterlife/url-regex"
+}
+
+export type RevivalLookup = (name: string) => RevivalInfo | Promise<RevivalInfo>;
+
+export interface ScanOptions {
+  fetch?: typeof globalThis.fetch; // default: global fetch
+  githubToken?: string; // no token: repo-host is not answered
+  packageJsonText?: string; // root package.json text; when given, it decides the direct names
+  now?: Date; // default: new Date()
+  nodeVersion?: string; // for replacement engines, e.g. "22.12.0"
+  revivalLookup?: RevivalLookup; // none: revival { exists: false }
+  npmConcurrency?: number; // default 8
+  timeoutMs?: number; // default 10_000
+  cache?: ScanCache; // typed only; never called in this spec
+  validate?: boolean; // default false
+}
+
+const STALE_YEARS = 2;
+
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+// Decision 1: a quiet package with recent commits is still maintained.
+function applyStale(states: PackageState[], now: Date): void {
+  const cutoff = new Date(now.getTime());
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - STALE_YEARS);
+  const old = (iso: string): boolean => Date.parse(iso) < cutoff.getTime();
+  for (const state of states) {
+    if (state.npmFailed || state.repoHostFailed || state.lastRelease === undefined) continue;
+    if (!old(state.lastRelease)) continue;
+    if (state.lastCommit !== undefined && !old(state.lastCommit)) continue;
+    state.reasons.push(
+      state.lastCommit === undefined
+        ? { kind: "stale", lastRelease: state.lastRelease }
+        : { kind: "stale", lastRelease: state.lastRelease, lastCommit: state.lastCommit },
+    );
+  }
+}
+
+// Core forbids a reason next to a Not_Checked_Entry of a source it depends on, and evidence from
+// a source that did not answer. The sources can leave both behind: OSV keeps the advisories it
+// did fetch for a name whose other record failed, and the abbreviated npm pass adds `deprecated`
+// before the full pass fails for that name. So the reasons go here, once, before replacements,
+// which keeps a lone `replaceable` from ever being left.
+function dropUnprovenReasons(
+  states: PackageState[],
+  notChecked: readonly NotCheckedEntry[],
+  silent: ReadonlySet<DataSource>,
+): void {
+  const blocked = new Map<string, Set<DataSource>>();
+  for (const entry of notChecked) {
+    const set = blocked.get(entry.package) ?? new Set<DataSource>();
+    set.add(entry.source);
+    blocked.set(entry.package, set);
+  }
+  for (const state of states) {
+    const sources = blocked.get(state.name);
+    state.reasons = state.reasons.filter((reason) => {
+      for (const source of Object.keys(REASON_KINDS_BY_SOURCE) as DataSource[]) {
+        const kinds: readonly string[] = REASON_KINDS_BY_SOURCE[source];
+        if (!kinds.includes(reason.kind)) continue;
+        if (sources?.has(source)) return false;
+        // Decision 6: `stale` may come from npm alone, as long as it holds no repo-host evidence.
+        const npmOnlyStale = reason.kind === "stale" && source === "repo-host" && reason.lastCommit === undefined;
+        if (silent.has(source) && !npmOnlyStale) return false;
+      }
+      return true;
+    });
+  }
+}
+
+// Only a bad lockfile and a failed validation may reject the scan, so a lookup that throws
+// counts as no known revival.
+async function findRevival(lookup: RevivalLookup | undefined, name: string): Promise<RevivalInfo> {
+  if (!lookup) return { exists: false };
+  try {
+    return await lookup(name);
+  } catch {
+    return { exists: false };
+  }
+}
+
+export async function scan(lockfileText: string, options: ScanOptions = {}): Promise<ScanResult> {
+  const now = options.now ?? new Date();
+  const ctx: ScanContext = {
+    fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
+    timeoutMs: options.timeoutMs ?? 10_000,
+    now,
+    npmConcurrency: options.npmConcurrency ?? 8,
+    ...(options.githubToken === undefined ? {} : { githubToken: options.githubToken }),
+  };
+
+  // 1. Parse. A bad lockfile or package.json throws here, which rejects the promise.
+  const parsed = parseLockfile(lockfileText, options.packageJsonText);
+  const stateMap = new Map<string, PackageState>();
+  for (const [name, pkg] of parsed.packages) stateMap.set(name, { ...pkg, reasons: [] });
+  const states = [...stateMap.values()];
+
+  // 2. Advisories.
+  const advisories = await checkAdvisories(stateMap, ctx);
+
+  // 3. npm abbreviated.
+  const npmAbbr = await npmAbbreviated(states, ctx);
+
+  // 4 and 5. Full documents only for direct names and names with a reason (Decision 5). With no
+  // npm answer at all there is nothing to gain from a second pass that would fail the same way.
+  let npmFullNotChecked: NotCheckedEntry[] = [];
+  if (npmAbbr.answered) {
+    const chosen = states.filter((s) => !s.npmFailed && (s.direct || s.reasons.length > 0));
+    npmFullNotChecked = (await npmFull(chosen, ctx)).notChecked;
+  }
+
+  // 6. Repo host.
+  const repoHost = await checkGitHub(
+    states.filter((s) => s.repo !== undefined),
+    ctx,
+  );
+
+  // 7. Stale. Skipped when npm did not answer, since there is no release date to judge.
+  if (npmAbbr.answered) applyStale(states, now);
+
+  const answered: Record<DataSource, boolean> = {
+    advisories: advisories.answered,
+    npm: npmAbbr.answered,
+    "repo-host": repoHost.answered,
+    replacements: true,
+  };
+  const silent = new Set((Object.keys(answered) as DataSource[]).filter((s) => !answered[s]));
+  // A source that did not answer gives no Not_Checked_Entries; its status says it all.
+  const notChecked = [
+    ...(advisories.answered ? advisories.notChecked : []),
+    ...(npmAbbr.answered ? [...npmAbbr.notChecked, ...npmFullNotChecked] : []),
+    ...(repoHost.answered ? repoHost.notChecked : []),
+  ];
+  dropUnprovenReasons(states, notChecked, silent);
+
+  // 8. Replacements, only for names that already hold a reason (Requirement 6.2).
+  const lookups = new Map<string, ReplacementLookup>();
+  for (const state of states) {
+    if (state.reasons.length === 0) continue;
+    const lookup = lookupReplacements(state.name);
+    if (!lookup) continue;
+    lookups.set(state.name, lookup);
+    state.reasons.push({ kind: "replaceable", replacements: lookup.names, source: "replacements" });
+  }
+
+  // 9. Fix, Pulse and revival.
+  const deadStates = states.filter((s) => s.reasons.length > 0).sort((a, b) => byText(a.name, b.name));
+  const dead: DeadEntry[] = [];
+  for (const state of deadStates) {
+    const revival = await findRevival(options.revivalLookup, state.name);
+    dead.push({
+      name: state.name,
+      versions: state.versions,
+      direct: state.direct,
+      ...(!state.direct && state.path !== undefined ? { path: state.path } : {}),
+      reasons: state.reasons,
+      pulse: pulse({ direct: state.direct, reasons: state.reasons }),
+      recommended: recommendFix(state.reasons, lookups.get(state.name)?.replacements, options.nodeVersion),
+      revival: revival.name === undefined ? { exists: revival.exists } : { exists: revival.exists, name: revival.name },
+    });
+  }
+
+  const fetchedAt = now.toISOString();
+  const result: ScanResult = {
+    formatVersion: SCAN_RESULT_FORMAT_VERSION,
+    scannedAt: fetchedAt,
+    lockfile: { type: "package-lock", version: parsed.lockfileVersion },
+    totalPackages: parsed.installed.length,
+    dead,
+    sources: (Object.keys(answered) as DataSource[]).map((source) => ({
+      source,
+      fetchedAt,
+      answered: answered[source],
+    })),
+    notChecked: notChecked.sort((a, b) => byText(a.package, b.package) || byText(a.source, b.source)),
+  };
+
+  // 10. Validate. An invalid result is a scanner bug (Decision 13).
+  if (options.validate) {
+    const check = validateScanResult(result);
+    if (!check.valid) {
+      throw new Error(
+        `scan result is not valid: ${check.errors.map((e) => `${e.pointer} ${e.message}`).join("; ")}`,
+      );
+    }
+  }
+  return result;
+}

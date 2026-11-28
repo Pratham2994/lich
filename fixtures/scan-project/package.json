@@ -1,0 +1,13 @@
+{
+  "name": "lich-fixture-scan-project",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fixture for the scanner end-to-end test. Not a workspace. The lockfiles in v1/ and v3/ are generated from this file.",
+  "dependencies": {
+    "ansi-regex": "6.6.0",
+    "devtools-detect": "4.0.2",
+    "is-number": "7.0.0",
+    "url-regex": "5.0.0",
+    "uuid": "3.4.0"
+  }
+}

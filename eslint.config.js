@@ -41,6 +41,16 @@ export default defineConfig([
     },
   },
   {
+    // The scanner also runs in the browser and the Power, so its source must not depend on Node built-ins.
+    files: ["packages/scanner/src/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ regex: "^node:", message: "The scanner source must run outside Node." }] },
+      ],
+    },
+  },
+  {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: nodeGlobals },

@@ -1,0 +1,300 @@
+{
+  "now": "2026-11-28T00:00:00.000Z",
+  "responses": {
+    "GET https://api.osv.dev/v1/vulns/GHSA-v4rh-8p82-6h5w": {
+      "status": 200,
+      "body": {
+        "id": "GHSA-v4rh-8p82-6h5w",
+        "aliases": [
+          "CVE-2020-7661"
+        ],
+        "database_specific": {
+          "severity": "HIGH"
+        },
+        "severity": [
+          {
+            "type": "CVSS_V3",
+            "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+          }
+        ],
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "url-regex"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "last_affected": "5.0.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "GET https://api.osv.dev/v1/vulns/GHSA-w5hq-g745-h8pq": {
+      "status": 200,
+      "body": {
+        "id": "GHSA-w5hq-g745-h8pq",
+        "aliases": [
+          "CVE-2026-41907",
+          "CVE-2026-41988"
+        ],
+        "database_specific": {
+          "severity": "MODERATE"
+        },
+        "severity": [
+          {
+            "type": "CVSS_V3",
+            "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N"
+          },
+          {
+            "type": "CVSS_V4",
+            "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N"
+          }
+        ],
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "uuid"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "11.1.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "uuid"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "12.0.0"
+                  },
+                  {
+                    "fixed": "12.0.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "npm",
+              "name": "uuid"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "13.0.0"
+                  },
+                  {
+                    "fixed": "13.0.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "GET https://registry.npmjs.org/ansi-regex": {
+      "status": 200,
+      "body": {
+        "versions": {},
+        "dist-tags": {
+          "latest": "6.6.0"
+        },
+        "time": {
+          "6.6.0": "2026-11-08T11:31:30.760Z"
+        },
+        "repository": {
+          "url": "git+https://github.com/chalk/ansi-regex.git"
+        }
+      }
+    },
+    "GET https://registry.npmjs.org/devtools-detect": {
+      "status": 200,
+      "body": {
+        "versions": {},
+        "dist-tags": {
+          "latest": "4.0.2"
+        },
+        "time": {
+          "4.0.2": "2024-04-23T14:56:34.568Z"
+        },
+        "repository": {
+          "url": "git+https://github.com/sindresorhus/devtools-detect.git"
+        }
+      }
+    },
+    "GET https://registry.npmjs.org/ip-regex": {
+      "status": 200,
+      "body": {
+        "versions": {}
+      }
+    },
+    "GET https://registry.npmjs.org/is-number": {
+      "status": 200,
+      "body": {
+        "versions": {},
+        "dist-tags": {
+          "latest": "7.0.0"
+        },
+        "time": {
+          "7.0.0": "2018-07-04T15:08:58.238Z"
+        },
+        "repository": {
+          "url": "git+https://github.com/jonschlinkert/is-number.git"
+        }
+      }
+    },
+    "GET https://registry.npmjs.org/tlds": {
+      "status": 200,
+      "body": {
+        "versions": {}
+      }
+    },
+    "GET https://registry.npmjs.org/url-regex": {
+      "status": 200,
+      "body": {
+        "versions": {},
+        "dist-tags": {
+          "latest": "5.0.0"
+        },
+        "time": {
+          "5.0.0": "2019-04-21T13:40:03.628Z"
+        },
+        "repository": {
+          "url": "git+https://github.com/kevva/url-regex.git"
+        }
+      }
+    },
+    "GET https://registry.npmjs.org/uuid": {
+      "status": 200,
+      "body": {
+        "versions": {
+          "3.4.0": {
+            "deprecated": "uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028)."
+          }
+        },
+        "dist-tags": {
+          "latest": "14.0.3"
+        },
+        "time": {
+          "14.0.3": "2026-10-10T00:30:19.423Z"
+        },
+        "repository": {
+          "url": "git+https://github.com/uuidjs/uuid.git"
+        }
+      }
+    },
+    "POST https://api.github.com/graphql\n{\"query\":\"query($o0: String!, $n0: String!, $o1: String!, $n1: String!, $o2: String!, $n2: String!, $o3: String!, $n3: String!, $o4: String!, $n4: String!) { r0: repository(owner: $o0, name: $n0) { isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } } } r1: repository(owner: $o1, name: $n1) { isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } } } r2: repository(owner: $o2, name: $n2) { isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } } } r3: repository(owner: $o3, name: $n3) { isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } } } r4: repository(owner: $o4, name: $n4) { isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } } } }\",\"variables\":{\"o0\":\"chalk\",\"n0\":\"ansi-regex\",\"o1\":\"sindresorhus\",\"n1\":\"devtools-detect\",\"o2\":\"jonschlinkert\",\"n2\":\"is-number\",\"o3\":\"kevva\",\"n3\":\"url-regex\",\"o4\":\"uuidjs\",\"n4\":\"uuid\"}}": {
+      "status": 200,
+      "body": {
+        "data": {
+          "r0": {
+            "isArchived": false,
+            "archivedAt": null,
+            "pushedAt": "2026-11-08T11:30:36Z",
+            "defaultBranchRef": {
+              "target": {
+                "committedDate": "2026-11-08T11:30:28Z"
+              }
+            }
+          },
+          "r1": {
+            "isArchived": true,
+            "archivedAt": "2026-05-12T14:33:11Z",
+            "pushedAt": "2024-04-23T14:56:36Z",
+            "defaultBranchRef": {
+              "target": {
+                "committedDate": "2024-04-23T14:50:38Z"
+              }
+            }
+          },
+          "r2": {
+            "isArchived": false,
+            "archivedAt": null,
+            "pushedAt": "2022-09-15T14:46:56Z",
+            "defaultBranchRef": {
+              "target": {
+                "committedDate": "2018-07-04T15:08:51Z"
+              }
+            }
+          },
+          "r3": {
+            "isArchived": false,
+            "archivedAt": null,
+            "pushedAt": "2020-08-25T10:41:15Z",
+            "defaultBranchRef": {
+              "target": {
+                "committedDate": "2019-04-21T13:38:27Z"
+              }
+            }
+          },
+          "r4": {
+            "isArchived": false,
+            "archivedAt": null,
+            "pushedAt": "2026-11-01T16:11:41Z",
+            "defaultBranchRef": {
+              "target": {
+                "committedDate": "2026-11-01T16:11:16Z"
+              }
+            }
+          }
+        }
+      }
+    },
+    "POST https://api.osv.dev/v1/querybatch\n{\"queries\":[{\"package\":{\"ecosystem\":\"npm\",\"name\":\"ansi-regex\"},\"version\":\"6.6.0\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"devtools-detect\"},\"version\":\"4.0.2\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"ip-regex\"},\"version\":\"4.3.0\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"is-number\"},\"version\":\"7.0.0\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"tlds\"},\"version\":\"1.261.0\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"url-regex\"},\"version\":\"5.0.0\"},{\"package\":{\"ecosystem\":\"npm\",\"name\":\"uuid\"},\"version\":\"3.4.0\"}]}": {
+      "status": 200,
+      "body": {
+        "results": [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "vulns": [
+              {
+                "id": "GHSA-v4rh-8p82-6h5w"
+              }
+            ]
+          },
+          {
+            "vulns": [
+              {
+                "id": "GHSA-w5hq-g745-h8pq"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
