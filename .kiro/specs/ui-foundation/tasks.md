@@ -19,15 +19,15 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks, including `npm run test:e2e`
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.6_
 
-- [ ] 2. Add the Data_Module and the View_Types
-  - [ ] 2.1 Write `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/format.ts`
+- [x] 2. Add the Data_Module and the View_Types
+  - [x] 2.1 Write `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/format.ts`
     - `view.ts`: every View_Type in the design's Data Models section, with no import from `@lich/core`
     - `extras.ts`: the values X shows that core has no field for, taken from X's `src/data.ts`: the letters, pencil notes, reason texts, call sites, Forecast sentences, last release dates, the three fix lines per package, the four repos (visibility, last scan date, package count with no result, the failure), the user `acme-dev` named Sam Okafor, the "retired" status, the souls counts, the Skeleton tree and the replay rows
     - `format.ts`: numbers through `Intl.NumberFormat("en-GB")`, nothing else
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 8.3, 8.4, 8.5, 8.6, 8.11_
 
-  - [ ] 2.2 Merge `main`, then write `src/lib/api.ts`
+  - [x] 2.2 Merge `main`, then write `src/lib/api.ts`
     - **First:** before writing any import, run `git fetch origin` and merge `origin/main` into `p1/ui-foundation`, so the branch has `@lich/core` at commit `0390d93` or later. Confirm that `packages/core/src/index.ts` exports `ScanResult`, `DeadEntry`, `DeadReason`, `Advisory`, `Heartbeat`, `Forecast`, `FixKind`, `CatalogueEntry` and `CatalogueSummary`
     - Add `"@lich/core": "0.0.0"` to the `apps/web` dependencies and run `npm install`. Add no project reference
     - Hold the Sample_Data as core values, as the design's "Sample_Data held as core values" lists, and map them to the View_Types with the design's mapping table. Import from `@lich/core` with `import type` only, in `api.ts` only

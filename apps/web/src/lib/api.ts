@@ -1,0 +1,471 @@
+// The Data_Module. Screens and the Film_Engine read data only through these
+// functions, and only as View_Types. The Sample_Data is held here in the
+// @lich/core formats, so the backend that replaces it changes this file alone.
+// The functions are synchronous until that backend makes them async.
+
+import type {
+  Advisory,
+  CatalogueEntry,
+  CatalogueSummary,
+  DeadEntry,
+  DeadReason,
+  FixKind,
+  Forecast,
+  Heartbeat,
+  ScanResult,
+} from "@lich/core";
+import {
+  DEAD_EXTRAS,
+  FIX_LABELS,
+  REPLAY_ROWS,
+  REPLAY_TOTAL_CALLS,
+  REPO_EXTRAS,
+  REVIVAL_EXTRAS,
+  SKELETON,
+  TODAY,
+  USER,
+} from "./extras";
+import type { RepoExtra } from "./extras";
+import { formatNumber } from "./format";
+import type {
+  DeadView,
+  FixKindView,
+  ReasonWord,
+  RepoView,
+  ReplayRow,
+  RevivalView,
+  ScanStep,
+  ScanView,
+  SkeletonTree,
+  UserView,
+} from "./view";
+
+// The Landing reads only these catalogue fields, so the sample holds no more.
+type RevivalRecord = Pick<
+  CatalogueSummary,
+  "original" | "revival" | "latestVersion" | "alive"
+> &
+  Pick<CatalogueEntry, "passingProjects">;
+
+// Sample_Data in the core formats. The repos are synthetic, but the dead
+// packages are real, so each advisory, release date and deprecation message
+// is the package's real one as npm, GitHub and the advisory give it.
+
+const URL_REGEX_ADVISORY: Advisory = {
+  id: "GHSA-v4rh-8p82-6h5w",
+  aliases: ["CVE-2020-7661"],
+  severity: "high",
+  range: "<=5.0.0",
+  fixed: "none",
+};
+
+// One count per quarter from 2014 Q1 to 2026 Q4. Each count is X's activity
+// value times 100, so dividing by 100 gives X's trace back exactly.
+function quarterly(counts: readonly number[]): Heartbeat {
+  if (counts.length !== 52) {
+    throw new Error(`A Heartbeat needs 52 quarters, got ${counts.length}`);
+  }
+  return {
+    points: counts.map((count, i) => {
+      const year = 2014 + Math.floor(i / 4);
+      const month = String(1 + 3 * (i % 4)).padStart(2, "0");
+      return { date: `${year}-${month}-01`, count };
+    }),
+  };
+}
+
+function sampleForecast(probability: number): Forecast {
+  return { probability, modelVersion: "sample" };
+}
+
+const URL_REGEX: DeadEntry = {
+  name: "url-regex",
+  versions: ["5.0.0"],
+  direct: false,
+  path: ["get-urls", "url-regex"],
+  reasons: [
+    { kind: "advisory", advisories: [URL_REGEX_ADVISORY] },
+    // The repository is not archived. Its last commit is the 5.0.0 release
+    // commit on master.
+    {
+      kind: "stale",
+      lastRelease: "2019-04-21T13:40:03.628Z",
+      lastCommit: "2019-04-21T13:38:27Z",
+    },
+  ],
+  pulse: 91,
+  heartbeat: quarterly([
+    0, 0, 48, 33, 43, 50, 37, 39, 95, 79, 65, 93, 86, 55, 89, 91, 59, 83, 40,
+    29, 32, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]),
+  forecast: sampleForecast(0.96),
+  recommended: {
+    fix: "revive",
+    reason:
+      "Keep it. Swap in a fixed copy, proven against every call your tests make.",
+  },
+  revival: { exists: true, name: "@lich-afterlife/url-regex" },
+};
+
+const REQUEST: DeadEntry = {
+  name: "request",
+  versions: ["2.88.2"],
+  direct: true,
+  reasons: [
+    {
+      kind: "deprecated",
+      versions: [
+        {
+          version: "2.88.2",
+          message:
+            "request has been deprecated, see https://github.com/request/request/issues/3142",
+        },
+      ],
+    },
+  ],
+  pulse: 74,
+  heartbeat: quarterly([
+    55, 92, 97, 65, 86, 100, 75, 77, 100, 83, 68, 98, 63, 41, 66, 67, 44, 61,
+    69, 50, 28, 35, 28, 25, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ]),
+  forecast: sampleForecast(0.82),
+  recommended: {
+    fix: "replace",
+    reason: "Move to undici, built into Node 18+ as fetch.",
+  },
+  revival: { exists: false },
+};
+
+const LEFT_PAD: DeadEntry = {
+  name: "left-pad",
+  versions: ["1.3.0"],
+  direct: false,
+  path: ["table-print", "left-pad"],
+  reasons: [
+    {
+      kind: "deprecated",
+      versions: [
+        { version: "1.3.0", message: "use String.prototype.padStart()" },
+      ],
+    },
+  ],
+  pulse: 38,
+  heartbeat: quarterly([
+    33, 55, 58, 39, 51, 60, 45, 46, 60, 83, 17, 24, 23, 14, 23, 24, 16, 22, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0,
+  ]),
+  forecast: sampleForecast(0.41),
+  recommended: {
+    fix: "remove",
+    reason: "One call site. Use String.prototype.padStart instead.",
+  },
+  revival: { exists: false },
+};
+
+function sampleScan(
+  scannedAt: string,
+  totalPackages: number,
+  dead: DeadEntry[],
+): ScanResult {
+  return {
+    formatVersion: 1,
+    scannedAt,
+    lockfile: { type: "package-lock", version: "3" },
+    totalPackages,
+    dead,
+    sources: (["advisories", "npm", "repo-host", "replacements"] as const).map(
+      (source) => ({ source, fetchedAt: scannedAt, answered: true }),
+    ),
+    notChecked: [],
+  };
+}
+
+// By repo slug. acme/legacy-cron has no entry because its scan failed.
+// acme/old-admin was never scanned in the sample, so its result is what its
+// first scan finds.
+const SCANS: Readonly<Record<string, ScanResult>> = {
+  "acme/linkboard": sampleScan("2026-11-27T09:12:00.000Z", 1284, [
+    URL_REGEX,
+    REQUEST,
+    LEFT_PAD,
+  ]),
+  "acme/billing-api": sampleScan("2026-11-24T15:40:00.000Z", 412, []),
+  "acme/old-admin": sampleScan("2026-11-27T09:30:00.000Z", 903, [REQUEST]),
+};
+
+const REVIVALS: RevivalRecord[] = [
+  {
+    original: "url-regex",
+    revival: "@lich-afterlife/url-regex",
+    latestVersion: "1.0.0",
+    alive: true,
+    passingProjects: 14,
+  },
+  {
+    original: "trim",
+    revival: "@lich-afterlife/trim",
+    latestVersion: "1.0.1",
+    alive: true,
+    passingProjects: 9,
+  },
+  {
+    original: "is-svg",
+    revival: "@lich-afterlife/is-svg",
+    latestVersion: "1.0.0",
+    alive: true,
+    passingProjects: 6,
+  },
+  {
+    original: "ansi-html",
+    revival: "@lich-afterlife/ansi-html",
+    latestVersion: "1.0.0",
+    alive: true,
+    passingProjects: 5,
+  },
+  {
+    original: "semver-regex",
+    revival: "@lich-afterlife/semver-regex",
+    latestVersion: "1.0.2",
+    alive: false,
+    passingProjects: 3,
+  },
+  {
+    original: "fstream",
+    revival: "@lich-afterlife/fstream",
+    latestVersion: "1.0.0",
+    alive: false,
+    passingProjects: 1,
+  },
+];
+
+// Mapping from the core values to the View_Types.
+
+// A missing extra is a mistake in the sample, so it fails loudly at start.
+function extra<T>(table: Readonly<Record<string, T>>, key: string): T {
+  const value = table[key];
+  if (value === undefined) throw new Error(`No sample extra for ${key}`);
+  return value;
+}
+
+const FIX_VIEW: Record<FixKind, FixKindView> = {
+  remove: "remove",
+  replace: "replace",
+  revive: "revive",
+};
+
+// The screens draw only the design's three reason words. Other kinds, such as
+// url-regex's stale reason, wait for the screens that show them.
+const SHOWN_REASONS: readonly string[] = [
+  "advisory",
+  "deprecated",
+  "archived",
+] satisfies ReasonWord[];
+
+function isShown(kind: DeadReason["kind"]): kind is ReasonWord {
+  return SHOWN_REASONS.includes(kind);
+}
+
+// The advised line is core's recommended.reason; the other two come from
+// extras.
+function fixLine(
+  entry: DeadEntry,
+  kind: FixKindView,
+): { label: string; detail: string } {
+  const detail =
+    kind === FIX_VIEW[entry.recommended.fix]
+      ? entry.recommended.reason
+      : extra(DEAD_EXTRAS, entry.name).fixes[kind];
+  if (detail === undefined) {
+    throw new Error(`No sample ${kind} line for ${entry.name}`);
+  }
+  return { label: FIX_LABELS[kind], detail };
+}
+
+function toDeadView(entry: DeadEntry): DeadView {
+  const more = extra(DEAD_EXTRAS, entry.name);
+  const advised = FIX_VIEW[entry.recommended.fix];
+  const revival = entry.revival?.exists
+    ? REVIVALS.find((r) => r.revival === entry.revival?.name)
+    : undefined;
+  if (entry.revival?.exists && !revival) {
+    throw new Error(`No sample revival for ${entry.name}`);
+  }
+  return {
+    id: entry.name,
+    letter: more.letter,
+    version: entry.versions[0] ?? "",
+    pulse: entry.pulse,
+    reasons: entry.reasons.map((r) => r.kind).filter(isShown),
+    reasonText: more.reasonText,
+    note: more.note,
+    forecast: more.forecast,
+    lastRelease: more.lastRelease,
+    callSites: more.callSites,
+    direct: entry.direct,
+    parent: entry.direct
+      ? null
+      : (entry.path?.[entry.path.length - 2] ?? null),
+    advised,
+    fixes: {
+      remove: fixLine(entry, "remove"),
+      replace: fixLine(entry, "replace"),
+      revive: fixLine(entry, "revive"),
+    },
+    revival: revival
+      ? {
+          name: revival.revival,
+          version: revival.latestVersion,
+          projects: revival.passingProjects,
+        }
+      : null,
+    beat: (entry.heartbeat?.points ?? []).map((p) => p.count / 100),
+  };
+}
+
+function toRepoView(more: RepoExtra): RepoView {
+  const slug = `${more.owner}/${more.name}`;
+  const scan = SCANS[slug];
+  return {
+    owner: more.owner,
+    name: more.name,
+    slug,
+    visibility: more.visibility,
+    lastScan: more.lastScan,
+    packages: scan ? scan.totalPackages : (more.packagesWithoutResult ?? 0),
+    dead: scan ? scan.dead.map((d) => d.name) : null,
+    failed: more.failed,
+  };
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${formatNumber(n)} ${n === 1 ? one : many}`;
+}
+
+// The details X computes for each step: packages with an advisory, packages
+// deprecated, about one source repo per six packages with the archived count,
+// and the dead packages whose advised fix is Replace or Remove.
+function scanSteps(packages: number, dead: DeadEntry[]): ScanStep[] {
+  const withReason = (kind: DeadReason["kind"]) =>
+    dead.filter((d) => d.reasons.some((r) => r.kind === kind)).length;
+  const replacements = dead.filter(
+    (d) => d.recommended.fix === "replace" || d.recommended.fix === "remove",
+  ).length;
+  const archived = withReason("archived");
+  const n = formatNumber(packages);
+  return [
+    {
+      id: "lock",
+      label: "Lockfile read",
+      detail: `package-lock.json, ${n} packages`,
+    },
+    {
+      id: "osv",
+      label: "OSV",
+      detail: `One batched query. ${plural(withReason("advisory"), "advisory", "advisories")}.`,
+    },
+    {
+      id: "npm",
+      label: "npm registry",
+      detail: `${n} manifests. ${formatNumber(withReason("deprecated"))} deprecated.`,
+    },
+    {
+      id: "gh",
+      label: "GitHub",
+      // X writes a count of 0 as "None".
+      detail: `${formatNumber(Math.round(packages / 6))} source repos. ${archived ? formatNumber(archived) : "None"} archived.`,
+    },
+    {
+      id: "e18e",
+      label: "e18e lists",
+      detail: `${plural(replacements, "replacement", "replacements")} known.`,
+    },
+  ];
+}
+
+// Built once, so every call returns the same objects and a screen can use
+// them as effect dependencies.
+const REPO_VIEWS: RepoView[] = REPO_EXTRAS.map(toRepoView);
+
+const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
+  REPO_VIEWS.map((repo) => {
+    const dead = SCANS[repo.slug]?.dead ?? [];
+    return [
+      repo.slug,
+      {
+        repo,
+        total: repo.packages,
+        dead: dead.map(toDeadView),
+        steps: scanSteps(repo.packages, dead),
+      },
+    ];
+  }),
+);
+
+const LANDING_DEAD: DeadView[] =
+  SCAN_VIEWS.get("acme/linkboard")?.dead ?? [];
+
+const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
+  const more = extra(REVIVAL_EXTRAS, r.original);
+  return {
+    pkg: r.original,
+    version: r.latestVersion,
+    projects: r.passingProjects,
+    souls: more.souls,
+    status: more.retired ? "retired" : r.alive ? "alive" : "not alive",
+  };
+});
+
+const TOTALS = {
+  revivals: REVIVALS.length,
+  projects: REVIVALS.reduce((sum, r) => sum + r.passingProjects, 0),
+};
+
+const REPLAY = { rows: REPLAY_ROWS, totalCalls: REPLAY_TOTAL_CALLS };
+
+// The functions the screens call.
+
+export function today(): string {
+  return TODAY;
+}
+
+export function currentUser(): UserView {
+  return USER;
+}
+
+export function listRepos(): RepoView[] {
+  return REPO_VIEWS;
+}
+
+export function findRepo(owner: string, name: string): RepoView | null {
+  return REPO_VIEWS.find((r) => r.owner === owner && r.name === name) ?? null;
+}
+
+// A repo whose scan failed still gets its steps, so the Scanning_Screen can
+// show which step failed. Only a repo missing from the sample gives null.
+export function scanFor(owner: string, name: string): ScanView | null {
+  return SCAN_VIEWS.get(`${owner}/${name}`) ?? null;
+}
+
+// The three dead packages of acme/linkboard, for the Landing.
+export function deadPackages(): DeadView[] {
+  return LANDING_DEAD;
+}
+
+export function skeletonTree(): SkeletonTree {
+  return SKELETON;
+}
+
+export function revivals(): RevivalView[] {
+  return REVIVAL_VIEWS;
+}
+
+export function afterlifeTotals(): { revivals: number; projects: number } {
+  return TOTALS;
+}
+
+export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
+  return REPLAY;
+}

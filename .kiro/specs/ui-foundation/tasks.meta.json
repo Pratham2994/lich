@@ -7,6 +7,37 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795859138081
       }
+    ],
+    "2.1 Write `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/format.ts`": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859345838
+      }
+    ],
+    "2.2 Merge `main`, then write `src/lib/api.ts`": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859531651
+      },
+      {
+        "executionId": "f5a80c28-fbb0-4edc-a497-57f82f99a2aa",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795860220628
+      },
+      {
+        "executionId": "f5a80c28-fbb0-4edc-a497-57f82f99a2aa",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795860591635
+      }
+    ],
+    "2. Add the Data_Module and the View_Types": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859922524
+      }
     ]
   }
 }
