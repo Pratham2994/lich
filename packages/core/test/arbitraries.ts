@@ -1294,6 +1294,8 @@ const replaceableArb: fc.Arbitrary<DeadReason> = fc
   .uniqueArray(fc.constantFrom("string-pad", "pad-start", "native String#padStart"), { minLength: 1, maxLength: 3 })
   .map((replacements) => ({ kind: "replaceable", replacements, source: "replacements" }));
 
+const NODE_INCOMPATIBLE: DeadReason = { kind: "node-incompatible", node: "24.1.0", detail: "uses the removed `process.binding`" };
+
 // Every kind but `replaceable`, each with its evidence.
 const otherReasonArb: fc.Arbitrary<DeadReason> = fc.oneof(
   fc
@@ -1315,7 +1317,7 @@ const otherReasonArb: fc.Arbitrary<DeadReason> = fc.oneof(
   fc
     .tuple(isoDateArb, fc.option(isoDateArb, { nil: undefined }))
     .map(([lastRelease, lastCommit]): DeadReason => ({ kind: "stale", lastRelease, ...(lastCommit === undefined ? {} : { lastCommit }) })),
-  fc.constant<DeadReason>({ kind: "node-incompatible", node: "24.1.0", detail: "uses the removed `process.binding`" }),
+  fc.constant(NODE_INCOMPATIBLE),
 );
 
 // One or more reasons with at least one that is not `replaceable`, so the entry is valid.
@@ -1354,6 +1356,8 @@ function entryPlanArb(reasons: fc.Arbitrary<DeadReason[]>): fc.Arbitrary<DeadEnt
  * reason is `replaceable`, listed in `loneReplaceable`. Every Data_Source has a status;
  * one that did not answer gets a Not_Checked_Entry for every dead package and the
  * reason kinds that depend on it, and answered sources can still miss one package (21.16).
+ * No reason holds evidence from a source that did not answer (21.15, 21.17), so a result is
+ * valid exactly when `loneReplaceable` is empty.
  */
 export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
   .record({
@@ -1366,13 +1370,33 @@ export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
     extraPackages: fc.nat({ max: 500 }),
   })
   .map((d): ScanResultDraw => {
-    const plans = d.entries.map((plan) => ({ plan, lone: false }));
+    // A lone `replaceable` reason holds evidence from `replacements`, so that source answers
+    // whenever one is drawn. The lone reason is then the only rule the result breaks.
+    const answered = new Map(
+      DATA_SOURCES.map((source, i) => [source, (source === "replacements" && d.lone.length > 0) || (d.answered[i] ?? true)]),
+    );
+    const silent = DATA_SOURCES.filter((source) => answered.get(source) === false);
+    // 21.15 and 21.17: no reason holds evidence from a source that did not answer. A `stale`
+    // reason loses only its `lastCommit` when just `repo-host` is silent.
+    const keepValid = (reasons: readonly DeadReason[]): DeadReason[] => {
+      const kept = reasons.flatMap((reason): DeadReason[] => {
+        const from = silent.filter((source) => REASON_KINDS_BY_SOURCE[source].includes(reason.kind));
+        if (from.length === 0) return [reason];
+        if (reason.kind === "stale" && from.every((source) => source === "repo-host")) {
+          return [{ kind: "stale", lastRelease: reason.lastRelease }];
+        }
+        return [];
+      });
+      // An entry left with no reason, or only `replaceable`, gets one that depends on no source.
+      return kept.some((reason) => reason.kind !== "replaceable") ? kept : [NODE_INCOMPATIBLE, ...kept];
+    };
+    const plans = d.entries.map((plan) => ({ plan: { ...plan, reasons: keepValid(plan.reasons) }, lone: false }));
     d.lone.forEach((plan, i) => plans.splice((d.lonePositions[i] ?? 0) % (plans.length + 1), 0, { plan, lone: true }));
     const dead: DeadEntry[] = plans.map(({ plan }, i) => {
       const name = `dead-package-${i}`;
       return { name, ...plan, ...(plan.direct ? {} : { path: ["direct-dep", name] }) };
     });
-    const sources = DATA_SOURCES.map((source, i) => ({ source, fetchedAt: d.fetchedAt, answered: d.answered[i] ?? true }));
+    const sources = DATA_SOURCES.map((source) => ({ source, fetchedAt: d.fetchedAt, answered: answered.get(source) ?? true }));
     const notChecked = [
       ...sources
         .filter((s) => !s.answered)

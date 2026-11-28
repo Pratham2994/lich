@@ -267,7 +267,7 @@ The five files are `soul.schema.json`, `proof-report.schema.json`, `scan-result.
 
 ### Tagged values
 
-The TypeScript type is a union discriminated by `t` (Requirement 2.6). Every payload is locale-, time-zone- and platform-independent (Requirement 2.5). The static type is hand-written, and each kind's schema is derived from a TypeBox builder that points child positions at the shared Tagged_Value definition through `Type.Unsafe<TaggedValue>(Type.Ref("TaggedValue"))`. A test asserts the `Static` type of each kind equals the matching member of the hand-written union, so the two cannot drift.
+The TypeScript type is a union discriminated by `t` (Requirement 2.6). Every payload is locale-, time-zone- and platform-independent (Requirement 2.5). The static type is hand-written, and each kind's schema is derived from a TypeBox builder that points child positions at the shared Tagged_Value definition through `Type.Ref("#/$defs/TaggedValue")`. A test asserts the `Static` type of each kind equals the matching member of the hand-written union, so the two cannot drift.
 
 ```ts
 export type TaggedValue =

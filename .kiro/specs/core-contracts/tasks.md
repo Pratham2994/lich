@@ -421,8 +421,8 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Check each `@lich/core/schema/<name>` export resolves to its committed file.
     - _Requirements: 1.7, 25.1, 25.2, 25.6_
 
-- [ ] 12. Implement the Format_Validator
-  - [~] 12.1 Implement the validator walk in `src/validate.ts`
+- [x] 12. Implement the Format_Validator
+  - [x] 12.1 Implement the validator walk in `src/validate.ts`
     - Write `FormatError`, `ValidationResult` and the five functions `validateSoul`, `validateProofReport`, `validateScanResult`, `validateCatalogueEntry` and `validateCatalogueIndex` with the signatures in the design.
     - Check the shape with an iterative walk over an explicit work stack, with no language recursion and no TypeBox `Check`. One way is a small iterative interpreter for the JSON Schema keywords the definitions in `src/schema-defs.ts` use, so the shape check reads the same definitions as the schema files.
     - Check `formatVersion` first. An unsupported version gives one error that names the version found and the versions supported.
@@ -430,7 +430,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Never throw, including on a document nested 100,000 levels deep and on an in-memory object with a cycle, which gives an error rather than a loop.
     - _Requirements: 11.4, 25.4, 25.5, 26.2_
 
-  - [~] 12.2 Add the soul rules to `validateSoul`
+  - [x] 12.2 Add the soul rules to `validateSoul`
     - The `integrity` field is present and in Subresource Integrity form. A missing one gives a message that names the field.
     - A `ci` source holds `repo` as `owner/name`, `commit` as 40 lower-case hex characters, and `runId`.
     - Each Not_Provable_Entry holds exactly one of an export path or a Call_Position, and the Call_Position is inside the `calls` list.
@@ -444,12 +444,12 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Every Instance_Id and Callback_Id is a non-empty string. One Instance_Id never names objects of two different Kinds, and one Callback_Id never names functions with a different `name` or `length`. This is the uniqueness check a validator can make, because the same object can appear in more than one call.
     - _Requirements: 8.6, 8.7, 10.6, 11.6, 11.10, 15.1, 15.4, 15.7, 15.9, 16.2, 16.3, 16.5, 16.6, 16.7, 16.8, 16.9, 16.11, 16.12, 16.13_
 
-  - [~] 12.3 Write the property test for not-provable calls in `test/validate-props.test.ts`
+  - [x] 12.3 Write the property test for not-provable calls in `test/validate-props.test.ts`
     - **Property 28: Unsupported or redacted calls are marked not provable**
     - Build on `arbitrarySoul`: add Unsupported_Markers and Redacted_Markers to random calls, with and without a matching Not_Provable_Entry, and check the validator accepts the soul only when every such call has one.
     - **Validates: Requirements 11.6, 11.10**
 
-  - [~] 12.4 Write the soul example tests in `test/validate-soul.test.ts`
+  - [x] 12.4 Write the soul example tests in `test/validate-soul.test.ts`
     - A valid soul is accepted. A soul with no `integrity` is rejected with a message that names `/integrity`. A soul with `formatVersion` 2 is rejected with a message that names 2 and the supported version 1. An argument with a `t` that is not a string is rejected with the pointer `/calls/0/args/0/t`.
     - A RegExp with the `g` flag: call 0 returns it with an Instance_Id, then `method` calls of `exec` and `test` on it each hold `stateBefore` and `stateAfter` with `lastIndex`. Build the Tagged_Values with `encode` on a real RegExp. The soul is accepted, and the same soul with `stateAfter` removed from the `exec` call is rejected with a message that names the call.
     - Two processes: a soul that joins records with Instance_Ids and Callback_Ids prefixed `p1#` and `p2#` is accepted, and every id in it is distinct. A soul where `p1#re0` names a RegExp in one call and a plain object in another is rejected.
@@ -458,7 +458,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - A soul with an argument nested to `DEPTH_LIMIT` validates without a stack overflow.
     - _Requirements: 8.6, 8.7, 11.4, 11.6, 11.10, 15.4, 15.9, 16.6, 16.9, 16.12, 25.4, 25.5, 26.2, 27.6, 27.11, 27.13, 27.15_
 
-  - [~] 12.5 Add the Proof_Report rules to `validateProofReport`
+  - [x] 12.5 Add the Proof_Report rules to `validateProofReport`
     - Add every rule in the design's list under "Format validator", with messages that name what the requirement asks for:
       - a matched count larger than its run or replayed count, for each soul entry, the totals, each advisory, `nodeCompat` and the mutation counts, naming both fields (20.1)
       - the verdict `pass` with a failure entry, a safety check with status `fail` or `not run`, an advisory with status `fail`, a set `weakProof` flag, or recorded calls replayed and matched that differ (20.2 to 20.5)
@@ -473,12 +473,12 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Hash the seed through a sha256 helper exported from `src/checksum.ts`, so `node:crypto` stays in that one file.
     - _Requirements: 18.2, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
 
-  - [~] 12.6 Write the property test for Proof_Report consistency in `test/validate-props.test.ts`
+  - [x] 12.6 Write the property test for Proof_Report consistency in `test/validate-props.test.ts`
     - **Property 27: A pass verdict implies a consistent report**
     - Use `arbitraryProofReport`. For each accepted report, check every statement in the property holds. For each report that breaks one rule, check it is rejected. Check that changing only `oldGrowth` never changes the result.
     - **Validates: Requirements 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.10**
 
-  - [~] 12.7 Write the Proof_Report example tests in `test/validate-report.test.ts`
+  - [x] 12.7 Write the Proof_Report example tests in `test/validate-report.test.ts`
     - Valid reports with verdict `pass` for each fix kind are accepted: `revive` with a revival name and version, `replace` with a package name and version, and `remove` with no package.
     - Each rule in 12.5 has one report that breaks it and is rejected with the message that rule sets.
     - Growth: a report with verdict `pass` and an attack input whose new-version `growth` is `exponential` is rejected with the Requirement 20.6 message, naming the advisory and the input. A report that differs only in `oldGrowth: "exponential"` and `growth: "none"` is accepted. A report with verdict `fail` and an advisory with status `fail` that holds an exponential case is accepted.
@@ -487,7 +487,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Project ids: a soul entry with `projectId: "acme-shop"` and one with no `projectId` are both accepted. One with `projectId: "Acme/Shop"` is rejected with a JSON Pointer to that field.
     - _Requirements: 18.2, 18.15, 18.16, 18.17, 18.18, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10, 25.4, 25.5, 27.6, 27.14_
 
-  - [~] 12.8 Add the Scan_Result rules to `validateScanResult`
+  - [x] 12.8 Add the Scan_Result rules to `validateScanResult`
     - A Dead_Entry whose only Dead_Reason is `replaceable` is rejected with a message that names the entry (21.18).
     - An indirect Dead_Entry holds a dependency `path` (21.4).
     - `pulse` is a finite number (21.7).
@@ -496,21 +496,21 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Each Not_Checked_Entry names only Dead_Reason kinds that depend on its Data_Source (21.16).
     - _Requirements: 21.4, 21.5, 21.7, 21.14, 21.15, 21.16, 21.17, 21.18_
 
-  - [~] 12.9 Write the property test for a lone `replaceable` reason in `test/validate-props.test.ts`
+  - [x] 12.9 Write the property test for a lone `replaceable` reason in `test/validate-props.test.ts`
     - **Property 29: A lone replaceable reason is rejected**
     - **Validates: Requirements 21.5, 21.18**
 
-  - [~] 12.10 Write the Scan_Result example tests in `test/validate-scan.test.ts`
+  - [x] 12.10 Write the Scan_Result example tests in `test/validate-scan.test.ts`
     - A valid result is accepted. It holds an advisory with a CVE alias and `fixed: "none"`, a deprecated reason with one entry per deprecated version, a `stale` reason with and without `lastCommit`, all four Data_Source_Statuses, one source that did not answer and a Not_Checked_Entry for it.
     - Broken results are each rejected with a clear message: a lone `replaceable` reason naming `/dead/0`, an indirect entry with no path, a missing Data_Source_Status, an `advisory` reason while `advisories` did not answer, a `pulse` parsed from `1e400`, and a Forecast probability of 1.5.
     - _Requirements: 21.1, 21.3, 21.4, 21.5, 21.6, 21.7, 21.8, 21.11, 21.12, 21.13, 21.14, 21.15, 21.16, 21.17, 21.18, 25.4, 25.5, 27.6_
 
-  - [~] 12.11 Write the catalogue example tests in `test/validate-catalogue.test.ts`
+  - [x] 12.11 Write the catalogue example tests in `test/validate-catalogue.test.ts`
     - A valid Catalogue_Entry and a valid Catalogue_Index are accepted.
     - Broken documents are each rejected with a JSON Pointer and a message: an entry with no `revival`, an entry with `passingProjects: -1`, a summary with no `entry` path, and a `formatVersion` of 2 naming 2 and the supported version 1.
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.6, 22.7, 25.4, 25.5, 26.2, 27.6_
 
-  - [~] 12.12 Write the property test for schema and validator agreement in `test/schema-agree.test.ts`
+  - [x] 12.12 Write the property test for schema and validator agreement in `test/schema-agree.test.ts`
     - **Property 30: Schema and validator agree**
     - Compare the Format_Validator with `Check` from `typebox/schema` run on the committed files in `schema/`. Use TypeBox only in this test.
     - Build the corpus from the generators, keeping Tagged_Values shallow (at most 10 levels) so TypeBox's recursive `Check` is safe. Use documents that keep every cross-field rule from 12.2, 12.5 and 12.8, plus single-field shape changes of them: a dropped required field, a wrong type, a broken pattern, a negative count and an unknown Kind. Any difference then comes from the shape check.

@@ -8,5 +8,8 @@ export default defineConfig({
   },
   test: {
     include: ["{packages,apps,actions}/*/test/**/*.test.ts"],
+    // The 1,000-run property tests and the 100,000-level depth tests take 1 to 3 seconds
+    // alone and went past the 5-second default when the test files ran in parallel.
+    testTimeout: 30_000,
   },
 });
