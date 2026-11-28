@@ -1,0 +1,424 @@
+/* The admissions desk and the wristband printer. Only these two screens use
+   these rules; the steel clip of the form is shared with install and lives
+   in base.css. Every value is a Lobby or Shared token. */
+
+/* ---------- sign in ---------- */
+
+.adm {
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  padding: var(--space-18);
+  display: grid;
+  background: var(--bezel);
+}
+
+.adm-film {
+  display: grid;
+  place-items: center start;
+  padding: var(--space-60) clamp(var(--space-40), calc(9vw / var(--z)), var(--space-160));
+  min-height: var(--space-600);
+}
+
+.adm-hand {
+  position: absolute;
+  right: 9%;
+  top: 50%;
+  width: min(calc(24vw / var(--z)), var(--space-300));
+  height: auto;
+  transform: translateY(-55%) rotate(16deg);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.adm-card {
+  position: relative;
+  z-index: var(--z-page-2);
+  width: min(var(--space-560), 100%);
+  padding: var(--space-34) var(--space-36) var(--space-28);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  transform: rotate(-1.2deg);
+  box-shadow: var(--lobby-card-shadow);
+}
+
+.adm-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-bottom: var(--space-12);
+  border-bottom: var(--space-1-5) solid var(--ink);
+}
+
+.adm-head .mono-label {
+  color: var(--ink-2);
+}
+
+.adm-title {
+  margin: var(--space-22) 0 var(--space-18);
+  font: var(--weight-800) clamp(var(--text-40), calc(3.6vw / var(--z)), var(--text-54)) / var(--leading-0-9) var(--f-display);
+  text-transform: uppercase;
+}
+
+.adm-facts {
+  margin: 0;
+}
+
+.adm-facts div {
+  display: grid;
+  grid-template-columns: var(--space-118) 1fr;
+  gap: var(--space-12);
+  padding: var(--space-11) 0;
+  border-bottom: var(--space-1) solid var(--ink-a18);
+}
+
+.adm-facts dt {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-9) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.adm-facts dd {
+  margin: 0;
+  font-size: var(--text-16);
+  line-height: var(--leading-1-45);
+}
+
+/* X caps this text at 42ch. That measure has no token yet, so it waits on a
+   foundation fix rather than a raw value here. */
+.adm-state-body {
+  margin: 0;
+  font-size: var(--text-17);
+}
+
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: var(--space-26);
+}
+
+.adm-small {
+  margin: var(--space-16) 0 0;
+  font-size: var(--text-14);
+  color: var(--ink-2);
+}
+
+.adm-stamp {
+  --tilt: -6deg;
+  position: absolute;
+  right: var(--space-22);
+  top: var(--space-8);
+  color: var(--pencil-deep);
+  border-color: var(--pencil-deep);
+  outline-color: var(--pencil-deep);
+}
+
+.adm-stamp .stamp-main {
+  font-size: var(--text-26);
+}
+
+/* The pencil note sits just right of the form and points back at it. */
+.adm-pencil {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: calc(clamp(var(--space-40), calc(9vw / var(--z)), var(--space-160)) + var(--space-560) + var(--space-10));
+  top: 50%;
+  margin-top: calc(-1 * var(--space-10));
+  width: var(--space-260);
+  font-size: var(--text-32);
+  transform: rotate(-4deg);
+}
+
+.adm-pencil span {
+  display: block;
+  padding-left: var(--space-60);
+}
+
+.adm-pencil .pencil-arrow {
+  display: block;
+  width: var(--space-180);
+  height: var(--space-140);
+  overflow: visible;
+}
+
+.adm-edge {
+  left: var(--space-24);
+  bottom: var(--space-16);
+}
+
+/* ---------- callback: the wristband ---------- */
+
+.cb {
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  display: grid;
+  place-items: center;
+  padding: var(--space-40);
+  background: var(--wall);
+}
+
+.cb-inner {
+  width: min(var(--space-780), 100%);
+}
+
+.cb-sub {
+  margin: var(--space-12) 0 var(--space-46);
+  color: var(--bone-2);
+}
+
+.printer {
+  position: relative;
+}
+
+.printer-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  height: var(--space-46);
+  padding: 0 var(--space-18);
+  background: linear-gradient(180deg, var(--bezel-hi), var(--gunmetal));
+  border-radius: var(--radius-8) var(--radius-8) 0 0;
+  box-shadow: var(--lobby-printer-shadow);
+}
+
+.cb-led {
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: 50%;
+  background: var(--pencil);
+  box-shadow: var(--lobby-led-shadow);
+}
+
+.printer-slot {
+  position: relative;
+  height: var(--space-118);
+  padding: var(--space-18) 0 0 0;
+  overflow: hidden;
+  background: var(--lobby-printer-slot);
+  border-radius: 0 0 var(--radius-8) var(--radius-8);
+  box-shadow: var(--lobby-printer-slot-shadow);
+}
+
+.band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-22);
+  width: 92%;
+  height: var(--space-76);
+  margin-left: 4%;
+  padding: 0 var(--space-70) 0 var(--space-22);
+  background: var(--lobby-band);
+  color: var(--ink);
+  border-radius: var(--radius-38);
+  box-shadow: var(--lobby-band-shadow);
+}
+
+.band-holes {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.band-holes i {
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: 50%;
+  background: var(--lobby-printer-slot);
+}
+
+.band-print {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto auto;
+  column-gap: var(--space-26);
+  row-gap: var(--space-2);
+  align-items: center;
+}
+
+.bp-room {
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.bp-name {
+  grid-row: 2;
+  font: var(--weight-800) var(--text-30) / var(--leading-0-95) var(--f-display);
+}
+
+.bp-meta {
+  grid-row: 3;
+  font: var(--weight-400) var(--text-11) / var(--leading-1-2) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.bp-code {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  display: flex;
+  gap: var(--space-2);
+  height: var(--space-42);
+}
+
+/* Each bar sets --bar to one of the length tokens of X's pattern. */
+.bp-code i {
+  display: block;
+  width: var(--bar);
+  background: var(--ink);
+}
+
+.band-snap {
+  position: absolute;
+  right: var(--space-24);
+  top: 50%;
+  width: var(--space-24);
+  height: var(--space-24);
+  margin-top: calc(-1 * var(--space-12));
+  border-radius: 50%;
+  background: var(--lobby-band-snap);
+  box-shadow: var(--lobby-band-snap-shadow);
+}
+
+.cb-next {
+  margin: var(--space-30) 0 0;
+  color: var(--bone-3);
+  font-size: var(--text-15);
+}
+
+.cb-next a {
+  color: var(--bone);
+  font-weight: var(--weight-700);
+}
+
+/* ---------- small screens ---------- */
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .adm-film {
+    place-items: center;
+    padding: var(--space-56) var(--space-32) var(--space-130);
+  }
+
+  .adm-hand {
+    right: 4%;
+    top: auto;
+    bottom: var(--space-40);
+    width: var(--space-180);
+    transform: rotate(16deg);
+    opacity: 0.32;
+  }
+
+  /* The pencil note sits under the form, pointing up at the button. */
+  .adm-pencil {
+    left: auto;
+    right: var(--space-40);
+    top: auto;
+    bottom: var(--space-40);
+    margin: 0;
+    width: auto;
+    font-size: var(--text-28);
+  }
+
+  .adm-pencil .pencil-arrow {
+    display: none;
+  }
+
+  .adm-pencil span {
+    padding: 0;
+  }
+
+  .cb {
+    padding: var(--space-40) var(--space-28) var(--space-120);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .adm {
+    padding: var(--space-8);
+  }
+
+  .adm-film {
+    min-height: 0;
+    padding: var(--space-40) var(--space-14) var(--space-76);
+  }
+
+  .adm-hand {
+    display: none;
+  }
+
+  .adm-card {
+    padding: var(--space-28) var(--space-18) var(--space-20);
+    transform: rotate(-0.6deg);
+  }
+
+  .adm-head {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .adm-title {
+    margin: var(--space-16) 0 var(--space-12);
+    font-size: var(--text-40);
+  }
+
+  .adm-facts div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-10) 0;
+  }
+
+  .adm-facts dd {
+    font-size: var(--text-15-5);
+  }
+
+  .adm-actions .btn {
+    width: 100%;
+  }
+
+  .adm-stamp {
+    right: var(--space-10);
+    top: var(--space-4);
+    scale: 0.8;
+  }
+
+  .adm-pencil {
+    display: none;
+  }
+
+  .adm-edge {
+    left: var(--space-14);
+    right: var(--space-14);
+    bottom: var(--space-10);
+    font-size: var(--text-9);
+  }
+
+  .cb {
+    padding: var(--space-32) var(--space-14) var(--space-90);
+    place-items: start center;
+  }
+
+  .cb-sub {
+    margin-bottom: var(--space-30);
+  }
+
+  .band {
+    width: 100%;
+    height: auto;
+    min-height: var(--space-76);
+    padding: var(--space-10) var(--space-40) var(--space-10) var(--space-14);
+  }
+
+  .band-holes {
+    display: none;
+  }
+
+  .bp-name {
+    font-size: var(--text-24);
+  }
+
+  .bp-code {
+    display: none;
+  }
+}
