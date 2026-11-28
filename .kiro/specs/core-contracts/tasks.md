@@ -516,15 +516,15 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     - Build the corpus from the generators, keeping Tagged_Values shallow (at most 10 levels) so TypeBox's recursive `Check` is safe. Use documents that keep every cross-field rule from 12.2, 12.5 and 12.8, plus single-field shape changes of them: a dropped required field, a wrong type, a broken pattern, a negative count and an unknown Kind. Any difference then comes from the shape check.
     - **Validates: Requirements 25.3, 25.4, 25.5**
 
-- [ ] 13. Export the Public_API and check the package boundary
-  - [~] 13.1 Re-export the Public_API from `src/index.ts`
+- [x] 13. Export the Public_API and check the package boundary
+  - [x] 13.1 Re-export the Public_API from `src/index.ts`
     - Replace `export {};` with re-exports of every function, constant, error class and type the design lists from `src/tagged.ts`, `src/soul.ts`, `src/report.ts`, `src/scan.ts`, `src/catalogue.ts`, `src/afterlife.ts`, `src/checksum.ts`, `src/validate.ts` and `src/versions.ts`. Export types with `export type`. Do not export `src/schema-defs.ts`.
     - Replace the placeholder test in `test/index.test.ts`, which checks that there are no exports and would fail now. The new test lists each runtime export the design names and checks it is present with the expected type.
     - Add a file under `test/` that imports every public type from `../src/index.js` with `import type`, so `npm run typecheck` shows that a type-only import reaches each one.
     - No `any` in any exported signature.
     - _Requirements: 1.6, 1.8, 1.10, 2.6, 14.1, 14.15, 17.7, 26.3_
 
-  - [~] 13.2 Write the package boundary tests in `test/boundary.test.ts`
+  - [x] 13.2 Write the package boundary tests in `test/boundary.test.ts`
     - Walk every static import from `src/index.ts` through the `src` files and through the installed files of the runtime dependencies they reach. Fail on `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` or `node:worker_threads`, with or without the `node:` prefix.
     - Check that `node:crypto` is imported only in `src/checksum.ts` and only for `createHash`, and that `node:util` is imported only in `src/tagged.ts` and only for `types.isProxy`.
     - Check that no `src` file holds `eval`, `new Function`, a dynamic `import(` or `typebox/compile`.
