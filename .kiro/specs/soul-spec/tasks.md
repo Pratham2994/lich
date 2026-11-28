@@ -51,22 +51,22 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - [x] 2.4 Check and commit group 2
     - Run the scoped checks, then commit ("Add soul-spec grouping, rendering and clauses") and push.
 
-- [ ] 3. Write the reason rules and the file writers
-  - [ ] 3.1 Write `src/reason.ts`
+- [x] 3. Write the reason rules and the file writers
+  - [x] 3.1 Write `src/reason.ts`
     - `reasonClauses` walks `deadReasons` once in list order and returns the Current and Expected clauses from the design's "reason.ts" table. `replaceable` adds none.
     - `isSlowInput` is true for `CWE-1333`, or for `CWE-400` when some call in any soul has a top-level argument or result that is a `regexp` after `tableRef` lookup.
     - The attack text falls back from Bad_Inputs (joined with `"; "`) to the Advisory_Details summary to the Advisory id. The label adds `, also <aliases>`. Pass every input text through `oneLine`.
     - Owns: `packages/soul-spec/src/reason.ts`.
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7_
 
-  - [ ] 3.2 Write `src/write.ts`
+  - [x] 3.2 Write `src/write.ts`
     - `packagePart`, `writeConfig`, `writeBugfix`, `writeDesign`, `writeTasks` and `ClauseCounts` as in the design's "write.ts" section and the "Generated file outlines".
     - Number the clauses `1.n`, `2.n` and `3.n`. Write an empty clause-number list as `none`. Use `revivalDir(packageName)` from `@lich/core` for the revival folder.
     - Build each file as an array of lines and return `lines.join("\n") + "\n"`. The config text is exactly the text in Requirement 2.2. No `tasks.meta.json` and no `## Task Dependency Graph` section in the generated `tasks.md`.
     - Owns: `packages/soul-spec/src/write.ts`.
     - _Requirements: 2.1, 2.2, 2.4, 5.1, 5.2, 5.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 8.2_
 
-  - [ ] 3.3 Check and commit group 3
+  - [x] 3.3 Check and commit group 3
     - Run the scoped checks, then commit ("Add soul-spec reason rules and file writers") and push.
 
 - [ ] 4. Wire `soulToSpec` in `src/index.ts`
