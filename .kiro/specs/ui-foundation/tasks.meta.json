@@ -395,6 +395,18 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795876937819
       }
+    ],
+    "18.1 Point Playwright at the flows and write the scan flow": [
+      {
+        "executionId": "b13cd392-f51d-44c6-9f01-6651b75cb43a",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795877323233
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878292625
+      }
     ]
   }
 }

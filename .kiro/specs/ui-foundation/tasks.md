@@ -2,11 +2,11 @@
 
 ## Overview
 
-This plan rebuilds `apps/web` in the three stages of the design's "Build order and shared files". Stage 1 (tasks 1 to 10) writes every shared file in full: the packages, the Data_Module and its types, every Design_Token and Design_Steering, the shared CSS and `ui/` parts, the app state, the whole route table, the screen registry with a stub per screen folder, every shell part, the Film_Engine with every Film_View option, and the wiring in `App.tsx` and `main.tsx`. Stage 2 (tasks 11 to 17) builds the six screens. Each screen task changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Stage 3 (tasks 18 to 21) writes the end-to-end tests, runs the X_Comparison and the Perf_Check, and runs the done check.
+This plan rebuilds `apps/web` in the three stages of the design's "Build order and shared files". Stage 1 (tasks 1 to 10) writes every shared file in full: the packages, the Data_Module and its types, every Design_Token and Design_Steering, the shared CSS and `ui/` parts, the app state, the whole route table, the screen registry with a stub per screen folder, every shell part, the Film_Engine with every Film_View option, and the wiring in `App.tsx` and `main.tsx`. Stage 2 (tasks 11 to 17) builds the six screens. Each screen task changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Stage 3 (tasks 18 and 21) writes the three Flow_Tests and runs the done check. Tasks 19 and 20 (the automated X_Comparison and Perf_Check) are optional and dropped: the X_Comparison was done by hand on 28 Nov, and lag is checked by hand at the end.
 
 The implementation language is TypeScript with React, as the design sets. All work is on the branch `p1/ui-foundation`. Each top-level task ends with a commit and a push to that branch. The spec has one Web_PR, and each task is ticked in this file in that pull request.
 
-Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correctness Properties and no property-based test tasks. The only tests are the three Flow_Tests in CI (scan, revive and Back) and the local X_Comparison, written in the last tasks once the screens work end to end. The Perf_Check is a local measurement. No test task is optional.
+Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correctness Properties and no property-based test tasks. The only tests are the three Flow_Tests in CI (scan, revive and Back), written in the last tasks once the screens work end to end. They run Chromium with software WebGL. The X_Comparison and the Perf_Check are checks by hand, recorded in the Web_PR. Only tasks 19 and 20 are optional.
 
 **Root checks.** Every task ends with the root scripts from the root `package.json`, run from the repo root, each exiting 0: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Tasks 1 to 8 also run `npm run test:e2e`, because the old `e2e/home.spec.ts` still passes until the placeholder page goes. Task 9 removes that test, and Playwright fails when it finds no tests, so tasks 9 to 17 skip `npm run test:e2e`. From task 18.1 on, every task runs it again.
 
@@ -273,13 +273,14 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 18. Write the Flow_Tests
-  - [ ] 18.1 Point Playwright at the flows and write the scan flow
+  - [x] 18.1 Point Playwright at the flows and write the scan flow
     - In `playwright.config.ts`, set `testDir` to `e2e/flows`. Keep the web server on port 4173 and the rest of the config
-    - Add a shared console check in `e2e/flows/` that fails a test on any console error or warning from the page. It has no filter list yet
+    - In `playwright.config.ts`, launch Chromium with software WebGL (SwiftShader), the same kind of renderer CI uses, through the launch arguments `--use-angle=swiftshader` and `--enable-unsafe-swiftshader`, with no console filter
+    - Add a shared console check in `e2e/flows/` that fails a test on any console error or warning from the page. It has no filter list
     - Write `e2e/flows/scan.spec.ts`: from `/` through "Scan a repo with GitHub", "Sign in with GitHub", the Callback_Screen, "Continue to GitHub", "Open the film cabinet" and the `acme/linkboard` jacket, then note `history.length`, choose "Scan again" and wait for the scan to land back on `/repo/acme/linkboard`. Pass only when the path is `/repo/acme/linkboard`, `history.length` equals the noted value and the page shows "Three fractures." and "1,284 packages read."
     - Expected values are plain fixed values, with no Node comparison function
     - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 2.2, 2.3, 16.8, 29.1, 29.2, 29.7, 29.8, 29.9_
+    - _Requirements: 2.2, 2.3, 16.8, 16.9, 29.1, 29.2, 29.7, 29.8, 29.9_
 
   - [ ] 18.2 Write the revive flow
     - Write `e2e/flows/revive.spec.ts`: from `/repo/acme/linkboard`, choose "Revive" on the `url-regex` entry. Pass only when the path is `/repo/acme/linkboard/url-regex`, the query has `pick=revive`, the page shows "Package detail: being built.", and "Back to the acme/linkboard film" returns to `/repo/acme/linkboard`
@@ -295,48 +296,29 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 17.8, 29.4, 29.5, 29.6, 29.7, 29.8_
 
-- [ ] 19. Write and run the X_Comparison
-  - [ ] 19.1 Write the still screenshot comparison
-    - `playwright.x.config.ts`: the Desktop 1440x900, Tablet 768x1024 and Phone 390x844 (with `isMobile` and `hasTouch`) projects in Chromium at pixel ratio 1 with `reducedMotion: "reduce"`; `snapshotPathTemplate` inside `test-results/x/`; the constant `X_COMMIT` set to `68b2ec8` and `OPEN_DIFFERENCES` empty until task 19.3 checks X, both printed at the start of the run; and a global setup that fetches `http://localhost:5200` and fails with the design's message naming the URL and `npm run dev` in X's folder
-    - `e2e/x/states.ts`: the 31 State_List entries with their actions
-    - `e2e/x/compare.spec.ts`: the seven steps of the design (both pages live, the same `sessionStorage` session, X's `.states` control hidden, the same actions, fonts and canvases ready, the fallback only for differences in `OPEN_DIFFERENCES`, X's screenshot saved as the expected image, `toHaveScreenshot` with `maxDiffPixelRatio: 0.01` and Playwright's default threshold, and the console check)
-    - Add the workspace script `test:x` (`vite build && playwright test -c playwright.x.config.ts`), the root script `"test:x": "npm run test:x --workspace @lich/web"` and the config file to `apps/web/tsconfig.json` `include`. Leave the CI_Workflow unchanged
-    - Do not count a run of the comparison yet. The first real run is task 19.3
-    - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 16.8, 28.1, 28.2, 28.3, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11, 28.13, 29.9_
+- [ ]* 19. Write and run the X_Comparison
+  - Dropped: the X comparison was done by hand on 28 Nov and the screens match; lag is checked by hand at the end.
+  - [ ]* 19.1 Write the still screenshot comparison
+    - Would have compared screenshots of the Web_App and X at the X_Commit, side by side in one browser. Not built
+    - _Requirements: 28.1_
 
-  - [ ] 19.2 Write the motion frame comparison
-    - `e2e/x/frames.ts`: the seven motions of the design's frame table, with their start points and frame times
-    - At Desktop without Reduced_Motion, install and pause the page clock in both pages before load, wait for the start point, advance with `page.clock.runFor()` to each frame time, and pause every `document.getAnimations()` entry at the frame time before each screenshot. The Lift_Panel tick screenshot is clipped to the Lift_Panel
-    - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 28.4, 28.5_
+  - [ ]* 19.2 Write the motion frame comparison
+    - Would have compared motion frames at fixed times with the page clock controlled. Not built
+    - _Requirements: 28.2_
 
-  - [ ] 19.3 Run the X_Comparison against the X_Commit
-    - Check out the X_Commit `68b2ec8` in X's folder and start X with `npm run dev` in your own terminal, so it serves `http://localhost:5200`
-    - Set `X_COMMIT` in `playwright.x.config.ts` to `68b2ec8`, if task 19.1 has not already
-    - Look at X at `68b2ec8` and set `OPEN_DIFFERENCES` to the Recorded_Differences X still lacks there, as the design's "Recorded Differences and their regions" table says. RD2, RD3 and RD4 are expected closed, so the list is expected to be empty
-    - Where X's Way_Back or Step_Line at the X_Commit differs from the Web_App, match X through a small foundation change (19.9)
-    - Run `npm run test:x` until every comparison passes. Fix only the Web_App. Never edit X, never loosen the 1% limit or the per-pixel threshold, and never hide a region outside `OPEN_DIFFERENCES`
-    - Record "`<n>` of `<n>` screenshots match", the X_Commit, and each hidden element with its Recorded_Difference or "The X_Comparison hid nothing.", for the Web_PR
-    - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 1.5, 1.6, 19.9, 28.5, 28.8, 28.12, 28.13, 30.2, 30.8_
+  - [ ]* 19.3 Run the X_Comparison against the X_Commit
+    - Replaced by the comparison by hand that task 21.2 records
+    - _Requirements: 28.1, 28.3_
 
-- [ ] 20. Write and run the Perf_Check
-  - [ ] 20.1 Write the Perf_Check
-    - `playwright.perf.config.ts` and `e2e/perf/perf.spec.ts`: the Desktop profile with no throttling and the Phone profile with touch, a 4x CPU slowdown, 1.6 Mbps download and 150 ms latency through a Chromium DevTools session; a fresh browser context per run and the median of 5 runs
-    - The same init script in both apps records every number in the design's Perf_Check table, and the test counts frames over 50 ms in the five moves of 27.4
-    - The test prints one table with both apps' numbers and fails when any Web_App number is worse than X's by more than 10%
-    - Add the workspace script `test:perf` (`vite build && playwright test -c playwright.perf.config.ts`), the root script `"test:perf": "npm run test:perf --workspace @lich/web"` and the config file to `apps/web/tsconfig.json` `include`
-    - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5_
+- [ ]* 20. Write and run the Perf_Check
+  - Dropped: the X comparison was done by hand on 28 Nov and the screens match; lag is checked by hand at the end.
+  - [ ]* 20.1 Write the Perf_Check
+    - Would have measured first load and frames over 50 ms in both apps. Not built
+    - _Requirements: 27.1_
 
-  - [ ] 20.2 Run the Perf_Check against X at the X_Commit
-    - Runs after task 19.3, with X still at the X_Commit
-    - In X's folder, run `npm run build`, then `npm run preview` in your own terminal, which serves X's production build on port 5200
-    - Run `npm run test:perf`. If a number is worse than X's by more than 10%, fix the Web_App and run it again. The design's next step for a hitch on sign out or remount is a small render target pool in the engine
-    - Record the table for the Web_PR
-    - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 27.5, 27.6, 30.3_
+  - [ ]* 20.2 Run the Perf_Check against X at the X_Commit
+    - Replaced by the lag check by hand in task 21.3
+    - _Requirements: 27.2_
 
 - [ ] 21. Run the done check
   - [ ] 21.1 Run the final checks
@@ -344,34 +326,38 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Run the two token greps and expect no output. Confirm the built chunk holding GSAP still has GSAP's notice comment
     - Confirm `git diff origin/main -- .github/workflows/ci.yml apps/web/vercel.json apps/web/api apps/web/test` shows no change
     - Run `git diff --name-only origin/main` and confirm the diff holds only the design's file tree, `.kiro/steering/design.md`, the root `package.json`, `package-lock.json` and this spec's files, and that no file was copied from X
-    - Run `git status --porcelain` in X's folder and confirm X has no change beyond its git-ignored build output
+    - Run `git status --porcelain` in X's folder and confirm X has no change beyond its git-ignored build output, and confirm the diff holds no file, screenshot or image from X
+    - Confirm the CI_Workflow runs the Flow_Tests and no automated comparison against X
     - Check the diff for secrets and `.env` files
     - Confirm that every place where the Web_App differs from X is a Recorded_Difference in the design, with its reason and region, and that the design names each point the sources leave silent with the choice made
-    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 1.8, 2.3, 2.4, 2.5, 3.4, 4.5, 29.10, 30.5_
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 1.8, 2.3, 2.4, 2.5, 3.4, 4.5, 28.4, 28.6, 29.10, 30.5_
 
   - [ ] 21.2 Prepare the Web_PR text, tick the tasks and commit
     - Write the Web_PR text in the task report, not as a file. Title: a short imperative sentence such as `Add the UI foundation and first six screens`, with no AI credit line, co-author trailer or emojis
-    - State the X_Comparison result as "`<n>` of `<n>` screenshots match" with the X_Commit, the Perf_Check table for both apps, each Recorded_Difference with its reason and whether it is open or closed at the X_Commit, and each element the X_Comparison hid or "The X_Comparison hid nothing."
+    - State the X_Comparison done by hand: the Landing, sign in, install, repos and the `acme/linkboard` result matched X at the X_Commit `68b2ec8` at 1440x900, compared by Pratham on 28 Nov 2026. State that lag is checked by hand, with an empty result line that task 21.3 fills in
+    - State each Recorded_Difference with its reason and whether it is open or closed at the X_Commit, and each region the X_Comparison set aside or "The X_Comparison set nothing aside."
     - State the Windows results from task 21.1. Add empty result lines for `npm run dev` in `apps/web` on Windows and macOS and for the root commands on macOS, which a team member fills in by hand, and for the Preview_Deployment checks of task 21.3
     - Tick the finished tasks in this file. Stage files by name and commit with a short imperative subject and no AI credit line or co-author trailer
     - Merge the latest `origin/main` into `p1/ui-foundation`, run the root checks again, then push. Do not open the pull request or merge it
-    - _Requirements: 30.2, 30.3, 30.5, 30.6, 30.7, 30.8_
+    - _Requirements: 1.5, 1.6, 28.1, 28.2, 28.3, 28.5, 30.2, 30.3, 30.5, 30.6, 30.7, 30.8_
 
-  - [ ] 21.3 Checkpoint: CI and the Preview_Deployment on the Web_PR
+  - [ ] 21.3 Checkpoint: CI, the Preview_Deployment and the lag check on the Web_PR
     - Runs after the user opens the Web_PR from `p1/ui-foundation`
-    - CI passes on every job on Node 22 and Node 24, including the E2E_Run with the Flow_Tests
-    - If CI shows Chromium warnings about drawing WebGL in software, add those exact message texts to the shared console check's list, and nothing else. The check still fails on every other console error or warning
+    - CI passes on every job on Node 22 and Node 24, including the E2E_Run with the Flow_Tests on software WebGL
+    - If CI logs a console error or warning, fix the Web_App. The shared console check has no filter
     - The Preview_Deployment serves the Landing at `/`, serves `/repos` and `/repo/acme/linkboard` on a direct load, and answers `/api/health` with status 200 and `{"ok":true}`
+    - Before the merge, a team member checks lag by hand: with the production builds of the Web_App and X at the X_Commit on the same machine, watch the first load of the Landing at Desktop and the five moves of Requirement 27 criterion 3. Fix any stutter or hitch the Web_App has and X does not
     - Add the results to the Web_PR text and tick this task in a follow-up commit on the same branch
     - Ensure all tests pass, ask the user if questions arise.
-    - _Requirements: 16.9, 30.1, 30.4_
+    - _Requirements: 16.8, 16.9, 27.1, 27.2, 27.3, 27.4, 27.5, 30.1, 30.4_
 
 ## Notes
 
-- No task is optional. The spec has no unit tests, no Correctness Properties and no property-based tests, as `.kiro/steering/testing.md` requires (Requirement 29.10).
+- Tasks 19 and 20 are optional and dropped: the X comparison was done by hand on 28 Nov and the screens match; lag is checked by hand at the end (D3, D11). Every other task is required. The spec has no unit tests, no Correctness Properties and no property-based tests, as `.kiro/steering/testing.md` requires (Requirement 29.10).
+- CI runs the three Flow_Tests (task 18) and nothing else automated against X. They run Chromium with software WebGL, with no console filter (Requirement 16.9).
 - Screen tasks 11 to 16 can run in parallel. Each changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Task 3 writes every screen's token block, and no screen task edits `tokens.css` or Design_Steering (Requirement 4.12).
 - **Foundation_Fix.** If a screen task finds a Design_Token the foundation missed, the token goes into a Foundation_Fix: a small change that touches only `tokens.css` and `.kiro/steering/design.md`. It merges to `main` first, and the screen branch then merges `main` (Requirement 4.11). Any other gap in a shared file goes into its own small foundation change in the same way.
-- Task 19.3 runs against the X_Commit `68b2ec8`, and task 20.2 runs after it.
+- The X_Comparison by hand ran against the X_Commit `68b2ec8`. Task 21.2 records it, and task 21.3 records the lag check by hand.
 - Requirements 1.3, 1.4 and 1.7 are met by the design document itself, and task 21.1 checks them. Requirement 1.8 holds because every task writes its own code from X's values, and task 21.1 checks that no file was copied.
 - Where a task follows X at the X_Commit over a higher source, it cites 1.9 and 1.10. Tasks 1 to 9 are done as first written. Task 10 brings the shared files in line with the later criteria 4.13 to 4.17, 6.11, 9.9, 16.2 and 16.10.
 - `npm run dev` is a long-running process, so it is run by hand in a developer's own terminal and never by a task.

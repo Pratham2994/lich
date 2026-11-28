@@ -4,7 +4,7 @@
 
 This spec rebuilds the shared foundation and the first six screens of the Lich web app in `apps/web`, so that they match the design prototype X in look, motion and behaviour. The six screens are the landing, sign in with its callback, install, repos, scanning and the scan result (X_Plan screens 3.1 to 3.6). The foundation is what every later screen shares: design tokens, real routes, the film edge strip, the lift panel, the guide hand and its notes, toasts, dialogs, page transitions, the sample data stamp, reduced motion and one shared WebGL renderer. Pratham owns this spec.
 
-X is a standalone Vite + React prototype outside this repo, kept under local Git. It is the reference only. The Team reads X and its screenshots, never edits X and never copies X's files into this repo. The Web_App gets its own code, written by the Team. That code may use X's shapes, shader maths, copy and timing values, because the 1% match needs them (D14).
+X is a standalone Vite + React prototype outside this repo, kept under local Git. It is the reference only. The Team reads X and its screenshots, never edits X and never copies X's files into this repo. The Web_App gets its own code, written by the Team. That code may use X's shapes, shader maths, copy and timing values, because a close match needs them (D14).
 
 All data in this spec is sample data. No screen calls a backend, signs in with GitHub or reads a real repo. Later specs wire the serverless functions in `apps/web/api/` and the GitHub App.
 
@@ -36,28 +36,28 @@ One rule comes before the Source_Order (D18). Wherever this spec differs from X 
 P1 is a merge step in the code before the first task that imports `@lich/core`. P2 and P3 are manual steps outside the code.
 
 - **P1. Core types on `main`.** Core pull request #3 is merged. `origin/main` has `@lich/core` at commit `0390d93`, and CI passes there. Core exports the types the Data_Module maps from: `ScanResult`, `DeadEntry`, `DeadReason`, `Advisory`, `Heartbeat`, `Forecast`, `FixKind`, `CatalogueEntry` and `CatalogueSummary`. Before the first task that imports `@lich/core`, the developer merges the latest `origin/main` into `p1/ui-foundation`. The Data_Module then maps the core types to the View_Types. The screens read only View_Types (D6).
-- **P2. X frozen at a named commit.** X is under local Git. Pratham has named the X_Commit: `68b2ec8` ("X final for the Kiro port"). An earlier pause, at `c2e5286`, had no Way_Back and no Step_Line. At `68b2ec8` X has both, and Pratham has looked at them there and approves them. Every X_Comparison runs against the X_Commit, and the X_Comparison or its run instructions record which commit that is.
-- **P3. X served for the comparison.** The developer who runs the X_Comparison checks out the X_Commit in X's folder and starts X with `npm run dev`, which serves X at `http://localhost:5200`.
+- **P2. X frozen at a named commit.** X is under local Git. Pratham has named the X_Commit: `68b2ec8` ("X final for the Kiro port"). An earlier pause, at `c2e5286`, had no Way_Back and no Step_Line. At `68b2ec8` X has both, and Pratham has looked at them there and approves them. The X_Comparison runs against the X_Commit, and the Web_PR records which commit that is.
+- **P3. X served for the comparison.** The developer who does the X_Comparison by hand checks out the X_Commit in X's folder and starts X with `npm run dev`, which serves X at `http://localhost:5200`.
 
 ### Decisions
 
 The sources leave these points open or in conflict. A decision marked **Agreed** has been settled with Pratham. The others are still open for review.
 
-- **D1. Conflicts follow the Source_Order.** Where the Web_App differs from X on purpose, the difference is a Recorded_Difference with its reason and its screen region. Only if the difference is still open at the X_Commit does the X_Comparison hide that one region, and the Web_PR lists each region hidden. D18 sets when X wins over a higher source, and D9 is one case of it.
-- **D2. Screen states come from the address, as in X.** A Screen_State is chosen by the same `?state=` query value X uses (for example `/repos?state=empty`). X's "Screen states" picker is a prototype control and is not built. The X_Comparison hides it in X.
-- **D3. How the X_Comparison runs (source silent). Agreed.** CI cannot reach X, because X lives outside the repo. The X_Comparison is a separate root script that a developer runs locally with X served on port 5200 at the X_Commit (P2, P3). It loads X and the Web_App live in the same browser in the same run. It saves X's live screenshot as the expected image in Playwright's test output folder, which Git ignores, and compares the Web_App's screenshot with it. Nothing from X is stored in the repo. A comparison passes when at most 1% of the pixels differ, using Playwright's default per-pixel colour threshold. CI runs only the three Flow_Tests (scan, revive and Back).
-- **D4. Motion is compared frame by frame (source silent). Agreed.** Pixel comparison of moving scenes needs fixed times. The X_Comparison controls the page clock (timers, `requestAnimationFrame` and `performance.now`) and compares frames at fixed times that the Design_Document lists.
+- **D1. Conflicts follow the Source_Order.** Where the Web_App differs from X on purpose, the difference is a Recorded_Difference with its reason and its screen region. Only if the difference is still open at the X_Commit does the X_Comparison set that one region aside, and the Web_PR lists each region set aside. D18 sets when X wins over a higher source, and D9 is one case of it.
+- **D2. Screen states come from the address, as in X.** A Screen_State is chosen by the same `?state=` query value X uses (for example `/repos?state=empty`). X's "Screen states" picker is a prototype control and is not built. The X_Comparison ignores it in X.
+- **D3. How the X_Comparison runs (source silent). Agreed.** The X_Comparison is done by hand. A developer serves X at the X_Commit (P2, P3) and the Web_App, opens the same path and state in both at Desktop (1440x900), and compares them side by side. Pratham did this on 28 Nov 2026 for the Landing, sign in, install, repos and the `acme/linkboard` result, and the screens match. The Web_PR records it. Nothing from X is stored in the repo. CI runs the three Flow_Tests (scan, revive and Back) and nothing else automated against X. The automated screenshot comparison and the automated lag measurement were dropped on 28 Nov to save time and AI credits. This sets aside, for this spec, the `testing.md` rule that a UI spec's end-to-end tests include a Playwright screenshot comparison against X.
+- **D4. Motion is compared by eye (source silent). Agreed.** The X_Comparison looks at motion by eye, side by side with X: the Landing opening, the scan, the result arrival, the page transitions, the Guide writing and the lift floor tick. No frames are captured at fixed times.
 - **D5. Tokens and the 1:1 match. Agreed.** `ui.md` asks that all colours, type, spacing and motion come from tokens with no one-off values. X's CSS uses many single values. To meet both rules, every distinct value in X's CSS becomes a named Design_Token. Design_Steering groups the tokens by Room and by role (colour, type, space, motion), so the long list stays readable. Every duration and easing, in CSS or in script, is a Design_Token in the motion group. Offsets and staggers inside one timeline may instead be named constants in that timeline's own file. No raw timing number is written inline.
 - **D6. Data through `src/lib/api.ts`, with view types. Agreed.** `ui.md` says pages call the backend only through `src/lib/api.ts`. In this spec the Data_Module returns Sample_Data with no network call. The Data_Module holds the Sample_Data as `@lich/core` values and maps them to the View_Types (P1). The screens read only View_Types, defined in `apps/web`, which also carry the values X shows that `@lich/core` has no field for. A later spec swaps the data source in the same file. The Data_Module stays synchronous in this spec.
 - **D7. Sign in and install skip GitHub, as in X.** "Sign in with GitHub" goes straight to the callback, and "Continue to GitHub" comes straight back installed. The copy stays word for word, including X's line "In this prototype GitHub is skipped and you come straight back." The GitHub App spec replaces both.
 - **D8. Install count. Agreed.** X_Plan 3.3 says "Installed on 3 repos.", but X_Plan 3.4 lists four sample repos. The exact-numbers rule in `ui.md` wins: the screen says "Installed on 4 repos.", as X does.
 - **D9. Lift panel labels. Agreed.** X_Plan section 2 labels the lift buttons by room ("Radiology", "Archive", "How it works"). X labels them by action ("How it works", "Scan", "Revivals"), a change made in X's phase 7 after a first-time-visitor test, because a newcomer reads them more easily. Pratham chose X's labels, so on this point X wins over X_Plan and the Source_Order does not apply. The Web_App matches X, and there is no recorded difference for the labels. D18 now makes this the general rule.
 - **D10. New packages.** This spec is the UI spec that `tech.md` names, so it chooses the animation libraries: GSAP for motion and three.js for the 3D scenes, as X does, plus the four `@fontsource` font packages. GSAP is not under the MIT licence. The design step reads GSAP's current licence text and records what it says. The expected outcome, still to be checked and not yet a confirmed fact: GSAP is free for all use under its own standard licence, and that licence allows GSAP as a dependency of an MIT project.
-- **D11. "No lag" is measured against X (source silent on numbers).** The Perf_Check measures X and the Web_App on the same machine in the same run, and the Web_App passes when each number is no worse than X's by more than 10%.
+- **D11. "No lag" is checked by hand against X (source silent on numbers).** Before the merge, a developer opens the production builds of X and the Web_App on the same machine and checks the first load, sign out and the route changes of Requirement 27. The Web_App passes when it shows no stutter or hitch that X does not show.
 - **D12. Routes outside this spec.** The routes for X_Plan screens 3.7 to 3.15 show the Being_Built_Screen from X's phase 1, so every link on the six screens leads somewhere. The X_Comparison skips them, because X now shows the finished rooms there.
 - **D13. Out of scope. Agreed.** Phone landscape (844x390) is not a Viewport in this spec. X_Plan 3.17 (the 404, 500, offline and session-expired screens) is not built here. Until a later spec builds it, an unknown path shows the Being_Built_Screen (Requirement 5).
-- **D14. Values from X. Agreed.** The Team writes all Web_App code. Using X's shapes, shader maths, copy and timing values is allowed and needed for the 1% match. Copying X's files is not allowed.
-- **D15. Software WebGL warnings in CI. Agreed.** Chromium in CI may draw WebGL in software and log warnings about it. This is decided only if CI shows them. Then the Flow_Tests filter out those exact messages and never all warnings.
+- **D14. Values from X. Agreed.** The Team writes all Web_App code. Using X's shapes, shader maths, copy and timing values is allowed and needed for a close match. Copying X's files is not allowed.
+- **D15. Software WebGL in the Flow_Tests. Agreed.** Chromium in CI draws WebGL in software. The Flow_Tests launch Chromium with software WebGL (SwiftShader) on every machine, so a developer sees the same console output as CI. The console check has no filter. A warning that software WebGL causes is fixed in the Web_App.
 - **D16. Scan flow reading. Agreed.** The scan flow test opens the Result_Screen from the `acme/linkboard` jacket, chooses "Scan again" and waits for the scan to land back on `/repo/acme/linkboard` with the history length unchanged. This also checks RD5. The Back order of Requirement 29 follows from that history.
 - **D17. Missed tokens. Agreed.** If the foundation misses a Design_Token that a screen needs, the token is added in a Foundation_Fix. The work for each screen then changes only files in that screen's own folder. Screen work never edits the Token_Stylesheet or Design_Steering.
 - **D18. X at the X_Commit wins. Agreed.** Wherever this spec differs from X at the X_Commit `68b2ec8`, the Web_App follows X. There are two exceptions: X breaks an accessibility requirement, or X breaks the real-facts rule (Requirement 8 criterion 15). In those two cases the spec wins and the difference is a Recorded_Difference. Where the Web_App follows X over a higher source, the difference is not a Recorded_Difference. The requirements below already follow X for the Way_Back labels and places, the Step_Line, sign out, the blank film under Reduced_Motion, the focus ring, the film pixel ratio, the large-monitor root zoom and the stacking order.
@@ -75,7 +75,7 @@ RD1 (lift panel labels) was dropped: the Web_App uses X's labels (D9). The ids o
 
 The Repos_Screen is not in RD2. X at the X_Commit has no in-page way back there, so under D18 the Web_App has none either. The Way_Back labels and the Step_Line words follow X at the X_Commit (D18) and are not Recorded_Differences.
 
-RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`. The X_Comparison confirms this when it runs. The Web_App builds the Way_Back and the Step_Line as X shows them at `68b2ec8`, and uses the RD4 copy. Pratham has approved the Way_Back and the Step_Line in X at that commit, so there is no separate approval step (P2). The X_Comparison compares their regions like any other part, with nothing hidden. Hiding a region is only a fallback for a Recorded_Difference that is still open at the X_Commit, and the Web_PR lists each region hidden.
+RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`. The X_Comparison confirms this when it runs. The Web_App builds the Way_Back and the Step_Line as X shows them at `68b2ec8`, and uses the RD4 copy. Pratham has approved the Way_Back and the Step_Line in X at that commit, so there is no separate approval step (P2). The X_Comparison compares their regions like any other part, with nothing set aside. Setting a region aside is only a fallback for a Recorded_Difference that is still open at the X_Commit, and the Web_PR lists each region set aside.
 
 ## Glossary
 
@@ -97,7 +97,6 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 - **Router**: the Web_App code that maps the browser address to a screen and a Screen_State.
 - **In_Scope_Route**: one of the routes of X_Plan screens 3.1 to 3.6 listed in Requirement 5.
 - **Screen_State**: one state of one screen, chosen by the route and its `?state=` value.
-- **State_List**: the list of every In_Scope_Route and Screen_State in Requirement 28.
 - **Room**: one part of the hospital basement: lobby, radiology, morgue, séance, darkroom or archive.
 - **Floor**: the lift floor of a Room: lobby G, radiology B1, morgue B2, séance B3, darkroom B4, archive B5.
 - **Session**: the visitor's sample session: signed in or not, and the GitHub App installed or not.
@@ -132,9 +131,9 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 - **Step_Line**: the in-page line that names the current step of the main flow and the next one.
 - **Viewport**: one of three browser sizes: Desktop 1440x900, Tablet 768x1024, Phone 390x844 with touch.
 - **Reduced_Motion**: the browser setting `prefers-reduced-motion: reduce`.
-- **X_Comparison**: the Playwright test that compares screenshots of the Web_App and X.
+- **X_Comparison**: the comparison by hand of the Web_App with X at the X_Commit, side by side at Desktop (Requirement 28). Pratham did it on 28 Nov 2026.
 - **Flow_Tests**: the Playwright tests of the scan flow, the revive flow and the browser Back button.
-- **Perf_Check**: the Playwright measurement of first load and transitions on X and the Web_App.
+- **Perf_Check**: the check by hand for lag on X and the Web_App before the merge (Requirement 27).
 - **Health_Function**: the serverless function in `apps/web/api/health.ts`.
 - **Typecheck**, **Lint**, **Test_Run**, **Build**, **E2E_Run**: the root commands `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`.
 - **CI_Workflow**: `.github/workflows/ci.yml`.
@@ -154,7 +153,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 3. WHEN two sources disagree, THE Web_App SHALL follow the higher source in the Source_Order, except where criterion 9 makes X win (D1, D9, D18).
 4. WHEN the Web_App differs from X on purpose, THE Design_Document SHALL list the difference as a Recorded_Difference with its reason and its screen region.
 5. THE Web_App SHALL show, for every In_Scope_Route and Screen_State, the same visible text as X for the same path and state, word for word, except where a Recorded_Difference says otherwise.
-6. THE Web_App SHALL match X's layout, colours, type, motion timings, easing and 3D scenes for every In_Scope_Route and Screen_State at every Viewport, as the X_Comparison checks.
+6. THE Web_App SHALL match X's layout, colours, type, motion timings, easing and 3D scenes for every In_Scope_Route and Screen_State at every Viewport, which the X_Comparison checks by hand at Desktop (Requirement 28).
 7. WHERE every source is silent on a point, THE Design_Document SHALL name the point and the choice made.
 8. THE Team SHALL write all Web_App code itself, using X's shapes, shader maths, copy and timing values where the match of criterion 6 needs them (D14).
 9. IF this spec differs from X at the X_Commit, THEN THE Web_App SHALL follow X, unless X breaks an accessibility requirement or Requirement 8 criterion 15 (D18).
@@ -407,7 +406,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 6. THE Web_App SHALL wait up to 1,500 ms for the four first faces (Big Shoulders Display 800, Caveat Brush 400, Atkinson Hyperlegible 400, Martian Mono 500) before the first render, so that headings never move when fonts load.
 7. THE Build SHALL add a preload link for each of those four faces to the page head.
 8. THE Web_App SHALL log zero console errors and zero console warnings on every In_Scope_Route and Screen_State.
-9. IF Chromium in the CI_Workflow logs warnings about drawing WebGL in software, THEN THE Flow_Tests SHALL filter out only those exact messages and fail on every other console error or warning (D15).
+9. THE Flow_Tests SHALL launch Chromium with software WebGL (SwiftShader), the same kind of renderer that Chromium uses in the CI_Workflow, and SHALL fail on every console error or warning, with no filter (D15).
 10. WHILE Reduced_Motion is set, THE Web_App SHALL show the scan line of each blank film still at the top of the film, as X does (D18).
 
 ### Requirement 17: One shared WebGL renderer
@@ -584,32 +583,24 @@ Note on criterion 2: at the X_Commit, X's Scanning_Screen computes the GitHub fi
 
 #### Acceptance Criteria
 
-1. THE Perf_Check SHALL measure the production builds of the Web_App and X in the same browser on the same machine in the same run, with a fresh browser context per run and the median of 5 runs per number (D11).
-2. THE Perf_Check SHALL measure at Desktop with no throttling and at Phone with a 4x CPU slowdown, 1.6 Mbps download and 150 ms latency.
-3. THE Perf_Check SHALL record for the Landing: time until the headline and buttons are in the page, first contentful paint, time until the first Film_View mounts, time until the opening scan starts, the two longest main-thread tasks during the opening, and the gzip size of the script loaded before the headline.
-4. THE Perf_Check SHALL record the number of frames longer than 50 ms during each of these moves: Landing to Sign_In_Screen, Repos_Screen to Scanning_Screen, Scanning_Screen to Result_Screen, Result_Screen to Repos_Screen and sign out from the Repos_Screen to the Landing.
-5. THE Web_App SHALL score no worse than X by more than 10% on each number of criteria 3 and 4 (D11).
-6. THE Web_PR SHALL list every number of criteria 3 and 4 for both apps.
+1. THE Web_App SHALL keep a steady frame rate, with no hitch on the first load of the Landing, on sign out or on a route change.
+2. Before the merge, THE Team SHALL check criterion 1 by hand in the Perf_Check, with the production builds of the Web_App and X at the X_Commit open in the same browser on the same machine (D11).
+3. THE Perf_Check SHALL cover, at Desktop, the first load of the Landing and these moves: Landing to Sign_In_Screen, Repos_Screen to Scanning_Screen, Scanning_Screen to Result_Screen, Result_Screen to Repos_Screen and sign out from the Repos_Screen to the Landing.
+4. IF the Perf_Check finds a stutter or hitch in the Web_App that X does not have, THEN THE Team SHALL fix the Web_App before the merge.
+5. THE Web_PR SHALL state that lag was checked by hand, and the result.
 
-### Requirement 28: Screenshot comparison against X
+### Requirement 28: Comparison against X, by hand
 
-**User Story:** As Pratham, I want a test that compares every screen and state with X, so that "matches X" is checked, not claimed.
+**User Story:** As Pratham, I want each screen compared with X, so that "matches X" is checked, not claimed.
 
 #### Acceptance Criteria
 
-1. THE X_Comparison SHALL load the same path and state in X (as a hash route) and in the Web_App (as a real route), both live in the same Chromium browser in the same run, save X's screenshot as the expected image and compare the Web_App's screenshot with it (D3).
-2. THE X_Comparison SHALL run every entry of the State_List at Desktop, Tablet and Phone, with touch emulation at Phone, under Reduced_Motion, after fonts have loaded and every Film_View has drawn.
-3. THE State_List SHALL contain: Landing at `/` (full page) and `/?to=proof`; Sign_In_Screen default, `?state=cancelled` and `?state=error`; Callback_Screen; Install_Screen with "Read and pull requests" chosen, with "Read only" chosen, and `?state=installed`; Repos_Screen default, `?state=loading`, `?state=empty`, `?state=nomatch` and with the search text `billing`; Repos_Screen signed in with the Account_Menu open; Repos_Screen with the scan-finished Toast showing; Scanning_Screen for `acme/linkboard` with the scan done, for `acme/legacy-cron`, for `acme/legacy-cron` with the lockfile Dialog open, and for `acme/linkboard` with `?state=access-lost`, `?state=rate-limited` at 2:00 and `?state=error`; Result_Screen for `acme/linkboard`, `acme/old-admin` and `acme/billing-api`, and for `acme/linkboard` with `?state=loading` before and after 4 s.
-4. THE X_Comparison SHALL compare, with the page clock controlled and without Reduced_Motion, frames at fixed times listed in the Design_Document for: the Landing opening, the scan on the Scanning_Screen, the Result_Screen arrival, a same-Room transition (Repos_Screen to Scanning_Screen), a Room change (Landing to Sign_In_Screen), the Guide writing a note and the Lift_Panel floor tick (D4).
-5. THE X_Comparison SHALL pass a comparison when at most 1% of the pixels differ, using Playwright's default per-pixel colour threshold (D3).
-6. THE X_Comparison SHALL hide X's "Screen states" control in every screenshot of X (D2).
-7. THE X_Comparison SHALL compare every region of every screenshot, with nothing hidden, except as criterion 13 allows.
-8. IF a comparison fails, THEN THE X_Comparison SHALL print the route, Screen_State, Viewport and the path of the diff image, and exit with a non-zero code.
-9. IF X does not answer at its URL, THEN THE X_Comparison SHALL fail with a message that names the URL and the command `npm run dev` in X's folder.
-10. THE X_Comparison SHALL write X's expected images, the Web_App's screenshots and the diff images only to Playwright's test output folder, which Git ignores, and store nothing from X in the repo (D3).
-11. THE X_Comparison SHALL run from a root script that the Design_Document names, outside the CI_Workflow (D3).
-12. THE X_Comparison SHALL run against the X_Commit, and the X_Comparison or its run instructions SHALL record the X_Commit (P2).
-13. IF a Recorded_Difference is still open at the X_Commit, THEN THE X_Comparison SHALL hide only that difference's element in the Web_App page and the same region in X's screenshot (D1).
+1. THE X_Comparison SHALL compare by hand, side by side at Desktop (1440x900), the Web_App with X at the X_Commit for the same path and state (D3).
+2. THE X_Comparison SHALL cover at least the Landing, the Sign_In_Screen, the Install_Screen, the Repos_Screen and the Result_Screen for `acme/linkboard`, and SHALL look at motion by eye (D4).
+3. THE Web_PR SHALL record the X_Comparison: the screens compared, the Viewport, the X_Commit, who did it, the date and the result (P2).
+4. THE Team SHALL leave X unchanged and store no file, screenshot or image from X in the repo (D3).
+5. IF a Recorded_Difference is still open at the X_Commit, THEN THE X_Comparison SHALL set that region aside and THE Web_PR SHALL list it (D1).
+6. THE CI_Workflow SHALL run the Flow_Tests and no automated comparison against X (D3).
 
 ### Requirement 29: Flow tests and testing rules
 
@@ -624,8 +615,8 @@ Note on criterion 2: at the X_Commit, X's Scanning_Screen computes the GitHub fi
 5. THE Back flow test SHALL open the lockfile Dialog on `/repo/acme/legacy-cron/scanning`, press Back and Forward, and pass only when no Dialog is open.
 6. THE Back flow test SHALL move between the In_Scope_Routes ten times and pass only when the number of canvas elements equals the number after the first visit.
 7. THE Flow_Tests SHALL compare against plain fixed values, with no Node comparison function as the oracle.
-8. THE Flow_Tests SHALL run in Chromium at Desktop as part of the E2E_Run, in the CI_Workflow on Node 22 and Node 24.
-9. THE Team SHALL write the Flow_Tests and the X_Comparison in the last tasks of this spec, after the screens work end to end.
+8. THE Flow_Tests SHALL run in Chromium at Desktop with software WebGL (Requirement 16 criterion 9) as part of the E2E_Run, in the CI_Workflow on Node 22 and Node 24.
+9. THE Team SHALL write the Flow_Tests in the last tasks of this spec, after the screens work end to end.
 10. THE spec SHALL contain no unit tests, no "Correctness Properties" section and no property-based test tasks.
 
 ### Requirement 30: Done check
@@ -635,10 +626,10 @@ Note on criterion 2: at the X_Commit, X's Scanning_Screen computes the GitHub fi
 #### Acceptance Criteria
 
 1. WHEN the Web_PR is opened, THE CI_Workflow SHALL pass on every job, including the E2E_Run with the Flow_Tests.
-2. THE Web_PR SHALL state the X_Comparison result as exact numbers, in the form "<n> of <n> screenshots match", and the X_Commit it ran against (P2).
-3. THE Web_PR SHALL state the Perf_Check numbers of Requirement 27.
+2. THE Web_PR SHALL state the X_Comparison: the Landing, the Sign_In_Screen, the Install_Screen, the Repos_Screen and the `acme/linkboard` Result_Screen matched X at the X_Commit `68b2ec8` at 1440x900, compared by hand by Pratham on 28 Nov 2026 (P2, Requirement 28).
+3. THE Web_PR SHALL state that lag was checked by hand in the Perf_Check, and the result (Requirement 27).
 4. WHEN the Web_PR is opened, THE Preview_Deployment SHALL serve the Landing at `/`, serve `/repos` and `/repo/acme/linkboard` on a direct load, and answer `/api/health` with status 200 and the body `{ "ok": true }`.
 5. THE Web_PR SHALL contain Design_Steering.
 6. THE Web_PR SHALL list every Recorded_Difference with its reason and whether the difference is open or closed at the X_Commit.
 7. THE Web_PR SHALL state the results of `npm run dev` in `apps/web` and of the root commands on Windows and macOS, checked by hand.
-8. THE Web_PR SHALL list each element the X_Comparison hid under Requirement 28 criterion 13, with its Recorded_Difference, or state that the X_Comparison hid nothing.
+8. THE Web_PR SHALL list each region the X_Comparison set aside under Requirement 28 criterion 5, with its Recorded_Difference, or state that the X_Comparison set nothing aside.

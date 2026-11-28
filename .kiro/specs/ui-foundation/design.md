@@ -8,9 +8,9 @@ The work has three parts:
 
 1. **The shell.** Real routes on the History API, the Edge_Strip, the Lift_Panel with its Account_Menu, the Guide, Toasts, Dialogs, the Page_Stage with its Veil, the Sample_Stamp, and reduced motion everywhere.
 2. **The Film_Engine.** One WebGL renderer for the whole app. Every 3D film on every screen is a Film_View that the engine draws and copies into the view's own canvas.
-3. **The screens.** Six screens and every Screen_State in the State_List, plus the Being_Built_Screen for the routes of later specs.
+3. **The screens.** Six screens and every Screen_State of Requirements 20 to 25, plus the Being_Built_Screen for the routes of later specs.
 
-The design follows X closely because the X_Comparison checks it pixel by pixel. Our code is written fresh for this repo. No file is copied from X. Values that the screenshots depend on (tokens, copy, timings, easing names, SVG shapes, shader maths and the skeleton's build rules) are taken from X as reference data and typed into our own modules. This is how Requirement 1.1 (our own code) and Requirement 1.6 (match X) hold together.
+The design follows X closely because the X_Comparison checks it side by side. Our code is written fresh for this repo. No file is copied from X. Values that the match depends on (tokens, copy, timings, easing names, SVG shapes, shader maths and the skeleton's build rules) are taken from X as reference data and typed into our own modules. This is how Requirement 1.1 (our own code) and Requirement 1.6 (match X) hold together.
 
 **X at the X_Commit wins (D18, 1.9, 1.10).** Wherever this design differs from X at the X_Commit `68b2ec8`, the Web_App follows X. There are two exceptions: X breaks an accessibility requirement, or X breaks the real-facts rule (Requirement 8.15). In those two cases this design wins and the difference is a Recorded_Difference. A place where the Web_App follows X over a higher source is not a Recorded_Difference. The sections below already follow X for the Way_Back and the Step_Line, sign out, the still scan line under Reduced_Motion, the focus ring, the film pixel ratio, the large-monitor root zoom, the stacking order and the edge strip's tap areas.
 
@@ -22,9 +22,8 @@ The Data_Module maps the `@lich/core` types to the View_Types. Core is on `main`
 |---|---|
 | Router library | None. A small router of our own on the History API (see Router). |
 | Title of an unknown path | "Lich". The routes of D12 use X's titles for them. |
-| How a Recorded_Difference still open at the X_Commit is hidden | Listed in the X_Comparison config, then hidden as the section "Recorded Differences and their regions" says. |
-| Pixel ratio in the X_Comparison | 1 at every Viewport. |
-| Frame times for motion comparison | Listed in the Testing Strategy. |
+| How a Recorded_Difference still open at the X_Commit is handled | Its region is set aside in the X_Comparison and listed in the Web_PR, as the section "Recorded Differences and their regions" says. |
+| How the X_Comparison and the Perf_Check run | By hand (see Testing Strategy). |
 | How scripts read motion tokens | `src/motion/tokens.ts` reads them once at start (see Design tokens). |
 | Scene numbers (camera framing, lens radius, shader constants, geometry) | Scene data in the film code, not Design_Tokens. They are not colour, type, spacing or motion. |
 | How six screens are built in parallel | Foundation work writes every shared file first; each screen then edits only its own folder (see Build order and shared files). |
@@ -38,15 +37,11 @@ apps/web/
 ├─ index.html                 lang en-GB, X's title and theme colour, the icon link
 ├─ public/favicon.svg         the app's own icon (see Favicon)
 ├─ vite.config.ts             React plugin, first-faces preload plugin, preview port 4173
-├─ playwright.config.ts       Flow_Tests (CI): testDir e2e/flows
-├─ playwright.x.config.ts     X_Comparison (local)
-├─ playwright.perf.config.ts  Perf_Check (local)
+├─ playwright.config.ts       Flow_Tests (CI): testDir e2e/flows, software WebGL
 ├─ api/health.ts              unchanged
 ├─ test/health.test.ts        unchanged
 ├─ e2e/
-│  ├─ flows/                  scan.spec.ts, revive.spec.ts, back.spec.ts
-│  ├─ x/                      compare.spec.ts, states.ts, frames.ts
-│  └─ perf/                   perf.spec.ts
+│  └─ flows/                  scan.spec.ts, revive.spec.ts, back.spec.ts
 └─ src/
    ├─ main.tsx                fonts, font wait, engine preload, mount
    ├─ App.tsx                 shell layout and screen switch
@@ -112,9 +107,9 @@ A screen task changes only files in its own folder under `src/screens/`. It neve
 
 If a screen task finds that a shared file lacks something, the gap is fixed outside the screen task. A missing Design_Token goes into a Foundation_Fix, a small change that touches only `tokens.css` and Design_Steering (4.11). Any other gap in a shared file goes into its own small foundation change. Either change merges to `main` first, and the screen branch then merges `main`.
 
-**Stage 3: tests.** The Flow_Tests, the X_Comparison and the Perf_Check, once the six screens work end to end (29.9).
+**Stage 3: tests.** The three Flow_Tests, once the six screens work end to end (29.9). The X_Comparison and the Perf_Check are checks by hand (see Testing Strategy).
 
-Root files that change: `package.json` (two scripts, see Testing Strategy). `.kiro/steering/design.md` is new (Design_Steering). `vercel.json`, the CI_Workflow, the TypeScript config split and the Health_Function stay as they are (Requirements 2.3, 2.5). `apps/web/tsconfig.json` adds the two new Playwright config files to its `include`.
+No root script is added. `.kiro/steering/design.md` is new (Design_Steering). `vercel.json`, the CI_Workflow, the TypeScript config split and the Health_Function stay as they are (Requirements 2.3, 2.5).
 
 ### How the parts fit
 
@@ -154,7 +149,7 @@ Packages we do not add, with reasons (Requirement 3.6):
 - **No router library.** The app has a fixed route table and needs exact control of push, replace, scroll and transition keys. A router library adds weight and its own history rules. Our router is about 150 lines.
 - **No state library.** One React context holds the Session, the Guide_Note, the Toasts and the lift floor, as in X.
 - **No animation library besides GSAP.** CSS covers the rest.
-- **No image diff library.** The X_Comparison uses Playwright's own screenshot comparison (see Testing Strategy).
+- **No image diff library.** The X_Comparison is done by hand (see Testing Strategy).
 - X lints with oxlint and uses TypeScript 7. The Web_App keeps the root ESLint and the root TypeScript 6.
 
 ### Licences (Requirement 3.4)
@@ -229,7 +224,7 @@ Interface:
 ```ts
 function parse(location: { pathname: string; search: string }): Route;
 function useRoute(): Route;                        // re-renders on every history change
-function navigate(href: string, opts?: { replace?: boolean; entry?: EntryState }): void;
+function navigate(href: string, opts?: { replace?: boolean }): void;
 function back(): void;                             // history.back(); no screen in this spec calls it
 function withState(route: Route, state: string | null): string;
 type EntryState = { idx: number };
@@ -449,7 +444,7 @@ Under Reduced_Motion the scan line of every blank film shows still at the top of
 ### Sample_Stamp, Step_Line and Way_Back
 
 - **Sample_Stamp** (`src/shell/SampleStamp.tsx`): "Sample data" with "Synthetic repo. Not a real patient.", red, with the shared ink filter and a tilt prop, `role="note"` (15.1, 15.2). It appears where 15.3 lists.
-- **Way_Back** (`src/shell/WayBack.tsx`, RD2): a plain back button inside the page, built as X shows it at the X_Commit `68b2ec8`, with X's copy, placement and look on each screen (19.9). It sits in a row with the screen's Primary_Action where the screen has one there, and the row can stick to the foot of its sheet. Each Way_Back carries `data-rd="RD2"`, which the X_Comparison uses only if RD2 is still open at the X_Commit.
+- **Way_Back** (`src/shell/WayBack.tsx`, RD2): a plain back button inside the page, built as X shows it at the X_Commit `68b2ec8`, with X's copy, placement and look on each screen (19.9). It sits in a row with the screen's Primary_Action where the screen has one there, and the row can stick to the foot of its sheet. Each Way_Back carries `data-rd="RD2"`, which marks its region in case RD2 is still open at the X_Commit.
 - **Step_Line** (`src/shell/StepLine.tsx`, RD3): built as X shows it at the X_Commit `68b2ec8` (19.9). It is an ordered list labelled "Steps" at the top of the screen's sheet or panel. Its visible words are X's: 1 "Scan", 2 "Package", 3 "Fix", 4 "Check" and 5 "Proof". Each step also carries its full name for screen readers: 1 "Scan a repo", 2 "Pick a package", 3 "Pick a fix", 4 "Watch the check" and 5 "See the soul and the proof" (19.10). The current step is filled in ink and marked `aria-current="step"`. Done steps link back, and the steps after the current one are grey, so the next step is always in view. In a narrow sheet or on a phone only the current step keeps its word and the others show their numbers, by the `--bp-sheet` container query. An `on-dark` variant serves the repos wall and the scanner. It carries `data-rd="RD3"`, used in the same way as the Way_Back's.
 
 Per screen, as X has them at the X_Commit (19.1 to 19.8, 19.11, 19.14):
@@ -483,7 +478,7 @@ As X's phase 1 screen: an unexposed film with the Room's floor, the heading "`<s
 
 **Start-up order** (17.11). Before it builds any geometry, the engine hands its two film programs to the GPU with one tiny warm-up draw: a one-mesh scene with the bone material into a small half-float target, and the composite quad. The GPU compiles both programs while the CPU builds the Skeleton and the skin. X found that compiling on the first frame held the page for close to a second.
 
-The warm-up never reads pixels back and never waits for the GPU to finish. A `readPixels` call after the warm-up makes Chromium log "GPU stall due to ReadPixels", which breaks the zero-warnings rule (16.8), and it blocks the main thread. The draw alone is enough to start the compile. The Perf_Check (Requirement 27, task 20) measures the time until the first Film_View mounts and the longest main-thread tasks during the opening, so a first frame that still waits on shader compiling shows up there.
+The warm-up never reads pixels back and never waits for the GPU to finish. A `readPixels` call after the warm-up makes Chromium log "GPU stall due to ReadPixels", which breaks the zero-warnings rule (16.8), and it blocks the main thread. The draw alone is enough to start the compile. The Perf_Check (Requirement 27) looks at the first load of the Landing by hand, so a first frame that still waits on shader compiling shows up there as a hitch.
 
 **Shared scene.** The engine owns one Skeleton scene, one skin scene, one full-screen quad and its composite material, built once and kept for the engine's life. The Skeleton comes from the Data_Module's skeleton tree (17.12): 5 neck bones, 8 chest vertebrae with one rib per child package, 5 lower-back bones, meshes tagged with their package name for hover and picking, and fractures at the three dead packages. The skin is one closed surface from marching cubes (`three/addons/objects/MarchingCubes.js`) on a grid of 76, or 58 where the Viewport is 1023 px wide or less or the pointer is coarse (17.13).
 
@@ -513,7 +508,7 @@ Each Film_View has its own camera, its own half-float multisampled targets (bone
 
 **Release** (17.7, 17.8). `useFilm(canvasRef, make, deps)` creates the view after mount (waiting for the engine chunk the first time) and, on unmount or when `deps` change, calls `view.dispose()`. Dispose stops its observers, removes it from the engine, and disposes its render targets and its composite material. The shared Skeleton, skin and quad stay. Every GSAP timeline a screen makes lives in a `gsap.context(..., root)` that the screen reverts on unmount. So after any number of visits the engine holds the same number of views, geometries and textures as after the first visit to the same screen.
 
-**Test handle.** The engine sets `window.__lichFilm` to a read-only object with `views` (count), `geometries` and `textures` (from `renderer.info.memory`) and `openingScanAt` (the `performance.now()` time the Landing's first scan pass started). The Back flow test and the Perf_Check read it. X has a similar handle (`window.__lich`).
+**Test handle.** The engine sets `window.__lichFilm` to a read-only object with `views` (count), `geometries` and `textures` (from `renderer.info.memory`) and `openingScanAt` (the `performance.now()` time the Landing's first scan pass started). The Back flow test reads the counts. X has a similar handle (`window.__lich`).
 
 **Who writes what.** Foundation work writes the engine, the shaders and every `FilmOptions` field above, which together cover the six screens: the skin, lens and second exposure for the Landing, the bone-by-bone reveal for the scan, and close-ups and picking for the result. A screen task only calls `useFilm` with options and drives the pose and scan from its own `timeline.ts`.
 
@@ -758,20 +753,20 @@ Values X shows that core has no field for, in View_Type shapes, with no core imp
 - **Screen chunk fails to load**: `lazyScreen` clears its cached promise and rethrows. A small error boundary around each page leaves the screen area empty and raises the Toast "That did not work. Nothing changed. Try again." The shell stays usable, and following any link tries the load again.
 - **Timers on unmount**: every timer that moves on by itself, every interval and every GSAP context is cleared on unmount, so no screen acts after it has gone.
 - **Fonts slow**: the app mounts after 1,500 ms with the fallback faces in the token font stacks.
-- **X not served** (X_Comparison): the global setup fetches X's URL first and fails with "X is not answering at http://localhost:5200. Check out the X_Commit in X's folder and run `npm run dev` there." (28.9).
-- **A comparison fails**: Playwright prints the route, Screen_State and Viewport in the test title, the path of the diff image, and exits non-zero (28.8).
 
 ## Testing Strategy
 
 The rules come from `.kiro/steering/testing.md`. There are no unit tests, no property-based tests and no Correctness Properties section. This spec is not the checker or recorder exception, and its behaviour is UI rendering and browser flows, which property-based testing does not fit. The tests are end to end only: the real built app in a real browser. The existing Health_Test in `apps/web/test/` stays unchanged as the `web-shell` spec left it (2.3).
 
-**When.** The Flow_Tests, the X_Comparison and the Perf_Check are written in the last tasks of the spec, after the six screens work end to end (29.9). Tasks before that are checked by running the Typecheck, Lint, Test_Run and Build, and by looking at the screen next to X.
+**What runs.** CI runs the three Flow_Tests and nothing else automated against X (28.6). The X_Comparison and the Perf_Check are checks by hand (see Checks by hand against X). The automated screenshot comparison and the automated lag measurement were dropped on 28 Nov 2026 (D3).
+
+**When.** The Flow_Tests are written in the last tasks of the spec, after the six screens work end to end (29.9). Tasks before that are checked by running the Typecheck, Lint, Test_Run and Build, and by looking at the screen next to X.
 
 **Expected values** are plain fixed values written in the test: paths, headings, counts. No Node comparison function is the oracle (29.7).
 
 ### Flow_Tests (CI, Requirement 29)
 
-`playwright.config.ts` keeps the web server on port 4173 and changes `testDir` to `e2e/flows`. `e2e/home.spec.ts` is removed (2.2). Chromium at Desktop (1440x900), run by the root `npm run test:e2e` in the CI_Workflow on Node 22 and Node 24 (29.8). Each test fails on any console error or warning from the page.
+`playwright.config.ts` keeps the web server on port 4173 and changes `testDir` to `e2e/flows`. `e2e/home.spec.ts` is removed (2.2). Chromium at Desktop (1440x900), run by the root `npm run test:e2e` in the CI_Workflow on Node 22 and Node 24 (29.8). Playwright launches Chromium with software WebGL (SwiftShader), through the launch arguments `--use-angle=swiftshader` and `--enable-unsafe-swiftshader`, so every machine draws the films with the same kind of renderer as CI (16.9, D15). Each test fails on any console error or warning from the page, with no filter (16.8).
 
 - **Scan flow** (`scan.spec.ts`): `/` → "Scan a repo with GitHub" → "Sign in with GitHub" → the Callback_Screen moves on → "Continue to GitHub" → "Open the film cabinet" → the `acme/linkboard` jacket → note `history.length` → "Scan again" → wait for the scan to land back on `/repo/acme/linkboard`. Pass when the path is `/repo/acme/linkboard`, `history.length` equals the noted value and the page shows "Three fractures." and "1,284 packages read." (29.2).
 - **Revive flow** (`revive.spec.ts`): from `/repo/acme/linkboard`, choose "Revive" on the `url-regex` entry. Pass when the path is `/repo/acme/linkboard/url-regex`, the query has `pick=revive`, the page shows "Package detail: being built.", and "Back to the acme/linkboard film" returns to `/repo/acme/linkboard` (29.3).
@@ -780,73 +775,9 @@ The rules come from `.kiro/steering/testing.md`. There are no unit tests, no pro
   2. Open `/repo/acme/legacy-cron/scanning`, open the lockfile Dialog, press Back, press Forward, and check that no `dialog[open]` exists (29.5).
   3. Visit the In_Scope_Routes in a fixed loop ten times by following links. Record the number of `canvas` elements and the `window.__lichFilm` counts after the first loop, and check that the last loop gives the same numbers (29.6, 17.8).
 
-**Software WebGL in CI (D15).** CI may run Chromium with software WebGL. The Flow_Tests start with no filter. Only if a CI run shows warnings about software WebGL does a task add a list of those exact message texts to the console check. The check skips a message only when its text equals an entry in that list, and fails on every other console error or warning (16.9).
+### Checks by hand against X (Requirements 27 and 28)
 
-### X_Comparison (local, Requirement 28)
-
-Root script `npm run test:x`, which runs `npm run test:x --workspace @lich/web`. The workspace script runs `vite build && playwright test -c playwright.x.config.ts`. It is not in the CI_Workflow (28.11).
-
-**Setup.** The developer checks out the X_Commit in X's folder and runs `npm run dev`, which serves X at `http://localhost:5200` (P2, P3). The config holds the X_Commit hash as a constant and prints it at the start of the run (28.12). The constant is `68b2ec8`, the X_Commit Pratham named ("X final for the Kiro port").
-
-The config also holds `OPEN_DIFFERENCES`, the Recorded_Differences that X still lacks at the X_Commit. It is set after checking X at `68b2ec8`, and the run prints it. RD2, RD3 and RD4 are expected closed at `68b2ec8`, so the list is expected to be empty. The run confirms it.
-
-**One test per State_List entry and Viewport.** Projects: Desktop 1440x900, Tablet 768x1024, Phone 390x844 with `isMobile` and `hasTouch`, all at pixel ratio 1, Chromium, `reducedMotion: "reduce"` (28.2). Each test:
-
-1. Opens a page on X at `http://localhost:5200/#<path>` and a page on the Web_App at `http://localhost:4173<path>`, in the same browser (28.1). Both get the same `sessionStorage["lich-session"]` through an init script, so signed-in states match.
-2. Adds a style to X's page that hides X's "Screen states" control (`.states`) (28.6).
-3. Performs the entry's action in both pages with the same role and text locators (choose "Read only", type `billing`, open the Account_Menu, open the lockfile Dialog, leave a scan early for the Toast).
-4. Waits for `document.fonts.ready`, for every `main canvas` to have its sized width, and for three animation frames, in both pages (28.2).
-5. Compares every region with nothing hidden (28.7), except for the Recorded_Differences in the config's list of differences still open at the X_Commit. For each of those, and only on the screens it touches, the test applies the fallback that the section "Recorded Differences and their regions" gives (28.13).
-6. Saves X's screenshot as the expected image at the path the config's `snapshotPathTemplate` gives, inside `apps/web/test-results/x/`, then calls `expect(ourPage).toHaveScreenshot(...)` with `maxDiffPixelRatio: 0.01` and Playwright's default per-pixel threshold (28.5). The test output folder is git-ignored by the existing `test-results/` rule, so nothing from X is stored in the repo (28.10). On failure Playwright writes the diff image there.
-7. Fails if our page logged any console error or warning (16.8).
-
-This uses Playwright's own comparator, so no image diff package is added.
-
-**The State_List** (28.3):
-
-| Screen | Entries |
-|---|---|
-| Landing | `/` full page; `/?to=proof` |
-| Sign_In_Screen | default; `?state=cancelled`; `?state=error` |
-| Callback_Screen | `/auth/callback` |
-| Install_Screen | "Read and pull requests" chosen; "Read only" chosen; `?state=installed` |
-| Repos_Screen | default; `?state=loading`; `?state=empty`; `?state=nomatch`; search `billing`; signed in with the Account_Menu open; with the scan-finished Toast |
-| Scanning_Screen | `acme/linkboard` done; `acme/legacy-cron`; `acme/legacy-cron` with the lockfile Dialog; `acme/linkboard` with `?state=access-lost`, `?state=rate-limited` at 2:00 and `?state=error` |
-| Result_Screen | `acme/linkboard`; `acme/old-admin`; `acme/billing-api`; `acme/linkboard?state=loading` before 4 s and after 4 s |
-
-That is 31 entries at 3 Viewports, 93 comparisons.
-
-**Motion frames** (28.4, D4). Desktop only, without Reduced_Motion. Each test installs the page clock in both pages before loading (`page.clock.install()`), pauses it, waits for the start point below in real time, then advances with `page.clock.runFor()` to each frame time. The page clock drives `setTimeout`, `requestAnimationFrame` and `performance.now`, so GSAP timelines and the film shaders stand still between steps. CSS animations do not follow the page clock, so before each screenshot both pages pause every animation from `document.getAnimations()` and set its `currentTime` to the frame time.
-
-| Motion | Start point | Frame times |
-|---|---|---|
-| Landing opening | first canvas sized on `/` | 0.10, 0.17, 0.26, 0.40, 0.70, 1.20, 2.00, 3.50 s |
-| Scan on the Scanning_Screen (`acme/linkboard`) | first canvas sized | 0.5, 1.5, 2.5, 3.5, 4.5, 5.0 s |
-| Result_Screen arrival (`acme/linkboard`) | first canvas sized | 0.15, 0.45, 0.80, 1.20 s |
-| Same-Room transition (Repos_Screen jacket `acme/old-admin` to its Scanning_Screen) | the click | 0.05, 0.20, 0.40, 0.65 s |
-| Room change (Landing "Scan a repo with GitHub" to the Sign_In_Screen) | the click | 0.05, 0.16, 0.26, 0.40, 0.65 s |
-| Guide writing (load `/sign-in`) | the `h1` is in the page | 0.10, 0.30, 0.60, 1.00 s |
-| Lift_Panel floor tick (Landing "Revivals", B1 to B5), screenshot clipped to the Lift_Panel | the click | 0.05, 0.18, 0.31, 0.44, 0.60, 0.80 s |
-
-### Perf_Check (local, Requirement 27)
-
-Root script `npm run test:perf`, which runs `npm run test:perf --workspace @lich/web`. The workspace script runs `vite build && playwright test -c playwright.perf.config.ts`. The developer serves X's production build: in X's folder, `npm run build` then `npm run preview`, which serves it on port 5200. The build writes only X's git-ignored `dist/` folder.
-
-Each number is the median of 5 runs, each in a fresh browser context, both apps in the same run (27.1). Two profiles (27.2): Desktop 1440x900 with no throttling, and Phone 390x844 with touch, a 4x CPU slowdown (`Emulation.setCPUThrottlingRate`), 1.6 Mbps download and 150 ms latency (`Network.emulateNetworkConditions`), both through a Chromium DevTools session.
-
-An init script, the same for both apps, records the numbers from inside the page:
-
-| Number | How |
-|---|---|
-| Headline and buttons in the page | a `MutationObserver` notes `performance.now()` when the `h1` and the "Scan a repo with GitHub" link are both in the page |
-| First contentful paint | the `paint` performance entry |
-| First Film_View mounted | the first frame at which a `canvas` inside `main` has a width other than the HTML default of 300 |
-| Opening scan started | `window.__lichFilm.openingScanAt` in our app; the earliest `state.beamFrom` of the views in X's `window.__lich` |
-| Two longest main-thread tasks during the opening | `longtask` entries from navigation to 4 s after the scan starts |
-| Gzip size of script before the headline | the script resources whose `startTime` is before the headline time; the test fetches each one and gzips it with Node's `zlib` |
-| Frames over 50 ms in each move | a `requestAnimationFrame` loop records frame gaps; the test counts gaps over 50 ms from the click to 1 s after the new screen's `h1` appears |
-
-The moves (27.4): Landing to Sign_In_Screen, Repos_Screen to Scanning_Screen, Scanning_Screen to Result_Screen, Result_Screen to Repos_Screen, and sign out from the Repos_Screen to the Landing. The test prints one table with both apps' numbers and fails when any Web_App number is worse than X's by more than 10% (27.5). The Web_PR lists the table (27.6).
+The automated X_Comparison and Perf_Check, with their config files, their test folders and their root scripts, are dropped. Both checks are done by hand instead. For the X_Comparison, a developer serves X at the X_Commit `68b2ec8` with `npm run dev` on port 5200 (P2, P3), opens the same path and state in X and in the Web_App at 1440x900, and compares them side by side, motion included (28.1, 28.2, D4). Pratham did this on 28 Nov 2026 for the Landing, sign in, install, repos and the `acme/linkboard` result, and the screens match. For the Perf_Check, before the merge, a developer opens the production builds of both apps on the same machine and watches the first load of the Landing, sign out and the five moves of 27.3 for a stutter or hitch that X does not have (27.2 to 27.4, D11). The Web_PR records both results (27.5, 28.3). Nothing from X is stored in the repo (28.4).
 
 ### How the design avoids lag
 
@@ -861,27 +792,27 @@ These follow from X's round 4 profiling and Pratham's review:
 - Every other screen's chunk is fetched in idle time after the engine loads, so a route change does not wait on the network.
 - Lighter budgets on phones: pixel ratio 1.5, the coarser skin grid.
 
-If the Perf_Check shows a hitch on sign out or remount, the next step is a small pool of render targets in the engine, so a remounted Film_View reuses its targets.
+If the Perf_Check by hand shows a hitch on sign out or remount, the next step is a small pool of render targets in the engine, so a remounted Film_View reuses its targets.
 
 ### Checks by hand for the Web_PR
 
-- The X_Comparison result as "`<n>` of `<n>` screenshots match", with the X_Commit (30.2).
-- The Perf_Check table (30.3).
+- The X_Comparison: the Landing, sign in, install, repos and the `acme/linkboard` result matched X at `68b2ec8` at 1440x900, compared by hand by Pratham on 28 Nov 2026 (30.2).
+- The Perf_Check: lag checked by hand, with the result (30.3).
 - The Preview_Deployment serves `/`, `/repos` and `/repo/acme/linkboard` on a direct load, and `/api/health` answers 200 with `{ "ok": true }` (30.4).
 - The list of Recorded_Differences and whether each is open or closed at the X_Commit (30.6).
-- Each element the X_Comparison hid, with its Recorded_Difference, or "The X_Comparison hid nothing." (30.8).
+- Each region the X_Comparison set aside, with its Recorded_Difference, or "The X_Comparison set nothing aside." (30.8).
 - `npm run dev` in `apps/web` and the root commands on Windows and macOS (30.7).
 - The built engine chunk still holds GSAP's notice comment, and the two token checks of the Design tokens section print nothing.
 
 ## Recorded Differences and their regions
 
-The X_Comparison compares every region with nothing hidden. RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`, so they are compared like any other part. The X_Comparison confirms this when it runs. The fallback in the last column applies only to a difference listed in `OPEN_DIFFERENCES` (see X_Comparison), so only to a difference X still has at the X_Commit (28.13).
+The X_Comparison compares every region, with nothing set aside. RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`, so they are compared like any other part. The fallback in the last column applies only to a difference that X still has at the X_Commit (28.5).
 
 | Id | Region in our page | Expected at the X_Commit | Fallback if still open |
 |---|---|---|---|
-| RD2 | the Way_Back buttons, each with `data-rd="RD2"`: "Back to the front page" in the Sign_In_Screen action row (every state) and the Install_Screen default action row, "Your repos" at the foot of the Scanning_Screen side (every state), and "Your repos" in the sticky row at the foot of the Result_Screen sheet. The Repos_Screen has none. | closed: X has a Way_Back, so it is compared | our element gets `display: none`, because X has no element there and the rest of the layout must line up |
+| RD2 | the Way_Back buttons, each with `data-rd="RD2"`: "Back to the front page" in the Sign_In_Screen action row (every state) and the Install_Screen default action row, "Your repos" at the foot of the Scanning_Screen side (every state), and "Your repos" in the sticky row at the foot of the Result_Screen sheet. The Repos_Screen has none. | closed: X has a Way_Back, so it is compared | the region is set aside in the comparison and listed in the Web_PR |
 | RD3 | the Step_Line, `data-rd="RD3"`: at the top of the Sign_In_Screen form (every state), the Install_Screen default state, the Repos_Screen, the Scanning_Screen side panel and the Result_Screen sheet | closed: X has a Step_Line, so it is compared | as RD2 |
-| RD4 | the Guide_Note on the `acme/old-admin` Result_Screen | closed: X's note says "Start with B", so it is compared | the Guide_Note element is hidden in our page and the same region is hidden in X's screenshot |
+| RD4 | the Guide_Note on the `acme/old-admin` Result_Screen | closed: X's note says "Start with B", so it is compared | as RD2 |
 | RD5 | history only, no pixels | closed: X also replaces the entry on "Scan again" | not compared; the scan and Back flow tests cover it |
 
-The Web_PR lists each element the X_Comparison hid, with its Recorded_Difference, or states that it hid nothing (30.8). It also lists every Recorded_Difference and whether it is open or closed at the X_Commit (30.6).
+The Web_PR lists each region the X_Comparison set aside, with its Recorded_Difference, or states that it set nothing aside (30.8). It also lists every Recorded_Difference and whether it is open or closed at the X_Commit (30.6).
