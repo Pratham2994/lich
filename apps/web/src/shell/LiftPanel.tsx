@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { currentUser } from "../lib/api";
+import { ROUTES, useRoute, type Floor, type Room, type Route } from "../router";
+import { ms } from "../motion/tokens";
+import { AccountMenu, ACCOUNT_MENU_ID } from "./AccountMenu";
+import { useApp } from "./app-state";
+import { useReducedMotion } from "./hooks";
+
+// Plain navigation dressed as the buttons of a hospital lift. The display
+// shows the floor of the current Room and, on a move, ticks over one floor at
+// a time. The layout (92 px down the left, a row along the bottom on a
+// phone) is all in shell.css.
+
+const ORDER: readonly Floor[] = ["G", "B1", "B2", "B3", "B4", "B5"];
+
+type Stop = { floor: Floor; label: string; href: string; lit: (route: Route) => boolean };
+
+function inRoom(room: Room): (route: Route) => boolean {
+  return (route) => route.room === room;
+}
+
+function isFloor(value: string | null): value is Floor {
+  return value !== null && (ORDER as readonly string[]).includes(value);
+}
+
+export function LiftPanel() {
+  const route = useRoute();
+  const { session, floor } = useApp();
+  const reduced = useReducedMotion();
+
+  // As in X, only How it works lets its screen move the display: it stands
+  // on G but walks through every floor.
+  const target: Floor = route.name === "how" && isFloor(floor) ? floor : ROUTES[route.name].floor;
+  const [shown, setShown] = useState<Floor>(target);
+  const [dir, setDir] = useState<"up" | "down" | null>(null);
+  // The interval reads the floor it last showed, not the one of its first render.
+  const shownRef = useRef<Floor>(target);
+
+  useEffect(() => {
+    const from = ORDER.indexOf(shownRef.current);
+    const to = ORDER.indexOf(target);
+    const hold = ms("--dur-lift-arrow-hold");
+    let arrowOff: number | undefined;
+    const clear = () => window.clearTimeout(arrowOff);
+
+    if (reduced) {
+      shownRef.current = target;
+      setShown(target);
+      setDir(null);
+      return;
+    }
+    if (from === to) {
+      // A tick cut short by a move back to the floor it had reached still
+      // needs its arrow put out.
+      arrowOff = window.setTimeout(() => setDir(null), hold);
+      return clear;
+    }
+
+    const step = to > from ? 1 : -1;
+    const steps = Math.abs(to - from);
+    const each = Math.min(ms("--dur-lift-step-max"), ms("--dur-lift-tick-total") / steps);
+    setDir(step > 0 ? "down" : "up");
+    let i = 0;
+    const tick = window.setInterval(() => {
+      i += 1;
+      const next = ORDER[from + step * i];
+      if (next !== undefined) {
+        shownRef.current = next;
+        setShown(next);
+      }
+      if (i >= steps) {
+        window.clearInterval(tick);
+        arrowOff = window.setTimeout(() => setDir(null), hold);
+      }
+    }, each);
+    return () => {
+      window.clearInterval(tick);
+      clear();
+    };
+  }, [target, reduced]);
+
+  // Buttons top to bottom, as in a real lift. The Room names stay in the edge
+  // strip; the buttons use plain words.
+  const stops: Stop[] = [
+    { floor: "G", label: "How it works", href: "/how-it-works", lit: (r) => r.name === "how" },
+    { floor: "B1", label: "Scan", href: session.signedIn ? "/repos" : "/", lit: inRoom("radiology") },
+    { floor: "B5", label: "Revivals", href: "/afterlife", lit: inRoom("archive") },
+  ];
+
+  return (
+    <nav className="lift" aria-label="Rooms">
+      <span className="lift-screw s1" aria-hidden="true" />
+      <span className="lift-screw s2" aria-hidden="true" />
+      <span className="lift-screw s3" aria-hidden="true" />
+      <span className="lift-screw s4" aria-hidden="true" />
+      <div className="lift-display" role="status" aria-label={`Floor ${shown}`}>
+        <svg className={dir === "up" ? "lift-arrow up on" : "lift-arrow up"} viewBox="0 0 12 8" aria-hidden="true">
+          <path d="M6 0 12 8H0z" />
+        </svg>
+        {/* A new key puts in a new element, which replays the slide-in. */}
+        <span key={shown} className="lift-floor">
+          {shown}
+        </span>
+        <svg className={dir === "down" ? "lift-arrow down on" : "lift-arrow down"} viewBox="0 0 12 8" aria-hidden="true">
+          <path d="M6 8 12 0H0z" />
+        </svg>
+      </div>
+      <ul className="lift-buttons">
+        {stops.map((s) => {
+          const lit = s.lit(route);
+          return (
+            <li key={s.label}>
+              <a href={s.href} className={lit ? "lift-btn lit" : "lift-btn"} aria-current={lit ? "page" : undefined}>
+                <span className="lb-face" aria-hidden="true">
+                  {s.floor}
+                </span>
+                <span className="lb-label">{s.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {session.signedIn ? <AccountButton route={route} /> : <SignInLink />}
+    </nav>
+  );
+}
+
+function SignInLink() {
+  return (
+    <a href="/sign-in" className="lift-account">
+      <span className="la-face" aria-hidden="true">
+        <svg viewBox="0 0 20 20">
+          <circle cx="10" cy="7" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M3.5 17.5c1-3.6 3.6-5.2 6.5-5.2s5.5 1.6 6.5 5.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </svg>
+      </span>
+      <span className="lb-label">Sign in</span>
+    </a>
+  );
+}
+
+function AccountButton({ route }: { route: Route }) {
+  // The menu remembers the route it was opened on. The router hands out a new
+  // Route object for every new address, so any route change closes the menu,
+  // and Back or Forward never brings it back open.
+  const [openOn, setOpenOn] = useState<Route | null>(null);
+  const open = openOn === route;
+  const button = useRef<HTMLButtonElement | null>(null);
+  // Stable, so the menu does not re-run its open effect, and steal focus, on every render.
+  const close = useCallback(() => setOpenOn(null), []);
+
+  return (
+    <div className="lift-account-wrap">
+      <button
+        ref={button}
+        type="button"
+        className={open ? "lift-account open" : "lift-account"}
+        aria-expanded={open}
+        aria-controls={open ? ACCOUNT_MENU_ID : undefined}
+        onClick={() => setOpenOn(open ? null : route)}
+      >
+        <span className="la-face la-avatar" aria-hidden="true">
+          {currentUser().initials}
+        </span>
+        <span className="lb-label">Account</span>
+      </button>
+      {open && <AccountMenu button={button} onClose={close} />}
+    </div>
+  );
+}
