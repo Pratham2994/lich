@@ -272,7 +272,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - By hand, in `npm run preview` run in your own terminal: walk Landing, sign in, callback, install, repos, the `acme/linkboard` result, "Scan again" and "Revive", and compare each screen with X side by side
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 18. Write the Flow_Tests
+- [x] 18. Write the Flow_Tests
   - [x] 18.1 Point Playwright at the flows and write the scan flow
     - In `playwright.config.ts`, set `testDir` to `e2e/flows`. Keep the web server on port 4173 and the rest of the config
     - In `playwright.config.ts`, launch Chromium with software WebGL (SwiftShader), the same kind of renderer CI uses, through the launch arguments `--use-angle=swiftshader` and `--enable-unsafe-swiftshader`, with no console filter
@@ -282,13 +282,13 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 2.2, 2.3, 16.8, 16.9, 29.1, 29.2, 29.7, 29.8, 29.9_
 
-  - [-] 18.2 Write the revive flow
+  - [x] 18.2 Write the revive flow
     - Write `e2e/flows/revive.spec.ts`: from `/repo/acme/linkboard`, choose "Revive" on the `url-regex` entry. Pass only when the path is `/repo/acme/linkboard/url-regex`, the query has `pick=revive`, the page shows "Package detail: being built.", and "Back to the acme/linkboard film" returns to `/repo/acme/linkboard`
     - Use the shared console check and plain fixed values
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 29.3, 29.7, 29.8_
 
-  - [-] 18.3 Write the Back flow
+  - [x] 18.3 Write the Back flow
     - Write `e2e/flows/back.spec.ts` with the three parts of the design's Back flow: walk the scan flow, press Back four times and check `/repos`, `/install?state=installed`, `/sign-in` and `/` in that order, press Forward once and check `/sign-in`, then load `/repo/acme/linkboard` and check "Three fractures."
     - Open the lockfile Dialog on `/repo/acme/legacy-cron/scanning`, press Back and Forward, and pass only when no `dialog[open]` exists
     - Follow links through the In_Scope_Routes in a fixed loop ten times, and pass only when the `canvas` count and the `window.__lichFilm` counts after the last loop equal those after the first
