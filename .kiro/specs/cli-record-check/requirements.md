@@ -88,8 +88,8 @@ Both commands call the existing `record()` of `@lich/recorder` and `check()` of 
 
 #### Acceptance Criteria
 
-1. WHERE the user gives `--json`, THE Record_Command SHALL print the `RecordResult` object as one JSON document on standard output and no other text there.
-2. WHERE the user gives `--json`, THE Check_Command SHALL print the `CheckResult` object as one JSON document on standard output and no other text there.
+1. WHERE the user gives `--json`, THE Record_Command SHALL print the `RecordResult` object as one JSON object on the last line of standard output. The project's own test output may come before it.
+2. WHERE the user gives `--json`, THE Check_Command SHALL print the `CheckResult` object as exactly one line of JSON on standard output and no other text there.
 3. WHERE the user gives `--json`, THE CLI SHALL use the same Exit_Codes as without it.
 4. WHERE the user gives `--verbose`, THE CLI SHALL print progress lines to standard error.
 

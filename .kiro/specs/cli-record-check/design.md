@@ -51,7 +51,7 @@ export function soulFile(projectDir: string, pkg: string): string;   // <project
 export function reportFile(projectDir: string, pkg: string): string; // <projectDir>/.lich/reports/<segment>.json
 
 // Human mode: ctx.output.result({ command, status, message: human }).
-// --json mode: one JSON line of `raw` on stdout and nothing else.
+// --json mode: one JSON line of `raw` on stdout (the last line for `record`, see Decisions).
 export function emit(ctx: CommandContext, command: string, status: "ok" | "failed", human: string, raw: unknown): void;
 
 // A progress line on stderr, only with --verbose.
@@ -127,7 +127,7 @@ Commands throw `CliError(message, nextStep, EXIT.usage)` for every code-2 case. 
 
 ## JSON output shapes
 
-Both shapes go on stdout as one line, and nothing else goes there.
+`check --json` goes on stdout as exactly one line, and nothing else goes there. `record --json` goes on stdout as one JSON line that is the last line, and the project's own test output may come before it.
 
 `record --json` prints the `RecordResult` as returned: `exitCode`, `soulPath?`, `notWritten?`, `calls`, `notProvable`, `mocked`, `processes`, `otherCopies`. When the result has `notWritten`, the JSON is printed and the exit code is still 2. When the package is not installed or `record()` throws, nothing goes to stdout.
 
@@ -192,3 +192,4 @@ One end-to-end test file per command, `test/record.test.ts` and `test/check.test
 ## Needs a decision from others
 
 None
+- `record --json` puts the result on the last line, not the only line: the recorder runs the project's test command with inherited stdout and has no option to silence it, and the recorder is not ours to change in this spec. `check --json` stays exactly one line.
