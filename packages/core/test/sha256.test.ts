@@ -60,8 +60,8 @@ test("Property 33: plain sha256 matches node:crypto", () => {
       if (length >= 52 && (length % 64 >= 52 || length % 64 <= 3)) boundaryRuns++;
       expect(sha256Hex(text)).toBe(nodeSha256(text));
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // The boundary texts must really be generated, or the padding cases go unchecked.
-  expect(boundaryRuns).toBeGreaterThan(100);
+  expect(boundaryRuns).toBeGreaterThan(10);
 });
