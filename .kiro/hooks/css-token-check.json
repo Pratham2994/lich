@@ -3,14 +3,14 @@
   "hooks": [
     {
       "name": "css-token-check",
-      "description": "Report raw colours and durations in CSS saved under apps/web/src.",
-      "trigger": "PostFileSave",
-      "matcher": "apps[\\\\/]web[\\\\/]src[\\\\/].*\\.css$",
+      "description": "Block raw colours and durations in CSS written under apps/web/src.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
       "action": {
         "type": "command",
-        "command": "node .kiro/hooks/check-css-tokens.mjs \"{{filePath}}\""
+        "command": "node .kiro/hooks/check-css-tokens.mjs"
       },
-      "timeout": 30
+      "timeout": 10
     }
   ]
 }

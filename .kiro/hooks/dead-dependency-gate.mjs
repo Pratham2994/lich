@@ -1,4 +1,4 @@
-﻿/* global fetch, AbortSignal */
+/* global fetch, AbortSignal */
 // PreToolUse gate for shell commands. When the command is an npm install, it
 // checks each named package and blocks the ones that are dead.
 // Exit code 2 blocks the call and sends stderr to the agent. Every failure to
