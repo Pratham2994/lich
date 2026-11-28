@@ -1,12 +1,19 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./console.js";
 
-// The scan alone takes close to six seconds before it hands back to the result.
-const SCAN_WAIT = 20_000;
+// The films render on software WebGL. When a frame takes over 500 ms, GSAP
+// moves its timelines on by only 33 ms, so on a slow CI runner every tween
+// runs several times longer than its duration. The waits allow for that.
+// The scan takes close to six seconds before it hands back to the result.
+const SCAN_WAIT = 60_000;
 // The Callback_Screen moves on by itself after 2.6 s.
-const CALLBACK_WAIT = 10_000;
-// Ten loops, each with a full scan, take well over the default 30 s.
-const LOOP_TEST_TIMEOUT = 240_000;
+const CALLBACK_WAIT = 30_000;
+// The leaving page's transition ends within 0.7 s on a fast machine.
+const TRANSITION_WAIT = 30_000;
+// The walk takes about 20 s on a fast machine.
+const WALK_TEST_TIMEOUT = 120_000;
+// Ten loops, each with a full scan, take about 3 minutes on a fast machine.
+const LOOP_TEST_TIMEOUT = 720_000;
 const LOOPS = 10;
 
 type Counts = { canvases: number; views: number; geometries: number; textures: number };
@@ -43,6 +50,7 @@ async function walkScanFlow(page: Page): Promise<void> {
 }
 
 test("Back flow: Back and Forward walk the scan flow in order", async ({ page }) => {
+  test.setTimeout(WALK_TEST_TIMEOUT);
   await walkScanFlow(page);
 
   await page.goBack();
@@ -81,7 +89,7 @@ test("Back flow: Back and Forward leave no Dialog open", async ({ page }) => {
 
 /** Wait until the leaving page has gone and the new page is at rest. */
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator(".page")).toHaveCount(1);
+  await expect(page.locator(".page")).toHaveCount(1, { timeout: TRANSITION_WAIT });
   // The longest transition ends within 0.7 s; the new screen's films are made
   // after mount, so give them the rest of a second.
   await page.waitForTimeout(1_000);
