@@ -42,12 +42,15 @@ export type Restriction = "file-access" | "code-generation" | "network" | "proce
 // `rebuild-failed`: after a restart, every call of the soul that already ran on that side runs
 // again. When one of those Rebuild_Calls times out or crashes, every later call of the soul on
 // that side gets this reason and is never sent.
+// `not-provable`: a call a Not_Provable_Entry names whose arguments hold a marker, so it cannot be
+// rebuilt and is never sent. It is outside the counts, but an Extension still reads its outcome.
 export type NotRunReason =
   | "missing-instance"
   | "missing-callback"
   | "nested-call"
   | "rebuild-failed"
-  | "load-failed";
+  | "load-failed"
+  | "not-provable";
 
 export interface OutcomeParts {
   readonly stateBefore?: Readonly<Record<string, TaggedValue>>;

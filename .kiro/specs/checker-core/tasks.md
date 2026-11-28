@@ -114,7 +114,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 10.6, 10.7, 10.8, 11.1, 11.3, 11.4, 11.5_
 
-- [-] 7. Write the Replay_Engine
+- [x] 7. Write the Replay_Engine
   - Files: `packages/checker/src/replay.ts`
   - Write `replaySoul(soul, sides, limits, options)` and `compareOutcomes(a, b, context)`. `ReplayOptions` holds `againstRecording`, the shared process set, and the Extension overrides `limits`, `nodePath` and `newSide`.
   - Build the call plan: the excluded, orphan, nested, callback and runnable groups, as the design gives them. Excluded calls with no Unsupported_Marker and no Redacted_Marker in their arguments still run. Each orphan adds a Not_Provable_Entry with the same reason, naming both Call_Positions. Nested calls get `not-run` with `nested-call`.
