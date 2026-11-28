@@ -452,6 +452,73 @@
   color: var(--ink);
 }
 
+/* ---------- developing and clean ---------- */
+
+.entry.is-blank .thumb {
+  height: var(--space-180);
+}
+
+.blank-lines {
+  display: grid;
+  align-content: center;
+}
+
+.blank-lines .mono-label {
+  color: var(--ink-2);
+}
+
+.clean {
+  padding: var(--space-30) 0 0;
+}
+
+.clean-sum {
+  margin: 0;
+  /* Foundation_Fix pending: the 50ch measure token. Until it lands this
+     resolves to no limit. */
+  max-width: var(--radiology-measure-clean);
+  font-size: var(--text-17);
+}
+
+.clean-note {
+  margin: var(--space-22) 0 var(--space-26);
+  font-size: var(--text-44);
+  color: var(--pencil-deep);
+  -webkit-text-stroke: var(--space-5) var(--paper);
+  transform: rotate(-3deg);
+  transform-origin: left;
+}
+
+.clean-checks {
+  margin: 0 0 var(--space-30);
+  max-width: var(--space-560);
+}
+
+.clean-checks div {
+  display: grid;
+  grid-template-columns: var(--space-140) 1fr;
+  gap: var(--space-12);
+  padding: var(--space-10) 0;
+  border-bottom: var(--space-1) solid var(--ink-a18);
+}
+
+.clean-checks dt {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-7) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.clean-checks dd {
+  margin: 0;
+  font: var(--weight-500) var(--text-13) / var(--leading-1-5) var(--f-mono);
+}
+
+.clean-actions {
+  display: flex;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
 /* ---------- Pulse as a step wedge ---------- */
 
 /* Each cell's density --d comes from the markup. The colour is the bone,
@@ -676,6 +743,19 @@
   }
 
   .entry-fixes .btn {
+    width: 100%;
+  }
+
+  .clean-note {
+    font-size: var(--text-36);
+  }
+
+  .clean-checks div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .clean-actions .btn {
     width: 100%;
   }
 }

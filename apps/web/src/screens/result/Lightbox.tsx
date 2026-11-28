@@ -50,9 +50,22 @@ type Props = {
   active: string | null;
   setActive: (id: string | null) => void;
   touch: boolean;
+  /** The film is still developing: no marks, and nothing to point at yet. */
+  loading: boolean;
 };
 
-export function Lightbox({ canvasRef, markRef, view, dead, patient, packagePath, active, setActive, touch }: Props) {
+export function Lightbox({
+  canvasRef,
+  markRef,
+  view,
+  dead,
+  patient,
+  packagePath,
+  active,
+  setActive,
+  touch,
+  loading,
+}: Props) {
   const filmRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const tipTimer = useRef(0);
@@ -64,7 +77,7 @@ export function Lightbox({ canvasRef, markRef, view, dead, patient, packagePath,
 
   const pickAt = (e: PointerEvent<HTMLDivElement>, tolerance: number) => {
     const film = filmRef.current;
-    if (!view || !film) return;
+    if (!view || !film || loading) return;
     let pkg = view.pick(e.clientX, e.clientY);
     for (const [dx, dy] of [
       [0, -tolerance],
@@ -131,21 +144,23 @@ export function Lightbox({ canvasRef, markRef, view, dead, patient, packagePath,
           onClick={onClick}
         >
           <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
-          <div className="marks rs-marks" aria-hidden="true">
-            {dead.map((d, i) => {
-              const ring = d.id === "url-regex" ? RING_WIDE : RING;
-              return (
-                <div
-                  key={d.id}
-                  className={classes("mark", `mark-${d.id}`, active === d.id && "is-active")}
-                  ref={(el) => markRef(d.id, el)}
-                >
-                  <PencilCircle rx={ring.rx} ry={ring.ry} seed={i * 5 + 2} />
-                  <span className="mark-letter">{d.letter}</span>
-                </div>
-              );
-            })}
-          </div>
+          {!loading && (
+            <div className="marks rs-marks" aria-hidden="true">
+              {dead.map((d, i) => {
+                const ring = d.id === "url-regex" ? RING_WIDE : RING;
+                return (
+                  <div
+                    key={d.id}
+                    className={classes("mark", `mark-${d.id}`, active === d.id && "is-active")}
+                    ref={(el) => markRef(d.id, el)}
+                  >
+                    <PencilCircle rx={ring.rx} ry={ring.ry} seed={i * 5 + 2} />
+                    <span className="mark-letter">{d.letter}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className={classes("bone-tip", tip !== null && "on")} ref={tipRef} aria-hidden="true">
             {tip !== null && (
               <>
@@ -159,7 +174,7 @@ export function Lightbox({ canvasRef, markRef, view, dead, patient, packagePath,
           </div>
           <span className="edge edge-top" aria-hidden="true">
             <span>Patient {patient}</span>
-            <span>{touch ? "Tap a bone" : "Hover a bone"}</span>
+            <span>{loading ? "Developing" : touch ? "Tap a bone" : "Hover a bone"}</span>
           </span>
           <span className="lead lead-r" aria-hidden="true">
             R

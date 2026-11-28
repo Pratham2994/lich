@@ -180,7 +180,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 1.9, 1.10, 4.13, 4.14, 4.15, 4.16, 4.17, 6.11, 9.1, 9.9, 10.10, 16.2, 16.5, 16.8, 16.10, 17.3, 17.11, 18.1_
 
-- [ ] 11. Build the Landing
+- [x] 11. Build the Landing
   - [x] 11.1 Build the Landing hero
     - Changes only files in `src/screens/landing/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - The first viewport, with no engine needed: the headline with "with proof." in the pencil hand, the line, "Scan a repo with GitHub" (to `/repos` signed in, `/sign-in` signed out), "Try the sample" and the note
@@ -190,7 +190,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 4.11, 4.12, 7.6, 7.7, 15.3, 19.1, 19.2, 19.13, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
 
-  - [-] 11.2 Build the Landing below the fold
+  - [x] 11.2 Build the Landing below the fold
     - Same file ownership as 11.1
     - The treatments section with its Film_View and the three treatments in pencil, played once at 72% of the viewport with ScrollTrigger `once`
     - The proof preview with its ghost second exposure, the count to "12,408 of 12,408 calls match", the attack bars "over 10 s" and "2 ms", "Read the full sample proof" and "Run the replay again", played once at 70% of the viewport
@@ -225,7 +225,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
   - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
 
-- [ ] 15. Build the Scanning_Screen
+- [x] 15. Build the Scanning_Screen
   - [x] 15.1 Build the scan and its finish
     - Changes only files in `src/screens/scanning/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - The machine "Lich Radiology unit 2" with its lamp, the Film_View (`mode: "full"`, fractures only for the repo's dead packages), the pencil marks, edge print and Sample_Stamp; the repo name as `h1`, the Step_Line at step 1 with the next step named, the counter, the step log from `scanFor()` and the found list
@@ -236,7 +236,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
 
-  - [ ] 15.2 Build the failure states and the lockfile Dialog
+  - [x] 15.2 Build the failure states and the lockfile Dialog
     - Same file ownership as 15.1
     - `acme/legacy-cron`: the fogged blank film, X's title and text, "Show how to add one", "Back to repos" and step 1 failed with "No package-lock.json found."
     - `LockfileDialog.tsx`: the Dialog "Add a package-lock.json" with "Lich radiology · Note 4", X's steps, `npm install --package-lock-only`, "I added it. Scan again" and "Close"
@@ -245,7 +245,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
 
-- [ ] 16. Build the Result_Screen
+- [x] 16. Build the Result_Screen
   - [x] 16.1 Build the film and the report sheet
     - Changes only files in `src/screens/result/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`" and the Step_Line at step 2 with the next step named
@@ -258,7 +258,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
 
-  - [ ] 16.2 Build the clean, loading and failed-scan states
+  - [x] 16.2 Build the clean, loading and failed-scan states
     - Same file ownership as 16.1
     - `acme/billing-api`: "Clean film.", X's line, "Nothing to set.", the checks list, "Browse the afterlife" and the success Guide_Note. The sticky row holds the Way_Back "Your repos" and the Primary_Action "Scan another repo" to `/repos`
     - `?state=loading`: "Developing.", three blank entries "Developing film `<i>` of 3", a dark film, and the Guide_Note "Developing the film." that changes to "Reading `<packages>` packages." after 4 s. The sticky row is hidden while loading
