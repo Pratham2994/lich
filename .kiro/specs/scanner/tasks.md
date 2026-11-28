@@ -105,7 +105,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.2, 1.4, 1.5, 1.6, 4.2, 6.2, 6.3, 7.1, 7.2, 8.8, 9.2, 9.4, 9.5, 10.1, 10.2, 10.3_
 
-- [~] 5. Add the fixture project and the saved responses
+- [x] 5. Add the fixture project and the saved responses
   - Create `fixtures/scan-project/package.json` with `url-regex@5.0.0`, one deprecated package, one package whose repo is archived, one package listed in `src/replacements.json` and one healthy package. Pick packages with as few dependencies as possible, and none that is both direct and required by another package (Decision 17).
   - Generate `fixtures/scan-project/v3/package-lock.json` with the current npm and `fixtures/scan-project/v1/package-lock.json` with npm 6, both from that `package.json`, with `--package-lock-only`. Do not write the lockfiles by hand.
   - Write `packages/scanner/scripts/save-responses.ts`. It wraps the real `fetch`, runs `scan` on both lockfiles with a fixed `now`, and writes `packages/scanner/test/fixtures/responses.json`: a map from method, URL and request body to the saved status and body. Trim each body to the fields the scanner reads. Read the GitHub token from the environment and never write it, or the `Authorization` header, to the file.
