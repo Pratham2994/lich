@@ -16,7 +16,7 @@ Full root checks run once, in task 2: `npm run typecheck`, `npm run lint`, `npm 
 
 ## Tasks
 
-- [ ] 1. Build the real scan command
+- [x] 1. Build the real scan command
   - Files owned: `packages/cli/src/commands/scan.ts`, `packages/cli/package.json`, root `package-lock.json`, and `packages/cli/tsconfig.json` only if typecheck needs it (see below).
   - Dependencies: add `"@lich/core": "0.0.0"` and `"@lich/scanner": "0.0.0"` to `devDependencies` in `packages/cli/package.json`, then run `npm install` at the root so `package-lock.json` records the workspace links. Do not change `tsup.config.ts`: its `noExternal: [/^@lich\//, ...]` and the `@lich/source` condition already bundle both.
   - If `npx tsc -b packages/cli` reports that the Scanner or core source files are not part of the project, add `"references": [{ "path": "../core/tsconfig.build.json" }, { "path": "../scanner/tsconfig.build.json" }]` to `packages/cli/tsconfig.json`, the pattern `packages/scanner/tsconfig.json` uses, and say so in the commit body.
@@ -54,7 +54,7 @@ Full root checks run once, in task 2: `npm run typecheck`, `npm run lint`, `npm 
   - Finish: run the cli-only typecheck, lint and build from the Overview. Tick task 1 in this file, commit with a short imperative subject under 60 characters (for example `Make lich-cli scan call the scanner`), no AI credit lines and no co-author trailers, then `git push -u origin p2/cli-scan`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 5.1, 5.2, 6.1, 6.2, 6.3, 6.4, 7.4_
 
-- [ ] 2. Add the scan end-to-end tests and run the full checks
+- [~] 2. Add the scan end-to-end tests and run the full checks
   - Files owned: new `packages/cli/test/scan.test.ts`, and `packages/cli/test/cli.test.ts` (minimal edit only).
   - Edit to `cli.test.ts`, every other line unchanged:
     - Add `const STUBS = COMMANDS.filter(([name]) => name !== "scan");` and use `STUBS` in the "is a stub that exits with 3" test. `COMMANDS` stays for the help tests.
