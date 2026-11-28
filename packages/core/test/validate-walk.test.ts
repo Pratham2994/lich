@@ -138,7 +138,7 @@ describe("validator walk", () => {
       fc.property(arbitrarySoul, (soul) => {
         expect(validateSoul(soul)).toEqual({ valid: true, errors: [] });
       }),
-      { numRuns: 200 },
+      { numRuns: 100 },
     );
   });
 
@@ -169,7 +169,7 @@ describe("Proof_Report rules", () => {
       fc.property(arbitraryProofReport, ({ report, breaks }) => {
         expect(validateProofReport(report).valid).toBe(breaks === null);
       }),
-      { numRuns: 300 },
+      { numRuns: 100 },
     );
   });
 

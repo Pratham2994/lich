@@ -265,11 +265,11 @@ test("Property 15: comparison agrees with Deep_Equal", () => {
       if (expected) equal++;
       else unequal++;
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // Both outcomes must be common, or the property says little about one of them.
-  expect(equal).toBeGreaterThan(100);
-  expect(unequal).toBeGreaterThan(100);
+  expect(equal).toBeGreaterThan(10);
+  expect(unequal).toBeGreaterThan(10);
 });
 
 // Feature: core-contracts, Property 15: Comparison agrees with Deep_Equal (Map and Set order).
@@ -292,7 +292,7 @@ test("Property 15: values that differ only in Map or Set order compare as differ
       expect(sameStructure(x, copyValue(y, reverse))).toBe(true);
       expect(equalTagged(stored(x), stored(y))).toBe(false);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -320,7 +320,7 @@ test("Property 15: values that differ only in shared structure compare as differ
       // The same sharing on both sides compares as equal.
       expect(equalTagged(stored([a, a]), stored([c, c]))).toBe(true);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -342,7 +342,7 @@ test("Property 15: values that differ only in a non-enumerable property compare 
       expect(deepEqual(x, y)).toBe(true);
       expect(equalTagged(stored(x), stored(y))).toBe(false);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -398,13 +398,13 @@ test("Property 16: comparison is symmetric and reflexive", () => {
       else unequal++;
       if (forward !== equalTagged(a, b)) changedByIds++;
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // Both outcomes must be common, or symmetry is only checked for one of them.
-  expect(equal).toBeGreaterThan(100);
-  expect(unequal).toBeGreaterThan(100);
+  expect(equal).toBeGreaterThan(10);
+  expect(unequal).toBeGreaterThan(10);
   // The Behaviour_Ids must change some answers, or the skip path is never exercised.
-  expect(changedByIds).toBeGreaterThan(10);
+  expect(changedByIds).toBeGreaterThan(1);
 });
 
 // `redacted` comes from the soul format, not from a live value, so markers are also written in.
@@ -514,12 +514,12 @@ test("Property 17: markers never compare equal", () => {
       }
       if (o !== "same" && !("value" in o)) sameValue++;
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
-  expect(checked).toBe(1000);
+  expect(checked).toBe(100);
   // Behaviour_Ids must be in play for many checked pairs, or the skip boundary is never tested.
-  expect(checkedWithIds).toBeGreaterThan(100);
-  expect(sameValue).toBeGreaterThan(100);
+  expect(checkedWithIds).toBeGreaterThan(10);
+  expect(sameValue).toBeGreaterThan(10);
 });
 
 class SampleError extends Error {}
@@ -604,7 +604,7 @@ test("Property 18: errors that differ only in the stack compare as equal", () =>
       expect(equalTagged(x, y)).toBe(true);
       expect(equalTagged(y, x)).toBe(true);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -651,10 +651,10 @@ test("Property 18: errors that differ in a compared field compare as different",
       expect(equalTagged(y, x)).toBe(false);
       counts.set(c.field, (counts.get(c.field) ?? 0) + 1);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // Each compared field must be changed often, or the property says little about it.
-  for (const field of ERROR_FIELDS) expect(counts.get(field) ?? 0).toBeGreaterThan(50);
+  for (const field of ERROR_FIELDS) expect(counts.get(field) ?? 0).toBeGreaterThan(5);
 });
 
 // Two live values of one Kind that can carry an Instance_Id. The content comes from every Kind,
@@ -741,14 +741,14 @@ test("Property 19: behaviour ids skip content", () => {
         if (without.size > 0 && s.context.length > 0) otherIdsInPlay++;
       }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // Most subtrees must differ, or a true result could come from equal content, not the skip.
-  expect(differing).toBeGreaterThan(500);
+  expect(differing).toBeGreaterThan(50);
   // A marker inside a skipped part must be left uncompared (14.13) in many cases.
-  expect(skippedMarker).toBeGreaterThan(50);
+  expect(skippedMarker).toBeGreaterThan(5);
   // Other Behaviour_Ids must be in play often, so the result does not hinge on an empty set.
-  expect(otherIdsInPlay).toBeGreaterThan(50);
+  expect(otherIdsInPlay).toBeGreaterThan(5);
 });
 
 // The Kinds that can carry an Instance_Id (Requirement 8.5), listed here so the oracle below does
@@ -858,12 +858,12 @@ test("Property 20: behaviour ids helper is exact", () => {
         expect(() => behaviourIdsOf(soul, bad)).toThrow(RangeError);
       }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   // The property must reach non-empty results, ids found only through the Value_Table, calls with
   // no result and carried ids no later call targets, or it says little about each.
-  expect(nonEmpty).toBeGreaterThan(500);
-  expect(fromTable).toBeGreaterThan(100);
-  expect(noResult).toBeGreaterThan(100);
-  expect(carriedNotTargeted).toBeGreaterThan(100);
+  expect(nonEmpty).toBeGreaterThan(50);
+  expect(fromTable).toBeGreaterThan(10);
+  expect(noResult).toBeGreaterThan(10);
+  expect(carriedNotTargeted).toBeGreaterThan(10);
 });

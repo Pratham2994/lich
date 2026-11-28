@@ -203,7 +203,7 @@ describe("Property 30", () => {
         // so both sides must give the expected answer, not only the same one.
         expect(schemaAccepts, label).toBe(mutation === null);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });

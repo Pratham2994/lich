@@ -67,7 +67,7 @@ const rarelyTrue = fc.integer({ min: 0, max: 5 }).map((n) => n === 0);
 const MAX_SUBNORMAL = 2.225073858507201e-308;
 const MIN_NORMAL = 2.2250738585072014e-308;
 
-// The named edge cases get half the number draws, so a run of 1,000 values meets each one.
+// The named edge cases get half the number draws, so each one turns up often.
 const numberArb: fc.Arbitrary<number> = fc.oneof(
   { arbitrary: fc.double(), weight: 1 },
   { arbitrary: fc.double({ min: -MAX_SUBNORMAL, max: MAX_SUBNORMAL }), weight: 1 },

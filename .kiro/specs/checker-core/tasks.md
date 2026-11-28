@@ -182,7 +182,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`.
   - _Requirements: 5.11, 21.11, 22.8, 23.6, 23.7_
 
-- [~] 14. Merge main and run every check
+- [x] 14. Merge main and run every check
   - Files: `tsconfig.json`, `package-lock.json`, `.kiro/steering/testing.md`, and any other file git reports in conflict
   - Merge `origin/main` into `p1/checker-core`.
   - For `.kiro/steering/testing.md`, take main's version.
