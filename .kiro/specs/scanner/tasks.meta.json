@@ -1,0 +1,235 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up `@lich/scanner` and its shared types": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045065
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866051442
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866211595
+      }
+    ],
+    "2.1 Write `src/http.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045103
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866226616
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866507411
+      }
+    ],
+    "2.2 Write `src/lockfile.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045137
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866227087
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866508572
+      }
+    ],
+    "2.3 Write the replacement data and `src/e18e.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045229
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866228676
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866509143
+      }
+    ],
+    "2.4 Write `src/pulse.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045273
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866228740
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866509890
+      }
+    ],
+    "3.1 Write `src/osv.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045321
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866525051
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866726516
+      }
+    ],
+    "3.2 Write `src/npm.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045371
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866526049
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866727464
+      }
+    ],
+    "3.3 Write `src/github.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045439
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866527049
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866728456
+      }
+    ],
+    "3.4 Write `src/fix.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045511
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866527423
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866728991
+      }
+    ],
+    "4. Wire the steps together in `scan`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045565
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866735501
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866963767
+      }
+    ],
+    "5. Add the fixture project and the saved responses": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045607
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866970515
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795867342253
+      }
+    ],
+    "6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045640
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795867350147
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795867731209
+      }
+    ],
+    "7. Final check": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045686
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795867739952
+      }
+    ],
+    "2. Write the modules that need no network": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866510296
+      }
+    ],
+    "3. Write the Data_Source modules and the fix rules": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866729038
+      }
+    ]
+  }
+}

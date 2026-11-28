@@ -23,6 +23,13 @@ These rules apply to every spec and every task. The team decided them on 28 Nov 
 - Expected values are plain fixed values.
 - Never use Node's own comparison functions, such as `util.isDeepStrictEqual`, as the oracle. The tests must pass on Node 22 and Node 24 alike.
 
+## Core
+
+`packages/core` was built before these rules and keeps its property tests. Each runs 100 cases, with two deliberate exceptions:
+
+- Property 12 (values at or beyond the depth limit) runs 5 cases, because each case builds a value nested 1,000 levels deep.
+- The coverage check in `format-arbitrary.test.ts` draws a fixed sample of 1,000 proof reports with `fc.sample`, so that every rule the generator can break shows up at least once.
+
 ## UI specs
 
 - The end-to-end tests are the Playwright screenshot comparison against X, the chosen UI prototype, plus a few flows: scan, revive and the browser Back button.
