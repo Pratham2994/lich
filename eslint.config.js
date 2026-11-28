@@ -20,6 +20,7 @@ export default defineConfig([
     "**/playwright/.cache/",
     "**/.vercel/",
     "fixtures/capture/",
+    "fixtures/checker/",
   ]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],

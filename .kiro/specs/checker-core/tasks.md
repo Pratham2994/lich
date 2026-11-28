@@ -12,7 +12,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
 
 ## Tasks
 
-- [ ] 1. Set up the `@lich/checker` package and its shared types
+- [x] 1. Set up the `@lich/checker` package and its shared types
   - Files: `packages/checker/package.json`, `packages/checker/tsconfig.json`, `packages/checker/tsconfig.build.json`, `packages/checker/src/protocol.ts`, `packages/checker/src/errors.ts`, `tsconfig.json`, `eslint.config.js`, `.gitattributes`, `package-lock.json`
   - Run every task in this plan on the existing branch `p1/checker-core`, and create no other branches. This spec uses one branch and one pull request, an exception to the one-task-per-branch rule in `AGENTS.md`, because each task builds on the one before.
   - Write `package.json` as the design's "Package layout" gives it: `@lich/checker`, private, `"type": "module"`, the `exports` map with the `@lich/source`, `types` and `default` conditions, the `typecheck` and `build` scripts, and `"dependencies": { "@lich/core": "*" }` with no other runtime dependency. Run `npm install` at the root so `package-lock.json` gains the workspace.
@@ -24,7 +24,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - _Requirements: 1.1, 1.2, 1.5, 12.7, 19.7, 20.1, 20.4_
 
 - [ ] 2. Write the fixtures in `fixtures/checker/`
-  - [ ] 2.1 Write the fixture packages, the revivals and the pins
+  - [~] 2.1 Write the fixture packages, the revivals and the pins
     - Files: `fixtures/checker/package.json`, `fixtures/checker/package-lock.json`, `fixtures/checker/async-fixture/**`, `fixtures/checker/revivals/**`, `fixtures/checker/pins/url-regex@5.0.0.json`, `fixtures/checker/pins/lich-async-fixture@1.0.0.json`
     - Write `package.json` as a folder that is not a workspace, following `fixtures/capture/package.json`, with `url-regex` pinned at exactly `5.0.0`. Run `npm install` in that folder to write its own `package-lock.json`.
     - Write `async-fixture/` as the CommonJS package `lich-async-fixture` 1.0.0 with no dependencies, exporting `each(items, fn)`, `later(value, fail)` and `range(n)` as the design's "Fixtures" section describes.
@@ -35,7 +35,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Write `pins/url-regex@5.0.0.json` with the name, version and `integrity` of each dependency of url-regex 5.0.0 as `package-lock.json` gives them (the design expects `ip-regex` 4.3.0 and `tlds` 1.261.0). Write `pins/lich-async-fixture@1.0.0.json` as `[]`.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 21.3, 21.4, 21.5, 21.6, 21.8_
-  - [ ] 2.2 Write the Fixture_Script and record the souls and the Tarball_Cache
+  - [~] 2.2 Write the Fixture_Script and record the souls and the Tarball_Cache
     - Files: `fixtures/checker/record.ts`, `fixtures/checker/souls/*.json`, `fixtures/checker/cache/**`
     - Write `record.ts` following `fixtures/capture/capture.ts`. It runs from its own folder after `npm ci`, with the built `@lich/core` from `packages/core/dist`.
     - For each registry package (url-regex 5.0.0 and each pin), run `npm pack <name>@<version>`, check the bytes against the lockfile `integrity`, and write the tarball to `cache/<name>/-/<base>-<version>.tgz`.
@@ -47,7 +47,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 21.1, 21.2, 21.6, 21.9, 21.10_
 
-- [ ] 3. Write the Network_Guard
+- [~] 3. Write the Network_Guard
   - Files: `packages/checker/src/guard.cts`
   - Replace `net.Socket.prototype.connect`, `dns.lookup`, every `dns.resolve*` function, the same functions on `dns.promises`, the methods of `dns.Resolver.prototype` and `dns.promises.Resolver.prototype`, and `dgram.createSocket`.
   - Each replacement logs `{ api, target }` and throws an `Error` with `code: "ERR_LICH_NETWORK_BLOCKED"`.
@@ -55,7 +55,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 5.6, 13.1, 13.2_
 
-- [ ] 4. Write the Installer
+- [~] 4. Write the Installer
   - Files: `packages/checker/src/install.ts`
   - Write `prepareSides(pkg, newDir, souls)` and `prepareNewSide(sides, dir)` as the design's "Installer" section gives them.
   - Create the Work_Folder with `fs.mkdtemp` under `os.tmpdir()` and take its `fs.realpath`. Use the layout `node_modules/`, `old/node_modules/<name>/` and `new/node_modules/<name>/`.
@@ -69,7 +69,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 19.2, 20.3_
 
 - [ ] 5. Write the Worker
-  - [ ] 5.1 Write the Worker's load, call and encode path
+  - [~] 5.1 Write the Worker's load, call and encode path
     - Files: `packages/checker/src/worker.cts` (this task creates the file and writes the load, the call loop, the argument and result walks, Instance_State and the Sandbox_Block classification)
     - Load `@lich/core` with `require` from the absolute path the parent passes as an argument. Use `import type` for core's types.
     - On `load`, load the package with `createRequire(<side folder>/index.cjs)(packageName)`. On `ERR_REQUIRE_ESM`, `ERR_REQUIRE_ASYNC_MODULE` or `ERR_PACKAGE_PATH_NOT_EXPORTED`, resolve the root export with the `node`, `import` and `default` conditions (or `module` and `main`) and load it with `import(pathToFileURL(file))`. Reply `ready` with the Node version, locale and time zone from `Intl.DateTimeFormat().resolvedOptions()`, or `load-failed`.
@@ -82,7 +82,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Exit with code 70 on an uncaught exception or unhandled rejection from the package, and 71 on a broken parent message.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.9, 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 9.1, 9.2, 9.3, 11.2, 11.5, 12.1, 13.1, 13.2, 20.3_
-  - [ ] 5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker
+  - [~] 5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker
     - Files: `packages/checker/src/worker.cts` (this task adds the Callback_Stand_In, the Started counter, the settlement waits, `finish`, `rebuild` and `resume`)
     - Extend the argument walk to put the Callback_Stand_In for each `function` node's Callback_Id in place, one stand-in per Callback_Id per Side_Process.
     - Invocation k of Callback_Id c answers from the k-th recorded `callback` call for c. Log `{ callbackId, index, args, during }`, with each argument encoded by its own `encode` call. An invocation past the recorded count logs `extra: true` and throws an `Error` naming the Callback_Id.
@@ -94,7 +94,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 10.6, 10.7_
 
 - [ ] 6. Write the Side_Controller
-  - [ ] 6.1 Start, time, kill and restart one Side_Process
+  - [~] 6.1 Start, time, kill and restart one Side_Process
     - Files: `packages/checker/src/side.ts` (this task creates the file and writes `runSide` with every call sent one at a time)
     - Write `SideOptions` and `runSide(options, plan)` as the design gives them. Add one option field for a shared set of live Side_Processes, so the Check_Function can stop every process it started.
     - For a `nodePath` other than `process.execPath`, run `<nodePath> --version` once and cache it. Pick `--permission` for 22.13 and later and `--experimental-permission` for 22.12. Below 22.12 gives `worker-failed`.
@@ -105,7 +105,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - After a kill or an exit, wait for `exit`, fork a new process for that side only, and check its `ready` env again. Send `finish` at the end and stop the process, waiting for `exit`.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 10.1, 10.2, 10.3, 10.4, 10.5, 19.6, 20.3_
-  - [ ] 6.2 Add batches, the Run_Log and the State_Rebuild
+  - [~] 6.2 Add batches, the Run_Log and the State_Rebuild
     - Files: `packages/checker/src/side.ts` (this task adds batching, the Run_Log, the State_Rebuild and `rebuild-failed`)
     - Send runnable calls in Batches of at most Batch_Size with a Batch_Limit timer. When the timer fires or the process exits during a Batch, kill, restart with a State_Rebuild, and send that Batch one call at a time. When a reply shows a run time above the Per_Call_Limit for call p, drop the outcomes from p on, restart with a State_Rebuild, and send p and the rest of the Batch one at a time. Then go on batching.
     - Keep one Run_Log per side per soul, adding an entry each time an outcome is kept, as the design's "Run_Log" section says.
@@ -114,7 +114,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 10.6, 10.7, 10.8, 11.1, 11.3, 11.4, 11.5_
 
-- [ ] 7. Write the Replay_Engine
+- [~] 7. Write the Replay_Engine
   - Files: `packages/checker/src/replay.ts`
   - Write `replaySoul(soul, sides, limits, options)` and `compareOutcomes(a, b, context)`. `ReplayOptions` holds `againstRecording`, the shared process set, and the Extension overrides `limits`, `nodePath` and `newSide`.
   - Build the call plan: the excluded, orphan, nested, callback and runnable groups, as the design gives them. Excluded calls with no Unsupported_Marker and no Redacted_Marker in their arguments still run. Each orphan adds a Not_Provable_Entry with the same reason, naming both Call_Positions. Nested calls get `not-run` with `nested-call`.
@@ -127,7 +127,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 5.10, 6.2, 7.4, 7.5, 7.6, 7.7, 10.7, 12.2, 12.3, 12.4, 12.5, 12.6, 13.3, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 15.1, 15.2, 15.3, 15.5, 19.3_
 
-- [ ] 8. Write the Report_Builder
+- [~] 8. Write the Report_Builder
   - Files: `packages/checker/src/report.ts`
   - Write `buildReport(args)` with every field in the design's table: the format version, package, versions, `fix` from the New_Side's `package.json`, one `SoulUsage` per replayed soul in input order, the totals, the empty lists, `mutation`, `seed` with the sha256 of the empty string, the seven `safety` entries as `not run`, `aiCredits`, the times and `stepMs`. Leave `diff`, `specRef` and `nodeCompat` absent.
   - Set `allMatched` true only when the soul has at least one Replayed_Call and all matched.
@@ -139,7 +139,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 15.4, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.11, 16.12, 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 18.1, 18.2, 18.3, 18.4, 18.5, 19.4, 19.5_
 
-- [ ] 9. Write the Check_Function and the public API
+- [~] 9. Write the Check_Function and the public API
   - Files: `packages/checker/src/check.ts`, `packages/checker/src/index.ts`
   - Write `check(input)` with the seven steps of the design's "Check_Function" section, in order: the input checks (`bad-input`), the Limits merge and check (`bad-limits`), soul intake (`invalid-soul`, `checksum-mismatch`, `package-mismatch`, `mocked` entries, duplicate checksums, `no-usable-soul`), install, replay, Extensions and report.
   - Return an Environment_Mismatch_Result from the replay at once. Wrap an Extension's throw as `extension-failed`. Run `validateProofReport` on the built report and reject with `invalid-report` and the validator's errors when it fails.
@@ -151,10 +151,10 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.7, 16.9, 16.10, 17.6, 19.1, 19.2, 19.3, 19.7_
 
-- [ ] 10. Checkpoint
+- [~] 10. Checkpoint
   - Ensure `npm run typecheck`, `npm run lint` and `npm run build` pass, ask the user if questions arise.
 
-- [ ] 11. Write and run the E2E_Tests
+- [~] 11. Write and run the E2E_Tests
   - Files: `packages/checker/test/check.test.ts`
   - In `beforeAll` with a 120 s timeout, build the checker with `tsc -b packages/checker/tsconfig.build.json` through `process.execPath` and the `typescript` package's `bin/tsc`.
   - Pick each soul from `fixtures/checker/souls/` for the major of `process.versions.node`. Read its pins from `fixtures/checker/pins/`. Set `tarballCache` to `fixtures/checker/cache` and `registry` to `https://registry.invalid`.
@@ -169,7 +169,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm test` and fix the checker, not the fixtures or the expected values, until every test passes.
   - _Requirements: 21.7, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 23.1, 23.2, 23.4, 23.6, 23.7_
 
-- [ ] 12. Final checkpoint
+- [~] 12. Final checkpoint
   - Ensure `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass, ask the user if questions arise.
   - _Requirements: 23.5_
 

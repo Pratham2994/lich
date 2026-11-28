@@ -1,0 +1,120 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up the `@lich/checker` package and its shared types": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157559
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866165430
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866689567
+      }
+    ],
+    "2.1 Write the fixture packages, the revivals and the pins": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157660
+      }
+    ],
+    "2.2 Write the Fixture_Script and record the souls and the Tarball_Cache": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157749
+      }
+    ],
+    "3. Write the Network_Guard": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157824
+      }
+    ],
+    "4. Write the Installer": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157877
+      }
+    ],
+    "5.1 Write the Worker's load, call and encode path": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157939
+      }
+    ],
+    "5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157993
+      }
+    ],
+    "6.1 Start, time, kill and restart one Side_Process": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158051
+      }
+    ],
+    "6.2 Add batches, the Run_Log and the State_Rebuild": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158137
+      }
+    ],
+    "7. Write the Replay_Engine": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158199
+      }
+    ],
+    "8. Write the Report_Builder": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158262
+      }
+    ],
+    "9. Write the Check_Function and the public API": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158321
+      }
+    ],
+    "10. Checkpoint": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158414
+      }
+    ],
+    "11. Write and run the E2E_Tests": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158480
+      }
+    ],
+    "12. Final checkpoint": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158573
+      }
+    ]
+  }
+}
