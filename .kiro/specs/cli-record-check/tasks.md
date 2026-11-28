@@ -16,9 +16,9 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
 
 ## Tasks
 
-- [ ] 1. Positional arguments and build wiring
+- [x] 1. Positional arguments and build wiring
   - Owns: `src/commands/types.ts`, `src/program.ts`, `package.json`, `tsconfig.json`, `tsup.config.ts`. Read each file first: they already hold the scan work (`@lich/scanner` in `devDependencies`, `@lich/source` in `esbuildOptions`, `CommandContext` and `program.ts` as merged).
-  - `types.ts`: add optional `args?: string` (a commander argument string such as `<package>`) to `CommandModule`, and `args: string[]` to `CommandContext`.
+  - `types.ts`: add optional `args?: string` (a commander argument string such as `<package>`) to `CommandModule`, and optional `args?: string[]` to `CommandContext` (commands read `ctx.args ?? []`).
   - `program.ts`: when `mod.args` is set, call `cmd.argument(mod.args)`. The action receives the positional values first and the `Command` last. The merged action is `async (_options, self)` and calls `self.optsWithGlobals()`. Keep that, and with arguments declared read the last item as `self` and pass the rest as `ctx.args`. Commands without `args` get `ctx.args = []`. A missing required argument must still print commander's usage and exit 2.
   - `tsconfig.json`: add `references` to `../core/tsconfig.build.json`, `../recorder/tsconfig.build.json` and `../checker/tsconfig.build.json`, as `packages/checker/tsconfig.json` does for core.
   - `package.json`: keep the existing `devDependencies` (`@lich/core`, `@lich/scanner`, `commander`, `tsup`). The `build` script (now just `tsup`) builds `@lich/core`, `@lich/recorder` and `@lich/checker` first (`npm run build --workspace @lich/core && ...`), then runs `tsup`. Add `@lich/core`, `@lich/recorder` and `@lich/checker` as `devDependencies` only if the other workspace packages do the same for their internal imports; follow `packages/checker/package.json`.
@@ -26,7 +26,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Do not change any other command file.
   - _Requirements: 2.4, 4.1_
 
-- [ ] 2. Shared helpers in `src/proof-io.ts`
+- [x] 2. Shared helpers in `src/proof-io.ts`
   - Owns: `src/proof-io.ts` (new).
   - Export `soulFile(projectDir, pkg)` returning `<projectDir>/.lich/souls/<segment>.soul.json` and `reportFile(projectDir, pkg)` returning `<projectDir>/.lich/reports/<segment>.json`. `<segment>` comes from `catalogueEntryPath()` in `@lich/core`, the rule the recorder uses, so a scoped name gives a safe file name. Check how `packages/recorder/src` calls it.
   - Export `emit(ctx, command, status, human, raw)`. In `--json` mode it writes `JSON.stringify(raw)` and a newline to stdout and nothing else. Otherwise it calls `ctx.output.result({ command, status, message: human })`. Do not change `output.ts`.
@@ -34,7 +34,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Read `CommandContext` in `src/commands/types.ts` for the names of the global options.
   - _Requirements: 3.1, 3.7, 5.1, 5.2, 5.4_
 
-- [ ] 3. The `record` command
+- [~] 3. The `record` command
   - Owns: `src/commands/record.ts` (rewrite in place, keep the default export). Needs tasks 1 and 2.
   - Declare `args: "<package>"` and the option `--command <cmd>`.
   - Preflight: the package counts as installed when `node_modules/<package>/package.json` exists in the project dir or any parent, or `createRequire(<projectDir>/package.json).resolve("<package>/package.json")` succeeds. Otherwise throw `CliError` "`<package>` is not installed in `<projectDir>`", next step "Run `npm install`", exit 2.
@@ -48,7 +48,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Any error thrown by `record()` becomes a `CliError` with its message, exit 2. Print `progress` lines for the resolved paths and the start and end of `record()`.
   - _Requirements: 1.1 to 1.7, 2.1 to 2.4, 5.1, 5.3, 5.4, 6.2_
 
-- [ ] 4. Lockfile reader in `src/lockfile.ts`
+- [~] 4. Lockfile reader in `src/lockfile.ts`
   - Owns: `src/lockfile.ts` (new). No dependency on other tasks.
   - Export `interface LockedOld { version: string; pins: DependencyPin[] }` and `readLockfile(projectDir: string, pkg: string): LockedOld`. Import `DependencyPin` from `@lich/checker`.
   - Read `<projectDir>/package-lock.json`. It needs `lockfileVersion` 2 or higher and a `packages` map. `version` is `packages["node_modules/<pkg>"].version`.
@@ -56,7 +56,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Throw `CliError` (exit 2, next step "Run `npm install`") when the file is missing, is not valid JSON, has no `packages` map, or has no entry for the package. The message says which.
   - _Requirements: 3.4, 4.4_
 
-- [ ] 5. The `check` command
+- [~] 5. The `check` command
   - Owns: `src/commands/check.ts` (rewrite in place, keep the default export). Needs tasks 1, 2 and 4.
   - Declare `args: "<package>"` and options `--new <dir>`, `--soul <files...>` (variadic), `--ai-credits <n>` and `--tarball-cache <dir>`.
   - Validation, all exit 2 with a `CliError`:
@@ -77,7 +77,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - `progress` lines: resolved paths, number of pins, start and end of `check()`.
   - _Requirements: 3.1 to 3.12, 4.1 to 4.8, 5.2 to 5.4, 6.2_
 
-- [ ] 6. End-to-end tests for both commands
+- [~] 6. End-to-end tests for both commands
   - Owns: `test/record.test.ts`, `test/check.test.ts`, `test/prepare.ts` (all new), `test/build-cli.ts`, `test/cli.test.ts` and this file's checkbox. Do not touch `test/scan.test.ts`. Needs tasks 3 and 5. This is the only task that writes or runs tests.
   - Rules: one test file per command. Each test runs `dist/bin.js` as a child process with `spawnSync(process.execPath, [binPath, ...args], { encoding: "utf8", shell: false })`. Use the existing fixtures and the checker's tarball cache. No network. Expected values are the plain fixed values below. Never use Node's own comparison functions as the oracle. The tests must pass on Node 22 and Node 24.
   - `test/prepare.ts`: export `prepare()`. It runs `npm run build --workspace` for `@lich/core`, `@lich/recorder` and `@lich/checker`, runs `npm ci` in `fixtures/recorder/cjs node-test é` (skip when `node_modules` exists), then calls `buildCli()`. Copy the child-process pattern of `packages/recorder/test/global-setup.ts`: `shell: true` for npm, and delete `npm_config_workspace` and `npm_config_workspaces` from the child environment. CI runs tests before the build, so the tests cannot rely on an earlier build.

@@ -30,7 +30,7 @@ flowchart LR
 
 | File | Role | New or changed |
 | --- | --- | --- |
-| `src/commands/types.ts` | Add optional `args` (a commander argument string such as `<package>`) to `CommandModule`, and `args: string[]` to `CommandContext`. | changed |
+| `src/commands/types.ts` | Add optional `args` (a commander argument string such as `<package>`) to `CommandModule`, and optional `args?: string[]` to `CommandContext` (commands read `ctx.args ?? []`). | changed |
 | `src/program.ts` | Call `cmd.argument(mod.args)` when set. The action receives the positional values first and the `Command` last, so read the last item as `self` and pass the rest as `ctx.args`. | changed |
 | `src/proof-io.ts` | Shared helpers, listed below. | new |
 | `src/lockfile.ts` | Reads `package-lock.json` and returns the old package's version and the pins. Used by `check` only. | new |
