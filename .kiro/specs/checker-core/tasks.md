@@ -170,7 +170,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm test` and fix the checker, not the fixtures or the expected values, until every test passes.
   - _Requirements: 21.7, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 23.1, 23.2, 23.4, 23.6, 23.7_
 
-- [ ] 12. Final checkpoint
+- [x] 12. Final checkpoint
   - Ensure `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass, ask the user if questions arise.
   - _Requirements: 23.5_
 
