@@ -339,7 +339,7 @@ The Recorded_Outcome is `returned` with `result`, or `threw` with `thrown`, plus
 
 Every rule is symmetric, and `equalTagged` is symmetric, so the answer is the same in either order (14.10).
 
-**Behaviour_Match** (14.6). After the first pass gives a raw match per call, the engine walks the Replayed_Calls from the last Call_Position to the first. A call compared with Behaviour_Ids stays matched only when every later Replayed_Call that targets one of those ids is matched. Each later call is final before an earlier one reads it, so one pass is enough.
+**Behaviour_Match** (14.6). After the first pass gives a raw match per call, the engine walks the Replayed_Calls from the last Call_Position to the first. A call compared with Behaviour_Ids stays matched only when every later Replayed_Call that targets one of those ids is matched. Each later call is final before an earlier one reads it, so one pass is enough. Each `ReplayedCall` keeps the raw match as `ownMatched`, so the Report_Builder can tell a call that differed on its own from one that is unmatched only through Behaviour_Match. When this pass turns a call with `ownMatched` true into an unmatched call, it sets `failedThrough` to the Call_Position of the call that differed: for each later unmatched call q that targets one of the ids, take q when q's `ownMatched` is false, else q's own `failedThrough`, and keep the smallest. A chain of objects made by objects then still points at the call whose own outcomes differed (17.7).
 
 ```ts
 export interface SoulReplay {
@@ -353,6 +353,8 @@ export interface ReplayedCall {
   readonly old: CallOutcome;
   readonly new: CallOutcome;
   readonly matched: boolean; // false for excluded and orphan
+  readonly ownMatched: boolean; // the raw match before Behaviour_Match; false for excluded and orphan
+  readonly failedThrough?: number; // set only when ownMatched is true and matched is false (17.7)
 }
 ```
 
@@ -388,12 +390,12 @@ Every Extension patch is applied over these values in list order, before the ver
 **Failures** (Requirement 17). Each unmatched Replayed_Call gives one `FailureEntry`:
 
 - `from`: `{ soulChecksum }`.
-- `input`: an object Tagged_Value with `call` (number), `kind` (string), the target (`exportPath` as an array of strings, or `instanceId` and `member`, or `callbackId`) and `args` (an array of the recorded arguments).
+- `input`: an object Tagged_Value with `call` (number), `kind` (string), the target (`exportPath` as an array of strings, or `instanceId` and `member`, or `callbackId`) and `args` (an array of the recorded arguments). For a call that is unmatched only through Behaviour_Match, `input` also holds `failedThrough` (number), the `ReplayedCall`'s `failedThrough`, so the entry points at the later call whose own outcomes differed (17.7).
 - `oldOutcome`, `newOutcome`: an object Tagged_Value with `outcome` (the kind as a string), plus `value` for `returned` and `threw`, `limitMs` for `timeout`, `exitCode` or `signal` for `crashed`, `restriction` for `blocked`, `reason` for `not-run`. When present, `stateBefore`, `stateAfter`, the callback `args` and the extra invocations are added too, so a difference in state shows in the entry.
 
 Recorded values can hold `tableRef`s, and a report has no Value_Table, so the builder inlines every `tableRef` from the soul's table. Parts that came from different `encode` calls each start their Reference_Ids at 0, so `joinParts` moves each part's `id` and `ref` numbers past the ones already used in the value it joins. The entries sort by the soul's place in the input, then by Call_Position. Extension entries with `from: { variant }` come after. The list stops at Failure_Limit entries, and the totals still count every call (17.4, 17.5).
 
-`firstDifference` gives the checksum and Call_Position of the first unmatched Replayed_Call in the same order, or nothing (17.6).
+`firstDifference` gives the checksum and Call_Position of the first Replayed_Call in the same order whose `ownMatched` is false, or nothing (17.6). It skips a call that is unmatched only through Behaviour_Match, so the First_Difference can come after the first `FailureEntry`.
 
 **Verdict** (Requirement 18, 19.5). After all patches:
 
@@ -630,7 +632,7 @@ The planned calls of the url-regex Fixture_Soul (21.2). `i0` to `i4` stand for t
 
 The planted revivals:
 
-- **Wrong**: the prototype with the `host` piece's `[-_]+` changed to `[-]+` (21.4). Only call 6 has a `_` in a host, so the design expects call 6 as the First_Difference, with old `true` and new `false`.
+- **Wrong**: the prototype with the `host` piece's `[-_]+` changed to `[-]+` (21.4). Only call 6 has a `_` in a host, so the design expects call 6 as the First_Difference, with old `true` and new `false`. Call 5 makes `i1`, which calls 6 and 7 use, so Behaviour_Match also counts call 5 as unmatched. That gives 13 of 15 matched, and a failure list whose first two entries are call 5, with `failedThrough` 6, and call 6.
 - **Hanging**: the prototype with a loop that never ends when the options are exactly `{ exact: true, strict: false }` (21.5). That hangs call 10 on the new side. Call 10's RegExp is never used again, so the other 14 calls still match. After the timeout, the State_Rebuild runs calls 0 to 9 again, leaving out call 10. That brings back `i0` (calls 0 to 4), which call 14 reads, so this test also covers the State_Rebuild. A loop is used instead of a slow regex because a regex's run time depends on the machine, and the test must time out the same way on every runner.
 
 The Async_Fixture_Package `lich-async-fixture` is CommonJS with no dependencies. `each(items, fn)` calls `fn(item, index)` for each item and returns the count. `later(value, fail)` returns a promise that settles on `setImmediate`, resolving with `value` or rejecting with an `Error` holding `value`. `range(n)` returns a generator of `0` to `n - 1`. The planned soul has 7 calls (21.10):
@@ -680,7 +682,7 @@ The team's rules in `testing.md` apply. There are no unit tests and no property-
 | Test | Input | Expected, as plain fixed values |
 |---|---|---|
 | Good revival (22.1) | url-regex soul, `revivals/url-regex-good` | a Report_Result; `validateProofReport` valid; `recordedReplayed` 15, `recordedMatched` 15; `failures` empty; one `SoulUsage` with `allMatched` true; verdict `fail` |
-| Wrong revival (22.2) | url-regex soul, `revivals/url-regex-wrong` | First_Difference call 6; the first `FailureEntry`'s `input`, `oldOutcome` and `newOutcome` written out in the test |
+| Wrong revival (22.2) | url-regex soul, `revivals/url-regex-wrong` | First_Difference call 6; `recordedReplayed` 15, `recordedMatched` 13; the first two `FailureEntry` items are calls 5 and 6, call 5's `input` has `failedThrough` 6, and both entries' `input`, `oldOutcome` and `newOutcome` are written out in the test |
 | Hanging revival (22.3) | url-regex soul, `revivals/url-regex-hang`, `perCallMs` 500 | the entry for call 10 has `newOutcome.outcome` `timeout` and `limitMs` 500; `recordedMatched` 14 |
 | Changed recording (22.4) | a copy of the url-regex soul with call 7's result changed to `true`, checksum set with `soulChecksum` | an Environment_Mismatch_Result at call 7 |
 | Changed Node (22.5) | a copy with `env.node` set to `"99.0.0"`, checksum set with `soulChecksum` | an Environment_Mismatch_Result whose `fields` name `node` |
@@ -709,6 +711,7 @@ The changed copies are made in the test from the fixture soul, and the fixture f
 - **Default Callback_Ids. Confirmed.** A function that the package creates gets `encode`'s default Callback_Id with an empty prefix. The recorder spec must do the same, or a soul whose results hold such functions will not match.
 - **New error codes and `not-run` reason. Confirmed.** The codes `bad-input`, `old-load-failed`, `worker-failed` and `extension-failed`, and the `not-run` reason `load-failed`, cover failures the requirements do not name.
 - **Fuller failure entries. Confirmed.** A `FailureEntry` outcome also carries the Instance_State, the callback arguments and the extra invocations when present. Requirement 17.3 lists the minimum.
+- **First_Difference is a call that differed on its own. Confirmed.** `firstDifference` reads `ownMatched`, not `matched`, so a call that is unmatched only through Behaviour_Match is never the First_Difference. Behaviour_Match still counts it as unmatched, and its `FailureEntry` carries `failedThrough` inside `input`, because `FailureEntry` has no field for it and this spec does not change `@lich/core` (17.6, 17.7). In the wrong-revival test, call 5 made `i1` with equal values on both sides, and call 6 is where the revival went wrong.
 - **Build in the test file. Confirmed.** The E2E test file builds the checker in `beforeAll`, because the Side_Process runs the built Worker and CI runs `npm test` before `npm run build`.
 
 ## Known limits

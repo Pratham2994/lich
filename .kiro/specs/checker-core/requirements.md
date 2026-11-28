@@ -85,7 +85,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 - **State_Rebuild**: running every earlier Soul_Call of the soul again, in Call_Position order, in a new Side_Process after a kill or an exit, so that the package's module-level state and its live objects reach the state they had before.
 - **Rebuild_Call**: one call run during a State_Rebuild.
 - **Callback_Stand_In**: the function the Worker passes in place of a function argument. It answers with the recorded callback results.
-- **First_Difference**: the soul checksum and Call_Position of the first Replayed_Call that is not a Matched_Call.
+- **First_Difference**: the soul checksum and Call_Position of the first Replayed_Call, in the order of Requirement 17.4, whose own Old_Side and New_Side Call_Outcomes differ under Requirement 14 without the Behaviour_Match rule in 14.6. A Replayed_Call that is not a Matched_Call only through Behaviour_Match is never the First_Difference.
 - **Fixture_Script**: the script in `fixtures/checker/` that runs the real url-regex 5.0.0 and the Async_Fixture_Package and writes the Fixture_Soul and the Async_Fixture_Soul.
 - **Fixture_Soul**: the soul for url-regex 5.0.0 that the Fixture_Script writes.
 - **Async_Fixture_Package**: a small hand-written package in `fixtures/checker/` with no dependencies. It exports one function that takes a callback, one function that returns a promise and one function that returns an iterator.
@@ -336,7 +336,8 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 3. THE `oldOutcome` and `newOutcome` of a `FailureEntry` SHALL each be an object Tagged_Value with the entry `outcome` set to the Call_Outcome kind, plus the value, the limit, the exit code or signal, the restriction or the reason that the kind holds.
 4. THE Report_Builder SHALL order the `FailureEntry` items by the soul's place in the Check_Input, then by Call_Position.
 5. WHEN more Replayed_Calls differ than the Failure_Limit, THE Report_Builder SHALL keep the first Failure_Limit `FailureEntry` items and still count every Replayed_Call in the totals.
-6. THE Report_Result SHALL hold the First_Difference, or no First_Difference when every Replayed_Call matched.
+6. THE Report_Result SHALL hold the First_Difference, which names the first Replayed_Call whose own Call_Outcomes differ and never a Replayed_Call that is not a Matched_Call only through Behaviour_Match, or no First_Difference when every Replayed_Call matched.
+7. WHEN a Replayed_Call is not a Matched_Call only through Behaviour_Match, THE `input` of its `FailureEntry` SHALL also hold the entry `failedThrough`, set to the Call_Position of the earliest later Replayed_Call whose own Call_Outcomes differed and that made it unmatched through Behaviour_Match.
 
 ### Requirement 18: The verdict
 
@@ -399,7 +400,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 #### Acceptance Criteria
 
 1. WHEN an E2E_Test runs the Check_Function on the Fixture_Soul and the prototype revival, THE Check_Function SHALL return a Report_Result whose report passes `validateProofReport` and holds `recordedReplayed` 15, `recordedMatched` 15, an empty `failures` list and a `SoulUsage` with `allMatched` true.
-2. WHEN an E2E_Test runs the Check_Function on the Fixture_Soul and the planted wrong revival, THE Check_Function SHALL return a Report_Result whose First_Difference and first `FailureEntry` equal the fixed Call_Position and outcomes written in the test.
+2. WHEN an E2E_Test runs the Check_Function on the Fixture_Soul and the planted wrong revival, THE Check_Function SHALL return a Report_Result whose First_Difference is call 6, whose `recordedReplayed` is 15 and `recordedMatched` is 13, and whose first two `FailureEntry` items equal the fixed Call_Positions, outcomes and `failedThrough` written in the test.
 3. WHEN an E2E_Test runs the Check_Function on the Fixture_Soul and the planted hanging revival with a Per_Call_Limit of 500 ms, THE Check_Function SHALL return a Report_Result whose `FailureEntry` for the hanging call has a `newOutcome` of `timeout` with the limit 500, and whose `recordedMatched` is 14.
 4. WHEN an E2E_Test runs the Check_Function on a copy of the Fixture_Soul with one recorded result changed, THE Check_Function SHALL return an Environment_Mismatch_Result with the fixed Call_Position written in the test.
 5. WHEN an E2E_Test runs the Check_Function on a copy of the Fixture_Soul with a different recorded Node major version, THE Check_Function SHALL return an Environment_Mismatch_Result that names the Node version field.
@@ -434,6 +435,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 - Error messages on the next Node major: this spec replays on the current Node only, so the question does not arise here. The later `nodeCompat` spec compares old with new in full on the next Node, and compares errors with the recording by name and `code` only.
 - Not-provable calls: a call that the recorder marked not provable is listed in the report, left out of the counts and does not block a pass (Requirements 15.1 and 18.5), because the rule in `proof-rules.md` that a check never passes on a skipped call covers calls the Checker could not run (Requirement 15.5).
 - Rebuild after a restart: the new Side_Process runs every earlier Soul_Call of the soul in recorded order, not only the calls on the Instance_Ids still in use (Requirement 10.6), because a package can hold module-level state such as a cache or a counter, and replay costs about 0.16 ms per call in batches.
+- First_Difference: it names the first call whose own outcomes differ, never a call that is unmatched only through Behaviour_Match (Requirement 17.6), because the call that made the object returned equal values on both sides and the author needs the call that went wrong. Behaviour_Match still counts such a call as unmatched, and its `FailureEntry` names the call that differed (Requirement 17.7). In the url-regex fixture, call 5 makes the RegExp `i1` and calls 6 and 7 run on it. The wrong revival differs at call 6, so 13 of 15 calls match, the failure list holds calls 5 and 6, call 5's entry names call 6, and the First_Difference is call 6.
 - Tests: end-to-end only, with no unit tests, no property-based tests and no "Correctness Properties" section (Requirement 23), because the team's testing rules (`testing.md`) say so. Requirements 11.5 and 14.10 stay as behaviour that the design must give, with no test of their own.
 
 ## Core follow-up after R3 and R4

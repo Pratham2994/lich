@@ -6,7 +6,7 @@ This plan builds `packages/checker` (`@lich/checker`) in small steps, one module
 
 All code is TypeScript. The team's testing rules apply: there are no unit tests and no property-based tests. Every task before the end-to-end tests ends with `npm run typecheck`, `npm run lint` and `npm run build`, the root scripts in `package.json`. Task 11 writes and first runs the E2E_Tests, and task 12 runs every check once more.
 
-Each task has a "Files" line with the files it creates or changes. Only two files have more than one owner, `src/worker.cts` (tasks 5.1 and 5.2) and `src/side.ts` (tasks 6.1 and 6.2), because each is too large for one small task. Those tasks say what each one adds, and they run in different waves.
+Each task has a "Files" line with the files it creates or changes. `src/worker.cts` (tasks 5.1 and 5.2) and `src/side.ts` (tasks 6.1 and 6.2) have two owners because each is too large for one small task. `src/protocol.ts` (tasks 1 and 9), `src/replay.ts` (tasks 7 and 9) and `src/report.ts` (tasks 8 and 9) have two owners because task 9 also changes how the First_Difference is chosen. Those tasks say what each one adds, and they run in different waves.
 
 No file in `packages/checker/src/` names a particular package or branches on one (Requirement 20.1).
 
@@ -139,8 +139,9 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 15.4, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.11, 16.12, 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 18.1, 18.2, 18.3, 18.4, 18.5, 19.4, 19.5_
 
-- [~] 9. Write the Check_Function and the public API
-  - Files: `packages/checker/src/check.ts`, `packages/checker/src/index.ts`
+- [ ] 9. Write the Check_Function and the public API
+  - Files: `packages/checker/src/check.ts`, `packages/checker/src/index.ts`, `packages/checker/src/protocol.ts` (`ReplayedCall` gains `ownMatched` and the optional `failedThrough`), `packages/checker/src/replay.ts` (the Behaviour_Match pass sets both), `packages/checker/src/report.ts` (`firstDifference` and the failure entries use them)
+  - Make the First_Difference name the first call whose own outcomes differ, as the design's "Behaviour_Match", "Failures" and Decisions sections give it. In `protocol.ts`, add `ownMatched: boolean` and `failedThrough?: number` to `ReplayedCall`. In `replay.ts`, keep the raw match as `ownMatched`, and in the Behaviour_Match pass set `failedThrough` on each call it turns unmatched: the smallest Call_Position over the later unmatched calls on its ids, taking each such call itself when its `ownMatched` is false and its `failedThrough` otherwise. In `report.ts`, make `firstDifference` pick the first replayed call with `ownMatched` false, and add `failedThrough` to the `input` of each entry that has it. Behaviour_Match, the counts and the verdict stay as they are.
   - Write `check(input)` with the seven steps of the design's "Check_Function" section, in order: the input checks (`bad-input`), the Limits merge and check (`bad-limits`), soul intake (`invalid-soul`, `checksum-mismatch`, `package-mismatch`, `mocked` entries, duplicate checksums, `no-usable-soul`), install, replay, Extensions and report.
   - Return an Environment_Mismatch_Result from the replay at once. Wrap an Extension's throw as `extension-failed`. Run `validateProofReport` on the built report and reject with `invalid-report` and the validator's errors when it fails.
   - Build the `ExtensionContext` from the installed sides, the Limits and the replays, with `replay` through `replaySoul` and `againstRecording: false`, `prepareNewSide` and `compare`.
@@ -149,18 +150,18 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Return a Report_Result with the report and the First_Difference.
   - In `index.ts`, export `check`, `CheckError` and every type from `protocol.ts` and `errors.ts`.
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
-  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.7, 16.9, 16.10, 17.6, 19.1, 19.2, 19.3, 19.7_
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.7, 14.6, 16.9, 16.10, 17.6, 17.7, 19.1, 19.2, 19.3, 19.7_
 
-- [~] 10. Checkpoint
+- [ ] 10. Checkpoint
   - Ensure `npm run typecheck`, `npm run lint` and `npm run build` pass, ask the user if questions arise.
 
-- [~] 11. Write and run the E2E_Tests
+- [ ] 11. Write and run the E2E_Tests
   - Files: `packages/checker/test/check.test.ts`
   - In `beforeAll` with a 120 s timeout, build the checker with `tsc -b packages/checker/tsconfig.build.json` through `process.execPath` and the `typescript` package's `bin/tsc`.
   - Pick each soul from `fixtures/checker/souls/` for the major of `process.versions.node`. Read its pins from `fixtures/checker/pins/`. Set `tarballCache` to `fixtures/checker/cache` and `registry` to `https://registry.invalid`.
   - Write one test per outcome, each with plain fixed values written in the test:
     - Good revival: a Report_Result, `validateProofReport` valid, `recordedReplayed` 15, `recordedMatched` 15, `failures` empty, one `SoulUsage` with `allMatched` true, no First_Difference and the verdict `fail`.
-    - Wrong revival: the First_Difference at the fixed Call_Position (the design expects call 6), and the first `FailureEntry`'s `input`, `oldOutcome` and `newOutcome` written out in full.
+    - Wrong revival: the First_Difference at call 6, `recordedReplayed` 15 and `recordedMatched` 13. The first two `FailureEntry` items are calls 5 and 6, with call 5's `input` holding `failedThrough` 6, and both entries' `input`, `oldOutcome` and `newOutcome` written out in full.
     - Hanging revival with `perCallMs` 500: the entry for the hanging call (the design expects call 10) has `newOutcome.outcome` `timeout` and `limitMs` 500, and `recordedMatched` is 14.
     - Changed recording: a copy of the url-regex soul with call 7's result changed to the Tagged_Value for `true`, its checksum set with `soulChecksum`, gives an Environment_Mismatch_Result at call 7.
     - Changed Node: a copy with `env.node` set to `"99.0.0"`, its checksum set with `soulChecksum`, gives an Environment_Mismatch_Result whose `fields` name `node`.
@@ -169,7 +170,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm test` and fix the checker, not the fixtures or the expected values, until every test passes.
   - _Requirements: 21.7, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 23.1, 23.2, 23.4, 23.6, 23.7_
 
-- [~] 12. Final checkpoint
+- [ ] 12. Final checkpoint
   - Ensure `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass, ask the user if questions arise.
   - _Requirements: 23.5_
 
