@@ -35,7 +35,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Commit, for example "Add env and HTTP helpers for sign-in", and push
     - _Requirements: 1.10_
 
-- [ ] 2. Session and GitHub client helpers
+- [x] 2. Session and GitHub client helpers
   - [x] 2.1 Write the GitHub client
     - Owns apps/web/api/_lib/github.ts
     - GitHubError, githubHeaders, githubGet, githubGetPages (per_page=100, Link next only on https://api.github.com, at most 10 pages), exchangeCode (non-200 or an error field throws), and the TokenAnswer type
@@ -45,7 +45,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Cookie names, cookieKey by HKDF, sealSession and openSession with AES-256-GCM (12-byte IV, 16-byte tag, base64url), newState, sessionFromTokens, and loadSession with the refresh flow from the design (within 60 seconds of expiry, one try, no refresh without expiry or refresh token)
     - Depends on 2.1 for TokenAnswer
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
-  - [-] 2.3 Check and push
+  - [x] 2.3 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add session cookie and GitHub client helpers", and push
 
@@ -56,7 +56,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - installationToken POSTs to /app/installations/{id}/access_tokens with the JWT and returns the token
     - Uses env.ts from task 1 and githubHeaders from task 2.1
     - _Requirements: 7.1, 7.2, 7.3_
-  - [~] 3.2 Check and push
+  - [-] 3.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub App JWT and installation token", and push
 
