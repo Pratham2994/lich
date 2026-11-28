@@ -34,7 +34,7 @@ The steering files are project rules and apply on top of all four sources. Where
 P1 is a merge step in the code before the first task that imports `@lich/core`. P2 and P3 are manual steps outside the code.
 
 - **P1. Core types on `main`.** Core pull request #3 is merged. `origin/main` has `@lich/core` at commit `0390d93`, and CI passes there. Core exports the types the Data_Module maps from: `ScanResult`, `DeadEntry`, `DeadReason`, `Advisory`, `Heartbeat`, `Forecast`, `FixKind`, `CatalogueEntry` and `CatalogueSummary`. Before the first task that imports `@lich/core`, the developer merges the latest `origin/main` into `p1/ui-foundation`. The Data_Module then maps the core types to the View_Types. The screens read only View_Types (D6).
-- **P2. X frozen at a named commit.** X is under local Git, now at commit `c2e5286`. X is still changing, and its current round adds the Way_Back and the Step_Line and fixes the `acme/old-admin` Guide_Note (RD2, RD3, RD4). Before the X_Comparison first runs, Pratham names the final X commit (the X_Commit). Before he names it, Pratham approves the Way_Back and the Step_Line by looking at them in X. The X_Comparison runs against the X_Commit, and the X_Comparison or its run instructions record which commit that is.
+- **P2. X frozen at a named commit.** X is under local Git. Pratham has named the X_Commit: `68b2ec8` ("X final for the Kiro port"). An earlier pause, at `c2e5286`, had no Way_Back and no Step_Line. At `68b2ec8` X has both, and Pratham has looked at them there and approves them. Every X_Comparison runs against the X_Commit, and the X_Comparison or its run instructions record which commit that is.
 - **P3. X served for the comparison.** The developer who runs the X_Comparison checks out the X_Commit in X's folder and starts X with `npm run dev`, which serves X at `http://localhost:5200`.
 
 ### Decisions
@@ -63,20 +63,20 @@ The sources leave these points open or in conflict. A decision marked **Agreed**
 
 | Id | Where | Difference from X | Reason | Status |
 |---|---|---|---|---|
-| RD2 | Sign in (default), install (default), repos, scanning (while exposing), result | An in-page way back, where X at `c2e5286` has none | X_Brief review item 2: Pratham's review wins over X | Closing: X gets it in its current round, so the X_Commit is expected to have it |
-| RD3 | Repos, scanning, result | A Step_Line naming the current step and the next one | X_Brief review item 4: Pratham's review wins over X | Closing: X gets it in its current round, so the X_Commit is expected to have it |
-| RD4 | Result for `acme/old-admin` | Guide note "903 bones. One broken. Start with B." (X at `c2e5286` says "Start with A", but the only fracture there is B) | Correct copy | Closing: X fixes it in its current round, so the X_Commit is expected to have it |
+| RD2 | Sign in (default), install (default), repos, scanning (while exposing), result | An in-page way back, where X at `c2e5286` has none | X_Brief review item 2: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
+| RD3 | Repos, scanning, result | A Step_Line naming the current step and the next one | X_Brief review item 4: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
+| RD4 | Result for `acme/old-admin` | Guide note "903 bones. One broken. Start with B." (X at `c2e5286` says "Start with A", but the only fracture there is B) | Correct copy | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
 | RD5 | History after "Scan again" | No second history entry for the same result | X_Brief review item 3 (Back must not seem to do nothing) | Agreed |
 
 RD1 (lift panel labels) was dropped: the Web_App uses X's labels (D9). The ids of the other rows are unchanged.
 
-RD2, RD3 and RD4 are differences that will close. X gets all three in its current round, so the X_Commit is expected to have them. The Web_App builds the Way_Back and the Step_Line as X shows them at the X_Commit, and uses the RD4 copy. Pratham approves the Way_Back and the Step_Line by looking at them in X before he names the X_Commit, so there is no separate approval step (P2). The X_Comparison compares their regions like any other part, with nothing hidden. Hiding a region is only a fallback for a Recorded_Difference that is still open at the X_Commit, and the Web_PR lists each region hidden.
+RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`. The X_Comparison confirms this when it runs. The Web_App builds the Way_Back and the Step_Line as X shows them at `68b2ec8`, and uses the RD4 copy. Pratham has approved the Way_Back and the Step_Line in X at that commit, so there is no separate approval step (P2). The X_Comparison compares their regions like any other part, with nothing hidden. Hiding a region is only a fallback for a Recorded_Difference that is still open at the X_Commit, and the Web_PR lists each region hidden.
 
 ## Glossary
 
 - **Web_App**: the Workspace at `apps/web`, named `@lich/web`.
 - **X**: the design prototype, opened as a second folder in the Team's workspace, under local Git, and served at `http://localhost:5200`.
-- **X_Commit**: the commit of X that Pratham names as final before the first X_Comparison (P2).
+- **X_Commit**: the commit of X that Pratham named as final, `68b2ec8` (P2).
 - **X_Plan**: the Team's screen plan for the web app, with its sections and its screens 3.1 to 3.17.
 - **X_Brief**: the build brief for X, with Pratham's review of 28 Nov.
 - **Judging_Guide**: the Team's guide to how the project is judged.
@@ -269,7 +269,7 @@ RD2, RD3 and RD4 are differences that will close. X gets all three in its curren
 12. WHEN the first task that imports `@lich/core` starts, THE Team SHALL first merge the latest `origin/main` into the branch `p1/ui-foundation` (P1).
 13. THE Data_Module SHALL map each `DeadReason` kind `advisory`, `deprecated`, `archived` and `stale` to the Reason_Word of the same name.
 14. IF a `DeadReason` has the kind `node-incompatible` or `replaceable`, THEN THE Data_Module SHALL give the reason no Reason_Word, because the Sample_Data holds no reason of either kind.
-15. THE Sample_Data SHALL hold, for each real npm package, only values that are real facts checked against npm or GitHub, and SHALL leave out any value that cannot be checked, except that the Forecast probabilities and the `acme/old-admin` scan date are sample values.
+15. THE Sample_Data SHALL hold, for each real npm package, only values that are real facts checked against npm or GitHub, and SHALL leave out any value that cannot be checked, except that the Heartbeat points (which follow X's trace, criterion 10), the Forecast probabilities and the `acme/old-admin` scan date are sample values.
 
 ### Requirement 9: Film edge strip
 
@@ -529,7 +529,7 @@ RD2, RD3 and RD4 are differences that will close. X gets all three in its curren
 12. WHEN the Scanning_Screen has `?state=error`, THE Scanning_Screen SHALL show "Something went wrong in the machine room.", "Your repo is fine. Lich read nothing and changed nothing. Scanning again usually works.", "Scan again", "Back to repos", the second step failed with "Stopped. 500 from the scanner." and the Guide_Note "Not your fault. Probably. Scan again." (mood error).
 13. WHILE Reduced_Motion is set, THE Scanning_Screen SHALL show the finished film, every step done and every fracture circled at once.
 
-Note on criterion 2: X computes the GitHub figure as the package count divided by 6, rounded, so 1,284 packages give 214. The figure "211" in X's `SCAN_STEPS` constant is not shown on any screen.
+Note on criterion 2: at the X_Commit, X's Scanning_Screen computes the GitHub figure as the package count divided by 6, rounded, so 1,284 packages give 214. The figure "211" sits in a step list in X's sample data that nothing reads, so it is not a source.
 
 ### Requirement 25: Scan result
 

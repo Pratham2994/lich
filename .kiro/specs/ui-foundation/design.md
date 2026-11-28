@@ -430,9 +430,9 @@ On a Room change the Veil plays the new Room's light (14.4): the lightbox blink 
 ### Sample_Stamp, Step_Line and Way_Back
 
 - **Sample_Stamp** (`src/shell/SampleStamp.tsx`): "Sample data" with "Synthetic repo. Not a real patient.", red, with the shared ink filter and a tilt prop, `role="note"` (15.1, 15.2). It appears where 15.3 lists.
-- **Way_Back** (`src/shell/WayBack.tsx`, RD2): built as X shows it at the X_Commit, with X's copy, placement and look on each screen (19.9). The expected placement per screen is in the screen sections. Each carries `data-rd="RD2"`, which the X_Comparison uses only if RD2 is still open at the X_Commit.
-- **Step_Line** (`src/shell/StepLine.tsx`, RD3): built as X shows it at the X_Commit (19.9). It is an ordered list labelled "Steps" with the five steps of 19.10, the current step marked `aria-current="step"`, and it names the next step. It shows step 1 on the Repos_Screen and the Scanning_Screen and step 2 on the Result_Screen (19.11). It carries `data-rd="RD3"`, used in the same way.
-- **No separate approval step.** X gets both parts in its current round. Pratham approves them by looking at them in X before he names the X_Commit (P2). The X_Comparison then compares them like any other part.
+- **Way_Back** (`src/shell/WayBack.tsx`, RD2): built as X shows it at the X_Commit `68b2ec8`, with X's copy, placement and look on each screen (19.9). The expected placement per screen is in the screen sections. Each carries `data-rd="RD2"`, which the X_Comparison uses only if RD2 is still open at the X_Commit.
+- **Step_Line** (`src/shell/StepLine.tsx`, RD3): built as X shows it at the X_Commit `68b2ec8` (19.9). It is an ordered list labelled "Steps" with the five steps of 19.10, the current step marked `aria-current="step"`, and it names the next step. It shows step 1 on the Repos_Screen and the Scanning_Screen and step 2 on the Result_Screen (19.11). It carries `data-rd="RD3"`, used in the same way.
+- **No separate approval step.** X has both parts at `68b2ec8`, and Pratham has looked at them there and approves them (P2). The X_Comparison compares them like any other part.
 - **Where the X_Commit lacks one (19.12).** If the X_Commit has no Way_Back on a screen, the Way_Back is drawn from X's ghost button (`btn btn-ghost`) in the screen's action row. If it has no Step_Line on a screen, the Step_Line is drawn from X's mono labels and pencil marks: the steps as mono labels, a pencil tick on done steps, a pencil circle on the current step, and "Next: `<next step>`" in the pencil hand.
 
 ### Being_Built_Screen (`src/shell/BeingBuilt.tsx`)
@@ -543,7 +543,7 @@ The steps come from `api.ts` and are computed as X computes them (24.2):
 
 - OSV counts the dead packages with the Reason_Word "advisory".
 - npm counts the dead packages with the Reason_Word "deprecated".
-- GitHub shows `round(packages / 6)` source repos and the count of dead packages with the Reason_Word "archived". A count of 0 shows as "None archived.".
+- GitHub shows `round(packages / 6)` source repos and the count of dead packages with the Reason_Word "archived". A count of 0 shows as "None archived.". X computes the GitHub count as `round(packages / 6)` at the X_Commit; the hard-coded "211" in X's unused step list is not a source.
 - e18e counts the dead packages whose recommended fix (`FixKind`) is Replace or Remove. It does not read a `replaceable` reason, because the Sample_Data holds none.
 
 No step counts "stale". For `acme/linkboard` the details are "One batched query. 1 advisory.", "1,284 manifests. 2 deprecated.", "214 source repos. None archived." and "2 replacements known.".
@@ -673,7 +673,7 @@ type ReplayRow = { call: string; before: string; after: string; bug?: boolean };
 - **`Forecast`** per dead package, with a sample probability and `modelVersion "sample"`. No screen shows these two fields.
 - **Revivals** as `Pick<CatalogueSummary, "original" | "revival" | "latestVersion" | "alive"> & Pick<CatalogueEntry, "passingProjects">`, one for each of X's six revivals.
 
-**Real facts only (8.15).** Every value about a real npm package is a fact checked against npm or GitHub: versions, release and commit dates, the advisory fields and the deprecation flags. The deprecation message of `request` 2.88.2 and of `left-pad` 1.3.0 is the text npm holds for that version, checked in the task. A value that cannot be checked is left out. The only sample values are the Forecast probabilities and the `acme/old-admin` scan date.
+**Real facts only (8.15).** Every value about a real npm package is a fact checked against npm or GitHub: versions, release and commit dates, the advisory fields and the deprecation flags. The deprecation message of `request` 2.88.2 and of `left-pad` 1.3.0 is the text npm holds for that version, checked in the task. A value that cannot be checked is left out. The only sample values are the Heartbeat points (which follow X's trace, 8.10), the Forecast probabilities and the `acme/old-admin` scan date.
 
 ### Extra values (`src/lib/extras.ts`)
 
@@ -743,9 +743,9 @@ The rules come from `.kiro/steering/testing.md`. There are no unit tests, no pro
 
 Root script `npm run test:x`, which runs `npm run test:x --workspace @lich/web`. The workspace script runs `vite build && playwright test -c playwright.x.config.ts`. It is not in the CI_Workflow (28.11).
 
-**Setup.** The developer checks out the X_Commit in X's folder and runs `npm run dev`, which serves X at `http://localhost:5200` (P2, P3). The config holds the X_Commit hash as a constant and prints it at the start of the run (28.12). Until Pratham names the final commit, the constant is `c2e5286`.
+**Setup.** The developer checks out the X_Commit in X's folder and runs `npm run dev`, which serves X at `http://localhost:5200` (P2, P3). The config holds the X_Commit hash as a constant and prints it at the start of the run (28.12). The constant is `68b2ec8`, the X_Commit Pratham named ("X final for the Kiro port").
 
-The config also holds `OPEN_DIFFERENCES`, the Recorded_Differences that X still lacks at the X_Commit. It is set when Pratham names the X_Commit, after checking X at that commit, and the run prints it. RD2, RD3 and RD4 are expected to be closed by then, so the list is expected to be empty.
+The config also holds `OPEN_DIFFERENCES`, the Recorded_Differences that X still lacks at the X_Commit. It is set after checking X at `68b2ec8`, and the run prints it. RD2, RD3 and RD4 are expected closed at `68b2ec8`, so the list is expected to be empty. The run confirms it.
 
 **One test per State_List entry and Viewport.** Projects: Desktop 1440x900, Tablet 768x1024, Phone 390x844 with `isMobile` and `hasTouch`, all at pixel ratio 1, Chromium, `reducedMotion: "reduce"` (28.2). Each test:
 
@@ -832,7 +832,7 @@ If the Perf_Check shows a hitch on sign out or remount, the next step is a small
 
 ## Recorded Differences and their regions
 
-The X_Comparison compares every region with nothing hidden. RD2, RD3 and RD4 are closing differences: X gets all three in its current round, so the X_Commit is expected to have them and they are compared like any other part. The fallback in the last column applies only to a difference listed in `OPEN_DIFFERENCES` (see X_Comparison), so only to a difference X still has at the X_Commit (28.13).
+The X_Comparison compares every region with nothing hidden. RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`, so they are compared like any other part. The X_Comparison confirms this when it runs. The fallback in the last column applies only to a difference listed in `OPEN_DIFFERENCES` (see X_Comparison), so only to a difference X still has at the X_Commit (28.13).
 
 | Id | Region in our page | Expected at the X_Commit | Fallback if still open |
 |---|---|---|---|

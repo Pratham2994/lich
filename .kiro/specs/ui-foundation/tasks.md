@@ -54,10 +54,11 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 - [ ] 4. Write the shared CSS and the `ui/` parts
   - Write `src/styles/base.css`, `shell.css` and `film.css` with the rules that two or more screens share: the large plain button, the ghost button (`btn btn-ghost`), the paper form, the stamp ink, the lightbox and the film base. A rule only one screen uses waits for that screen's task
   - Show focus as a 3 px `--pencil` outline 3 px from the element. Make every control at least 44 px tall at widths up to 1023 px. Under Reduced_Motion, stop every CSS animation
+  - Draw every action in the shared parts as a native `a`, `button` or form control, never a click handler on a `div` or `span`, so Tab reaches it and Enter or Space uses it. The shell and screen tasks follow the same rule
   - Use only `var(--...)` for colour, type, space and motion values. Give each `@media` rule a comment naming its breakpoint token
   - Write the `ui/` parts: the shared SVG pencil and stamp filter definitions, `Hand`, the pencil marks (circle, arrow, tick, strike), the icons, `Clips`, `FilmEdges`, `BlankFilm` with its moving scan line, and `TinyFilm`
   - End with the root checks, including `npm run test:e2e`
-  - _Requirements: 4.5, 15.1, 16.2, 16.4, 16.5, 18.1_
+  - _Requirements: 4.5, 15.1, 16.2, 16.3, 16.4, 16.5, 18.1_
 
 - [ ] 5. Write the app state and the shared hooks
   - Write `src/shell/app-state.tsx` as the design's App state section sets: the Session in `sessionStorage["lich-session"]`, starting signed out and not installed, with an in-memory fallback that starts signed out; `signIn()`, `setInstalled(true)` and `signOut()`; `useGuide(note, mood, corner)` that keeps the same key for the same note, mood and corner; `toast()` with at most three Toasts, oldest dropped first, and a Toast without an action removed after the 5 s token; `toastLater(ms, t)` with its timer in the context; and `floor`
@@ -116,12 +117,12 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 
   - [ ] 7.5 Write the Sample_Stamp, Step_Line, Way_Back and Being_Built_Screen
     - `src/shell/SampleStamp.tsx`: "Sample data" with "Synthetic repo. Not a real patient.", red, with the shared ink filter, a tilt prop and `role="note"`
-    - Build the Way_Back and the Step_Line as X shows them at the X_Commit (19.9). Until Pratham names the X_Commit, follow X's latest version
+    - Build the Way_Back and the Step_Line as X shows them at the X_Commit `68b2ec8`, which Pratham approved (19.9)
     - `src/shell/WayBack.tsx`: the in-page way back with a label and a link, carrying `data-rd="RD2"`. Where X lacks one on a screen, draw it from X's ghost button (`btn btn-ghost`) in that screen's action row (19.12)
     - `src/shell/StepLine.tsx`: an ordered list labelled "Steps" with the five steps of 19.10, `aria-current="step"` on the current one and the next step named, carrying `data-rd="RD3"`. Where X lacks one on a screen, draw it from X's mono labels and pencil marks: the steps as mono labels, a pencil tick on done steps, a pencil circle on the current one, and "Next: `<next step>`" in the pencil hand (19.12)
     - `src/shell/BeingBuilt.tsx`: X's phase 1 screen with the unexposed film, the Room's floor, "`<screen name>`: being built.", the Room's pencil line, X's detail text, "Unexposed film · `<path>`", the Primary_Action "Back to the `<owner>`/`<name>` film" on a repo route (with a ghost "Back to radiology" beside it) or "Back to radiology" otherwise, and the Guide_Note "Wrong floor. Try radiology." (mood empty)
     - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 15.1, 15.2, 19.9, 19.10, 19.12, 26.1, 26.2, 26.3, 26.4_
+    - _Requirements: 11.11, 15.1, 15.2, 19.9, 19.10, 19.12, 26.1, 26.2, 26.3, 26.4_
 
   - [ ] 7.6 Write the Page_Stage and the Veil
     - `src/shell/PageStage.tsx`: on a route `key` change, measure the current page once, close any open `dialog` in it, render the old page as `out` (fixed at its box, `inert`, `aria-hidden="true"`, `pointer-events: none`, on top) and the new page as `in`, taking input at once. Scroll the window to the top
@@ -176,7 +177,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Idle: the skull turns to the copy from 2.6 s to 6.2 s, blinks after 4.3 s, and a faint pass runs every 7.5 s. Fine pointer: the lens under the native cursor, the three fracture notes inside it, the skull turning and blinking on rest, and "Look closer." until the lens is used. Touch: the lens tour every 2.6 s from 0.9 s and a tap holding it for 4.2 s
     - The Sample_Stamp on the hero film, the Guide_Note "Hold still. This won’t hurt.", and no Way_Back
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 7.6, 7.7, 15.3, 19.1, 19.2, 19.13, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
+    - _Requirements: 1.5, 4.11, 4.12, 7.6, 7.7, 15.3, 19.1, 19.2, 19.13, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
 
   - [ ] 11.2 Build the Landing below the fold
     - Same file ownership as 11.1
@@ -185,14 +186,14 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - The afterlife section with six small films linking to `/afterlife/<package>`, "6 revivals. 38 projects protected." and "See every revival"; the closing call with both buttons; and the footer links and line
     - The Sample_Stamp on the treatments film and the proof preview. `?to=proof` scrolls to the proof section after mount
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 15.3, 19.13, 20.11, 20.12, 20.13, 20.14_
+    - _Requirements: 1.5, 4.11, 4.12, 15.3, 19.13, 20.11, 20.12, 20.13, 20.14_
 
 - [ ] 12. Build the Sign_In_Screen and the Callback_Screen
   - Changes only files in `src/screens/sign-in/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
   - The three Sign_In_Screen states of the design's table, word for word from X, with "Sign in with GitHub" to `/auth/callback` and the Way_Back "Back to radiology" to `/` in every state
   - The Callback_Screen: "Signing you in.", the wristband printer with `acme-dev` and "Sam Okafor · admitted 27 Nov 2026" (band in over 1.4 s in 28 steps, lines 0.18 s apart, the lamp blinking), and the "Next:" link. It signs the Session in on mount and, after 2.6 s (1.4 s under Reduced_Motion), replaces its entry with `/repos` if installed or `/install` otherwise. The timer clears on unmount
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.12, 6.2, 7.3, 7.8, 19.1, 19.3, 19.4, 19.13, 21.1, 21.2, 21.3, 21.4, 21.5_
+  - _Requirements: 1.5, 4.11, 4.12, 6.2, 7.3, 7.8, 11.11, 19.1, 19.3, 19.4, 19.13, 21.1, 21.2, 21.3, 21.4, 21.5_
 
 - [ ] 13. Build the Install_Screen
   - Changes only files in `src/screens/install/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
@@ -200,7 +201,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - "Continue to GitHub" with the Way_Back in the same row ("Back to repos" if installed, else "Back to radiology"). On click the button reads "Opening GitHub", is disabled, and after 900 ms (200 ms under Reduced_Motion) the entry is replaced with `?state=installed`
   - `?state=installed`: "Installed on 4 repos.", the repo line, the stamp "Filed", "Open the film cabinet", "Change the access", the Session marked installed and the success Guide_Note
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.12, 6.2, 7.4, 7.8, 19.1, 19.5, 19.13, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
+  - _Requirements: 1.5, 4.11, 4.12, 6.2, 7.4, 7.8, 19.1, 19.5, 19.13, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
 
 - [ ] 14. Build the Repos_Screen
   - Changes only files in `src/screens/repos/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
@@ -208,7 +209,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - Each jacket is one large link with X's small film and verdict, to its Scanning_Screen when never scanned or failed, else to its Result_Screen
   - The first visit of a page load shows the loading state for 900 ms unless Reduced_Motion. `?state=loading`, `?state=empty` (no stamp, search disabled) and `?state=nomatch` (search text `acme/payroll`, "Clear the search", "Install on that repo") as the design's table sets. Typed search filters on the lower-cased trimmed text
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.12, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
+  - _Requirements: 1.5, 4.11, 4.12, 11.11, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
 
 - [ ] 15. Build the Scanning_Screen
   - [ ] 15.1 Build the scan and its finish
@@ -218,7 +219,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Done: "Film ready. Open it now" and, after 1,100 ms (1,600 ms under Reduced_Motion), replace with the Result_Screen, or mark the entry `done: true` and call `back()` when it has `returnTo`. An entry revisited with `done: true` shows the finished film and does not move on
     - Leaving early calls `toastLater` for 2.4 s with "`<owner>/<name>`: 3 fractures found." (or "1 fracture found", or "clean film") and "See the film". Under Reduced_Motion show the finished state at once
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
+    - _Requirements: 1.5, 4.11, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
 
   - [ ] 15.2 Build the failure states and the lockfile Dialog
     - Same file ownership as 15.1
@@ -226,7 +227,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - `LockfileDialog.tsx`: the Dialog "Add a package-lock.json" with "Lich radiology · Note 4", X's steps, `npm install --package-lock-only`, "I added it. Scan again" and "Close"
     - `?state=access-lost`, `?state=rate-limited` (countdown from 2:00 and the disabled "Try again in `<m:ss>`" that becomes "Try again" at 0:00) and `?state=error`, each with X's film reveal, copy, buttons, failed step and Guide_Note from the design's table
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
+    - _Requirements: 1.5, 4.11, 4.12, 11.11, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
 
 - [ ] 16. Build the Result_Screen
   - [ ] 16.1 Build the film and the report sheet
@@ -238,7 +239,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Each entry in `Entry.tsx`, with `Heartbeat.tsx` (the ECG strip from the 52 points, ending in a flatline, with "Last release `<date>`") and `StepWedge.tsx` (Pulse with ten steps). Fix buttons to `?pick=<fix>`, the recommended one primary, "Replace with undici" for `request`
     - Headings "Three fractures." and "One fracture.", and the Guide_Notes in the bottom left, including "903 bones. One broken. Start with B." for `acme/old-admin` (RD4)
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
+    - _Requirements: 1.5, 4.11, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
 
   - [ ] 16.2 Build the clean, loading and failed-scan states
     - Same file ownership as 16.1
@@ -246,7 +247,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - `?state=loading`: "Developing.", three blank entries "Developing film `<i>` of 3", a dark film, and the Guide_Note "Developing the film." that changes to "Reading `<packages>` packages." after 4 s
     - `acme/legacy-cron`: replace the entry with its Scanning_Screen
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.12, 6.2, 19.8, 19.13, 25.10, 25.11, 25.12_
+    - _Requirements: 1.5, 4.11, 4.12, 6.2, 19.8, 19.13, 25.10, 25.11, 25.12_
 
 - [ ] 17. Checkpoint: the six screens work end to end
   - Run the root checks. Skip `npm run test:e2e` until task 18.1
@@ -279,7 +280,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 
 - [ ] 19. Write and run the X_Comparison
   - [ ] 19.1 Write the still screenshot comparison
-    - `playwright.x.config.ts`: the Desktop 1440x900, Tablet 768x1024 and Phone 390x844 (with `isMobile` and `hasTouch`) projects in Chromium at pixel ratio 1 with `reducedMotion: "reduce"`; `snapshotPathTemplate` inside `test-results/x/`; the constant `X_COMMIT` set to `c2e5286` for now and `OPEN_DIFFERENCES` empty for now, both printed at the start of the run; and a global setup that fetches `http://localhost:5200` and fails with the design's message naming the URL and `npm run dev` in X's folder
+    - `playwright.x.config.ts`: the Desktop 1440x900, Tablet 768x1024 and Phone 390x844 (with `isMobile` and `hasTouch`) projects in Chromium at pixel ratio 1 with `reducedMotion: "reduce"`; `snapshotPathTemplate` inside `test-results/x/`; the constant `X_COMMIT` set to `68b2ec8` and `OPEN_DIFFERENCES` empty until task 19.3 checks X, both printed at the start of the run; and a global setup that fetches `http://localhost:5200` and fails with the design's message naming the URL and `npm run dev` in X's folder
     - `e2e/x/states.ts`: the 31 State_List entries with their actions
     - `e2e/x/compare.spec.ts`: the seven steps of the design (both pages live, the same `sessionStorage` session, X's `.states` control hidden, the same actions, fonts and canvases ready, the fallback only for differences in `OPEN_DIFFERENCES`, X's screenshot saved as the expected image, `toHaveScreenshot` with `maxDiffPixelRatio: 0.01` and Playwright's default threshold, and the console check)
     - Add the workspace script `test:x` (`vite build && playwright test -c playwright.x.config.ts`), the root script `"test:x": "npm run test:x --workspace @lich/web"` and the config file to `apps/web/tsconfig.json` `include`. Leave the CI_Workflow unchanged
@@ -294,10 +295,9 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - _Requirements: 28.4, 28.5_
 
   - [ ] 19.3 Run the X_Comparison against the X_Commit
-    - **Blocked until Pratham names the X_Commit.** Do not start this task before then
-    - Check out the X_Commit in X's folder and start X with `npm run dev` in your own terminal, so it serves `http://localhost:5200`
-    - Set `X_COMMIT` in `playwright.x.config.ts` to the named commit
-    - Look at X at that commit and set `OPEN_DIFFERENCES` to the Recorded_Differences X still lacks, as the design's "Recorded Differences and their regions" table says. RD2, RD3 and RD4 are expected closed, so the list is expected to be empty
+    - Check out the X_Commit `68b2ec8` in X's folder and start X with `npm run dev` in your own terminal, so it serves `http://localhost:5200`
+    - Set `X_COMMIT` in `playwright.x.config.ts` to `68b2ec8`, if task 19.1 has not already
+    - Look at X at `68b2ec8` and set `OPEN_DIFFERENCES` to the Recorded_Differences X still lacks there, as the design's "Recorded Differences and their regions" table says. RD2, RD3 and RD4 are expected closed, so the list is expected to be empty
     - Where X's Way_Back or Step_Line at the X_Commit differs from the Web_App, match X through a small foundation change (19.9)
     - Run `npm run test:x` until every comparison passes. Fix only the Web_App. Never edit X, never loosen the 1% limit or the per-pixel threshold, and never hide a region outside `OPEN_DIFFERENCES`
     - Record "`<n>` of `<n>` screenshots match", the X_Commit, and each hidden element with its Recorded_Difference or "The X_Comparison hid nothing.", for the Web_PR
@@ -352,7 +352,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 - No task is optional. The spec has no unit tests, no Correctness Properties and no property-based tests, as `.kiro/steering/testing.md` requires (Requirement 29.10).
 - Screen tasks 11 to 16 can run in parallel. Each changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Task 3 writes every screen's token block, and no screen task edits `tokens.css` or Design_Steering (Requirement 4.12).
 - **Foundation_Fix.** If a screen task finds a Design_Token the foundation missed, the token goes into a Foundation_Fix: a small change that touches only `tokens.css` and `.kiro/steering/design.md`. It merges to `main` first, and the screen branch then merges `main` (Requirement 4.11). Any other gap in a shared file goes into its own small foundation change in the same way.
-- Task 19.3 waits for Pratham to name the X_Commit, and task 20.2 runs after it.
+- Task 19.3 runs against the X_Commit `68b2ec8`, and task 20.2 runs after it.
 - Requirements 1.3, 1.4 and 1.7 are met by the design document itself. Requirement 1.8 holds because every task writes its own code from X's values, and task 21.1 checks that no file was copied.
 - `npm run dev` is a long-running process, so it is run by hand in a developer's own terminal and never by a task.
 
