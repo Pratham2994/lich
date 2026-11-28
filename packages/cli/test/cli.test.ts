@@ -15,7 +15,7 @@ const COMMANDS = [
   ["mcp", "Start the MCP server that Kiro and other tools use."],
 ] as const;
 
-const STUBS = COMMANDS.filter(([name]) => name !== "scan");
+const STUBS = COMMANDS.filter(([name]) => name !== "scan" && name !== "record" && name !== "check");
 
 const HINT = "Run lich-cli --help to see the commands and options.";
 
@@ -38,9 +38,11 @@ describe("lich-cli", () => {
     const { status, stdout } = run("--help");
     expect(status).toBe(0);
     const text = flat(stdout);
-    // Commander adds "[options]" after a command name once the command has options of its own.
+    // Commander adds "[options]" after a command name once the command has options of its own,
+    // and the declared argument after that.
+    const USAGE: Record<string, string> = { scan: "scan [options]", record: "record [options] <package>", check: "check [options] <package>" };
     for (const [name, description] of COMMANDS) {
-      expect(text).toContain(`${name === "scan" ? "scan [options]" : name} ${description}`);
+      expect(text).toContain(`${USAGE[name] ?? name} ${description}`);
     }
     expect(text.indexOf("init Add")).toBeLessThan(text.indexOf("For tools:"));
     expect(text.indexOf("For tools:")).toBeLessThan(text.indexOf("mcp Start"));

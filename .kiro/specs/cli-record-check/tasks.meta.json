@@ -1,0 +1,77 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Positional arguments and build wiring": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141289
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886147289
+      }
+    ],
+    "2. Shared helpers in `src/proof-io.ts`": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141302
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886291621
+      }
+    ],
+    "3. The `record` command": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141315
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886334597
+      }
+    ],
+    "4. Lockfile reader in `src/lockfile.ts`": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141326
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886394682
+      }
+    ],
+    "5. The `check` command": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141337
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886451221
+      }
+    ],
+    "6. End-to-end tests for both commands": [
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886141348
+      },
+      {
+        "executionId": "f8a36607-b82c-4dc3-ab5a-91941088334c",
+        "chatSessionId": "sess_ab70d447-d0bc-40d4-92a5-fa71dd37bcf1",
+        "timestamp": 1795886524283
+      }
+    ]
+  }
+}

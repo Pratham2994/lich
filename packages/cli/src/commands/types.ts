@@ -18,12 +18,16 @@ export interface CommandContext {
   globals: GlobalOptions;
   options: Record<string, unknown>;
   output: Output;
+  // Positional values, in the order declared in CommandModule.args.
+  args?: string[];
 }
 
 export interface CommandModule {
   name: string;
   description: string;
   options: readonly OptionSpec[];
+  // commander argument syntax, for example "<package>"
+  args?: string;
   // Commands for tools rather than people, listed under their own help heading.
   group?: "tools";
   run(ctx: CommandContext): Promise<ExitCode>;
