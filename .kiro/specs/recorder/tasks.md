@@ -225,7 +225,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Write the end-to-end tests
-  - [-] 10.1 Write the test harness
+  - [x] 10.1 Write the test harness
     - Write `packages/recorder/test/global-setup.ts`. It runs the `build` scripts of `@lich/core` and then `@lich/recorder`, then `npm ci` in each fixture folder. Add it as `globalSetup` in the root `vitest.config.ts`.
     - Write `packages/recorder/test/helpers.ts` with:
       - a function that runs a fixture's command without the Recorder and returns its exit code
