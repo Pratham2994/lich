@@ -15,6 +15,8 @@ const COMMANDS = [
   ["mcp", "Start the MCP server that Kiro and other tools use."],
 ] as const;
 
+const STUBS = COMMANDS.filter(([name]) => name !== "scan");
+
 const HINT = "Run lich-cli --help to see the commands and options.";
 
 function run(...args: string[]) {
@@ -36,7 +38,10 @@ describe("lich-cli", () => {
     const { status, stdout } = run("--help");
     expect(status).toBe(0);
     const text = flat(stdout);
-    for (const [name, description] of COMMANDS) expect(text).toContain(`${name} ${description}`);
+    // Commander adds "[options]" after a command name once the command has options of its own.
+    for (const [name, description] of COMMANDS) {
+      expect(text).toContain(`${name === "scan" ? "scan [options]" : name} ${description}`);
+    }
     expect(text.indexOf("init Add")).toBeLessThan(text.indexOf("For tools:"));
     expect(text.indexOf("For tools:")).toBeLessThan(text.indexOf("mcp Start"));
     expect(text).toContain("--cwd <path> Run as if started in this folder (default: the current folder)");
@@ -54,20 +59,20 @@ describe("lich-cli", () => {
     expect(run("--version")).toEqual({ status: 0, stdout: `${pkg.version}\n`, stderr: "" });
   });
 
-  test.each(COMMANDS)("%s is a stub that exits with 3", (name) => {
+  test.each(STUBS)("%s is a stub that exits with 3", (name) => {
     expect(run(name)).toEqual({ status: 3, stdout: `${name} is not built yet\n`, stderr: "" });
   });
 
-  test.each([["scan", "--json"], ["--json", "scan"]])("%s %s prints JSON", (...args) => {
+  test.each([["doctor", "--json"], ["--json", "doctor"]])("%s %s prints JSON", (...args) => {
     const { status, stdout } = run(...args);
     expect(status).toBe(3);
-    expect(JSON.parse(stdout)).toEqual({ command: "scan", status: "not-built", message: "scan is not built yet" });
+    expect(JSON.parse(stdout)).toEqual({ command: "doctor", status: "not-built", message: "doctor is not built yet" });
   });
 
   test.each([
     [["frobnicate"], "error: unknown command 'frobnicate'"],
-    [["scan", "--nope"], "error: unknown option '--nope'"],
-    [["scan", "--cwd"], "error: option '--cwd <path>' argument missing"],
+    [["doctor", "--nope"], "error: unknown option '--nope'"],
+    [["doctor", "--cwd"], "error: option '--cwd <path>' argument missing"],
   ])("%j is a usage error that exits with 2", (args, message) => {
     const { status, stdout, stderr } = run(...args);
     expect(status).toBe(2);

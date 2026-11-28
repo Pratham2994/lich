@@ -1,0 +1,29 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Build the real scan command": [
+      {
+        "executionId": "f7014441-d26c-490e-9a46-0f218bc791a1",
+        "chatSessionId": "sess_17c769e0-4302-442c-8305-d1744002fa74",
+        "timestamp": 1795882334869
+      },
+      {
+        "executionId": "f7014441-d26c-490e-9a46-0f218bc791a1",
+        "chatSessionId": "sess_17c769e0-4302-442c-8305-d1744002fa74",
+        "timestamp": 1795882344627
+      }
+    ],
+    "2. Add the scan end-to-end tests and run the full checks": [
+      {
+        "executionId": "f7014441-d26c-490e-9a46-0f218bc791a1",
+        "chatSessionId": "sess_17c769e0-4302-442c-8305-d1744002fa74",
+        "timestamp": 1795882334900
+      },
+      {
+        "executionId": "f7014441-d26c-490e-9a46-0f218bc791a1",
+        "chatSessionId": "sess_17c769e0-4302-442c-8305-d1744002fa74",
+        "timestamp": 1795882422693
+      }
+    ]
+  }
+}

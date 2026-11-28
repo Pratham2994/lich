@@ -1,0 +1,1812 @@
+/* The shell around every screen: the film edge strip, the lift panel and its
+   account menu, the stage and the veil, the guide with its toasts, dialogs,
+   the stamp, the being-built screen, and the step line and way back that
+   sit inside screens. */
+
+/* ---------- film edge strip ---------- */
+
+.edge-strip {
+  position: fixed;
+  z-index: var(--z-edge-strip);
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--edge-strip-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-290) 0 calc(var(--lift-w) + var(--space-22));
+  background: var(--film);
+  border-bottom: var(--space-1) solid var(--edge-strip-rule);
+  box-shadow: var(--shadow-edge-strip);
+}
+
+.es-nav ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.es-nav li {
+  display: flex;
+  align-items: center;
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.es-nav li + li::before {
+  content: '';
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0 var(--space-14);
+  border-radius: 50%;
+  background: var(--bone-3);
+  opacity: 0.6;
+}
+
+.es-nav a {
+  color: var(--bone-2);
+  text-decoration: none;
+  padding: var(--space-6) var(--space-2);
+  border-bottom: var(--space-1) solid transparent;
+  transition:
+    color var(--dur-120),
+    border-color var(--dur-120);
+}
+
+.es-nav a:hover {
+  color: var(--bone);
+  border-bottom-color: var(--pencil);
+}
+
+.es-nav [aria-current='page'] {
+  color: var(--bone);
+}
+
+.es-notches {
+  position: absolute;
+  top: 0;
+  right: var(--space-64);
+  display: flex;
+  gap: var(--space-7);
+}
+
+.es-notches i {
+  display: block;
+  width: var(--space-9);
+  height: var(--space-7);
+  background: var(--wall);
+  border-radius: 0 0 var(--radius-5) var(--radius-5);
+}
+
+.es-notches i.v {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* ---------- lift panel ---------- */
+
+.lift {
+  position: fixed;
+  z-index: var(--z-lift);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--lift-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-18) 0 var(--space-18);
+  background:
+    repeating-linear-gradient(90deg, var(--white-a018) 0 var(--space-1), transparent var(--space-1) var(--space-3)),
+    linear-gradient(180deg, var(--lift-panel-1), var(--lift-panel-2) 60%, var(--lift-panel-3));
+  border-right: var(--space-1) solid var(--bezel-lo);
+  box-shadow: var(--shadow-lift);
+}
+
+.lift-screw {
+  position: absolute;
+  width: var(--space-7);
+  height: var(--space-7);
+  border-radius: 50%;
+  background: var(--lift-screw);
+  box-shadow: var(--shadow-lift-screw);
+}
+
+.lift-screw::after {
+  content: '';
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  top: var(--space-3);
+  height: var(--space-1);
+  background: var(--lift-screw-slot);
+  transform: rotate(35deg);
+}
+
+.s1 {
+  top: var(--space-8);
+  left: var(--space-8);
+}
+
+.s2 {
+  top: var(--space-8);
+  right: var(--space-8);
+}
+
+.s3 {
+  bottom: var(--space-8);
+  left: var(--space-8);
+}
+
+.s4 {
+  bottom: var(--space-8);
+  right: var(--space-8);
+}
+
+.lift-display {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: var(--space-58);
+  padding: var(--space-7) 0 var(--space-6);
+  margin-top: var(--space-10);
+  background: var(--lift-display);
+  border-radius: var(--radius-5);
+  box-shadow: var(--shadow-lift-display);
+}
+
+/* The slide-in plays each time a new floor number element is put in. */
+.lift-floor {
+  display: block;
+  font: var(--weight-500) var(--text-22) / var(--leading-1) var(--f-mono);
+  color: var(--bone);
+  letter-spacing: var(--tracking-0-02);
+  animation: floor-in var(--dur-160) var(--ease-out);
+}
+
+@keyframes floor-in {
+  from {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+}
+
+.lift-arrow {
+  width: var(--space-10);
+  height: var(--space-7);
+  fill: var(--lift-arrow-off);
+  transition: fill var(--dur-100);
+}
+
+.lift-arrow.on {
+  fill: var(--pencil);
+}
+
+.lift-buttons {
+  list-style: none;
+  margin: var(--space-26) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-18);
+  justify-items: center;
+}
+
+.lift-btn,
+.lift-account {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-7);
+  width: var(--space-80);
+  padding: var(--space-4) 0;
+  color: var(--bone-2);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-6);
+}
+
+.lb-face,
+.la-face {
+  display: grid;
+  place-items: center;
+  width: var(--space-44);
+  height: var(--space-44);
+  border-radius: 50%;
+  font: var(--weight-500) var(--text-12-5) / var(--leading-1) var(--f-mono);
+  color: var(--bone-2);
+  background: radial-gradient(circle at 50% 38%, var(--lift-button-hi), var(--lift-button-lo) 70%);
+  box-shadow: var(--shadow-lift-button);
+  transition:
+    transform var(--dur-120) var(--ease-snap),
+    background var(--dur-150),
+    color var(--dur-150);
+}
+
+.lb-label {
+  font: var(--weight-700) var(--text-11-5) / var(--leading-1-15) var(--f-body);
+  text-align: center;
+  letter-spacing: var(--tracking-0-01);
+  max-width: var(--space-76);
+}
+
+.lift-btn:hover .lb-face,
+.lift-account:hover .la-face {
+  transform: translateY(var(--space-1));
+  color: var(--bone);
+}
+
+.lift-btn:hover .lb-label,
+.lift-account:hover .lb-label {
+  color: var(--bone);
+}
+
+.lift-btn:active .lb-face {
+  transform: translateY(var(--space-2)) scale(0.97);
+}
+
+.lift-btn.lit .lb-face {
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 40%, var(--white), var(--lift-button-lit-lo) 72%);
+  box-shadow: var(--shadow-lift-button-lit);
+}
+
+.lift-btn.lit .lb-label {
+  color: var(--bone);
+}
+
+.lift-account-wrap,
+.lift > .lift-account {
+  margin-top: auto;
+}
+
+.la-face svg {
+  width: var(--space-20);
+  height: var(--space-20);
+}
+
+.la-avatar {
+  font: var(--weight-800) var(--text-16) / var(--leading-1) var(--f-display);
+  letter-spacing: var(--tracking-0-04);
+  color: var(--bone);
+  background: radial-gradient(circle at 50% 38%, var(--lift-avatar-hi), var(--gunmetal) 70%);
+}
+
+.lift-account.open .la-face {
+  box-shadow: var(--shadow-lift-button-open);
+}
+
+/* ---------- account menu ---------- */
+
+.account-menu {
+  position: fixed;
+  left: calc(var(--lift-w) + var(--space-10));
+  bottom: var(--space-14);
+  z-index: var(--z-menu);
+  width: var(--space-260);
+  padding: var(--space-8);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow-account-menu);
+  animation: menu-in var(--dur-180) var(--ease-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-8)));
+  }
+}
+
+.am-who {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-10) var(--space-10) var(--space-14);
+  border-bottom: var(--space-1-5) solid var(--ink);
+  margin-bottom: var(--space-6);
+}
+
+.am-who p {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.am-who .mono-label {
+  color: var(--ink-2);
+  font-size: var(--text-9-5);
+}
+
+.am-who b {
+  font: var(--weight-700) var(--text-17) / var(--leading-1) var(--f-body);
+}
+
+.am-avatar {
+  display: grid;
+  place-items: center;
+  width: var(--space-40);
+  height: var(--space-40);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--weight-800) var(--text-16) / var(--leading-1) var(--f-display);
+}
+
+.am-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--space-44);
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-700) var(--text-15) / var(--leading-1) var(--f-body);
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.am-item:hover {
+  background: var(--ink-a08);
+}
+
+.ext-ico {
+  width: var(--space-15);
+  height: var(--space-15);
+  flex: none;
+}
+
+/* ---------- stage, pages and the veil ---------- */
+
+.stage {
+  position: relative;
+  padding-top: var(--edge-h);
+  padding-left: var(--lift-w);
+  min-height: calc(100svh / var(--z));
+}
+
+.page {
+  position: relative;
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  background: var(--wall);
+}
+
+/* The veil is shown and faded from script on a Room change only. */
+.veil {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-veil);
+  pointer-events: none;
+  background: var(--veil-radiology);
+  opacity: 0;
+}
+
+.veil[data-room='lobby'] {
+  background: var(--veil-lobby);
+}
+
+.veil[data-room='morgue'] {
+  background: var(--veil-morgue);
+}
+
+.veil[data-room='seance'] {
+  background: var(--veil-seance);
+}
+
+.veil[data-room='darkroom'] {
+  background: var(--veil-darkroom);
+}
+
+/* ---------- guide ---------- */
+
+.guide-corner {
+  position: fixed;
+  z-index: var(--z-guide);
+  right: var(--space-8);
+  bottom: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-320) var(--ease-out),
+    opacity var(--dur-200);
+}
+
+.guide-corner.bl {
+  right: auto;
+  left: calc(var(--lift-w) + var(--space-34));
+}
+
+/* Once the page is scrolled, or the note has rested a while on a small
+   screen, the hand takes the note down so it never sits over what the
+   visitor reads. It comes back at the top or with a toast. */
+.guide-corner.tucked:not(.has-toast) {
+  transform: translateY(calc(100% + var(--space-6)));
+  opacity: 0;
+}
+
+/* The note sits on the left; the hand comes up from the bottom edge to its
+   right, with the marker tip at the end of the last word. */
+.gd {
+  position: relative;
+  padding: 0 var(--space-118) var(--guide-lift, var(--space-160)) 0;
+}
+
+.gd-note {
+  position: relative;
+  margin: 0;
+  font-size: var(--text-25);
+  text-align: right;
+  white-space: nowrap;
+  transform: rotate(-2.5deg);
+  transform-origin: 100% 100%;
+  -webkit-text-stroke: var(--space-6) var(--wall);
+}
+
+.gd-mark {
+  position: absolute;
+  right: var(--space-124);
+  bottom: calc(var(--guide-lift, var(--space-160)) - var(--space-16));
+  width: var(--space-200);
+  height: var(--space-18);
+  overflow: visible;
+}
+
+.gd-mark path {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: url(#grease);
+}
+
+/* A zero-size anchor at the marker tip, so the hand can be moved by the
+   tip alone. */
+.gd-hand {
+  position: absolute;
+  right: var(--space-112);
+  bottom: calc(var(--guide-lift, var(--space-160)) + var(--space-2));
+  width: 0;
+  height: 0;
+}
+
+.gd-hand .hand {
+  --s: 0.78;
+  position: absolute;
+  left: calc(-1 * var(--space-40) * var(--s));
+  top: calc(-1 * var(--space-13) * var(--s));
+  display: block;
+  width: calc(var(--space-120) * var(--s));
+  height: calc(var(--space-240) * var(--s));
+  transform: rotate(-22deg);
+  transform-origin: calc(var(--space-40) * var(--s)) calc(var(--space-13) * var(--s));
+  overflow: visible;
+  filter: drop-shadow(0 var(--space-6) var(--space-10) var(--black-a55));
+}
+
+.h-pencil .hp-body {
+  stroke: var(--pencil);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.h-pencil .hp-wrap {
+  stroke: var(--pencil-deep);
+  stroke-width: 1.4;
+}
+
+.h-pencil .hp-tip {
+  fill: var(--pencil-deep);
+}
+
+/* ---------- toasts ----------
+   The guide writes a toast in its own note slot: the newest strip of tape
+   sits where the note was, older ones peek out above it and fan out on
+   hover or keyboard focus. */
+
+.guide-corner.has-toast {
+  z-index: var(--z-guide-toasts);
+}
+
+.gd-tapes {
+  position: relative;
+  transform-origin: 100% 100%;
+}
+
+.toasts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  justify-items: end;
+  align-items: end;
+}
+
+.guide-corner.bl .toasts {
+  justify-items: start;
+}
+
+.toast {
+  --depth: 0;
+  grid-area: 1 / 1;
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-14);
+  max-width: min(var(--space-460), calc(calc(100vw / var(--z)) - var(--lift-w) - var(--space-180)));
+  padding: var(--space-10) var(--space-44) var(--space-11) var(--space-20);
+  background: var(--toast-tape);
+  color: var(--ink);
+  clip-path: polygon(
+    0 6%,
+    2.2% 0,
+    4% 9%,
+    6% 2%,
+    94% 4%,
+    96% 0,
+    98% 8%,
+    100% 3%,
+    99% 50%,
+    100% 96%,
+    97.5% 100%,
+    95% 92%,
+    6% 97%,
+    3.5% 100%,
+    1.5% 91%,
+    0 98%,
+    1% 50%
+  );
+  transform: translateY(calc(var(--depth) * -1 * var(--space-14))) rotate(var(--tilt));
+  transform-origin: 100% 100%;
+  filter: drop-shadow(0 var(--space-6) var(--space-10) var(--black-a45));
+  transition:
+    transform var(--dur-220) var(--ease-out),
+    opacity var(--dur-220) var(--ease-out);
+  animation: tape-on var(--dur-260) var(--ease-out);
+}
+
+/* The strip of tape is laid down first, then the hand writes on it. */
+@keyframes tape-on {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-10);
+  }
+}
+
+/* Older tapes sit behind, a little darker. */
+.toast:not(:last-child) {
+  opacity: 0.82;
+}
+
+.gd-tapes:hover .toast,
+.gd-tapes:focus-within .toast {
+  opacity: 1;
+  transform: translateY(calc(var(--depth) * -112%)) rotate(var(--tilt));
+}
+
+.toast-text {
+  margin: 0;
+  font: var(--weight-400) var(--text-23) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+  text-wrap: balance;
+}
+
+.toast-act {
+  flex: none;
+  padding: var(--space-4) 0;
+  background: none;
+  border: 0;
+  font: var(--weight-700) var(--text-14-5) / var(--leading-1-2) var(--f-body);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--space-1-5);
+  text-underline-offset: var(--tracking-0-2);
+  cursor: pointer;
+}
+
+.toast-x {
+  position: absolute;
+  right: var(--space-10);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: var(--space-30);
+  height: var(--space-30);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  border-radius: var(--radius-3);
+}
+
+.toast-x:hover {
+  color: var(--ink);
+  background: var(--ink-a08);
+}
+
+.close-ico {
+  width: var(--space-16);
+  height: var(--space-16);
+}
+
+/* ---------- dialog ---------- */
+
+.dlg {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  max-width: min(var(--space-640), calc(calc(100vw / var(--z)) - var(--space-40)));
+  width: 100%;
+  overflow: visible;
+}
+
+.dlg::backdrop {
+  background: var(--dialog-backdrop);
+}
+
+.dlg[open] {
+  animation: sheet-in var(--dur-320) var(--ease-out);
+}
+
+.dlg[open]::backdrop {
+  animation: dim-in var(--dur-250) var(--ease-backdrop);
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-26)) rotate(-1deg);
+  }
+}
+
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Ruled paper: a faint line every 32 px, starting under the title. */
+.dlg-sheet {
+  position: relative;
+  max-height: calc(calc(100svh / var(--z)) - var(--space-80));
+  overflow: auto;
+  padding: var(--space-40) var(--space-38) var(--space-30);
+  background: var(--paper);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-dialog);
+  background-image: repeating-linear-gradient(180deg, transparent 0 var(--space-31), var(--ink-a07) var(--space-31) var(--space-32));
+  background-position: 0 var(--space-92);
+}
+
+.dlg-clip {
+  position: absolute;
+  top: var(--space-10);
+  left: 50%;
+  width: var(--space-120);
+  height: var(--space-14);
+  margin-left: calc(-1 * var(--space-60));
+  border-radius: var(--radius-3);
+  background: var(--clip-metal);
+  box-shadow: var(--shadow-dialog-clip);
+}
+
+.dlg-x {
+  position: absolute;
+  top: var(--space-16);
+  right: var(--space-16);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: var(--space-34);
+  padding: 0 var(--space-12) 0 var(--space-9);
+  border: var(--space-1-5) solid var(--ink-a30);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  border-radius: var(--radius-3);
+  cursor: pointer;
+}
+
+.dlg-x svg {
+  width: var(--space-12);
+  height: var(--space-12);
+}
+
+.dlg-x:hover {
+  border-color: var(--ink);
+  background: var(--ink-a06);
+}
+
+.dlg-ref {
+  position: absolute;
+  top: var(--space-26);
+  left: var(--space-38);
+  margin: 0;
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.dlg-title {
+  margin: var(--space-18) var(--space-100) 0 0;
+  font: var(--weight-800) var(--text-40) / var(--leading-0-92) var(--f-display);
+  text-transform: uppercase;
+}
+
+.dlg-body {
+  margin-top: var(--space-16);
+  font-size: var(--text-16-5);
+  line-height: var(--leading-1-55);
+}
+
+.dlg-body p {
+  margin: 0 0 var(--space-12);
+}
+
+.dlg-body ol {
+  margin: 0 0 var(--space-12);
+  padding-left: var(--space-22);
+}
+
+.dlg-body li {
+  margin-bottom: var(--space-10);
+}
+
+.dlg-body pre {
+  margin: var(--space-8) 0 0;
+  padding: var(--space-12) var(--space-14);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius-4);
+  font: var(--weight-400) var(--text-13) / var(--leading-1-5) var(--f-mono);
+  overflow-x: auto;
+}
+
+.dlg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
+  padding-top: var(--space-20);
+  border-top: var(--space-1-5) solid var(--ink);
+}
+
+/* ---------- stamp ink ---------- */
+
+/* A red rubber stamp. The #ink filter pits the ink and shakes its edge;
+   screens recolour it through border, outline and text colour. */
+.stamp {
+  --tilt: -7deg;
+  display: inline-grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-12) var(--space-6);
+  border: var(--space-3) solid var(--pencil);
+  outline: var(--space-1-5) solid var(--pencil);
+  outline-offset: var(--space-2);
+  border-radius: var(--radius-4);
+  color: var(--pencil);
+  transform: rotate(var(--tilt));
+  filter: url(#ink);
+  opacity: 0.88;
+  pointer-events: none;
+  user-select: none;
+}
+
+.stamp-main {
+  font: var(--weight-800) var(--text-25) / var(--leading-0-9) var(--f-display);
+  letter-spacing: var(--tracking-0-08);
+  text-transform: uppercase;
+}
+
+.stamp-sub {
+  font: var(--weight-500) var(--text-8-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+  text-transform: uppercase;
+}
+
+/* ---------- being built ---------- */
+
+.built {
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  padding: var(--space-26) var(--space-28) var(--space-28);
+  display: grid;
+  background: var(--bezel);
+}
+
+/* Each Room lights its unexposed film with its own lamp. */
+.built-panel {
+  --light: var(--room-radiology);
+}
+
+.room-morgue .built-panel {
+  --light: var(--room-morgue);
+}
+
+.room-seance .built-panel {
+  --light: var(--room-seance);
+}
+
+.room-darkroom .built-panel {
+  --light: var(--room-darkroom);
+}
+
+.built-film {
+  display: grid;
+  align-items: center;
+  padding: var(--space-60) clamp(var(--space-32), calc(6vw / var(--z)), var(--space-96));
+  background:
+    radial-gradient(ellipse 60% 70% at 70% 50%, var(--bone-a035), transparent 70%),
+    var(--film);
+}
+
+.built-copy {
+  position: relative;
+  max-width: var(--space-820);
+}
+
+.built-floor {
+  position: absolute;
+  right: -40%;
+  top: 50%;
+  margin: 0;
+  translate: 0 -50%;
+  font: var(--weight-800) clamp(var(--text-160), calc(26vw / var(--z)), var(--text-380)) / var(--leading-0-8) var(--f-display);
+  color: var(--bone-a045);
+  pointer-events: none;
+}
+
+.built-line {
+  margin: var(--space-18) 0 0;
+  font-size: var(--text-34);
+  transform: rotate(-2deg);
+}
+
+.built-detail {
+  margin: var(--space-22) 0 var(--space-30);
+  max-width: var(--measure-built-detail);
+  color: var(--bone-2);
+}
+
+.built-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.built-edge {
+  position: absolute;
+  left: var(--space-24);
+  bottom: var(--space-16);
+}
+
+/* ---------- step line and way back ---------- */
+
+/* Five steps of the main path at the top of a sheet: done steps link back,
+   the current one is filled in ink, the rest wait in grey. */
+.flow-steps {
+  margin: 0 0 var(--space-14);
+  container-type: inline-size;
+}
+
+/* --bp-sheet: in a narrow sheet only the current step keeps its word; the
+   others show their numbers. */
+@container (max-width: 560px) {
+  .flow-steps li:not(.fs-now) .fs-l {
+    position: absolute;
+    width: var(--space-1);
+    height: var(--space-1);
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .flow-steps li + li::before {
+    width: var(--space-12);
+  }
+}
+
+.flow-steps ol {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-steps li {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.flow-steps li + li::before {
+  content: '';
+  flex: 0 0 auto;
+  width: clamp(var(--space-8), calc(1.6vw / var(--z)), var(--space-22));
+  height: var(--space-2);
+  margin: 0 var(--space-6);
+  background: var(--ink-a28);
+}
+
+.flow-steps li.fs-done + li::before,
+.flow-steps li.fs-now::before {
+  background: var(--ink);
+}
+
+.flow-steps a,
+.flow-steps li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-7);
+  min-height: var(--space-32);
+  color: var(--ink-2);
+  text-decoration: none;
+  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-08);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.flow-steps .fs-n {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--space-24);
+  height: var(--space-24);
+  border: var(--space-1-5) solid currentColor;
+  border-radius: 50%;
+  font: var(--weight-700) var(--text-12) / var(--leading-1) var(--f-body);
+  letter-spacing: 0;
+}
+
+.flow-steps .fs-done a {
+  color: var(--ink);
+}
+
+.flow-steps .fs-done a:hover .fs-l {
+  text-decoration: underline;
+  text-underline-offset: var(--space-3);
+  color: var(--pencil-ink);
+}
+
+.flow-steps .fs-now > span {
+  color: var(--ink);
+  font-weight: var(--weight-500);
+}
+
+.flow-steps .fs-now .fs-n {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.flow-steps .fs-now .fs-l {
+  font-weight: var(--weight-700);
+}
+
+.flow-steps .fs-next > span {
+  color: var(--ink-a48);
+}
+
+/* The same steps on a dark wall (repos, the scanner). */
+.flow-steps.on-dark li + li::before {
+  background: var(--bone-a25);
+}
+
+.flow-steps.on-dark li.fs-done + li::before,
+.flow-steps.on-dark li.fs-now::before {
+  background: var(--bone);
+}
+
+.flow-steps.on-dark a,
+.flow-steps.on-dark li > span {
+  color: var(--bone-2);
+}
+
+.flow-steps.on-dark .fs-done a,
+.flow-steps.on-dark .fs-now > span {
+  color: var(--bone);
+}
+
+.flow-steps.on-dark .fs-now .fs-n {
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--ink);
+}
+
+.flow-steps.on-dark .fs-next > span {
+  color: var(--bone-a50);
+}
+
+.flow-steps.on-dark .fs-done a:hover .fs-l {
+  color: var(--pencil);
+}
+
+/* Back and next, inside the page. */
+.flow-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-top: var(--space-18);
+}
+
+.flow-back {
+  min-height: var(--space-48);
+  padding: 0 var(--space-16) 0 var(--space-12);
+  font-size: var(--text-15-5);
+}
+
+.flow-nav .flow-next {
+  margin-left: auto;
+}
+
+.flow-nav .fb-s {
+  display: none;
+}
+
+.flow-back .arrow-ico,
+.flow-next .arrow-ico {
+  width: var(--space-18);
+  height: var(--space-18);
+  flex: 0 0 auto;
+}
+
+/* On a sheet that scrolls inside itself, the way on stays at its foot. A
+   sheet sets --flow-pad to its own side padding. */
+.flow-nav.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-page-3);
+  margin: var(--space-18) calc(-1 * var(--flow-pad, var(--space-28))) 0;
+  padding: var(--space-14) var(--flow-pad, var(--space-28)) var(--space-16);
+  background: var(--paper);
+  box-shadow: var(--shadow-flow-nav);
+}
+
+.flow-nav .flow-next:disabled {
+  opacity: 0.42;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ---------- short screens ---------- */
+
+/* --bp-short: 1280x720 and the like get a smaller hand and a lower note. */
+@media (max-height: 800px) {
+  .guide-corner {
+    --guide-lift: var(--space-108);
+  }
+
+  .toast-text {
+    font-size: var(--text-21);
+  }
+
+  .gd-note {
+    font-size: var(--text-22);
+  }
+
+  .gd-hand .hand {
+    --s: 0.62;
+  }
+
+  .gd {
+    padding-right: var(--space-96);
+  }
+
+  .gd-hand {
+    right: var(--space-90);
+  }
+
+  .gd-mark {
+    right: var(--space-100);
+  }
+}
+
+/* ---------- tablet and phone ----------
+   Up to --bp-narrow the lift panel stays on the left, slimmer, and the hand
+   is smaller. Up to --bp-phone the lift panel becomes a row of buttons along
+   the bottom edge, the hand reaches up from behind it, and the edge strip
+   scrolls sideways. */
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  :root {
+    --lift-w: var(--space-76);
+  }
+
+  .edge-strip {
+    padding-right: var(--space-240);
+  }
+
+  .es-nav {
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+  }
+
+  .stage {
+    overflow-x: clip;
+  }
+
+  .es-notches {
+    right: var(--space-24);
+  }
+
+  .lift-btn,
+  .lift-account {
+    width: var(--space-68);
+  }
+
+  .lb-face,
+  .la-face {
+    width: var(--space-44);
+    height: var(--space-44);
+  }
+
+  .lb-label {
+    font-size: var(--text-11);
+    max-width: var(--space-66);
+  }
+
+  .lift-display {
+    width: var(--space-52);
+  }
+
+  .guide-corner {
+    --guide-lift: var(--space-118);
+  }
+
+  .gd-note {
+    font-size: var(--text-23);
+  }
+
+  .gd-hand .hand {
+    --s: 0.64;
+  }
+
+  .gd {
+    padding-right: var(--space-98);
+  }
+
+  .gd-hand {
+    right: var(--space-92);
+  }
+
+  .gd-mark {
+    right: var(--space-102);
+  }
+
+  .toast {
+    max-width: min(var(--space-420), calc(calc(100vw / var(--z)) - var(--lift-w) - var(--space-140)));
+  }
+}
+
+/* Tablets: the strip keeps X's 36 px, which is too short for a thumb. Each
+   link gets a transparent 44 px tap area from the top of the window down.
+   Centred on the link, the area would start above the window, where no tap
+   lands. The area is absolutely placed and draws nothing, so layout and
+   pixels stay as X has them. The nav clips only sideways here, so the area
+   can reach past the strip. Its fade mask also limits where a pointer lands,
+   so invisible padding with an equal negative margin makes the nav's box
+   cover the whole area without moving it; the fade runs sideways, so a
+   taller box draws the same. That taller box would also take clicks meant
+   for the page below the strip, so the nav and its list let the pointer
+   through and only the links and their tap areas take it. */
+/* above --bp-phone, up to --bp-narrow */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .es-nav {
+    padding-block: var(--space-11) var(--space-16);
+    margin-block: calc(-1 * var(--space-11)) calc(-1 * var(--space-16));
+  }
+
+  .es-nav,
+  .es-nav ol {
+    overflow-x: clip;
+    overflow-y: visible;
+    pointer-events: none;
+  }
+
+  .es-nav a,
+  .es-nav a::before {
+    pointer-events: auto;
+  }
+
+  .es-nav a {
+    position: relative;
+  }
+
+  /* The link is centred in the strip above the strip's 1 px rule, and 50%
+     is half the link's padding box, which leaves out its own 1 px bottom
+     border. Together the two halves add 1 px, so this top lands on the top
+     of the window. */
+  .es-nav a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% + var(--space-1) - var(--edge-strip-h) / 2);
+    height: var(--space-44);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  :root {
+    --edge-strip-h: var(--space-44);
+    --lift-w: var(--space-0);
+    --lift-h: calc(var(--space-68) + env(safe-area-inset-bottom, var(--space-0)));
+    /* --edge-top is what sits above a screen; --edge-h also counts the lift
+       row at the bottom, so every full-height room fits between the two. */
+    --edge-top: var(--edge-strip-h);
+    --edge-h: calc(var(--edge-top) + var(--lift-h));
+  }
+
+  html {
+    scrollbar-gutter: auto;
+  }
+
+  .stage {
+    padding-top: var(--edge-top);
+    padding-bottom: var(--lift-h);
+  }
+
+  /* The edge strip is one line that scrolls sideways and fades out at the
+     right. */
+  .edge-strip {
+    padding: 0 var(--space-108) 0 0;
+  }
+
+  .es-nav {
+    height: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .es-nav ol {
+    height: 100%;
+    padding: 0 var(--space-28) 0 var(--space-14);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+  }
+
+  .es-nav ol::-webkit-scrollbar {
+    display: none;
+  }
+
+  .es-nav li {
+    height: 100%;
+    font-size: var(--text-10);
+    letter-spacing: var(--tracking-0-12);
+  }
+
+  .es-nav li + li::before {
+    margin: 0 var(--space-10);
+  }
+
+  .es-nav a {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 var(--space-2);
+    border-bottom-width: var(--space-2);
+  }
+
+  .es-notches {
+    display: none;
+  }
+
+  /* The lift panel is a row of lift buttons along the bottom edge. */
+  .lift {
+    top: auto;
+    right: 0;
+    width: auto;
+    height: var(--lift-h);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-6);
+    padding: 0 var(--space-10) env(safe-area-inset-bottom, var(--space-0)) var(--space-12);
+    background:
+      repeating-linear-gradient(0deg, var(--white-a018) 0 var(--space-1), transparent var(--space-1) var(--space-3)),
+      linear-gradient(0deg, var(--lift-panel-3), var(--lift-panel-2) 40%, var(--lift-panel-1));
+    border-right: 0;
+    border-top: var(--space-1) solid var(--bezel-lo);
+    box-shadow: var(--shadow-lift-phone);
+  }
+
+  .lift-screw {
+    display: none;
+  }
+
+  .lift-display {
+    flex: none;
+    width: var(--space-46);
+    margin: 0;
+    padding: var(--space-5) 0 var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .lift-floor {
+    font-size: var(--text-17);
+  }
+
+  .lift-arrow {
+    width: var(--space-8);
+    height: var(--space-5);
+  }
+
+  .lift-buttons {
+    flex: 1;
+    display: flex;
+    justify-content: space-around;
+    gap: 0;
+    margin: 0;
+  }
+
+  .lift-btn,
+  .lift-account {
+    width: var(--space-72);
+    min-height: var(--space-58);
+    gap: var(--space-5);
+    padding: var(--space-3) 0 0;
+    align-content: center;
+  }
+
+  .lb-face,
+  .la-face {
+    width: var(--space-34);
+    height: var(--space-34);
+    font-size: var(--text-11);
+    box-shadow: var(--shadow-lift-button-phone);
+  }
+
+  .lift-btn.lit .lb-face {
+    box-shadow: var(--shadow-lift-button-lit-phone);
+  }
+
+  .lift-account.open .la-face {
+    box-shadow: var(--shadow-lift-button-open-phone);
+  }
+
+  .la-face svg {
+    width: var(--space-17);
+    height: var(--space-17);
+  }
+
+  .la-avatar {
+    font-size: var(--text-14);
+  }
+
+  .lb-label {
+    font-size: var(--text-10-5);
+    max-width: var(--space-72);
+    white-space: nowrap;
+  }
+
+  .lift-account-wrap,
+  .lift > .lift-account {
+    margin: 0;
+  }
+
+  .account-menu {
+    left: auto;
+    right: var(--space-10);
+    bottom: calc(var(--lift-h) + var(--space-10));
+    width: min(var(--space-300), calc(calc(100vw / var(--z)) - var(--space-20)));
+    animation-name: menu-up;
+  }
+
+  @keyframes menu-up {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-8));
+    }
+  }
+
+  /* The hand reaches up from behind the lift row, and the note wraps. */
+  .guide-corner {
+    --guide-lift: var(--space-40);
+    z-index: var(--z-edge-strip);
+    right: 0;
+    bottom: var(--lift-h);
+  }
+
+  .guide-corner.bl {
+    left: var(--space-6);
+  }
+
+  .guide-corner.has-toast {
+    z-index: var(--z-guide-toasts);
+  }
+
+  .gd {
+    padding-right: var(--space-62);
+  }
+
+  .gd-note {
+    max-width: calc(calc(100vw / var(--z)) - var(--space-92));
+    font-size: var(--text-20);
+    line-height: var(--leading-1-02);
+    white-space: normal;
+    text-wrap: balance;
+    -webkit-text-stroke: var(--space-5) var(--wall);
+  }
+
+  .gd-hand {
+    right: var(--space-56);
+  }
+
+  .gd-hand .hand {
+    --s: 0.46;
+  }
+
+  .gd-mark {
+    right: var(--space-64);
+    width: var(--space-150);
+  }
+
+  .toast {
+    max-width: calc(calc(100vw / var(--z)) - var(--space-84));
+    padding: var(--space-9) var(--space-44) var(--space-10) var(--space-16);
+  }
+
+  .toast-text {
+    font-size: var(--text-20);
+  }
+
+  .toast-x {
+    width: var(--space-40);
+    height: var(--space-40);
+    right: var(--space-4);
+  }
+
+  /* A dialog is a full-width sheet that rises from the bottom edge. */
+  .dlg {
+    max-width: calc(100vw / var(--z));
+    margin: auto 0 0;
+  }
+
+  .dlg-sheet {
+    max-height: calc(calc(100svh / var(--z)) - var(--space-28));
+    padding: var(--space-40) var(--space-18) var(--space-22);
+    border-radius: var(--radius-6) var(--radius-6) 0 0;
+    padding-bottom: calc(var(--space-22) + env(safe-area-inset-bottom, var(--space-0)));
+  }
+
+  .dlg-ref {
+    left: var(--space-18);
+    right: var(--space-112);
+    top: var(--space-24);
+    line-height: var(--leading-1-4);
+  }
+
+  .dlg-x {
+    top: var(--space-10);
+    right: var(--space-10);
+    height: var(--space-44);
+  }
+
+  .dlg-title {
+    margin: var(--space-22) var(--space-40) 0 0;
+    font-size: var(--text-32);
+  }
+
+  .dlg-body {
+    font-size: var(--text-16);
+  }
+
+  .dlg-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-22));
+    margin: var(--space-20) calc(-1 * var(--space-18)) calc(-1 * var(--space-22));
+    padding: var(--space-14) var(--space-18) calc(var(--space-16) + env(safe-area-inset-bottom, var(--space-0)));
+    background: var(--paper);
+    box-shadow: var(--shadow-dialog-actions);
+  }
+
+  .dlg-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-60));
+    }
+  }
+
+  /* The step line and the way back. */
+  .flow-steps li + li::before {
+    width: var(--space-6);
+    margin: 0 var(--space-4);
+  }
+
+  .flow-steps a,
+  .flow-steps li > span {
+    gap: var(--space-5);
+    font-size: var(--text-10);
+    letter-spacing: var(--tracking-0-04);
+    min-width: var(--space-44);
+    min-height: var(--space-44);
+    justify-content: center;
+  }
+
+  .flow-steps .fs-n {
+    width: var(--space-22);
+    height: var(--space-22);
+    font-size: var(--text-11);
+  }
+
+  /* Back and next share one row, and stick above the lift row while their
+     sheet is on screen, so the way on stays in reach of a thumb. */
+  .flow-nav {
+    flex-wrap: nowrap;
+    gap: var(--space-10);
+    position: sticky;
+    bottom: var(--lift-h);
+    z-index: var(--z-page-3);
+    margin-left: calc(-1 * var(--space-8));
+    margin-right: calc(-1 * var(--space-8));
+    padding: var(--space-10) var(--space-8);
+    background: var(--paper);
+    box-shadow: var(--shadow-flow-nav);
+  }
+
+  .flow-nav .flow-back {
+    flex: 0 0 auto;
+    min-height: var(--space-54);
+    padding: 0 var(--space-14) 0 var(--space-10);
+  }
+
+  .flow-nav .fb-l {
+    position: absolute;
+    width: var(--space-1);
+    height: var(--space-1);
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .flow-nav .fb-s {
+    display: inline;
+  }
+
+  .flow-nav .flow-next {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--space-54);
+    padding: 0 var(--space-16);
+    font-size: var(--text-17);
+  }
+
+  .flow-nav.is-sticky {
+    --flow-pad: var(--space-16);
+  }
+}
+
+/* --bp-narrow: on small screens the guide's note is written on a strip of
+   film tape, like a toast, so it reads as a note laid over the page. Pencil
+   straight on the page text read as a collision. */
+@media (max-width: 1023px) {
+  .gd-tape {
+    width: fit-content;
+    max-width: calc(calc(100vw / var(--z)) - var(--lift-w) - var(--space-84));
+    margin-left: auto;
+    padding: var(--space-8) var(--space-16) var(--space-9);
+    background: var(--guide-tape);
+    clip-path: polygon(0 6%, 3% 0, 6% 8%, 94% 3%, 97% 0, 100% 7%, 99% 50%, 100% 95%, 96% 100%, 93% 93%, 6% 97%, 3% 100%, 0 92%, 1% 50%);
+    transform: rotate(-2deg);
+    transform-origin: 100% 100%;
+  }
+
+  .guide-corner.bl .gd-tape {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  .gd-tape .gd-note {
+    max-width: none;
+    color: var(--pencil-ink);
+    -webkit-text-stroke: 0;
+    transform: none;
+  }
+}
+
+/* --bp-narrow and --bp-landscape: a phone on its side gets a compact lift
+   panel that fits the height with Sign in still on screen, a smaller hand
+   and note, and dialogs that use the full height. */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .lift {
+    padding: var(--space-8) 0;
+  }
+
+  .lift-screw {
+    display: none;
+  }
+
+  .lift-display {
+    margin-top: 0;
+    padding: var(--space-4) 0 var(--space-3);
+    gap: var(--space-1);
+  }
+
+  .lift-floor {
+    font-size: var(--text-17);
+  }
+
+  .lift-buttons {
+    margin-top: var(--space-12);
+    gap: var(--space-6);
+  }
+
+  .lift-btn,
+  .lift-account {
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
+  }
+
+  .lb-face,
+  .la-face {
+    width: var(--space-34);
+    height: var(--space-34);
+    font-size: var(--text-11);
+  }
+
+  .lb-label {
+    font-size: var(--text-10);
+    white-space: nowrap;
+  }
+
+  .guide-corner {
+    --guide-lift: var(--space-64);
+  }
+
+  .gd-hand .hand {
+    --s: 0.44;
+  }
+
+  .gd {
+    padding-right: var(--space-64);
+  }
+
+  .gd-hand {
+    right: var(--space-58);
+  }
+
+  .gd-note {
+    font-size: var(--text-18);
+  }
+
+  /* Two short lines, so the tape stays in the corner, clear of buttons. */
+  .gd-tape {
+    max-width: var(--space-170);
+    padding: var(--space-5) var(--space-12) var(--space-6);
+  }
+
+  .gd-tape .gd-note {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: var(--leading-1-02);
+  }
+
+  .dlg-clip {
+    display: none;
+  }
+
+  .btn-big {
+    min-height: var(--space-44);
+    padding: 0 var(--space-16);
+    font-size: var(--text-15);
+  }
+
+  .toast-text {
+    font-size: var(--text-18);
+  }
+
+  .dlg-sheet {
+    max-height: calc(calc(100svh / var(--z)) - var(--space-16));
+    padding: var(--space-34) var(--space-24) 0;
+  }
+
+  .dlg-ref {
+    top: var(--space-16);
+    left: var(--space-24);
+  }
+
+  .dlg-x {
+    top: var(--space-8);
+    right: var(--space-10);
+  }
+
+  .dlg-title {
+    margin-top: var(--space-10);
+    font-size: var(--text-28);
+  }
+
+  .dlg-body {
+    margin-top: var(--space-10);
+    font-size: var(--text-15);
+  }
+
+  .dlg-actions {
+    position: sticky;
+    bottom: 0;
+    margin: var(--space-14) calc(-1 * var(--space-24)) 0;
+    padding: var(--space-10) var(--space-24) var(--space-12);
+    background: var(--paper);
+    box-shadow: var(--shadow-dialog-actions);
+  }
+}
+
+/* --bp-narrow: when the bottom-corner note would cover text a screen marks
+   with data-guide-avoid, the note is pinned under the edge strip with no
+   hand. It is still written word by word, and lifts out of view when it
+   tucks. */
+@media (max-width: 1023px) {
+  .guide-corner.up {
+    top: calc(var(--edge-top) + var(--space-12));
+    bottom: auto;
+  }
+
+  .guide-corner.up .gd {
+    padding: 0 var(--space-12) 0 0;
+  }
+
+  .guide-corner.up .gd-hand,
+  .guide-corner.up .gd-mark {
+    display: none;
+  }
+
+  .guide-corner.up .gd-tape {
+    transform: rotate(1.5deg);
+    transform-origin: 100% 0;
+  }
+
+  .guide-corner.up.tucked:not(.has-toast) {
+    transform: translateY(calc(-100% - var(--edge-top) - var(--space-16)));
+  }
+}
+
+/* --bp-narrow: the shell's own small controls reach 44 px for a thumb. They
+   come last so they win over the sizes set above. */
+@media (max-width: 1023px) {
+  .toast-act,
+  .toast-x,
+  .dlg-x,
+  .flow-steps a {
+    min-height: var(--space-44);
+  }
+
+  .toast-x {
+    min-width: var(--space-44);
+  }
+}

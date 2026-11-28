@@ -1,0 +1,377 @@
+/* Page defaults and the controls every screen shares: buttons, text fields,
+   headings and labels. Load order is tokens.css, base.css, film.css, then
+   shell.css, so later files can refine these rules at equal specificity.
+   Every value is a var(--...) from tokens.css; a media query writes its
+   number because a custom property cannot sit there, and names its token. */
+
+:root {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--bezel-hi) var(--wall);
+  scrollbar-gutter: stable;
+  background: var(--wall);
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--bone);
+  font-family: var(--f-body);
+  font-size: var(--text-17);
+  line-height: var(--leading-1-5);
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--pencil);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--pencil);
+  color: var(--white);
+}
+
+/* Focus is the red pencil, 3 px wide and 3 px out, on every control. A text
+   field sits 2 px out instead, as X has it. */
+:focus-visible {
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-3);
+  border-radius: var(--radius-4);
+}
+
+/* Headings take focus from script on a screen change; a ring there would
+   look like a selection the visitor made. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: var(--tracking-0-22);
+  text-decoration-thickness: var(--space-1-5);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+code,
+kbd {
+  font-family: var(--f-mono);
+  font-size: var(--text-0-86em);
+}
+
+.sr-only {
+  position: absolute;
+  width: var(--space-1);
+  height: var(--space-1);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The skip link waits above the top edge until Tab reaches it. */
+.skip {
+  position: fixed;
+  left: var(--space-12);
+  top: var(--space-8);
+  z-index: var(--z-skip);
+  padding: var(--space-10) var(--space-14);
+  background: var(--bone);
+  color: var(--ink);
+  font-weight: var(--weight-700);
+  border-radius: var(--radius-4);
+  transform: translateY(-160%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* The radiologist's red china marker. The dark stroke behind the letters
+   keeps them legible over bone and film. */
+.hand-note {
+  font-family: var(--f-hand);
+  color: var(--pencil);
+  font-weight: var(--weight-400);
+  line-height: var(--leading-1-05);
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--space-5) var(--film);
+}
+
+.mono-label {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-4) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-10);
+  min-height: var(--space-50);
+  padding: 0 var(--space-22);
+  border-radius: var(--radius-6);
+  border: var(--space-2) solid transparent;
+  font: var(--weight-700) var(--text-16-5) / var(--leading-1-1) var(--f-body);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-140) var(--ease-snap),
+    background-color var(--dur-120),
+    border-color var(--dur-120),
+    color var(--dur-120),
+    box-shadow var(--dur-120);
+}
+
+/* The large plain button: bone on the dark wall. */
+.btn-primary {
+  background: var(--bone);
+  color: var(--ink);
+  box-shadow: var(--shadow-button);
+}
+
+.btn-primary:hover {
+  background: var(--white);
+  transform: translateY(calc(-1 * var(--space-2)));
+}
+
+.btn-primary:active {
+  transform: translateY(var(--space-1));
+  box-shadow: var(--shadow-button-pressed);
+}
+
+.btn-big {
+  min-height: var(--space-58);
+  padding: 0 var(--space-26);
+  font-size: var(--text-18);
+}
+
+.btn-small {
+  min-height: var(--space-42);
+  padding: 0 var(--space-16);
+  font-size: var(--text-15);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--bone);
+  border-color: var(--bone-3);
+}
+
+.btn-ghost:hover {
+  border-color: var(--bone);
+  background: var(--bone-a07);
+  transform: translateY(calc(-1 * var(--space-2)));
+}
+
+.btn-ghost:active {
+  transform: translateY(var(--space-1));
+}
+
+/* On paper the plain button turns to ink, so it still reads as the one
+   large next action. */
+.on-paper .btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow-button-ink);
+}
+
+.on-paper .btn-primary:hover {
+  background: var(--ink-hover);
+}
+
+.on-paper .btn-ghost {
+  color: var(--ink);
+  border-color: var(--ink-a55);
+}
+
+.on-paper .btn-ghost:hover {
+  border-color: var(--ink);
+  background: var(--ink-a06);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.gh {
+  width: var(--space-21);
+  height: var(--space-21);
+  flex: none;
+}
+
+.arrow-ico {
+  width: var(--space-18);
+  height: var(--space-18);
+  flex: none;
+}
+
+.arrow-ico.is-left {
+  transform: scaleX(-1);
+}
+
+/* ---------- headings ---------- */
+
+.display-2 {
+  margin: 0;
+  font: var(--weight-800) clamp(var(--text-48), calc(6.4vw / var(--z)), var(--text-100)) / var(--leading-0-86) var(--f-display);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.display-3 {
+  margin: 0;
+  font: var(--weight-800) clamp(var(--text-40), calc(4vw / var(--z)), var(--text-62)) / var(--leading-0-9) var(--f-display);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+/* ---------- text fields ---------- */
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: var(--space-50);
+  padding: 0 var(--space-14);
+  background: var(--film);
+  border: var(--space-1-5) solid var(--bezel-hi);
+  border-radius: var(--radius-6);
+  transition: border-color var(--dur-150);
+}
+
+/* The input itself draws no ring, so the whole field carries the focus. */
+.field:focus-within {
+  border-color: var(--bone-2);
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-2);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: var(--bone);
+  font: var(--weight-500) var(--text-15) / var(--leading-1) var(--f-mono);
+  outline: none;
+}
+
+.field input::placeholder {
+  color: var(--bone-3);
+  opacity: 1;
+}
+
+.field svg {
+  width: var(--space-18);
+  height: var(--space-18);
+  color: var(--bone-3);
+  flex: none;
+}
+
+/* ---------- the paper form ---------- */
+
+/* The steel clip that holds the sign-in form and each install consent form
+   to the board. */
+.adm-clip,
+.consent-clip {
+  position: absolute;
+  top: calc(-1 * var(--space-9));
+  left: 50%;
+  width: var(--space-110);
+  height: var(--space-22);
+  margin-left: calc(-1 * var(--space-55));
+  border-radius: var(--radius-3) var(--radius-3) var(--radius-6) var(--radius-6);
+  background: var(--clip-metal);
+  box-shadow: var(--shadow-clip);
+}
+
+/* ---------- reduced motion ---------- */
+
+/* Scripts check the same setting and skip or shorten their own motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- small screens ---------- */
+
+/* --bp-narrow: every control is at least 44 px tall for a thumb. The other
+   button sizes are already taller. The element selectors are a floor; a
+   part that sets its own smaller size raises it in its own rule. */
+@media (max-width: 1023px) {
+  .btn-small,
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: var(--space-44);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .display-2 {
+    font-size: var(--text-46);
+  }
+}
+
+/* ---------- large monitors ----------
+   The rooms were drawn for laptop screens. On a big screen the whole page is
+   zoomed so the rooms fill it and text keeps its size relative to them.
+   Viewport units elsewhere are divided by --z, so 100svh still means the
+   screen's height under the zoom. */
+
+/* --bp-large-w and --bp-large-h */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  :root {
+    --z: var(--zoom-large);
+    zoom: var(--zoom-large);
+  }
+}
+
+/* --bp-large-w and --bp-larger-h */
+@media (min-width: 1800px) and (min-height: 1150px) {
+  :root {
+    --z: var(--zoom-larger);
+    zoom: var(--zoom-larger);
+  }
+}
+
+/* --bp-largest-w and --bp-largest-h */
+@media (min-width: 2200px) and (min-height: 1250px) {
+  :root {
+    --z: var(--zoom-largest);
+    zoom: var(--zoom-largest);
+  }
+}

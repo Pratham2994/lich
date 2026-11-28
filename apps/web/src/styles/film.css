@@ -1,0 +1,249 @@
+/* The radiology material that several screens share: the lightbox, the film
+   on it, its clips and edge print, the red pencil marks, the guide's hand
+   and the blank film shown while something loads. */
+
+/* ---------- lightbox and film ---------- */
+
+/* --lit dims the lightbox from script (the landing opening flickers it);
+   the notches cut in a film show the same light behind. */
+.panel {
+  --lit: 1;
+  --lightbox: color-mix(in srgb, var(--light) calc(var(--lit) * 100%), var(--light-off));
+  position: relative;
+  padding: var(--space-12);
+  border-radius: var(--radius-10);
+  background: var(--lightbox);
+  box-shadow: var(--shadow-lightbox);
+}
+
+.film {
+  position: relative;
+  height: 100%;
+  border-radius: var(--radius-8);
+  overflow: hidden;
+  background: var(--film);
+  box-shadow: var(--shadow-film);
+  isolation: isolate;
+}
+
+.film-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.clips {
+  position: absolute;
+  top: calc(-1 * var(--space-7));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 24%;
+  z-index: var(--z-page-8);
+  pointer-events: none;
+}
+
+.clips i {
+  display: block;
+  width: var(--space-68);
+  height: var(--space-28);
+  border-radius: var(--radius-3) var(--radius-3) var(--radius-6) var(--radius-6);
+  background: var(--clip-metal);
+  box-shadow: var(--shadow-clip);
+}
+
+.edge {
+  position: absolute;
+  z-index: var(--z-page-3);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.edge-top {
+  top: var(--space-14);
+  left: var(--space-64);
+  right: var(--space-120);
+  display: flex;
+  gap: var(--space-30);
+  overflow: hidden;
+}
+
+.edge-side {
+  right: var(--space-14);
+  top: var(--space-92);
+  writing-mode: vertical-rl;
+  color: var(--bone-3);
+}
+
+.notches {
+  position: absolute;
+  top: 0;
+  right: var(--space-84);
+  display: flex;
+  gap: var(--space-7);
+  z-index: var(--z-page-3);
+}
+
+.notches i {
+  display: block;
+  width: var(--space-9);
+  height: var(--space-7);
+  background: var(--lightbox);
+  border-radius: 0 0 var(--radius-5) var(--radius-5);
+}
+
+.notches i.v {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* The lead R and L markers a radiographer lays on the cassette. */
+.lead {
+  position: absolute;
+  top: var(--space-40);
+  z-index: var(--z-page-3);
+  width: var(--space-32);
+  height: var(--space-32);
+  display: grid;
+  place-items: center;
+  font: var(--weight-800) var(--text-22) / var(--leading-1) var(--f-display);
+  color: var(--bone);
+  border: var(--space-1-5) solid var(--bone-a45);
+  background: var(--bone-a08);
+  border-radius: var(--radius-3);
+}
+
+.lead-r {
+  left: var(--space-18);
+}
+
+.lead-l {
+  right: var(--space-18);
+}
+
+/* ---------- pencil marks ---------- */
+
+/* Each mark's path has pathLength 1, so one dash is the whole stroke and
+   moving the dash offset from 1 to 0 draws it in. */
+.stroke {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-page-4);
+}
+
+/* A mark is placed from script with a transform to a projected bone. */
+.mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.mark .pencil-circle {
+  --ms: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) scale(var(--ms));
+  overflow: visible;
+}
+
+.note {
+  position: absolute;
+  margin: 0;
+  font: var(--weight-400) var(--text-26) / var(--leading-1) var(--f-hand);
+  color: var(--pencil);
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--space-5) var(--film);
+}
+
+.note b {
+  font-weight: var(--weight-400);
+  text-decoration: underline;
+  text-decoration-thickness: var(--space-2);
+  text-underline-offset: var(--tracking-0-12);
+}
+
+/* ---------- the guide's hand ---------- */
+
+.hand .h-cortex {
+  stroke: var(--bone-a92);
+  fill: var(--bone-a62);
+  stroke-linecap: round;
+}
+
+.hand line.h-cortex {
+  fill: none;
+}
+
+.hand .h-marrow {
+  stroke: var(--ink-a42);
+  stroke-linecap: round;
+}
+
+.hand .h-joint {
+  fill: var(--bone-a20);
+  stroke: var(--bone-a55);
+  stroke-width: 1;
+}
+
+.hand .h-metal {
+  fill: var(--hand-metal);
+}
+
+/* ---------- blank film while waiting ---------- */
+
+.blank-film {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--film);
+  border-radius: var(--radius-3);
+}
+
+.scanbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--space-2);
+  background: var(--bone-a55);
+  box-shadow: var(--shadow-scanbar);
+  animation: scanbar var(--dur-1400) var(--ease-scanbar) infinite;
+}
+
+@keyframes scanbar {
+  from {
+    top: 0;
+  }
+  to {
+    top: 100%;
+  }
+}
+
+/* With motion off the line rests at the top of the film with its glow, as X
+   has it, so the film still reads as loading without moving. */
+@media (prefers-reduced-motion: reduce) {
+  .scanbar {
+    top: 0;
+    animation: none;
+  }
+}

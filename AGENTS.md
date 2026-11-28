@@ -16,7 +16,8 @@ Guidance for any AI coding tool working in this repo.
 ## Rules for every change
 
 - Work from a spec task.
-- One task per branch, named `p1/<spec>-<task>` or `p2/<spec>-<task>`. `p1/` is Pratham (Pratham2994), `p2/` is Varnika (VarnikaBajpai4).
+- One branch per spec, named `p1/<spec>` or `p2/<spec>`. Commit and push after each top-level task; one PR per spec.
+- `p1/` is Pratham (Pratham2994), `p2/` is Varnika (VarnikaBajpai4).
 - Branch from the latest `origin/main`. Merge `main` into the branch before opening the pull request.
 - Tick the task in `tasks.md` in the same pull request.
 - Squash merge after CI passes.
@@ -24,6 +25,12 @@ Guidance for any AI coding tool working in this repo.
 - Any change to `packages/core` needs a review from the other team member.
 - Run typecheck, lint, tests and build before calling a task done.
 - Never edit souls, recorded fixtures, the checker or its tests to make a check pass.
+
+## Public repo
+
+- This repo is public.
+- Write specs, steering, code and commit messages in your own words.
+- Never copy local file paths, tool names or the team's private notes into the repo.
 
 ## Commits
 

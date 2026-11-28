@@ -1,0 +1,417 @@
+/* The scanning screen: the X-ray machine on the left, the scanner's log on
+   the right. Every value is a design token. */
+
+.scanning {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(var(--space-400), 0.95fr);
+  gap: clamp(var(--space-24), calc(3vw / var(--z)), var(--space-48));
+  height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  min-height: var(--space-680);
+  padding: var(--space-18) clamp(var(--space-24), calc(3vw / var(--z)), var(--space-48)) var(--space-18) var(--space-18);
+  background: var(--wall);
+}
+
+/* ---------- the machine ---------- */
+
+.machine {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 0 var(--space-14) var(--space-14);
+  background: linear-gradient(180deg, var(--radiology-cabinet-steel), var(--bezel));
+  border-radius: var(--radius-12);
+  box-shadow: var(--radiology-machine-shadow);
+}
+
+.machine-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-12) var(--space-6) var(--space-14);
+}
+
+.machine-plate {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-16);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.machine-plate b {
+  font: var(--weight-800) var(--text-16) / var(--leading-1) var(--f-display);
+  letter-spacing: var(--tracking-0-24);
+  color: var(--bone-2);
+  margin-right: var(--space-8);
+}
+
+.xray-on {
+  padding: var(--space-6) var(--space-10) var(--space-5);
+  font: var(--weight-800) var(--text-13) / var(--leading-1) var(--f-display);
+  letter-spacing: var(--tracking-0-22);
+  text-transform: uppercase;
+  color: var(--radiology-xray-off-text);
+  background: var(--radiology-xray-off);
+  border: var(--space-1-5) solid var(--radiology-xray-off-rim);
+  border-radius: var(--radius-3);
+  transition:
+    color var(--dur-100),
+    background-color var(--dur-100);
+}
+
+.xray-on.on {
+  color: var(--radiology-xray-on-text);
+  background: var(--pencil-deep);
+  border-color: var(--pencil);
+}
+
+.machine-panel {
+  min-height: 0;
+}
+
+.machine-film .edge-top {
+  left: var(--space-64);
+  right: var(--space-24);
+}
+
+/* A ring waits unseen until its bone shows, then draws itself in. */
+.smark {
+  opacity: 0;
+}
+
+.smark.on {
+  opacity: 1;
+}
+
+.smark.on .stroke {
+  animation: scanning-draw var(--dur-400) var(--ease-out) both;
+}
+
+@keyframes scanning-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.scan-stamp {
+  position: absolute;
+  z-index: var(--z-page-6);
+  right: var(--space-22);
+  bottom: var(--space-20);
+}
+
+/* ---------- the scanner's side ---------- */
+
+.scan-side {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-18) var(--space-4) var(--space-80);
+}
+
+.scan-patient {
+  margin: 0 0 var(--space-26);
+  font: var(--weight-800) var(--text-30) / var(--leading-1) var(--f-display);
+  color: var(--bone-2);
+  letter-spacing: var(--tracking-0-01);
+}
+
+.sc-num {
+  display: grid;
+  margin: 0 0 var(--space-30);
+}
+
+.sc-num > span:first-child {
+  font: var(--weight-800) clamp(var(--text-80), calc(8vw / var(--z)), var(--text-128)) / var(--leading-0-84) var(--f-display);
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-of {
+  margin-top: var(--space-10);
+  font: var(--weight-500) var(--text-12) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-2);
+}
+
+.scan-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: var(--space-1) solid var(--bezel-hi);
+}
+
+.sl {
+  display: grid;
+  grid-template-columns: var(--space-28) var(--space-130) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-10);
+  min-height: var(--space-46);
+  padding: var(--space-6) 0;
+  border-bottom: var(--space-1) solid var(--bezel-hi);
+  font: var(--weight-500) var(--text-11-5) / var(--leading-1-4) var(--f-mono);
+  letter-spacing: var(--tracking-0-06);
+  color: var(--bone-3);
+}
+
+.sl-label {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-0-12);
+  color: var(--bone-2);
+}
+
+.sl-done .sl-detail {
+  color: var(--bone);
+}
+
+.sl-wait {
+  opacity: 0.55;
+}
+
+.sl-mark svg {
+  width: var(--space-20);
+  height: var(--space-20);
+  overflow: visible;
+}
+
+.sl-mark .stroke {
+  stroke-width: 2.6;
+  animation: scanning-draw var(--dur-300) var(--ease-out) both;
+}
+
+.sl-run .sl-mark i {
+  display: block;
+  width: var(--space-10);
+  height: var(--space-10);
+  margin-left: var(--space-4);
+  border-radius: 50%;
+  border: var(--space-2) solid var(--bone-2);
+  border-top-color: transparent;
+  animation: scanning-spin var(--dur-700) var(--ease-spin) infinite;
+}
+
+@keyframes scanning-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sl-failed .sl-detail {
+  color: var(--pencil);
+}
+
+.scan-found {
+  list-style: none;
+  margin: var(--space-22) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-10);
+}
+
+.scan-found li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  animation: scanning-found-in var(--dur-350) var(--ease-out);
+  color: var(--bone-2);
+  font-size: var(--text-15);
+}
+
+.scan-found .hand-note {
+  font-size: var(--text-26);
+  -webkit-text-stroke: var(--space-5) var(--wall);
+}
+
+.scan-found code {
+  color: var(--bone);
+  font-size: var(--text-13);
+}
+
+@keyframes scanning-found-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-10)));
+  }
+}
+
+.scan-ready {
+  margin: var(--space-26) 0 0;
+  color: var(--bone-2);
+}
+
+.scan-ready a {
+  position: relative;
+  color: var(--bone);
+  font-weight: var(--weight-700);
+}
+
+.scan-back {
+  align-self: flex-start;
+  margin-top: var(--space-22);
+}
+
+/* ---------- a stopped scan ---------- */
+
+.scan-fail {
+  margin-bottom: var(--space-30);
+}
+
+.scan-fail-body {
+  margin: var(--space-18) 0 var(--space-26);
+  max-width: var(--radiology-measure-fail);
+  color: var(--bone-2);
+}
+
+.scan-fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.countdown {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-26) 0 0;
+}
+
+.cd-num {
+  font: var(--weight-800) var(--text-64) / var(--leading-0-9) var(--f-display);
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --bp-short: the button already counts down, so the big clock goes, and
+   the log tightens so it ends above the guide's note. */
+@media (max-height: 800px) {
+  .countdown {
+    display: none;
+  }
+
+  .sl {
+    min-height: var(--space-36);
+    padding: var(--space-4) 0;
+  }
+}
+
+/* ---------- small screens ----------
+   The machine and the log stack: the film on top, the log under it, and the
+   page scrolls. */
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .scanning {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+    padding: var(--space-14) var(--space-14) var(--space-130);
+    gap: var(--space-20);
+  }
+
+  .machine {
+    height: min(calc(60svh / var(--z)), var(--space-620));
+  }
+
+  /* A stopped exposure has a shorter machine, so the note comes sooner. */
+  .scanning:has(.scan-fail) .machine {
+    height: min(calc(40svh / var(--z)), var(--space-420));
+  }
+
+  .scan-side {
+    overflow: visible;
+    padding: var(--space-4) var(--space-8) 0;
+  }
+
+  /* "Open it now" sits in a line of text, so an invisible strip gives it a
+     tap area of the full height without moving the text. */
+  .scan-ready a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--space-44);
+    transform: translateY(-50%);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .scanning {
+    padding: var(--space-8) var(--space-8) var(--space-40);
+    gap: var(--space-16);
+  }
+
+  .machine {
+    height: var(--space-440);
+    padding: 0 var(--space-8) var(--space-8);
+  }
+
+  /* A stopped exposure: a shorter machine, so the note and its button are
+     on the first screen. */
+  .scanning:has(.scan-fail) .machine {
+    height: var(--space-300);
+  }
+
+  .machine-top {
+    padding: var(--space-10) var(--space-4) var(--space-10);
+  }
+
+  .machine-plate {
+    font-size: var(--text-9);
+  }
+
+  .machine-plate b {
+    font-size: var(--text-14);
+  }
+
+  .machine-panel {
+    padding: var(--space-8);
+  }
+
+  .machine-film .edge-top {
+    left: var(--space-44);
+    right: var(--space-14);
+    font-size: var(--text-9);
+  }
+
+  .scan-stamp {
+    right: var(--space-8);
+    bottom: var(--space-8);
+    scale: 0.66;
+    transform-origin: 100% 100%;
+  }
+
+  .scan-side {
+    padding: var(--space-4) var(--space-8) var(--space-70);
+  }
+
+  .scan-patient {
+    margin-bottom: var(--space-16);
+    font-size: var(--text-24);
+  }
+
+  .sc-num {
+    margin-bottom: var(--space-20);
+  }
+
+  .sc-num > span:first-child {
+    font-size: var(--text-84);
+  }
+
+  .sl {
+    grid-template-columns: var(--space-24) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-8);
+    min-height: var(--space-52);
+    font-size: var(--text-11);
+  }
+
+  .sl-detail {
+    grid-column: 2;
+  }
+
+  .scan-fail-actions .btn {
+    width: 100%;
+  }
+
+  .scan-fail .display-3 {
+    font-size: var(--text-40);
+  }
+}

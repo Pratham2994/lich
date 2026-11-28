@@ -1,0 +1,166 @@
+import { afterlifeTotals, deadPackages, findRepo, listRepos, today } from "../lib/api";
+import { formatNumber } from "../lib/format";
+import { repoPath, useRoute, type Route } from "../router";
+import { useApp, type Session } from "./app-state";
+
+// The print along the top edge of an X-ray film. It is also the breadcrumb:
+// each part that names a place links back up to it.
+
+export type EdgeItem = { label: string; href?: string; current?: boolean };
+
+// The Scanning_Screen's failure states. Only these stop the exposure: an
+// unknown ?state= shows the default screen, so the strip must not say
+// "Exposure stopped" over a film that is still exposing.
+const SCAN_FAILURES: ReadonlySet<string> = new Set(["no-lockfile", "access-lost", "rate-limited", "error"]);
+
+/** The strip's items for a route, in order, with X's labels. */
+export function items(route: Route, session: Session): EdgeItem[] {
+  const owner = route.params.owner ?? "";
+  const name = route.params.name ?? "";
+  const pkg = route.params.pkg ?? "";
+  const repo = route.params.owner !== undefined ? findRepo(owner, name) : null;
+  const date = today();
+
+  const radiology: EdgeItem = { label: "Lich radiology", href: session.signedIn ? "/repos" : "/" };
+  // Signed out, the visitor has no cabinet to go back to.
+  const cabinet: EdgeItem[] = session.signedIn ? [{ label: "Film cabinet", href: "/repos" }] : [];
+  const patient = (current = false): EdgeItem =>
+    current
+      ? { label: `Patient ${owner}/${name}`, current: true }
+      : { label: `Patient ${owner}/${name}`, href: repoPath(owner, name) };
+  // A scoped name such as @scope/x holds a slash, so it is escaped to stay
+  // one path part.
+  const drawerPath = `${repoPath(owner, name)}/${encodeURIComponent(pkg)}`;
+
+  switch (route.name) {
+    case "landing":
+      return [
+        { label: "Lich radiology", current: true },
+        { label: "Patient acme/linkboard", href: repoPath("acme", "linkboard") },
+        { label: "View AP" },
+        { label: date },
+        { label: "1,284 packages" },
+      ];
+    case "sign-in":
+      return [
+        { label: "Lich admissions", current: true },
+        { label: "Desk 1" },
+        { label: date },
+        { label: "Visitors sign in here" },
+      ];
+    case "callback":
+      return [{ label: "Lich admissions", href: "/sign-in" }, { label: "Printing your wristband" }, { label: date }];
+    case "install":
+      return route.state === "installed"
+        ? [{ label: "Lich admissions", href: "/sign-in" }, { label: "Consent filed", current: true }, { label: date }]
+        : [
+            { label: "Lich admissions", href: "/sign-in" },
+            { label: "Consent", current: true },
+            { label: "Two forms, sign one" },
+          ];
+    case "repos":
+      return [
+        radiology,
+        { label: "Film cabinet", current: true },
+        { label: `${listRepos().length} patients` },
+        { label: date },
+      ];
+    case "scanning": {
+      const stopped = (route.state !== null && SCAN_FAILURES.has(route.state)) || repo?.failed != null;
+      return [
+        radiology,
+        ...cabinet,
+        patient(),
+        { label: stopped ? "Exposure stopped" : "Exposure in progress", current: true },
+        // A repo with no lockfile has no package count yet.
+        { label: repo?.packages ? `${formatNumber(repo.packages)} packages` : "Lockfile pending" },
+      ];
+    }
+    case "result":
+      return [
+        radiology,
+        ...cabinet,
+        patient(true),
+        { label: "View AP" },
+        { label: repo?.lastScan ?? date },
+        ...(repo?.packages ? [{ label: `${formatNumber(repo.packages)} packages` }] : []),
+      ];
+    case "package":
+    case "revive":
+    case "live": {
+      const dead = deadPackages().find((d) => d.id === pkg);
+      const onDrawer = route.name === "package";
+      const last: EdgeItem[] =
+        route.name === "revive"
+          ? [{ label: "On the slab", current: true }]
+          : route.name === "live"
+            ? [{ label: "Live check", current: true }]
+            : dead
+              ? [{ label: `Version ${dead.version}` }]
+              : [];
+      return [
+        { label: "Lich morgue" },
+        patient(),
+        onDrawer ? { label: `Drawer ${pkg}`, current: true } : { label: `Drawer ${pkg}`, href: drawerPath },
+        ...last,
+      ];
+    }
+    case "soul":
+      return [
+        { label: "Lich séance table" },
+        patient(),
+        { label: pkg, href: drawerPath },
+        { label: "The soul", current: true },
+      ];
+    case "proof":
+      return [
+        { label: "Lich darkroom" },
+        patient(),
+        { label: pkg, href: drawerPath },
+        { label: "Proof report", current: true },
+      ];
+    case "afterlife":
+      return [
+        { label: "Lich film archive", current: true },
+        { label: `${afterlifeTotals().revivals} revivals` },
+        { label: date },
+      ];
+    case "revival":
+      return [{ label: "Lich film archive", href: "/afterlife" }, { label: `@lich-afterlife/${pkg}`, current: true }];
+    case "how":
+      return [{ label: "Lich" }, { label: "How it works", current: true }, { label: "Five rooms, one basement" }];
+    case "unknown":
+      return [radiology, { label: "Patient unknown", current: true }, { label: date }];
+  }
+}
+
+export function EdgeStrip() {
+  const route = useRoute();
+  const { session } = useApp();
+  const list = items(route, session);
+  return (
+    <header className="edge-strip">
+      <nav aria-label="Where you are" className="es-nav">
+        <ol>
+          {list.map((item, i) => (
+            // X marks the items after the third with es-extra. No rule
+            // styles it: on a narrow screen the strip clips and fades its
+            // overflow, so these are the items that go first.
+            <li key={`${i}:${item.label}`} className={i > 2 ? "es-extra" : undefined}>
+              {item.href !== undefined ? (
+                <a href={item.href}>{item.label}</a>
+              ) : (
+                <span aria-current={item.current ? "page" : undefined}>{item.label}</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="es-notches" aria-hidden="true">
+        <i />
+        <i className="v" />
+        <i />
+      </div>
+    </header>
+  );
+}
