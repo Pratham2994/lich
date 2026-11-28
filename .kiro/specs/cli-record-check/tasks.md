@@ -56,7 +56,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Throw `CliError` (exit 2, next step "Run `npm install`") when the file is missing, is not valid JSON, has no `packages` map, or has no entry for the package. The message says which.
   - _Requirements: 3.4, 4.4_
 
-- [~] 5. The `check` command
+- [x] 5. The `check` command
   - Owns: `src/commands/check.ts` (rewrite in place, keep the default export). Needs tasks 1, 2 and 4.
   - Declare `args: "<package>"` and options `--new <dir>`, `--soul <files...>` (variadic), `--ai-credits <n>` and `--tarball-cache <dir>`.
   - Validation, all exit 2 with a `CliError`:
