@@ -3,12 +3,25 @@ import { defineConfig, devices } from "@playwright/test";
 const url = "http://localhost:4173";
 
 export default defineConfig({
-  testDir: "e2e",
+  testDir: "e2e/flows",
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: "list",
   use: { baseURL: url },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      // The Desktop size of the UI spec, larger than the device preset's 1280x720.
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        // WebGL runs on Chromium's software renderer, SwiftShader, as it does
+        // on CI machines without a GPU. A real GPU driver logs its own
+        // performance warnings to the console, which the console check counts.
+        launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+      },
+    },
+  ],
   webServer: {
     command: "npm run preview",
     url,
