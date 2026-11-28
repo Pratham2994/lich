@@ -34,7 +34,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Read `CommandContext` in `src/commands/types.ts` for the names of the global options.
   - _Requirements: 3.1, 3.7, 5.1, 5.2, 5.4_
 
-- [~] 3. The `record` command
+- [x] 3. The `record` command
   - Owns: `src/commands/record.ts` (rewrite in place, keep the default export). Needs tasks 1 and 2.
   - Declare `args: "<package>"` and the option `--command <cmd>`.
   - Preflight: the package counts as installed when `node_modules/<package>/package.json` exists in the project dir or any parent, or `createRequire(<projectDir>/package.json).resolve("<package>/package.json")` succeeds. Otherwise throw `CliError` "`<package>` is not installed in `<projectDir>`", next step "Run `npm install`", exit 2.
