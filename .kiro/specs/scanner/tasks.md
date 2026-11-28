@@ -114,7 +114,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [~] 6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`
+- [x] 6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`
   - Write a Fake_Fetch in the same file that serves `responses.json` and fails the test on any request it does not hold. No test calls the network.
   - Case 1: scan each fixture lockfile with `validate: true`, a GitHub token placeholder, and the same fixed `now` as the save script. Check that `validateScanResult` accepts the result, that `url-regex` is dead with an advisory whose `fixed` is `none` and a recommended fix of `revive`, and that the result equals a plain fixed expected value written in the test. Also check that both lockfiles give the same dead names, versions and direct flags.
   - Case 2: use a Fake_Fetch that fails every request to `registry.npmjs.org`. Check that `npm` is marked not answered and that no dead entry holds a `deprecated` or `stale` reason.
