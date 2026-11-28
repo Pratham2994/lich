@@ -85,7 +85,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
     - Owns: `packages/soul-spec/scripts/make-url-regex-soul.ts`, `packages/soul-spec/test/fixtures/url-regex.soul.json`.
     - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
-  - [ ] 5.2 Write `scripts/write-expected.ts` and commit the expected files
+  - [x] 5.2 Write `scripts/write-expected.ts` and commit the expected files
     - Call `soulToSpec` from `packages/soul-spec/dist` with the input in the design's "Testing Strategy" and write the four files under `test/fixtures/expected/`. Run it once after the scoped build.
     - Read the four files by hand against the format rules: the sections and their order, the clause forms, exactly 3 Unchanged clauses (`call default`, `method default#test`, `method default#match`), the Validates lines, `\n` line endings with one final `\n`, and the exact `.config.kiro` text.
     - Owns: `packages/soul-spec/scripts/write-expected.ts`, `packages/soul-spec/test/fixtures/expected/.config.kiro`, `packages/soul-spec/test/fixtures/expected/bugfix.md`, `packages/soul-spec/test/fixtures/expected/design.md`, `packages/soul-spec/test/fixtures/expected/tasks.md`.
