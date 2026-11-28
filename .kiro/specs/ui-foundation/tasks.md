@@ -133,7 +133,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 5.9, 6.8, 6.9, 6.10, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9_
 
-- [ ] 8. Write the Film_Engine
+- [x] 8. Write the Film_Engine
   - [x] 8.1 Write the scene code in `src/film/`
     - `device.ts`: pixel ratio `min(devicePixelRatio, 2)`, or 1.5 on `(max-width: 1023px), (pointer: coarse)`; shadow size 1,024 px, or 512 px on that query
     - `shaders.ts`: the bone and film composite shaders, using X's shader maths
@@ -142,7 +142,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 17.3, 17.4, 17.12, 17.13_
 
-  - [ ] 8.2 Write the engine, the Film_View and their loading
+  - [x] 8.2 Write the engine, the Film_View and their loading
     - `engine.ts`: `Engine.get()` makes one `WebGLRenderer` on a canvas never in the page, or returns `null` with no console message when WebGL is missing. It compiles the two film programs before building the Skeleton and the skin, and keeps one Skeleton scene, one skin scene and one quad for its life
     - `view.ts`: a Film_View with its own camera, half-float multisampled targets, composite material and 2D canvas, supporting every `FilmOptions` field in the design (full and close-up modes, framing, skin, second exposure, close-up target, pose, turn, auto scan and `onFrame` with projected points)
     - One `requestAnimationFrame` loop while a view is registered and the tab is visible. A view draws only while its canvas is in the viewport. Under Reduced_Motion a view draws only when dirty
