@@ -1,0 +1,426 @@
+/* Install and access: two consent forms on the bezel, then the filed slip.
+   The paper clip is shared (base.css); everything else here is this
+   screen's alone. */
+
+.inst {
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  padding: clamp(var(--space-40), calc(6vh / var(--z)), var(--space-70)) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80))
+    var(--space-80);
+  background: var(--bezel);
+}
+
+.inst-head {
+  max-width: var(--space-1180);
+  margin: 0 auto var(--space-50);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-20) var(--space-56);
+  align-items: end;
+}
+
+.inst-head p {
+  margin: 0;
+  max-width: var(--measure-install-head);
+  color: var(--bone-2);
+}
+
+/* ---------- the consent forms ---------- */
+
+.consents {
+  max-width: var(--space-1180);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(var(--space-24), calc(3vw / var(--z)), var(--space-48));
+}
+
+.consent {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  padding: var(--space-34) var(--space-34) var(--space-28);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  cursor: pointer;
+  box-shadow: var(--lobby-consent-shadow);
+  transition:
+    transform var(--dur-300) var(--ease-out),
+    box-shadow var(--dur-300) var(--ease-out),
+    background-color var(--dur-200);
+}
+
+/* While the forms arrive, the script owns their transform (see timeline.ts). */
+.inst.is-arriving .consent {
+  transition: none;
+}
+
+/* The legend is the fieldset's first child, so the two forms are the second
+   and third. */
+.consent:nth-child(2) {
+  transform: rotate(-0.8deg);
+}
+
+.consent:nth-child(3) {
+  transform: rotate(0.7deg);
+}
+
+.consent:not(.on) {
+  background: var(--paper-2);
+  filter: brightness(0.8) saturate(0.9);
+}
+
+.consent:not(.on):hover {
+  filter: brightness(0.9);
+}
+
+.consent:hover {
+  transform: translateY(calc(-1 * var(--space-4))) rotate(0deg);
+}
+
+.consent.on {
+  transform: translateY(calc(-1 * var(--space-8))) rotate(0deg);
+  box-shadow: var(--lobby-consent-on-shadow);
+}
+
+/* The radio stays in the page for the keyboard and screen readers; the
+   whole form is what the eye picks. */
+.consent input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.consent:has(input:focus-visible) {
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-6);
+}
+
+.consent-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--space-34);
+}
+
+.consent-top .mono-label {
+  color: var(--ink-2);
+}
+
+/* On paper the pencil's backing stroke is the paper, not the film. */
+.recommend {
+  position: relative;
+  font-size: var(--text-25);
+  -webkit-text-stroke: var(--space-5) var(--paper);
+  transform: rotate(-3deg);
+}
+
+.recommend .pencil-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.consent-title {
+  font: var(--weight-800) var(--text-44) / var(--leading-0-9) var(--f-display);
+  text-transform: uppercase;
+}
+
+.consent-line {
+  font-size: var(--text-16-5);
+  max-width: var(--measure-install-line);
+}
+
+.consent-may {
+  display: grid;
+  gap: var(--space-9);
+  margin-top: var(--space-8);
+  padding-top: var(--space-14);
+  border-top: var(--space-1-5) solid var(--ink);
+}
+
+.consent-may .mono-label {
+  color: var(--ink-2);
+}
+
+.may {
+  display: flex;
+  gap: var(--space-10);
+  align-items: center;
+  font-size: var(--text-15-5);
+}
+
+.may svg {
+  width: var(--space-18);
+  height: var(--space-18);
+  flex: none;
+}
+
+.may rect {
+  fill: none;
+  stroke: var(--ink);
+}
+
+.may path {
+  fill: none;
+}
+
+.may.yes path {
+  stroke: var(--ink);
+}
+
+.may.no {
+  color: var(--ink-2);
+}
+
+.may.no > span {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-a50);
+}
+
+.may.no path {
+  stroke: var(--pencil-deep);
+}
+
+/* ---------- the signature line ---------- */
+
+.sig {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-12);
+  height: var(--space-52);
+  margin-top: var(--space-14);
+  border-bottom: var(--space-1-5) solid var(--ink);
+}
+
+.sig-line {
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+  padding-bottom: var(--space-6);
+}
+
+.sig-name {
+  font: var(--weight-400) var(--text-36) / var(--leading-1) var(--f-hand);
+  color: var(--ink);
+  transform: rotate(-4deg) translateY(var(--space-4));
+}
+
+/* The unsigned form says it can be picked, so it never reads as disabled. */
+.sig-hint {
+  padding-bottom: var(--space-6);
+  font: var(--weight-700) var(--text-14) / var(--leading-1) var(--f-body);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+  text-decoration-thickness: var(--space-1-5);
+}
+
+.consent:hover .sig-hint {
+  color: var(--pencil-deep);
+}
+
+/* ---------- the way on and the way back ---------- */
+
+.inst-go {
+  max-width: var(--space-1180);
+  margin: var(--space-46) auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16) var(--space-28);
+}
+
+.inst-go p {
+  margin: 0;
+  max-width: var(--measure-install-go);
+  color: var(--bone-3);
+  font-size: var(--text-15);
+}
+
+.inst-go b {
+  color: var(--bone);
+}
+
+/* ---------- installed: the filed slip ---------- */
+
+.inst-done {
+  display: grid;
+  place-items: center;
+}
+
+.inst-done-slip {
+  position: relative;
+  width: min(var(--space-640), 100%);
+  padding: var(--space-34) var(--space-38) var(--space-32);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  transform: rotate(-0.8deg);
+  box-shadow: var(--lobby-card-shadow);
+}
+
+.inst-done-slip .mono-label {
+  color: var(--ink-2);
+}
+
+.inst-done-h {
+  margin: var(--space-18) 0 var(--space-14);
+  font: var(--weight-800) clamp(var(--text-48), calc(5vw / var(--z)), var(--text-70)) / var(--leading-0-88) var(--f-display);
+  text-transform: uppercase;
+}
+
+.inst-done-slip p {
+  margin: 0;
+  max-width: var(--measure-install-done);
+}
+
+.inst-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: var(--space-26);
+}
+
+/* X inks the Filed stamp rather than using the red stamp colour. */
+.inst-done-slip .stamp {
+  --tilt: 9deg;
+  position: absolute;
+  right: var(--space-30);
+  top: var(--space-30);
+  color: var(--ink);
+  border-color: var(--ink);
+  outline-color: var(--ink);
+}
+
+.inst-done-slip .stamp-main {
+  font-size: var(--text-34);
+}
+
+/* --bp-short: the forms end above the guide's corner. */
+@media (max-height: 800px) {
+  .inst {
+    padding-top: var(--space-26);
+    padding-bottom: var(--space-40);
+  }
+
+  .inst-head {
+    margin-bottom: var(--space-26);
+  }
+
+  .consent {
+    gap: var(--space-8);
+    padding: var(--space-24) var(--space-30) var(--space-20);
+  }
+
+  .consent-title {
+    font-size: var(--text-38);
+  }
+
+  .consent-may {
+    gap: var(--space-6);
+    margin-top: var(--space-4);
+    padding-top: var(--space-10);
+  }
+
+  .inst-go {
+    margin-top: var(--space-30);
+  }
+}
+
+/* --bp-narrow: one form above the other. */
+@media (max-width: 1023px) {
+  .inst-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-14);
+    margin-bottom: var(--space-34);
+  }
+
+  .consents {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--space-620);
+  }
+
+  .inst-go {
+    max-width: var(--space-620);
+    padding-bottom: var(--space-60);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .inst {
+    padding: var(--space-28) var(--space-14) var(--space-40);
+  }
+
+  .inst-head {
+    margin-bottom: var(--space-26);
+  }
+
+  .consent {
+    padding: var(--space-28) var(--space-18) var(--space-20);
+    gap: var(--space-10);
+  }
+
+  .consent-title {
+    font-size: var(--text-38);
+  }
+
+  .consent-top {
+    flex-wrap: wrap;
+  }
+
+  .inst-go {
+    margin-top: var(--space-30);
+    padding-bottom: var(--space-70);
+  }
+
+  .inst-go .btn {
+    width: 100%;
+  }
+
+  .inst-done {
+    padding: var(--space-28) var(--space-14) var(--space-90);
+    place-items: start center;
+  }
+
+  .inst-done-slip {
+    padding: var(--space-28) var(--space-18) var(--space-22);
+  }
+
+  .inst-done-slip .stamp {
+    right: var(--space-12);
+    top: var(--space-12);
+    scale: 0.7;
+    transform-origin: 100% 0;
+  }
+
+  .inst-done-h {
+    margin-top: var(--space-40);
+    font-size: var(--text-46);
+  }
+
+  .inst-done-actions .btn {
+    width: 100%;
+  }
+}
+
+/* The step line runs across the top of the header, over both columns. */
+.inst-head .flow-steps {
+  grid-column: 1 / -1;
+  margin: 0 0 calc(-1 * var(--space-8));
+}
+
+/* --bp-wide */
+@media (min-width: 1024px) {
+  .inst-head {
+    margin-bottom: var(--space-34);
+  }
+}
