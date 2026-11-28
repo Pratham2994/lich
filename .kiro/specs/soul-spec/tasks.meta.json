@@ -1,0 +1,208 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up `@lich/soul-spec` and the root edits": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875577320
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875606641
+      }
+    ],
+    "2.1 Write `src/render.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875578851
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875755770
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875874393
+      }
+    ],
+    "2.2 Write `src/ears.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875580226
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875756741
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875874955
+      }
+    ],
+    "2.3 Write `src/group.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875580653
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875757075
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875875710
+      }
+    ],
+    "2.4 Check and commit group 2": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875580908
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875880842
+      }
+    ],
+    "3.1 Write `src/reason.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875582311
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875941763
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876099929
+      }
+    ],
+    "3.2 Write `src/write.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875584592
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875942361
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876100650
+      }
+    ],
+    "3.3 Check and commit group 3": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875587291
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876105260
+      }
+    ],
+    "4. Wire `soulToSpec` in `src/index.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875587935
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876190417
+      }
+    ],
+    "5.1 Write `scripts/make-url-regex-soul.ts` and commit its soul": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875588257
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876307051
+      }
+    ],
+    "5.2 Write `scripts/write-expected.ts` and commit the expected files": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875588451
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795876491258
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795878383111
+      }
+    ],
+    "5.3 Write `test/soul-spec.e2e.test.ts`": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875588682
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795878389087
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795878493617
+      }
+    ],
+    "5.4 Check and commit group 5": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875588934
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795878502922
+      }
+    ],
+    "6. Final checkpoint": [
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795875589484
+      },
+      {
+        "executionId": "7f60d80b-84c8-4923-84d7-49977356f576",
+        "chatSessionId": "sess_872957df-d118-4bbe-b55f-76acb783d58f",
+        "timestamp": 1795878571080
+      }
+    ]
+  }
+}
