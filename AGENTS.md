@@ -25,6 +25,12 @@ Guidance for any AI coding tool working in this repo.
 - Run typecheck, lint, tests and build before calling a task done.
 - Never edit souls, recorded fixtures, the checker or its tests to make a check pass.
 
+## Public repo
+
+- This repo is public.
+- Write specs, steering, code and commit messages in your own words.
+- Never copy local file paths, tool names or the team's private notes into the repo.
+
 ## Commits
 
 - One short imperative subject, under about 60 characters.
