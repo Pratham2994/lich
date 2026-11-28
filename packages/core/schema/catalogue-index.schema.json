@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "items"
+  ],
+  "properties": {
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "original",
+          "revival",
+          "latestVersion",
+          "alive",
+          "entry"
+        ],
+        "properties": {
+          "original": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revival": {
+            "type": "string",
+            "minLength": 1
+          },
+          "latestVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alive": {
+            "type": "boolean"
+          },
+          "entry": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/Pratham2994/lich/main/packages/core/schema/catalogue-index.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

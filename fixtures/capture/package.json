@@ -1,0 +1,14 @@
+{
+  "name": "lich-fixture-capture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Captures the Real_Value_Fixtures in packages/core/test/fixtures/real. Not a workspace.",
+  "dependencies": {
+    "async": "3.2.6",
+    "is_js": "0.9.0",
+    "joi": "18.3.2",
+    "url-regex": "5.0.0",
+    "useragent": "2.3.0"
+  }
+}

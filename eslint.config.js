@@ -19,6 +19,7 @@ export default defineConfig([
     "**/blob-report/",
     "**/playwright/.cache/",
     "**/.vercel/",
+    "fixtures/capture/",
   ]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],
