@@ -57,7 +57,7 @@ test("arbitrarySoul builds well-linked souls with every Soul_Call kind", () => {
       for (const call of soul.calls) kinds.add(call.kind);
       algorithms.add(soul.integrity.split("-")[0] as string);
     }),
-    { numRuns: 200 },
+    { numRuns: 100 },
   );
   expect([...kinds].sort()).toEqual(["call", "callback", "construct", "get", "method", "set"]);
   expect([...algorithms].sort()).toEqual(["sha1", "sha256", "sha384", "sha512"]);

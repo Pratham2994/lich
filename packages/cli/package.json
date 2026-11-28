@@ -1,0 +1,24 @@
+{
+  "name": "lich-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gives dead npm packages a second life, with proof.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "lich-cli": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "devDependencies": {
+    "commander": "15.1.0",
+    "tsup": "8.5.1"
+  }
+}
