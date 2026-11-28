@@ -1,0 +1,106 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up `@lich/scanner` and its shared types": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045065
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866051442
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866211595
+      }
+    ],
+    "2.1 Write `src/http.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045103
+      }
+    ],
+    "2.2 Write `src/lockfile.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045137
+      }
+    ],
+    "2.3 Write the replacement data and `src/e18e.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045229
+      }
+    ],
+    "2.4 Write `src/pulse.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045273
+      }
+    ],
+    "3.1 Write `src/osv.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045321
+      }
+    ],
+    "3.2 Write `src/npm.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045371
+      }
+    ],
+    "3.3 Write `src/github.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045439
+      }
+    ],
+    "3.4 Write `src/fix.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045511
+      }
+    ],
+    "4. Wire the steps together in `scan`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045565
+      }
+    ],
+    "5. Add the fixture project and the saved responses": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045607
+      }
+    ],
+    "6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045640
+      }
+    ],
+    "7. Final check": [
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866045686
+      }
+    ]
+  }
+}

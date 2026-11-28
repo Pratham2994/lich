@@ -10,7 +10,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
 
 ## Tasks
 
-- [ ] 1. Set up `@lich/scanner` and its shared types
+- [x] 1. Set up `@lich/scanner` and its shared types
   - Create `packages/scanner/package.json`: name `@lich/scanner`, private, `type: module`, an `exports` entry with the `@lich/source` condition as in `packages/core/package.json`, and `typecheck` and `build` scripts that call `tsc -b`.
   - Add `@lich/core` and `semver` (the version already in the tree, 7.8.6) to `dependencies`. Add `@types/semver` and `module-replacements` at exactly `3.4.0` to `devDependencies`. Install with npm workspaces so the root `package-lock.json` updates.
   - Create `packages/scanner/tsconfig.json` (src, test and scripts, no emit) and `packages/scanner/tsconfig.build.json` (src only, to `dist`), following `packages/core`. Both reference `../core`. Enable JSON module imports so `src/replacements.json` builds into `dist`.
@@ -23,7 +23,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
 - [ ] 2. Write the modules that need no network
-  - [ ] 2.1 Write `src/http.ts`
+  - [~] 2.1 Write `src/http.ts`
     - `getJson(fetch, url, init, timeoutMs)` calls Fetch with `signal: AbortSignal.timeout(timeoutMs)` and returns `{ ok: true, status, data }` or `{ ok: false, status?, error }`.
     - A thrown error, a timeout, a status outside 200 to 299 and a body that is not JSON all give `ok: false`. `getJson` never throws.
     - `limit(n)` returns a function that runs at most `n` async tasks at once.
@@ -31,7 +31,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 4.6, 9.1, 9.4_
 
-  - [ ] 2.2 Write `src/lockfile.ts`
+  - [~] 2.2 Write `src/lockfile.ts`
     - Parse the Lockfile text into the distinct name and version pairs, the versions per name, the direct flag per name and one shortest dependency path for each indirect name.
     - Versions 2 and 3: read `packages` as the design's "lockfile.ts" section says, skipping the root, keys without `node_modules/` and `link: true` entries. Direct names come from the four dependency fields of `packages[""]`. Paths come from a breadth-first walk that resolves each dependency by walking up the `node_modules` folders.
     - Version 1: walk the nested `dependencies` tree, resolving each `requires` to the nearest enclosing scope. A top-level entry is direct when no other entry requires it (design, Decision 17). Add no option for this.
@@ -40,7 +40,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-  - [ ] 2.3 Write the replacement data and `src/e18e.ts`
+  - [~] 2.3 Write the replacement data and `src/e18e.ts`
     - Write `scripts/trim-replacements.ts`. It reads the `native`, `micro-utilities` and `preferred` manifests from the pinned `module-replacements` package and writes `src/replacements.json`: each module name mapped to its replacements as `{ id, type, nodeMin? }`, with `nodeMin` kept only for `native`, plus `{ "source": "module-replacements", "version": "3.4.0" }`.
     - Run the script once and commit `src/replacements.json`.
     - `e18e.ts` exports a lookup by package name that returns the replacements, and the replacement name for each one: `replacementModule` for `documented` and `id` for the others. It makes no network request.
@@ -48,7 +48,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 6.1_
 
-  - [ ] 2.4 Write `src/pulse.ts`
+  - [~] 2.4 Write `src/pulse.ts`
     - `pulse(entry)` returns a finite number: Malware_Advisory 100, other advisory 40, deprecated 20, archived 20, stale 10, replaceable 5, plus 10 for a Direct_Dependency.
     - Keep all weights in this one function, since the Pulse spec replaces it later.
     - Owns: `packages/scanner/src/pulse.ts`.
@@ -56,7 +56,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - _Requirements: 8.7_
 
 - [ ] 3. Write the Data_Source modules and the fix rules
-  - [ ] 3.1 Write `src/osv.ts`
+  - [~] 3.1 Write `src/osv.ts`
     - Send the name and version pairs to `POST https://api.osv.dev/v1/querybatch` in batches of at most 1,000, and match `results[i]` to query `i`. Query a result with `next_page_token` again for that one package until no token remains.
     - Fetch each unique advisory id once from `GET https://api.osv.dev/v1/vulns/{id}`. Drop records with a `withdrawn` time.
     - Add one `advisory` reason per affected name, holding each advisory's id, aliases, severity (Decision 11), range (Decision 12) and fixed version. The fixed version is the lowest `fixed` event above the installed version, else `none`. When a name has several affected versions, list each advisory once, with `fixed` taken for the highest affected installed version.
@@ -66,7 +66,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 9.2, 9.3, 9.4, 9.5_
 
-  - [ ] 3.2 Write `src/npm.ts`
+  - [~] 3.2 Write `src/npm.ts`
     - Abbreviated pass: fetch `https://registry.npmjs.org/<name>` with `Accept: application/vnd.npm.install-v1+json` for every name, at most `npmConcurrency` at once through `limit`. Add a `deprecated` reason listing each installed version with a `deprecated` message, and the message.
     - Full pass, a separate exported function: for the names the caller passes, fetch the same URL with `Accept: application/json`. Set `lastRelease` from `time[dist-tags.latest]` and never from `time.modified`. Set `repo` from the `repository` field, string or object, as the design's "npm.ts" section says: strip `git+` and `.git`, turn the git, ssh and shorthand forms into `https://github.com/owner/repo`, and keep `directory`.
     - Write a scoped name as `@scope%2Fname` in the URL.
@@ -75,7 +75,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 4.1, 4.3, 4.4, 4.5, 4.6, 9.2, 9.3, 9.4, 9.5_
 
-  - [ ] 3.3 Write `src/github.ts`
+  - [~] 3.3 Write `src/github.ts`
     - With no GitHub token, return `answered: false` and make no request.
     - Otherwise send `POST https://api.github.com/graphql` with `Authorization: bearer <token>`, at most 100 repos per query, one alias per repo, reading `isArchived`, `archivedAt`, `pushedAt` and `defaultBranchRef.target.committedDate`. Pass owner and name as GraphQL variables, never inside the query text.
     - Add an `archived` reason with the repo URL and archive date for each archived repo. Set `lastCommit` from `committedDate` (Decision 16).
@@ -85,7 +85,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 9.2, 9.3, 9.4, 9.5_
 
-  - [ ] 3.4 Write `src/fix.ts`
+  - [~] 3.4 Write `src/fix.ts`
     - Apply the rules from the design's "fix.ts" section in order, first match wins: Malware_Advisory gives `remove`; at least one advisory with every advisory fixed gives `replace`, "upgrade to <highest fixed version>"; a `removal`, `simple` or `native` replacement whose `nodeMin` is at or below the project's Node version gives `remove`; a `documented` replacement gives `replace`; anything else gives `revive`, naming the first reason.
     - With no Node version, a `native` replacement does not match. Use single functions from `semver/functions/*`.
     - Every fix carries a one-line reason.
@@ -93,7 +93,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
 
-- [ ] 4. Wire the steps together in `scan`
+- [~] 4. Wire the steps together in `scan`
   - Replace the stub in `src/index.ts` with the ten steps of the design's "Data flow" section, in order: parse, advisories, npm abbreviated, choose full documents (direct names and names with a reason), npm full, repo host, stale, replacements, fix with Pulse and revival, validate.
   - Stale: add a `stale` reason with the last release date when the last release is more than 2 years before Now and the last commit is unknown or also older than 2 years. Include the last commit date when it is known. Skip names with `npmFailed` or `repoHostFailed`. When `repo-host` is not answered as a whole, `stale` may come from npm alone (Decision 6).
   - Replacements: add a `replaceable` reason with the replacement names and source `replacements` only to names that already hold a reason.
@@ -105,7 +105,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.2, 1.4, 1.5, 1.6, 4.2, 6.2, 6.3, 7.1, 7.2, 8.8, 9.2, 9.4, 9.5, 10.1, 10.2, 10.3_
 
-- [ ] 5. Add the fixture project and the saved responses
+- [~] 5. Add the fixture project and the saved responses
   - Create `fixtures/scan-project/package.json` with `url-regex@5.0.0`, one deprecated package, one package whose repo is archived, one package listed in `src/replacements.json` and one healthy package. Pick packages with as few dependencies as possible, and none that is both direct and required by another package (Decision 17).
   - Generate `fixtures/scan-project/v3/package-lock.json` with the current npm and `fixtures/scan-project/v1/package-lock.json` with npm 6, both from that `package.json`, with `--package-lock-only`. Do not write the lockfiles by hand.
   - Write `packages/scanner/scripts/save-responses.ts`. It wraps the real `fetch`, runs `scan` on both lockfiles with a fixed `now`, and writes `packages/scanner/test/fixtures/responses.json`: a map from method, URL and request body to the saved status and body. Trim each body to the fields the scanner reads. Read the GitHub token from the environment and never write it, or the `Authorization` header, to the file.
@@ -114,7 +114,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [ ] 6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`
+- [~] 6. Write the end-to-end test in `packages/scanner/test/scan.e2e.test.ts`
   - Write a Fake_Fetch in the same file that serves `responses.json` and fails the test on any request it does not hold. No test calls the network.
   - Case 1: scan each fixture lockfile with `validate: true`, a GitHub token placeholder, and the same fixed `now` as the save script. Check that `validateScanResult` accepts the result, that `url-regex` is dead with an advisory whose `fixed` is `none` and a recommended fix of `revive`, and that the result equals a plain fixed expected value written in the test. Also check that both lockfiles give the same dead names, versions and direct flags.
   - Case 2: use a Fake_Fetch that fails every request to `registry.npmjs.org`. Check that `npm` is marked not answered and that no dead entry holds a `deprecated` or `stale` reason.
@@ -123,7 +123,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm test`.
   - _Requirements: 2.7, 9.2, 10.2, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-- [ ] 7. Final check
+- [~] 7. Final check
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root once, and fix any failure at its cause.
   - Read the full diff against `origin/main`. Remove anything no task asked for, and check it holds no secret and no change to `packages/core`.
   - Tick every task in this file.
