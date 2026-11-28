@@ -181,7 +181,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - _Requirements: 1.9, 1.10, 4.13, 4.14, 4.15, 4.16, 4.17, 6.11, 9.1, 9.9, 10.10, 16.2, 16.5, 16.8, 16.10, 17.3, 17.11, 18.1_
 
 - [ ] 11. Build the Landing
-  - [-] 11.1 Build the Landing hero
+  - [x] 11.1 Build the Landing hero
     - Changes only files in `src/screens/landing/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - The first viewport, with no engine needed: the headline with "with proof." in the pencil hand, the line, "Scan a repo with GitHub" (to `/repos` signed in, `/sign-in` signed out), "Try the sample" and the note
     - The hero Film_View with `skin: true`, `autoScan`, the slow turn and X's framing rules. The opening in `timeline.ts` with its times as named constants: lit at 0.1 s, dimmed at 0.17 s, lit at 0.26 s, snaps at 0.36 s, 0.48 s and 0.6 s, the stamp at 0.7 s, the scan at 0.75 s, the jaw drop and the skin closing from the head down
@@ -190,7 +190,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 4.11, 4.12, 7.6, 7.7, 15.3, 19.1, 19.2, 19.13, 20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9, 20.10_
 
-  - [ ] 11.2 Build the Landing below the fold
+  - [-] 11.2 Build the Landing below the fold
     - Same file ownership as 11.1
     - The treatments section with its Film_View and the three treatments in pencil, played once at 72% of the viewport with ScrollTrigger `once`
     - The proof preview with its ghost second exposure, the count to "12,408 of 12,408 calls match", the attack bars "over 10 s" and "2 ms", "Read the full sample proof" and "Run the replay again", played once at 70% of the viewport
@@ -246,7 +246,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
 
 - [ ] 16. Build the Result_Screen
-  - [ ] 16.1 Build the film and the report sheet
+  - [x] 16.1 Build the film and the report sheet
     - Changes only files in `src/screens/result/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`" and the Step_Line at step 2 with the next step named
     - The sticky row at the foot of the report sheet, as X has it at the X_Commit: the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route

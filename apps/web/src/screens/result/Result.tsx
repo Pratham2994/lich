@@ -1,31 +1,180 @@
-import { scanFor } from "../../lib/api";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useFilm } from "../../film/useFilm";
+import type { Frame } from "../../film/view";
+import { deadPackages, scanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
+import type { ScanView } from "../../lib/view";
+import { navigate, repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
-import { useScreenHeading } from "../../shell/hooks";
+import { TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
+import { StepLine } from "../../shell/StepLine";
+import { WayBack } from "../../shell/WayBack";
+import { Arrow } from "../../ui/icons";
+import { Entry } from "./Entry";
+import { Lightbox } from "./Lightbox";
+import { playArrival } from "./timeline";
+import "./result.css";
 
-// Stub until the result task: the default state's heading and Guide_Note,
-// in the corner X uses so the note stays clear of the report sheet. The words
-// follow X's copy, which names one or three fractures; the sample has no repo
-// with two.
+// 3.6 Scan result: the lightbox board. The film on the left, slowly turning
+// with each fracture circled and lettered; the radiologist's report clipped
+// beside it on the right, one entry per dead package.
+
+// X's framing: a tall film gives the Skeleton a little more width.
+const TALL = 0.9;
+const FRAME_TALL: Frame = { cx: 0.5, cy: 0.5, h: 0.88, wMax: 0.9 };
+const FRAME_WIDE: Frame = { cx: 0.5, cy: 0.51, h: 0.9, wMax: 0.86 };
+const TURN = { base: -0.06, amp: 0.38, speed: 0.16 };
+
 export function Result({ route }: ScreenProps) {
-  const heading = useScreenHeading();
   const scan = scanFor(route.params.owner ?? "", route.params.name ?? "");
-  const dead = scan?.dead ?? [];
+  // The router sends a repo the Sample_Data does not hold to the unknown
+  // route. A repo whose last scan failed has no film to show here.
+  if (scan === null || scan.repo.failed !== null) return null;
+  return <Board key={route.key} scan={scan} />;
+}
+
+function Board({ scan }: { scan: ScanView }) {
+  const reduced = useReducedMotion();
+  const touch = useMedia(TOUCH);
+  const heading = useScreenHeading();
+  const root = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const marks = useRef(new Map<string, HTMLDivElement>());
+  const [active, setActive] = useState<string | null>(null);
+
+  const { repo, dead } = scan;
+  const n = dead.length;
   const first = dead[0];
-  const count = dead.length === 1 ? "One" : "Three";
+  const deadIds = dead.map((d) => d.id);
+  const resultPath = repoPath(repo.owner, repo.name);
+  const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
+
+  // X's copy names one or three fractures; the sample has no repo with two.
   useGuide(
     first === undefined
       ? "Clean film. Nothing to set."
-      : `${formatNumber(scan?.total ?? 0)} bones. ${count} broken. Start with ${first.letter}.`,
+      : `${formatNumber(repo.packages)} bones. ${n === 1 ? "One" : "Three"} broken. Start with ${first.letter}.`,
     first === undefined ? "success" : "idle",
     "bl",
   );
+
+  const view = useFilm(
+    canvasRef,
+    () => ({
+      mode: "full",
+      reduced,
+      frame: (w, h) => (w / h < TALL ? FRAME_TALL : FRAME_WIDE),
+      turn: TURN,
+      autoScan: true,
+      pose: {
+        // Only this repo's dead packages show as broken.
+        plain: n === 0 ? true : deadPackages().map((d) => d.id).filter((id) => !deadIds.includes(id)),
+      },
+      onFrame: (points) => {
+        for (const [id, el] of marks.current) {
+          const p = points[id];
+          if (p) el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+        }
+      },
+    }),
+    [reduced],
+  );
+
+  // The bone under the pointer, or the entry in focus, lights on the film.
+  useEffect(() => {
+    if (!view) return;
+    view.pose.hover = active;
+    view.invalidate();
+  }, [active, view]);
+
+  // Under reduced motion the board is shown as it rests, with no arrival.
+  useLayoutEffect(() => {
+    if (!view || !root.current || reduced) return;
+    const ctx = playArrival(root.current, view);
+    return () => ctx.revert();
+  }, [view, reduced]);
+
+  const markRef = useCallback((id: string, el: HTMLDivElement | null) => {
+    if (el) marks.current.set(id, el);
+    else marks.current.delete(id);
+  }, []);
+
+  // A new scan of the same repo. The Scanning_Screen goes back to this entry
+  // when it is done, so Back never meets a second copy of this film.
+  const scanAgain = (e: MouseEvent<HTMLAnchorElement>) => {
+    // A modified click opens a new tab as usual.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate(`${resultPath}/scanning`, { entry: { returnTo: resultPath } });
+  };
+
   return (
-    <main id="main" tabIndex={-1}>
-      <h1 tabIndex={-1} ref={heading}>
-        {first === undefined ? "Clean film." : dead.length === 1 ? "One fracture." : "Three fractures."}
-      </h1>
+    <main className="result" id="main" tabIndex={-1} ref={root}>
+      <Lightbox
+        canvasRef={canvasRef}
+        markRef={markRef}
+        view={view}
+        dead={dead}
+        patient={repo.slug}
+        packagePath={packagePath}
+        active={active}
+        setActive={setActive}
+        touch={touch}
+      />
+
+      <section className="sheet on-paper" aria-labelledby="rs-h">
+        <div className="sheet-clip" aria-hidden="true" />
+        <StepLine step={2} links={{ 1: "/repos" }} />
+        <header className="sheet-head">
+          <div className="sheet-title">
+            <span className="mono-label">Radiologist’s report · {repo.slug}</span>
+            <h1 id="rs-h" tabIndex={-1} ref={heading}>
+              {first === undefined ? "Clean film." : n === 1 ? "One fracture." : "Three fractures."}
+            </h1>
+          </div>
+          <div className="sheet-scan">
+            <a className="btn btn-ghost btn-small" href={`${resultPath}/scanning`} onClick={scanAgain}>
+              Scan again
+            </a>
+            <span className="mono-label">
+              Last scanned <span className="sheet-date">{repo.lastScan ?? "today"}</span>
+            </span>
+          </div>
+        </header>
+
+        {n > 0 && (
+          <>
+            <p className="sheet-sum">
+              {formatNumber(repo.packages)} packages read. {n} {n === 1 ? "is" : "are"} dead. Each fix goes into its own
+              pull request with a proof report. <b>Pulse</b> is how dead a package is for this app, from 0 to 100.
+            </p>
+            <ol className="entries">
+              {dead.map((d) => (
+                <Entry
+                  key={d.id}
+                  dead={d}
+                  href={packagePath(d.id)}
+                  repoDead={deadIds}
+                  active={active === d.id}
+                  setActive={setActive}
+                  reduced={reduced}
+                />
+              ))}
+            </ol>
+          </>
+        )}
+
+        <div className="flow-nav is-sticky">
+          <WayBack href="/repos" label="Your repos" inRow />
+          {first !== undefined && (
+            <a className="btn btn-primary btn-big flow-next" href={packagePath(first.id)}>
+              Open {first.id}
+              <Arrow />
+            </a>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

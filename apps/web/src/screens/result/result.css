@@ -1,0 +1,681 @@
+/* The result screen: the lightbox with the film on the left, the
+   radiologist's report clipped beside it on the right. Every value is a
+   design token. */
+
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(var(--space-560), 1.1fr);
+  gap: clamp(var(--space-20), calc(2.4vw / var(--z)), var(--space-36));
+  height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  min-height: var(--space-680);
+  padding: var(--space-18) clamp(var(--space-20), calc(2.4vw / var(--z)), var(--space-36)) var(--space-18) var(--space-18);
+  background: var(--wall);
+}
+
+/* ---------- the film ---------- */
+
+.rs-film-col {
+  min-height: 0;
+  padding: var(--space-14);
+  background: var(--bezel);
+  border-radius: var(--radius-12);
+}
+
+.rs-panel {
+  height: 100%;
+}
+
+.rs-film .edge-top {
+  left: var(--space-64);
+  right: var(--space-64);
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+/* The patient name gives way first; the instruction always shows. */
+.rs-film .edge-top span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-film .edge-top span:last-child {
+  flex: none;
+}
+
+.rs-film.is-pointing {
+  cursor: pointer;
+}
+
+.rs-stamp {
+  position: absolute;
+  z-index: var(--z-page-6);
+  left: var(--space-70);
+  top: var(--space-58);
+  scale: 0.78;
+  transform-origin: left top;
+}
+
+.rs-stamp .stamp-main {
+  font-size: var(--text-21);
+}
+
+.rs-marks .mark-letter {
+  position: absolute;
+  left: var(--space-30);
+  top: calc(-1 * var(--space-52));
+  font: var(--weight-400) var(--text-34) / var(--leading-1) var(--f-hand);
+  color: var(--pencil);
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--space-5) var(--film);
+}
+
+/* Each letter sits where its circle leaves room on that bone. */
+.rs-marks .mark-request .mark-letter {
+  left: var(--space-26);
+  top: var(--space-4);
+}
+
+.rs-marks .mark-left-pad .mark-letter {
+  left: calc(-1 * var(--space-54));
+  top: calc(-1 * var(--space-4));
+}
+
+.rs-marks .mark .pencil-circle {
+  transition: transform var(--dur-250) var(--ease-snap);
+}
+
+.rs-marks .mark.is-active .pencil-circle {
+  transform: translate(-50%, -50%) scale(calc(var(--ms) * 1.16));
+}
+
+/* The name of the bone under the pointer, on a slip of paper. */
+.bone-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-page-7);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-10) var(--space-8);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  box-shadow: var(--radiology-bone-tip-shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-100);
+  white-space: nowrap;
+}
+
+.bone-tip.flip {
+  translate: calc(-100% - var(--space-32)) 0;
+}
+
+.bone-tip.on {
+  opacity: 1;
+}
+
+.bone-tip b {
+  font: var(--weight-500) var(--text-13) / var(--leading-1-2) var(--f-mono);
+}
+
+.bone-tip span {
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+
+/* ---------- the report sheet ---------- */
+
+.sheet {
+  --flow-pad: var(--space-34);
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-34) var(--space-34) var(--space-40);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  box-shadow: var(--radiology-sheet-shadow);
+  scrollbar-color: var(--radiology-sheet-scrollbar) var(--paper);
+}
+
+.sheet ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.sheet-clip {
+  position: sticky;
+  top: calc(-1 * var(--space-34));
+  z-index: var(--z-page-3);
+  width: var(--space-120);
+  height: var(--space-18);
+  margin: calc(-1 * var(--space-42)) auto var(--space-24);
+  border-radius: 0 0 var(--radius-6) var(--radius-6);
+  background: var(--clip-metal);
+  box-shadow: var(--radiology-sheet-clip-shadow);
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-16);
+  padding-bottom: var(--space-14);
+  border-bottom: var(--space-2) solid var(--ink);
+}
+
+/* The title keeps its line; on a narrow sheet the scan date wraps instead. */
+.sheet-title {
+  flex: none;
+}
+
+.sheet-title .mono-label {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.sheet-title h1 {
+  margin: var(--space-8) 0 0;
+  font: var(--weight-800) clamp(var(--text-42), calc(4vw / var(--z)), var(--text-60)) / var(--leading-0-88) var(--f-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sheet-scan {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-8);
+}
+
+.sheet-scan .mono-label {
+  text-align: right;
+  color: var(--ink-2);
+}
+
+.sheet-date {
+  white-space: nowrap;
+}
+
+.sheet .btn-ghost {
+  color: var(--ink);
+  border-color: var(--ink-a55);
+}
+
+.sheet .btn-ghost:hover {
+  border-color: var(--ink);
+  background: var(--ink-a06);
+}
+
+.sheet .btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--radiology-sheet-button-shadow);
+}
+
+.sheet .btn-primary:hover {
+  background: var(--ink-hover);
+}
+
+.sheet-sum {
+  margin: var(--space-14) 0 var(--space-6);
+  /* Foundation_Fix pending: the 64ch measure token. Until it lands this
+     resolves to no limit. */
+  max-width: var(--radiology-measure-report);
+  font-size: var(--text-15-5);
+  color: var(--ink-2);
+}
+
+.sheet-sum b {
+  color: var(--ink);
+}
+
+/* ---------- report entries ---------- */
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: var(--space-150) minmax(0, 1fr);
+  gap: var(--space-22);
+  padding: var(--space-24) 0 var(--space-26);
+  border-bottom: var(--space-1-5) solid var(--radiology-entry-rule);
+  transition: background-color var(--dur-150);
+}
+
+.entry.is-active {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--radiology-entry-active) 10%,
+    var(--radiology-entry-active) 90%,
+    transparent
+  );
+}
+
+.thumb {
+  position: relative;
+  width: var(--space-150);
+  height: var(--space-180);
+  border-radius: var(--radius-4);
+  box-shadow: var(--radiology-thumb-shadow);
+  margin: var(--space-6) 0 0 var(--space-6);
+}
+
+.thumb-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: var(--z-page-3);
+}
+
+.thumb-mark .pencil-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.thumb-letter {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: var(--space-10);
+  top: var(--space-6);
+  font-size: var(--text-34);
+}
+
+.thumb-edge {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: var(--space-6);
+  bottom: var(--space-6);
+  padding: var(--space-3) var(--space-5);
+  background: var(--radiology-thumb-edge);
+  border-radius: var(--radius-2);
+  font: var(--weight-500) var(--text-8) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
+.entry-name {
+  margin: 0;
+  font: var(--weight-800) var(--text-34) / var(--leading-0-95) var(--f-display);
+}
+
+.entry-name a {
+  text-decoration: none;
+}
+
+.entry-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+}
+
+.entry-ver {
+  font: var(--weight-400) var(--text-13) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.badge-after {
+  padding: var(--space-5) var(--space-8) var(--space-4);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  border-radius: var(--radius-3);
+  white-space: nowrap;
+}
+
+.badge-after.yes {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.badge-after.no {
+  border: var(--space-1-5) dashed var(--ink-a50);
+  color: var(--ink-2);
+}
+
+/* One chip style serves all four reason words, as X draws them. */
+.entry-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+}
+
+.entry-tags li {
+  padding: var(--space-4) var(--space-7) var(--space-3);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+  text-transform: uppercase;
+  border: var(--space-1-5) solid var(--pencil-deep);
+  color: var(--pencil-ink);
+  border-radius: var(--radius-3);
+}
+
+.entry-tags li.tag-plain {
+  border-color: var(--ink-a30);
+  color: var(--ink-2);
+}
+
+.entry-reason {
+  margin: var(--space-10) 0 0;
+  font-size: var(--text-15-5);
+  /* Foundation_Fix pending: the 60ch measure token. Until it lands this
+     resolves to no limit. */
+  max-width: var(--radiology-measure-reason);
+}
+
+.entry-facts {
+  display: grid;
+  grid-template-columns: var(--space-120) minmax(0, 1fr);
+  gap: var(--space-12) var(--space-22);
+  margin: var(--space-16) 0 0;
+}
+
+.entry-facts > div {
+  display: contents;
+}
+
+.entry-facts dt {
+  padding-top: var(--space-3);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.entry-facts dd {
+  margin: 0;
+  font-size: var(--text-15);
+}
+
+.ef-pulse dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+}
+
+.ef-pulse b {
+  font: var(--weight-800) var(--text-30) / var(--leading-0-9) var(--f-display);
+}
+
+.ef-last {
+  display: block;
+  margin-top: var(--space-2);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-2) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.entry-fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-18);
+}
+
+.entry-advice {
+  margin: var(--space-12) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+  /* Foundation_Fix pending: the 64ch measure token, as on .sheet-sum. */
+  max-width: var(--radiology-measure-report);
+}
+
+.entry-advice .hand-note {
+  font-size: var(--text-22);
+  -webkit-text-stroke: var(--space-4) var(--paper);
+  color: var(--pencil-deep);
+}
+
+.entry-advice code {
+  color: var(--ink);
+}
+
+/* ---------- Pulse as a step wedge ---------- */
+
+/* Each cell's density --d comes from the markup. The colour is the bone,
+   or the ink on paper, at that density. */
+.wedge {
+  grid-column: 1 / -1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: var(--space-2);
+  width: var(--space-130);
+  height: var(--space-10);
+}
+
+.wedge i {
+  background: color-mix(in srgb, var(--bone) calc(var(--d) * 100%), transparent);
+  opacity: 0.28;
+}
+
+.wedge i.on {
+  opacity: 1;
+}
+
+.sheet .wedge i {
+  background: color-mix(in srgb, var(--ink) calc(var(--d) * 100%), transparent);
+}
+
+.wedge-tick {
+  position: absolute;
+  top: calc(-1 * var(--space-5));
+  bottom: calc(-1 * var(--space-5));
+  width: var(--space-3);
+  border-radius: var(--radius-2);
+  background: var(--pencil);
+  transform: translateX(-50%);
+}
+
+/* ---------- the Heartbeat as an ECG strip ---------- */
+
+.ecg {
+  margin: 0;
+}
+
+.ecg svg {
+  display: block;
+  width: 100%;
+  max-width: var(--space-420);
+  height: var(--space-62);
+}
+
+.ecg-grid line {
+  stroke: var(--bone-a07);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ecg-grid line.major {
+  stroke: var(--radiology-ecg-major);
+}
+
+.ecg-trace {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ecg-flat {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.ecg-year {
+  font: var(--weight-500) var(--text-9) var(--f-mono);
+  fill: var(--bone-3);
+}
+
+.ecg-paper .ecg-grid line {
+  stroke: var(--radiology-ecg-paper-grid);
+}
+
+.ecg-paper .ecg-grid line.major {
+  stroke: var(--radiology-ecg-paper-major);
+}
+
+.ecg-paper .ecg-trace {
+  stroke: var(--ink);
+}
+
+.ecg-paper .ecg-flat {
+  stroke: var(--pencil-deep);
+}
+
+.ecg-paper .ecg-year {
+  fill: var(--ink-2);
+}
+
+/* ---------- small screens ---------- */
+
+/* --bp-narrow: the lightbox and the report stack, and the page scrolls. */
+@media (max-width: 1023px) {
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+    padding: var(--space-14) var(--space-14) var(--space-130);
+    gap: var(--space-20);
+  }
+
+  .rs-film-col {
+    height: min(calc(62svh / var(--z)), var(--space-640));
+  }
+
+  .sheet {
+    overflow: visible;
+  }
+
+  .sheet-clip {
+    position: relative;
+    top: 0;
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .result {
+    padding: var(--space-8) var(--space-8) var(--space-40);
+    gap: var(--space-16);
+  }
+
+  .rs-film-col {
+    height: var(--space-470);
+    padding: var(--space-8);
+  }
+
+  .rs-film .edge-top {
+    left: var(--space-40);
+    right: var(--space-40);
+    font-size: var(--text-9);
+  }
+
+  .rs-stamp {
+    left: var(--space-14);
+    top: auto;
+    bottom: var(--space-12);
+    scale: 0.6;
+    transform-origin: 0 100%;
+  }
+
+  .rs-marks .mark .pencil-circle {
+    scale: 0.8;
+  }
+
+  .rs-marks .mark-letter {
+    font-size: var(--text-28);
+  }
+
+  .bone-tip {
+    max-width: var(--space-210);
+    white-space: normal;
+  }
+
+  .sheet {
+    padding: var(--space-30) var(--space-16) var(--space-26);
+  }
+
+  .sheet-clip {
+    margin: calc(-1 * var(--space-38)) auto var(--space-20);
+  }
+
+  .sheet-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-14);
+  }
+
+  .sheet-title h1 {
+    font-size: var(--text-40);
+    white-space: normal;
+  }
+
+  .sheet-title .mono-label {
+    white-space: normal;
+  }
+
+  .sheet-scan {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+  }
+
+  .sheet-scan .mono-label {
+    text-align: left;
+  }
+
+  .entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-14);
+    padding: var(--space-22) 0 var(--space-24);
+  }
+
+  .entry .thumb {
+    width: calc(100% - var(--space-12));
+    height: var(--space-150);
+  }
+
+  .entry-name {
+    font-size: var(--text-30);
+  }
+
+  .entry-facts {
+    grid-template-columns: var(--space-82) minmax(0, 1fr);
+    gap: var(--space-10) var(--space-12);
+  }
+
+  .entry-fixes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry-fixes .btn {
+    width: 100%;
+  }
+}
