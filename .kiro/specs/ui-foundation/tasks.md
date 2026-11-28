@@ -4,7 +4,7 @@
 
 This plan rebuilds `apps/web` in the three stages of the design's "Build order and shared files". Stage 1 (tasks 1 to 10) writes every shared file in full: the packages, the Data_Module and its types, every Design_Token and Design_Steering, the shared CSS and `ui/` parts, the app state, the whole route table, the screen registry with a stub per screen folder, every shell part, the Film_Engine with every Film_View option, and the wiring in `App.tsx` and `main.tsx`. Stage 2 (tasks 11 to 17) builds the six screens. Each screen task changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Stage 3 (tasks 18 to 21) writes the end-to-end tests, runs the X_Comparison and the Perf_Check, and runs the done check.
 
-The implementation language is TypeScript with React, as the design sets. All work lands on the branch `p1/ui-foundation` and in one Web_PR. Tick each task in this file in that same pull request.
+The implementation language is TypeScript with React, as the design sets. All work is on the branch `p1/ui-foundation`. Each top-level task ends with a commit and a push to that branch. The spec has one Web_PR, and each task is ticked in this file in that pull request.
 
 Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correctness Properties and no property-based test tasks. The only tests are the three Flow_Tests in CI (scan, revive and Back) and the local X_Comparison, written in the last tasks once the screens work end to end. The Perf_Check is a local measurement. No test task is optional.
 
@@ -122,7 +122,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - `src/shell/StepLine.tsx`: an ordered list labelled "Steps" with the five steps of 19.10, `aria-current="step"` on the current one and the next step named, carrying `data-rd="RD3"`. Where X lacks one on a screen, draw it from X's mono labels and pencil marks: the steps as mono labels, a pencil tick on done steps, a pencil circle on the current one, and "Next: `<next step>`" in the pencil hand (19.12)
     - `src/shell/BeingBuilt.tsx`: X's phase 1 screen with the unexposed film, the Room's floor, "`<screen name>`: being built.", the Room's pencil line, X's detail text, "Unexposed film · `<path>`", the Primary_Action "Back to the `<owner>`/`<name>` film" on a repo route (with a ghost "Back to radiology" beside it) or "Back to radiology" otherwise, and the Guide_Note "Wrong floor. Try radiology." (mood empty)
     - End with the root checks, including `npm run test:e2e`
-    - _Requirements: 11.11, 15.1, 15.2, 19.9, 19.10, 19.12, 26.1, 26.2, 26.3, 26.4_
+    - _Requirements: 11.11, 15.1, 15.2, 19.9, 19.10, 19.12, 26.1, 26.2, 26.3, 26.4, 26.5_
 
   - [x] 7.6 Write the Page_Stage and the Veil
     - `src/shell/PageStage.tsx`: on a route `key` change, measure the current page once, close any open `dialog` in it, render the old page as `out` (fixed at its box, `inert`, `aria-hidden="true"`, `pointer-events: none`, on top) and the new page as `in`, taking input at once. Scroll the window to the top
@@ -163,11 +163,22 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
   - _Requirements: 2.1, 2.2, 2.3, 2.6, 3.4, 5.9, 5.11, 5.12, 16.1, 16.6, 16.7, 17.9, 17.10, 18.4_
 
-- [ ] 10. Checkpoint: the foundation works
+- [-] 10. Checkpoint: the foundation works
+  - Before this checkpoint closes, make these foundation fixes in the shared files. Each one follows X at the X_Commit (1.9, 1.10)
+  - Token greps: the CSS grep skips each `@media` and `@container` line that carries a comment naming its breakpoint token, and the script grep matches timing keys and timer calls as whole words only. Both greps in the design's Design tokens section return nothing (4.13, 4.14, 4.15)
+  - Engine start-up: remove the pixel readback and keep the warm-up draw, so Chromium logs no "GPU stall due to ReadPixels" warning (16.8, 17.11)
+  - Sign out: replace the current history entry with `/` instead of pushing it (6.11, 10.10)
+  - Blank film: under Reduced_Motion, show its scan line still at the top of the film (16.10, 18.1)
+  - Focus ring: a 3 px `--pencil` outline 2 px from the element (16.2)
+  - Root zoom: add X's large-monitor root zoom as Design_Tokens with the values and limits of 4.17, and apply it to the whole page. The film pixel ratio is the device pixel ratio times that zoom, capped at 2, or at 1.5 on the narrow or coarse query (4.17, 17.3)
+  - Stacking: set the stacking tokens to X's values: the leaving page 30, the Veil 35, the Guide 45, the Account_Menu 60 and the Guide during a Toast 70, with every Dialog in the top layer through `showModal` (4.16)
+  - Edge_Strip: between 641 px and 1023 px, give each link a tap area at least 44 px tall through invisible padding or a pseudo-element. The drawn strip stays 36 px tall (9.1, 9.9, 16.5)
+  - Missing files: the built Landing requests no file that is not there, so the browser logs no 404, for example for the favicon (16.8)
+  - Add each new or changed token to both `tokens.css` and Design_Steering
   - Run the root checks. Skip `npm run test:e2e` until task 18.1
-  - Run the two token greps in the design's Design tokens section and expect no output from either
   - By hand, in `npm run preview` run in your own terminal: every route shows its stub or the Being_Built_Screen with the right title, Edge_Strip and lit lift button; Back and Forward move through the visited routes; a reload keeps the screen and the Session
   - Ensure all tests pass, ask the user if questions arise.
+  - _Requirements: 1.9, 1.10, 4.13, 4.14, 4.15, 4.16, 4.17, 6.11, 9.1, 9.9, 10.10, 16.2, 16.5, 16.8, 16.10, 17.3, 17.11, 18.1_
 
 - [ ] 11. Build the Landing
   - [ ] 11.1 Build the Landing hero
@@ -190,64 +201,70 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 
 - [ ] 12. Build the Sign_In_Screen and the Callback_Screen
   - Changes only files in `src/screens/sign-in/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
-  - The three Sign_In_Screen states of the design's table, word for word from X, with "Sign in with GitHub" to `/auth/callback` and the Way_Back "Back to radiology" to `/` in every state
+  - The three Sign_In_Screen states of the design's table, word for word from X, with "Sign in with GitHub" to `/auth/callback` ("Try again" in the error state)
+  - In every state, the Way_Back "Back to the front page" to `/` and the Step_Line at step 1 with the next step named, as X has them at the X_Commit
   - The Callback_Screen: "Signing you in.", the wristband printer with `acme-dev` and "Sam Okafor · admitted 27 Nov 2026" (band in over 1.4 s in 28 steps, lines 0.18 s apart, the lamp blinking), and the "Next:" link. It signs the Session in on mount and, after 2.6 s (1.4 s under Reduced_Motion), replaces its entry with `/repos` if installed or `/install` otherwise. The timer clears on unmount
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.11, 4.12, 6.2, 7.3, 7.8, 11.11, 19.1, 19.3, 19.4, 19.13, 21.1, 21.2, 21.3, 21.4, 21.5_
+  - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 7.3, 7.8, 11.11, 19.1, 19.3, 19.4, 19.11, 19.13, 21.1, 21.2, 21.3, 21.4, 21.5_
 
 - [ ] 13. Build the Install_Screen
   - Changes only files in `src/screens/install/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
   - "What may Lich do?" with forms C-1 and C-2 as radio inputs in a fieldset, C-2 chosen first and marked "Recommended". The chosen form signs "Sam Okafor" over 0.55 s in 12 steps, and the other shows "Sign this one instead"
-  - "Continue to GitHub" with the Way_Back in the same row ("Back to repos" if installed, else "Back to radiology"). On click the button reads "Opening GitHub", is disabled, and after 900 ms (200 ms under Reduced_Motion) the entry is replaced with `?state=installed`
-  - `?state=installed`: "Installed on 4 repos.", the repo line, the stamp "Filed", "Open the film cabinet", "Change the access", the Session marked installed and the success Guide_Note
+  - The Primary_Action "Continue to GitHub" with the Way_Back "Back to the front page" to `/` in the same row, whether or not the Session is installed. On click the button reads "Opening GitHub", is disabled, and after 900 ms (200 ms under Reduced_Motion) the entry is replaced with `?state=installed`
+  - The Step_Line at step 1 with the next step named, in the default state only
+  - `?state=installed`: "Installed on 4 repos.", the repo line, the stamp "Filed", the Primary_Action "Open the film cabinet" to `/repos`, the Way_Back "Change the access" to `/install`, the Session marked installed and the success Guide_Note
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.11, 4.12, 6.2, 7.4, 7.8, 19.1, 19.5, 19.13, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
+  - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 7.4, 7.8, 19.1, 19.5, 19.11, 19.13, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
 
 - [ ] 14. Build the Repos_Screen
   - Changes only files in `src/screens/repos/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
-  - The default state from the design's table: "Film cabinet.", the line, the search "Find a repo", "Install on more repos", the Way_Back "Back to radiology" in the tools row, the Step_Line at step 1, the drawer "ACME A to Z" with four jackets and the Sample_Stamp
+  - The default state from the design's table: "Film cabinet.", the line, the search "Find a repo", "Install on more repos", the Step_Line at step 1 with the next step named, the drawer "ACME A to Z" with four jackets and the Sample_Stamp
+  - No in-page Way_Back in any state, because X has none here at the X_Commit
   - Each jacket is one large link with X's small film and verdict, to its Scanning_Screen when never scanned or failed, else to its Result_Screen
-  - The first visit of a page load shows the loading state for 900 ms unless Reduced_Motion. `?state=loading`, `?state=empty` (no stamp, search disabled) and `?state=nomatch` (search text `acme/payroll`, "Clear the search", "Install on that repo") as the design's table sets. Typed search filters on the lower-cased trimmed text
+  - The first visit of a page load shows the loading state for 900 ms unless Reduced_Motion. `?state=loading`, `?state=empty` (the Primary_Action "Install the GitHub App", no stamp, search disabled) and `?state=nomatch` (search text `acme/payroll`, the Primary_Action "Clear the search", "Install on that repo") as the design's table sets. Typed search filters on the lower-cased trimmed text
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
-  - _Requirements: 1.5, 4.11, 4.12, 11.11, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
+  - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
 
 - [ ] 15. Build the Scanning_Screen
   - [ ] 15.1 Build the scan and its finish
     - Changes only files in `src/screens/scanning/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
-    - The machine "Lich Radiology unit 2" with its lamp, the Film_View (`mode: "full"`, fractures only for the repo's dead packages), the pencil marks, edge print and Sample_Stamp; the repo name as `h1`, the Step_Line at step 1, the counter, the step log from `scanFor()` and the found list; the Way_Back "Back to repos" in the side action row while exposing
+    - The machine "Lich Radiology unit 2" with its lamp, the Film_View (`mode: "full"`, fractures only for the repo's dead packages), the pencil marks, edge print and Sample_Stamp; the repo name as `h1`, the Step_Line at step 1 with the next step named, the counter, the step log from `scanFor()` and the found list
+    - The Way_Back "Your repos" to `/repos` at the foot of the scan side, in every state, as X has it at the X_Commit
     - One 4.8 s timeline: bones in build order with the scan line under the newest, the counter to the package count in 60 steps, step `i` done at `i/5`, each fracture circled as its bone shows, and the jaw opening 0.42 rad over 0.16 s and closing once at the first fracture
     - Done: "Film ready. Open it now" and, after 1,100 ms (1,600 ms under Reduced_Motion), replace with the Result_Screen, or mark the entry `done: true` and call `back()` when it has `returnTo`. An entry revisited with `done: true` shows the finished film and does not move on
     - Leaving early calls `toastLater` for 2.4 s with "`<owner>/<name>`: 3 fractures found." (or "1 fracture found", or "clean film") and "See the film". Under Reduced_Motion show the finished state at once
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.11, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
+    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
 
   - [ ] 15.2 Build the failure states and the lockfile Dialog
     - Same file ownership as 15.1
     - `acme/legacy-cron`: the fogged blank film, X's title and text, "Show how to add one", "Back to repos" and step 1 failed with "No package-lock.json found."
     - `LockfileDialog.tsx`: the Dialog "Add a package-lock.json" with "Lich radiology · Note 4", X's steps, `npm install --package-lock-only`, "I added it. Scan again" and "Close"
     - `?state=access-lost`, `?state=rate-limited` (countdown from 2:00 and the disabled "Try again in `<m:ss>`" that becomes "Try again" at 0:00) and `?state=error`, each with X's film reveal, copy, buttons, failed step and Guide_Note from the design's table
+    - Each failure state keeps the Way_Back "Your repos" at the foot of the scan side, and also shows its Primary_Action and its "Back to repos" button, as X has both
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.11, 4.12, 11.11, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
+    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 13.6, 19.7, 19.13, 24.8, 24.9, 24.10, 24.11, 24.12_
 
 - [ ] 16. Build the Result_Screen
   - [ ] 16.1 Build the film and the report sheet
     - Changes only files in `src/screens/result/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
-    - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`", the Way_Back ("Back to repos" signed in, "Back to radiology" signed out) and the Step_Line at step 2
+    - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`" and the Step_Line at step 2 with the next step named
+    - The sticky row at the foot of the report sheet, as X has it at the X_Commit: the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route
     - The arrival timeline as the design sets it, with the 22-step scan line
     - Fine pointer picking with a 6 px tolerance and X's tip text; a click on a dead bone pushes its package route. Touch shows the name for 2.6 s and opens a dead package
     - Each entry shows the package's Reason_Words from the Data_Module, out of the four: "advisory", "deprecated", "archived" and "stale". `url-regex` shows "advisory" and "stale"
     - Each entry in `Entry.tsx`, with `Heartbeat.tsx` (the ECG strip from the 52 points, ending in a flatline, with "Last release `<date>`") and `StepWedge.tsx` (Pulse with ten steps). Fix buttons to `?pick=<fix>`, the recommended one primary, "Replace with undici" for `request`
     - Headings "Three fractures." and "One fracture.", and the Guide_Notes in the bottom left, including "903 bones. One broken. Start with B." for `acme/old-admin` (RD4)
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.11, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
+    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
 
   - [ ] 16.2 Build the clean, loading and failed-scan states
     - Same file ownership as 16.1
-    - `acme/billing-api`: "Clean film.", X's line, "Nothing to set.", the checks list, "Scan another repo", "Browse the afterlife" and the success Guide_Note
-    - `?state=loading`: "Developing.", three blank entries "Developing film `<i>` of 3", a dark film, and the Guide_Note "Developing the film." that changes to "Reading `<packages>` packages." after 4 s
+    - `acme/billing-api`: "Clean film.", X's line, "Nothing to set.", the checks list, "Browse the afterlife" and the success Guide_Note. The sticky row holds the Way_Back "Your repos" and the Primary_Action "Scan another repo" to `/repos`
+    - `?state=loading`: "Developing.", three blank entries "Developing film `<i>` of 3", a dark film, and the Guide_Note "Developing the film." that changes to "Reading `<packages>` packages." after 4 s. The sticky row is hidden while loading
     - `acme/legacy-cron`: replace the entry with its Scanning_Screen
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 4.11, 4.12, 6.2, 19.8, 19.13, 25.10, 25.11, 25.12_
+    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 19.8, 19.13, 19.14, 25.10, 25.11, 25.12_
 
 - [ ] 17. Checkpoint: the six screens work end to end
   - Run the root checks. Skip `npm run test:e2e` until task 18.1
@@ -329,17 +346,19 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Run `git diff --name-only origin/main` and confirm the diff holds only the design's file tree, `.kiro/steering/design.md`, the root `package.json`, `package-lock.json` and this spec's files, and that no file was copied from X
     - Run `git status --porcelain` in X's folder and confirm X has no change beyond its git-ignored build output
     - Check the diff for secrets and `.env` files
-    - _Requirements: 1.1, 1.2, 2.3, 2.4, 2.5, 3.4, 4.5, 29.10, 30.5_
+    - Confirm that every place where the Web_App differs from X is a Recorded_Difference in the design, with its reason and region, and that the design names each point the sources leave silent with the choice made
+    - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 1.8, 2.3, 2.4, 2.5, 3.4, 4.5, 29.10, 30.5_
 
   - [ ] 21.2 Prepare the Web_PR text, tick the tasks and commit
     - Write the Web_PR text in the task report, not as a file. Title: a short imperative sentence such as `Add the UI foundation and first six screens`, with no AI credit line, co-author trailer or emojis
     - State the X_Comparison result as "`<n>` of `<n>` screenshots match" with the X_Commit, the Perf_Check table for both apps, each Recorded_Difference with its reason and whether it is open or closed at the X_Commit, and each element the X_Comparison hid or "The X_Comparison hid nothing."
     - State the Windows results from task 21.1. Add empty result lines for `npm run dev` in `apps/web` on Windows and macOS and for the root commands on macOS, which a team member fills in by hand, and for the Preview_Deployment checks of task 21.3
-    - Tick the finished tasks in this file. Stage files by name and commit with a short imperative subject and no AI credit line or co-author trailer. Do not push, open the pull request or merge
+    - Tick the finished tasks in this file. Stage files by name and commit with a short imperative subject and no AI credit line or co-author trailer
+    - Merge the latest `origin/main` into `p1/ui-foundation`, run the root checks again, then push. Do not open the pull request or merge it
     - _Requirements: 30.2, 30.3, 30.5, 30.6, 30.7, 30.8_
 
   - [ ] 21.3 Checkpoint: CI and the Preview_Deployment on the Web_PR
-    - Runs after the user pushes `p1/ui-foundation` and opens the Web_PR
+    - Runs after the user opens the Web_PR from `p1/ui-foundation`
     - CI passes on every job on Node 22 and Node 24, including the E2E_Run with the Flow_Tests
     - If CI shows Chromium warnings about drawing WebGL in software, add those exact message texts to the shared console check's list, and nothing else. The check still fails on every other console error or warning
     - The Preview_Deployment serves the Landing at `/`, serves `/repos` and `/repo/acme/linkboard` on a direct load, and answers `/api/health` with status 200 and `{"ok":true}`
@@ -353,7 +372,8 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 - Screen tasks 11 to 16 can run in parallel. Each changes only files in its own folder under `src/screens/`, so screen tasks in one wave share no files. Task 3 writes every screen's token block, and no screen task edits `tokens.css` or Design_Steering (Requirement 4.12).
 - **Foundation_Fix.** If a screen task finds a Design_Token the foundation missed, the token goes into a Foundation_Fix: a small change that touches only `tokens.css` and `.kiro/steering/design.md`. It merges to `main` first, and the screen branch then merges `main` (Requirement 4.11). Any other gap in a shared file goes into its own small foundation change in the same way.
 - Task 19.3 runs against the X_Commit `68b2ec8`, and task 20.2 runs after it.
-- Requirements 1.3, 1.4 and 1.7 are met by the design document itself. Requirement 1.8 holds because every task writes its own code from X's values, and task 21.1 checks that no file was copied.
+- Requirements 1.3, 1.4 and 1.7 are met by the design document itself, and task 21.1 checks them. Requirement 1.8 holds because every task writes its own code from X's values, and task 21.1 checks that no file was copied.
+- Where a task follows X at the X_Commit over a higher source, it cites 1.9 and 1.10. Tasks 1 to 9 are done as first written. Task 10 brings the shared files in line with the later criteria 4.13 to 4.17, 6.11, 9.9, 16.2 and 16.10.
 - `npm run dev` is a long-running process, so it is run by hand in a developer's own terminal and never by a task.
 
 ## Task Dependency Graph

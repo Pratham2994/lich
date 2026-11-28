@@ -12,6 +12,8 @@ The work has three parts:
 
 The design follows X closely because the X_Comparison checks it pixel by pixel. Our code is written fresh for this repo. No file is copied from X. Values that the screenshots depend on (tokens, copy, timings, easing names, SVG shapes, shader maths and the skeleton's build rules) are taken from X as reference data and typed into our own modules. This is how Requirement 1.1 (our own code) and Requirement 1.6 (match X) hold together.
 
+**X at the X_Commit wins (D18, 1.9, 1.10).** Wherever this design differs from X at the X_Commit `68b2ec8`, the Web_App follows X. There are two exceptions: X breaks an accessibility requirement, or X breaks the real-facts rule (Requirement 8.15). In those two cases this design wins and the difference is a Recorded_Difference. A place where the Web_App follows X over a higher source is not a Recorded_Difference. The sections below already follow X for the Way_Back and the Step_Line, sign out, the still scan line under Reduced_Motion, the focus ring, the film pixel ratio, the large-monitor root zoom, the stacking order and the edge strip's tap areas.
+
 The Data_Module maps the `@lich/core` types to the View_Types. Core is on `main` at commit `0390d93` (P1). The section "Core types (P1)" under Data_Module says how the branch picks it up.
 
 ### Where every source is silent (Requirement 1.7)
@@ -34,7 +36,8 @@ The Data_Module maps the `@lich/core` types to the View_Types. Core is on `main`
 
 ```
 apps/web/
-├─ index.html                 lang en-GB, X's title and theme colour
+├─ index.html                 lang en-GB, X's title and theme colour, the icon link
+├─ public/favicon.svg         the app's own icon (see Favicon)
 ├─ vite.config.ts             React plugin, first-faces preload plugin, preview port 4173
 ├─ playwright.config.ts       Flow_Tests (CI): testDir e2e/flows
 ├─ playwright.x.config.ts     X_Comparison (local)
@@ -252,7 +255,7 @@ Rules:
 | "Continue to GitHub" to `/install?state=installed` after 900 ms | replace | 6.2 |
 | Scanning_Screen to Result_Screen when the scan is done | replace, or `back()` for "Scan again" (below) | 6.2, 6.6 |
 | Result_Screen of a repo whose last scan failed to its Scanning_Screen | replace | 6.2, 25.12 |
-| Sign out from the Account_Menu | push `/` | 10.10 |
+| Sign out from the Account_Menu | replace with `/`, as X does | 6.11, 10.10 |
 | Screen_State changes on the same path (search text, chosen form) | none | |
 
 **"Scan again" (RD5).** The "Scan again" link on a Result_Screen pushes the Scanning_Screen with `returnTo` set to the Result path. When that scan is done, the Scanning_Screen marks its own entry `done: true` with `replaceState` and calls `back()`. The visitor lands on the same Result_Screen entry they came from, with no second entry for that path. The finished scanning entry stays as the Forward entry. If the visitor goes Forward to it, the screen sees `done: true` and shows the finished film with "Open it now", without moving on (source silent, see the Overview table).
@@ -313,8 +316,9 @@ Naming:
 - **Shared core tokens keep X's names**: `--wall`, `--wall-2`, `--bezel`, `--bezel-hi`, `--bezel-lo`, `--light`, `--light-off`, `--film`, `--bone`, `--bone-2`, `--bone-3`, `--pencil`, `--pencil-deep`, `--pencil-ink`, `--ink`, `--ink-2`, `--paper`, `--paper-2`, `--steel`, `--room-radiology`, `--room-lobby`, `--room-morgue`, `--room-seance`, `--room-darkroom`, `--room-archive`, `--f-display`, `--f-body`, `--f-mono`, `--f-hand`, `--edge-strip-h`, `--lift-w`, `--ease-out`, `--ease-snap` (4.6).
 - **Room tokens** are named `--<room>-<what>`, for example `--lobby-band-paper` or `--radiology-jacket-tab`. Lobby covers sign in, callback and install. Radiology covers the Landing, repos, scanning and the result.
 - **Scales.** Lengths and type sizes repeat across rooms, so they form shared scales named by value: `--space-14` is `14px`, `--text-10-5` is `10.5px`. Durations follow the same idea, `--dur-160` is `160ms`.
-- **Breakpoints.** CSS custom properties cannot sit inside a media query, so the breakpoint tokens (`--bp-narrow: 1023px`, `--bp-phone: 640px`, `--bp-short: 800px`) are listed in Design_Steering and the tokens file, and each `@media` rule carries a comment naming its token. `src/shell/hooks.ts` builds its `matchMedia` queries from the same three numbers (4.7).
-- **Stacking order.** `--z-<layer>` tokens: page 1 to 8, guide 35, edge strip 40, lift 41, veil 45, menu 46, toasts 60, dialog 70, skip link 100, as X uses them.
+- **Breakpoints.** CSS custom properties cannot sit inside a media query, so the breakpoint tokens (`--bp-narrow: 1023px`, `--bp-phone: 640px`, `--bp-short: 800px`) are listed in Design_Steering and the tokens file, and each `@media` or `@container` rule that writes a number carries a comment naming its token, on the line above or on the same line. `src/shell/hooks.ts` builds its `matchMedia` queries from the same three numbers (4.7).
+- **Stacking order (4.16).** `--z-<layer>` tokens with X's values: the parts inside one page or film 1 to 8, the leaving page of the Page_Stage 30, the Veil 35, the edge strip 40, the lift 41, the Guide 45, the Account_Menu 60, the Guide while it holds Toasts 70 and the skip link 100. A Dialog has no z-index. `showModal()` puts it in the browser's top layer, above all of these.
+- **Large-monitor root zoom (4.17).** `--zoom-large` 1.125 at widths of 1800 px or more and heights of 1000 px or more, `--zoom-larger` 1.2 at 1800 px or more and 1150 px or more, `--zoom-largest` 1.333 at 2200 px or more and 1250 px or more, and 1 elsewhere. Each rule sets `--z` and `zoom` on `:root`, as X does. Viewport units are divided by `--z`, and the Film_Engine reads the same factor (see Film_Engine).
 
 **File order.** `tokens.css` is ordered by role, then by group (Shared, Lobby, Radiology), then, inside a Room group, by screen, with a comment heading each block. Foundation work writes every block, including each screen's block, before any screen task starts. Screen tasks never edit `tokens.css` or Design_Steering. If a screen task needs a token that was missed, a Foundation_Fix adds it to that screen's block in `tokens.css` and to the same group in Design_Steering. The Foundation_Fix merges to `main`, and the screen branch then merges `main` (4.11, 4.12, D17).
 
@@ -330,10 +334,21 @@ Naming:
 
 Design_Steering lists which token or named constant each motion uses.
 
-**Check.** A task review runs these two greps and expects no output from either:
+**Check (4.13 to 4.15).** A task review runs two checks from the repo root and expects no output from either. Both are Node one-liners, so they run the same on Windows, macOS and Linux, in PowerShell or a POSIX shell. They hold no `"`, `$`, `!` or backtick inside the quoted script, so neither shell rewrites them. They need Node 20 or later for `readdirSync` with `recursive`, which Node 22 and Node 24 have.
 
-- `git grep -nE "#[0-9a-fA-F]{3,8}\b|[0-9.]+(px|ms|s)\b|rgba?\(" -- "apps/web/src/**/*.css" ":!apps/web/src/styles/tokens.css"`
-- `git grep -nE "(duration|ease|delay|stagger|repeatDelay)\s*:\s*['\"0-9.]|(setTimeout|setInterval)\([^,]+,\s*[0-9]" -- "apps/web/src/**/*.ts" "apps/web/src/**/*.tsx"`
+The CSS check prints every line in a stylesheet under `apps/web/src`, except `tokens.css`, that holds a hex colour, an `rgb()` or `rgba()` colour, or a number with `px`, `ms` or `s`. It skips an `@media` or `@container` line when the line itself, or the comment that ends on the line just above it, names a breakpoint token (`--bp-`). A media query cannot read a custom property, so those lines must write the number (4.14).
+
+```
+node -e "const fs=require('fs'),p=require('path'),d='apps/web/src',v=/#[0-9a-fA-F]{3,8}\b|[0-9.]+(px|ms|s)\b|rgba?\(/,m=/^\s*@(media|container)\b/;for(const f of fs.readdirSync(d,{recursive:true})){if(f.endsWith('.css')===false||p.basename(f)==='tokens.css')continue;const L=fs.readFileSync(p.join(d,f),'utf8').split(/\r?\n/);L.forEach((l,i)=>{if(v.test(l)===false)return;if(m.test(l)){let c=l,j=i-1;if(j>=0&&L[j].trim().endsWith('*/')){while(j>=0){c+=L[j];if(L[j].includes('/*'))break;j--}}if(c.includes('--bp-'))return}console.log(p.join(d,f)+':'+(i+1)+': '+l.trim())})}"
+```
+
+The script check prints every line in a `.ts` or `.tsx` file under `apps/web/src` where a timing key (`duration`, `ease`, `delay`, `stagger`, `repeatDelay`) is followed by a colon and a quote or a digit, or where `setTimeout` or `setInterval` gets a raw number. Each key and each timer name must start at a word boundary (`\b`), so a longer name such as `lastRelease` does not match `ease` (4.15). `\x22` in the pattern is the double quote.
+
+```
+node -e "const fs=require('fs'),p=require('path'),d='apps/web/src',r=/\b(duration|ease|delay|stagger|repeatDelay)\s*:\s*['\x220-9.]|\b(setTimeout|setInterval)\([^,]+,\s*[0-9]/;for(const f of fs.readdirSync(d,{recursive:true})){if((f.endsWith('.ts')||f.endsWith('.tsx'))===false)continue;fs.readFileSync(p.join(d,f),'utf8').split(/\r?\n/).forEach((l,i)=>{if(r.test(l))console.log(p.join(d,f)+':'+(i+1)+': '+l.trim())})}"
+```
+
+On the code at design time, both checks print nothing. Every `@media` and `@container` rule in `base.css` and `shell.css` that writes a number has a comment on the line above that names its token, and the two `prefers-reduced-motion` rules hold no number. The only lines the old script grep found were the `lastRelease` fields in `src/lib/api.ts` and `src/lib/extras.ts`, which the word boundary now skips.
 
 **Design_Steering** (`.kiro/steering/design.md`, front matter `inclusion: fileMatch` and `fileMatchPattern: "apps/web/**"`) lists every token by name and value (4.1, 4.2). Its sections, each token in exactly one (4.8):
 
@@ -355,11 +370,13 @@ The morgue, séance, darkroom and archive groups are added by their own specs.
 <Guide/>                                      fixed corner, holds the Toasts
 ```
 
-Focus shows a 3 px `--pencil` outline 3 px from the element (16.2). At widths up to 1023 px every control is at least 44 px tall (16.5).
+Focus shows a 3 px `--pencil` outline with a 2 px offset from the element, as X does (16.2). At widths up to 1023 px every control has a tap area at least 44 px tall (16.5). On the Edge_Strip that tap area reaches past the drawn strip (see Edge_Strip).
 
 ### Edge_Strip (`src/shell/EdgeStrip.tsx`)
 
-A `header` with a `nav` labelled "Where you are" and an ordered list (9.2). `items(route, session)` returns the list for the route, with X's labels from X's `src/shell/EdgeStrip.tsx` (9.3 to 9.6). Items with an `href` are links; the current item is a `span` with `aria-current="page"` (9.8). "Lich radiology" links to `/repos` while signed in and to `/` while signed out (9.7). The strip is 36 px tall on a desktop and 44 px tall on a phone, where it scrolls sideways (9.1). Items after the third carry X's `es-extra` behaviour on narrow screens.
+A `header` with a `nav` labelled "Where you are" and an ordered list (9.2). `items(route, session)` returns the list for the route, with X's labels from X's `src/shell/EdgeStrip.tsx` (9.3 to 9.6). Items with an `href` are links; the current item is a `span` with `aria-current="page"` (9.8). "Lich radiology" links to `/repos` while signed in and to `/` while signed out (9.7). The strip is 36 px tall at widths of 641 px or more, which includes the tablet range from 641 px to 1023 px, as X has it. At 640 px or less it is 44 px tall and scrolls sideways (9.1). Items after the third carry X's `es-extra` behaviour on narrow screens.
+
+**Tap areas from 641 px to 1023 px (9.9, 16.5).** Each link in the strip gets a tap area at least 44 px tall while the drawn strip stays 36 px tall. A transparent `::before` on the link, centred on it and 44 px tall, takes the pointer. It is absolutely placed, so it changes neither the layout nor any pixel, and the X_Comparison still sees X's strip. Where a pseudo-element is already in use on a link, invisible padding with an equal negative margin does the same job. The strip's own overflow must not clip the larger area.
 
 ### Lift_Panel and Account_Menu (`src/shell/LiftPanel.tsx`, `AccountMenu.tsx`)
 
@@ -367,7 +384,7 @@ A `header` with a `nav` labelled "Where you are" and an ordered list (9.2). `ite
 - Three buttons, top to bottom: "How it works" (G, `/how-it-works`, lit only on that route), "Scan" (B1, `/repos` signed in or `/` signed out, lit in radiology) and "Revivals" (B5, `/afterlife`, lit in archive). A lit button has `aria-current="page"` (10.3, 10.4).
 - **Floor tick.** When the target floor changes, an interval steps the display through G, B1, B2, B3, B4, B5, one floor per step, each step lasting the shorter of 150 ms and 520 ms divided by the number of steps. The up or down arrow stays lit until 260 ms after the last step. Under Reduced_Motion the display jumps at once (10.5, 10.6).
 - Signed out: a "Sign in" link to `/sign-in` (10.7). Signed in: an "Account" button with the initials "SO", `aria-expanded`, opening the Account_Menu (10.8).
-- The Account_Menu shows "Signed in as" `acme-dev`, "Manage repos on GitHub" (new tab, `rel="noreferrer"`) and "Sign out" (10.9). Sign out closes the menu, signs out, pushes `/` and raises "Discharged." (10.10). Esc closes it and focuses the "Account" button. A `pointerdown` outside the menu and its button closes it (10.11, 10.12). A route change closes it.
+- The Account_Menu shows "Signed in as" `acme-dev`, "Manage repos on GitHub" (new tab, `rel="noreferrer"`) and "Sign out" (10.9). Sign out closes the menu, signs out, replaces the current history entry with `/` and raises "Discharged." (6.11, 10.10). So Back from that Landing does not return to the screen the visitor signed out from. Esc closes it and focuses the "Account" button. A `pointerdown` outside the menu and its button closes it (10.11, 10.12). A route change closes it.
 
 ### Guide (`src/shell/Guide.tsx`)
 
@@ -405,7 +422,7 @@ The Page_Stage holds a list of page entries. On a route `key` change:
 
 1. If a transition is running, kill its tweens and drop every leaving page (6.10). The new route shows at rest.
 2. Otherwise measure the current page's box once, close any open `dialog` in it, then render two entries: the old page as `out` and the new page as `in` (14.1).
-3. The `out` page gets `position: fixed` at its measured box, `inert`, `aria-hidden="true"` and `pointer-events: none`, and leaves on top. The `in` page renders at once and takes input at once (14.1).
+3. The `out` page gets `position: fixed` at its measured box, the z-index `--z-page-leaving` (30, under the Veil at 35), `inert`, `aria-hidden="true"` and `pointer-events: none`, and leaves on top. The `in` page renders at once and takes input at once (14.1).
 
 Motion per kind (14.2, 14.3, 14.5). Each duration and each ease below is a motion token. The distances and the delays are named constants in `PageStage.tsx`.
 
@@ -427,17 +444,36 @@ On a Room change the Veil plays the new Room's light (14.4): the lightbox blink 
 
 `useWait(active)` returns `"none"`, `"blank"` after 400 ms, and `"long"` after 4 s. A screen shows `BlankFilm` (a blank film with a moving scan line) for `"blank"` and changes its Guide_Note for `"long"` (18.1, 18.2). Explicit loading states (`/repos?state=loading`, `/repo/.../?state=loading`) show their blank films at once, as X does.
 
+Under Reduced_Motion the scan line of every blank film shows still at the top of the film, as X does (16.10, 18.1). The `scanbar` animation is off, and the line rests at its start position with its glow. The film still reads as loading, with no motion.
+
 ### Sample_Stamp, Step_Line and Way_Back
 
 - **Sample_Stamp** (`src/shell/SampleStamp.tsx`): "Sample data" with "Synthetic repo. Not a real patient.", red, with the shared ink filter and a tilt prop, `role="note"` (15.1, 15.2). It appears where 15.3 lists.
-- **Way_Back** (`src/shell/WayBack.tsx`, RD2): built as X shows it at the X_Commit `68b2ec8`, with X's copy, placement and look on each screen (19.9). The expected placement per screen is in the screen sections. Each carries `data-rd="RD2"`, which the X_Comparison uses only if RD2 is still open at the X_Commit.
-- **Step_Line** (`src/shell/StepLine.tsx`, RD3): built as X shows it at the X_Commit `68b2ec8` (19.9). It is an ordered list labelled "Steps" with the five steps of 19.10, the current step marked `aria-current="step"`, and it names the next step. It shows step 1 on the Repos_Screen and the Scanning_Screen and step 2 on the Result_Screen (19.11). It carries `data-rd="RD3"`, used in the same way.
+- **Way_Back** (`src/shell/WayBack.tsx`, RD2): a plain back button inside the page, built as X shows it at the X_Commit `68b2ec8`, with X's copy, placement and look on each screen (19.9). It sits in a row with the screen's Primary_Action where the screen has one there, and the row can stick to the foot of its sheet. Each Way_Back carries `data-rd="RD2"`, which the X_Comparison uses only if RD2 is still open at the X_Commit.
+- **Step_Line** (`src/shell/StepLine.tsx`, RD3): built as X shows it at the X_Commit `68b2ec8` (19.9). It is an ordered list labelled "Steps" at the top of the screen's sheet or panel. Its visible words are X's: 1 "Scan", 2 "Package", 3 "Fix", 4 "Check" and 5 "Proof". Each step also carries its full name for screen readers: 1 "Scan a repo", 2 "Pick a package", 3 "Pick a fix", 4 "Watch the check" and 5 "See the soul and the proof" (19.10). The current step is filled in ink and marked `aria-current="step"`. Done steps link back, and the steps after the current one are grey, so the next step is always in view. In a narrow sheet or on a phone only the current step keeps its word and the others show their numbers, by the `--bp-sheet` container query. An `on-dark` variant serves the repos wall and the scanner. It carries `data-rd="RD3"`, used in the same way as the Way_Back's.
+
+Per screen, as X has them at the X_Commit (19.1 to 19.8, 19.11, 19.14):
+
+| Screen and state | Way_Back | Primary_Action in the same place | Step_Line |
+|---|---|---|---|
+| Landing | none | "Scan a repo with GitHub" in the hero | none |
+| Sign_In_Screen, every state | "Back to the front page" to `/` | "Sign in with GitHub" ("Try again" on error) | step 1 |
+| Callback_Screen | none; it moves on by itself | the link "Next: choose what Lich may do" or "Next: your repos" | none |
+| Install_Screen default, installed or not | "Back to the front page" to `/` | "Continue to GitHub" | step 1 |
+| Install_Screen `?state=installed` | "Change the access" to `/install` | "Open the film cabinet" | none |
+| Repos_Screen, every state | none, because X has none | each jacket is a large link; "Install the GitHub App" (empty); "Clear the search" (no match) | step 1 |
+| Scanning_Screen, every state | "Your repos" to `/repos`, at the foot of the scan side | "Open it now" when the film is ready; on a failure, the failure's button and "Back to repos" as well | step 1 |
+| Result_Screen with dead packages | "Your repos" to `/repos`, in a sticky row at the foot of the report sheet | "Open `<first dead package>`" to that package's route, in the same row | step 2, at the top of the sheet |
+| Result_Screen clean | "Your repos", in the same sticky row | "Scan another repo" | step 2, at the top of the sheet |
+| Result_Screen `?state=loading` | the sticky row is hidden (19.14) | hidden with it | step 2, at the top of the sheet |
+
+X at the X_Commit has a Way_Back and a Step_Line on every screen where the table lists one, so the fallback of 19.12 is not used.
+
 - **No separate approval step.** X has both parts at `68b2ec8`, and Pratham has looked at them there and approves them (P2). The X_Comparison compares them like any other part.
-- **Where the X_Commit lacks one (19.12).** If the X_Commit has no Way_Back on a screen, the Way_Back is drawn from X's ghost button (`btn btn-ghost`) in the screen's action row. If it has no Step_Line on a screen, the Step_Line is drawn from X's mono labels and pencil marks: the steps as mono labels, a pencil tick on done steps, a pencil circle on the current step, and "Next: `<next step>`" in the pencil hand.
 
 ### Being_Built_Screen (`src/shell/BeingBuilt.tsx`)
 
-As X's phase 1 screen: an unexposed film with the Room's floor, the heading "`<screen name>`: being built.", the Room's pencil line, X's detail text and the edge print "Unexposed film · `<path>`" (26.1). Screen names per route are in the route table (26.2). The Primary_Action is "Back to the `<owner>`/`<name>` film" on a repo route and "Back to radiology" otherwise, with a ghost "Back to radiology" beside the first (26.3). Guide_Note "Wrong floor. Try radiology." (mood empty) (26.4).
+As X's phase 1 screen: an unexposed film with the Room's floor, the heading "`<screen name>`: being built.", the Room's pencil line, X's detail text and the edge print "Unexposed film · `<path>`" (26.1). Screen names per route are in the route table (26.2). The Primary_Action is "Back to the `<owner>`/`<name>` film" on a repo route and "Back to radiology" to `/` otherwise (26.3). On a repo route a ghost "Back to radiology" to `/` sits beside the first, as X does (26.5). Guide_Note "Wrong floor. Try radiology." (mood empty) (26.4).
 
 ### Film_Engine (`src/film/*`)
 
@@ -445,7 +481,9 @@ As X's phase 1 screen: an unexposed film with the Room's floor, the heading "`<s
 
 **One renderer** (17.1). `Engine.get()` creates, once, a `WebGLRenderer` on a canvas that is never in the page (`antialias: false`, `alpha: false`, pixel ratio 1). If WebGL is not available, `get()` returns `null`, logs nothing, and every film stays on its still base.
 
-**Start-up order** (17.11). Before it builds any geometry, the engine hands its two film programs to the GPU: it compiles a one-mesh scene with the bone material into a half-float target, and the composite quad, then flushes. The GPU compiles them while the CPU builds the Skeleton and the skin. X found that compiling on the first frame held the page for close to a second.
+**Start-up order** (17.11). Before it builds any geometry, the engine hands its two film programs to the GPU with one tiny warm-up draw: a one-mesh scene with the bone material into a small half-float target, and the composite quad. The GPU compiles both programs while the CPU builds the Skeleton and the skin. X found that compiling on the first frame held the page for close to a second.
+
+The warm-up never reads pixels back and never waits for the GPU to finish. A `readPixels` call after the warm-up makes Chromium log "GPU stall due to ReadPixels", which breaks the zero-warnings rule (16.8), and it blocks the main thread. The draw alone is enough to start the compile. The Perf_Check (Requirement 27, task 20) measures the time until the first Film_View mounts and the longest main-thread tasks during the opening, so a first frame that still waits on shader compiling shows up there.
 
 **Shared scene.** The engine owns one Skeleton scene, one skin scene, one full-screen quad and its composite material, built once and kept for the engine's life. The Skeleton comes from the Data_Module's skeleton tree (17.12): 5 neck bones, 8 chest vertebrae with one rib per child package, 5 lower-back bones, meshes tagged with their package name for hover and picking, and fractures at the three dead packages. The skin is one closed surface from marching cubes (`three/addons/objects/MarchingCubes.js`) on a grid of 76, or 58 where the Viewport is 1023 px wide or less or the pointer is coarse (17.13).
 
@@ -469,7 +507,7 @@ interface Drawable { tick(now: number): boolean; draw(now: number): void; invali
 
 Each Film_View has its own camera, its own half-float multisampled targets (bones, and the skin or second exposure when asked), its own composite material and its own 2D canvas. Per frame the engine applies the view's pose to the shared Skeleton, renders into the view's targets, runs the composite into the corner of its canvas and copies that corner into the view's canvas with `drawImage`. `onFrame` hands the screen the projected points of the fractures and the skull, and the screen moves its pencil marks with `transform` only, so a frame never reads layout.
 
-**Budget per device** (17.3, 17.4). The pixel ratio is `min(devicePixelRatio, 2)`, or `min(devicePixelRatio, 1.5)` where `(max-width: 1023px), (pointer: coarse)` matches. Shadow maps are 1,024 px, or 512 px on that query. The Film_Views in this spec cast no shadows; `device.ts` provides the size for the lit rooms of later specs.
+**Budget per device** (17.3, 17.4). The pixel ratio is `min(devicePixelRatio × zoom, cap)`, as X does. `zoom` is the large-monitor root zoom of 4.17: 1.125, 1.2 or 1.333 on the large-monitor rules, and 1 elsewhere. `device.ts` reads it from `--z` on `:root`. The film canvas is sized in CSS pixels under the zoom, so the zoom factor keeps the film sharp on a large monitor. `cap` is 2, or 1.5 where `(max-width: 1023px), (pointer: coarse)` matches. Shadow maps are 1,024 px, or 512 px on that query. The Film_Views in this spec cast no shadows; `device.ts` provides the size for the lit rooms of later specs.
 
 **When it draws** (17.5, 17.6). One `requestAnimationFrame` loop runs while at least one view is registered and the tab is visible. A view draws only while its canvas intersects the viewport (`IntersectionObserver`). A hidden tab stops the loop; showing it again marks every view dirty. Under Reduced_Motion a view draws only when it is marked dirty: on mount, on resize and when the screen changes its pose or state.
 
@@ -486,6 +524,10 @@ Each Film_View has its own camera, its own half-float multisampled targets (bone
 `main.tsx` imports the eight `@fontsource` weight files and the stylesheets, starts the engine load, sets `gsap.config({ nullTargetWarn: false })` (screens animate only the parts their state shows) and sets `history.scrollRestoration = "manual"`. It waits for `document.fonts.load` of Big Shoulders Display 800, Caveat Brush 400, Atkinson Hyperlegible 400 and Martian Mono 500, or 1,500 ms at most, then mounts React (16.6).
 
 `vite.config.ts` adds a build-only plugin. Its `transformIndexHtml` hook finds the four matching `.woff2` files in the bundle (Latin subset) and adds a `<link rel="preload" as="font" type="font/woff2" crossorigin>` for each to the head (16.7). The config sets `build.chunkSizeWarningLimit` to 800 kB, because the engine chunk holds three.js.
+
+### Favicon (`index.html`, `public/favicon.svg`)
+
+The built app must request no file that is missing, because a 404 logs a console error (16.8). Today the page has no icon link, so the browser asks for `/favicon.ico` and gets a 404. X at the X_Commit has `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` in its head and a 32 by 32 SVG in `public/`: a dark rounded square with a bone-coloured spine and two pairs of ribs, and a red pencil ring at the lower right. The Web_App does the same. `index.html` gets the same icon link, and `public/favicon.svg` is drawn by the Team with the same shape and colours (D14), not copied from X. Vite copies `public/` into the build, so `vite preview` and Vercel both serve the file. The icon is outside the stylesheets, so the token checks do not read it.
 
 ### The screens
 
@@ -506,9 +548,11 @@ Four parts, all in the main chunk:
 
 | State | Content | Guide_Note (mood) |
 |---|---|---|
-| default | Form "Lich admissions · Form A-1", "Sign in to scan a repo.", the three facts, "Sign in with GitHub" to `/auth/callback`, ghost "Back to radiology" to `/` (RD2), the small line, pencil "Only the lockfile." | "Name, repo, lockfile. In that order." (idle) |
-| `?state=cancelled` | stamp "Walked out", X's title and text, "Sign in with GitHub", "Back to radiology" | "The door is still open. Sign in when ready." (empty) |
-| `?state=error` | stamp "No answer", X's title and text, "Try again", "Back to radiology" | "GitHub is on its lunch break. Try again." (error) |
+| default | Form "Lich admissions · Form A-1", the Step_Line at step 1 (RD3), "Sign in to scan a repo.", the three facts, "Sign in with GitHub" to `/auth/callback` with the Way_Back "Back to the front page" to `/` in the same row (RD2), the small line, pencil "Only the lockfile." | "Name, repo, lockfile. In that order." (idle) |
+| `?state=cancelled` | stamp "Walked out", the Step_Line at step 1, X's title and text, "Sign in with GitHub", "Back to the front page" | "The door is still open. Sign in when ready." (empty) |
+| `?state=error` | stamp "No answer", the Step_Line at step 1, X's title and text, "Try again", "Back to the front page" | "GitHub is on its lunch break. Try again." (error) |
+
+The Way_Back and the Step_Line follow X at the X_Commit (19.3, 19.11, 21.2, 21.3, D18).
 
 #### Callback_Screen (`/auth/callback`)
 
@@ -518,16 +562,16 @@ Four parts, all in the main chunk:
 
 | State | Content | Guide_Note (mood) |
 |---|---|---|
-| default | "What may Lich do?", forms C-1 "Read only" and C-2 "Read and pull requests" (radio inputs in a fieldset), C-2 chosen first and marked "Recommended" in pencil. The chosen form's signature "Sam Okafor" writes in over 0.55 s in 12 steps; the other shows "Sign this one instead". "Continue to GitHub" and the Way_Back in the same row: "Back to repos" to `/repos` if installed, else "Back to radiology" to `/` (RD2). | "Sign one. GitHub keeps the carbon copy." (idle) |
+| default | "What may Lich do?", forms C-1 "Read only" and C-2 "Read and pull requests" (radio inputs in a fieldset), C-2 chosen first and marked "Recommended" in pencil. The chosen form's signature "Sam Okafor" writes in over 0.55 s in 12 steps; the other shows "Sign this one instead". The Step_Line at step 1 (RD3). "Continue to GitHub" and the Way_Back "Back to the front page" to `/` in the same row, whether or not the Session is installed (RD2, 19.5, D18). | "Sign one. GitHub keeps the carbon copy." (idle) |
 | leaving | the button reads "Opening GitHub" and is disabled; after 900 ms (200 ms under Reduced_Motion) replace with `?state=installed` | same |
-| `?state=installed` | "Installed on 4 repos." (D8), the line naming `linkboard, billing-api, old-admin, legacy-cron`, stamp "Filed", "Open the film cabinet" to `/repos`, "Change the access" to `/install`. Marks the Session installed. | "Consent filed. The cabinet is open." (success) |
+| `?state=installed` | "Installed on 4 repos." (D8), the line naming `linkboard, billing-api, old-admin, legacy-cron`, stamp "Filed", the Primary_Action "Open the film cabinet" to `/repos` and the Way_Back "Change the access" to `/install` (19.5). No Step_Line. Marks the Session installed. | "Consent filed. The cabinet is open." (success) |
 
 #### Repos_Screen (`/repos`, Requirement 23)
 
 | State | Content | Guide_Note (mood) |
 |---|---|---|
 | first load | the loading state for 900 ms on the first visit of a page load, unless Reduced_Motion | as loading |
-| default | "Film cabinet.", the line with "4 repos", search "Find a repo", "Install on more repos", the Way_Back "Back to radiology" to `/` in the tools row (RD2), the Step_Line at step 1 (RD3), the drawer "ACME A to Z" with four jackets, the stamp | "Four patients. One needs surgery." (idle) |
+| default | "Film cabinet.", the line with "4 repos", search "Find a repo", "Install on more repos", the Step_Line at step 1 (RD3) and no Way_Back, because X has none here at the X_Commit (19.6, D18), the drawer "ACME A to Z" with four jackets, the stamp | "Four patients. One needs surgery." (idle) |
 | `?state=loading` | four blank jackets with a scan line, `aria-busy` | "Pulling the files." (loading) |
 | `?state=empty` | "The GitHub App is not installed on any repo yet.", "No patients yet.", "Install the GitHub App", search disabled, no stamp | "No patients yet. Install the app on a repo." (empty) |
 | `?state=nomatch` | search text `acme/payroll`, "No file by that name.", X's text, "Clear the search", "Install on that repo" | "No file by that name. Check the spelling." (empty) |
@@ -537,7 +581,7 @@ Each jacket is one large link with X's small SVG film and verdict (23.2). A repo
 
 #### Scanning_Screen (`/repo/:owner/:name/scanning`, Requirement 24)
 
-Layout: the machine "Lich Radiology unit 2" with its "X-ray on" lamp, a Film_View (`mode: "full"`, fractures shown only for the repo's dead packages), the pencil marks, the edge print and the stamp on the left; on the right the repo name as `h1`, the counter, the step log and the found list. The Step_Line (step 1, RD3) sits under the `h1`. While exposing, the side panel has an action row with "Back to repos" (RD2), in the place the failure states use for theirs.
+Layout: the machine "Lich Radiology unit 2" with its "X-ray on" lamp, a Film_View (`mode: "full"`, fractures shown only for the repo's dead packages), the pencil marks, the edge print and the stamp on the left; on the right the repo name as `h1`, the counter, the step log and the found list. The Step_Line (step 1, RD3) sits at the top of the side panel. The Way_Back "Your repos" to `/repos` sits at the foot of the scan side in every state (RD2, 19.7). In each failure state the failure note also has its own Primary_Action and "Back to repos" (24.8, 24.10 to 24.12), as X has both.
 
 The steps come from `api.ts` and are computed as X computes them (24.2):
 
@@ -563,7 +607,7 @@ No step counts "stale". For `acme/linkboard` the details are "One batched query.
 
 #### Result_Screen (`/repo/:owner/:name`, Requirement 25)
 
-Left: the lightbox with a turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), the lettered pencil circles, the bone tip and the stamp. Right: the report sheet "Radiologist’s report · `<owner>/<name>`" with its heading, "Scan again" (pushes the Scanning_Screen with `returnTo`), "Last scanned `<date>`", the Way_Back in the same row ("Back to repos" signed in, "Back to radiology" signed out, RD2) and the Step_Line at step 2 (RD3).
+Left: the lightbox with a turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), the lettered pencil circles, the bone tip and the stamp. Right: the report sheet "Radiologist’s report · `<owner>/<name>`". At the top of the sheet sits the Step_Line at step 2 (RD3). Then the heading, "Scan again" (pushes the Scanning_Screen with `returnTo`) and "Last scanned `<date>`". At the foot of the sheet a sticky row holds the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route, "Open url-regex" for `acme/linkboard` (RD2, 19.8). In the clean state the same row holds "Your repos" and "Scan another repo". While the Result_Screen is loading, the row is hidden (19.14).
 
 Arrival (25.2): the panel drops in over 0.5 s; from 0.15 s the scan line passes in 22 steps 0.03 s apart while exposure rises from 0.1 to 1; the circles draw from 0.8 s and the letters pop from 0.95 s, 0.2 s apart; the sheet slides in from 0.1 s and the entries rise from 0.35 s, 0.12 s apart.
 
@@ -828,7 +872,7 @@ If the Perf_Check shows a hitch on sign out or remount, the next step is a small
 - The list of Recorded_Differences and whether each is open or closed at the X_Commit (30.6).
 - Each element the X_Comparison hid, with its Recorded_Difference, or "The X_Comparison hid nothing." (30.8).
 - `npm run dev` in `apps/web` and the root commands on Windows and macOS (30.7).
-- The built engine chunk still holds GSAP's notice comment, and the token grep returns nothing.
+- The built engine chunk still holds GSAP's notice comment, and the two token checks of the Design tokens section print nothing.
 
 ## Recorded Differences and their regions
 
@@ -836,8 +880,8 @@ The X_Comparison compares every region with nothing hidden. RD2, RD3 and RD4 are
 
 | Id | Region in our page | Expected at the X_Commit | Fallback if still open |
 |---|---|---|---|
-| RD2 | the Way_Back buttons, each with `data-rd="RD2"`: Sign_In_Screen default action row, Install_Screen default action row, Repos_Screen tools row, Scanning_Screen side action row while exposing, Result_Screen sheet head | closed: X has a Way_Back, so it is compared | our element gets `display: none`, because X has no element there and the rest of the layout must line up |
-| RD3 | the Step_Line, `data-rd="RD3"`: under the Repos_Screen heading, under the Scanning_Screen `h1`, in the Result_Screen sheet head | closed: X has a Step_Line, so it is compared | as RD2 |
+| RD2 | the Way_Back buttons, each with `data-rd="RD2"`: "Back to the front page" in the Sign_In_Screen action row (every state) and the Install_Screen default action row, "Your repos" at the foot of the Scanning_Screen side (every state), and "Your repos" in the sticky row at the foot of the Result_Screen sheet. The Repos_Screen has none. | closed: X has a Way_Back, so it is compared | our element gets `display: none`, because X has no element there and the rest of the layout must line up |
+| RD3 | the Step_Line, `data-rd="RD3"`: at the top of the Sign_In_Screen form (every state), the Install_Screen default state, the Repos_Screen, the Scanning_Screen side panel and the Result_Screen sheet | closed: X has a Step_Line, so it is compared | as RD2 |
 | RD4 | the Guide_Note on the `acme/old-admin` Result_Screen | closed: X's note says "Start with B", so it is compared | the Guide_Note element is hidden in our page and the same region is hidden in X's screenshot |
 | RD5 | history only, no pixels | not a pixel difference | not compared; the Back flow test covers it |
 

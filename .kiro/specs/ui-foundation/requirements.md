@@ -21,6 +21,8 @@ When two sources disagree, the higher one in this list wins (the Source_Order):
 
 The steering files are project rules and apply on top of all four sources. Where a requirement below says "X" for a value, the value is the one in X's code for the same route and state.
 
+One rule comes before the Source_Order (D18). Wherever this spec differs from X at the X_Commit, the Web_App follows X, unless X breaks an accessibility requirement or the real-facts rule of Requirement 8 criterion 15.
+
 ### What `apps/web` has now, and what this spec changes
 
 `apps/web` today holds the `web-shell` frame: one placeholder page that shows "Lich", the Health_Function at `/api/health` with its Vitest test, `vercel.json` (the build settings and a rewrite that serves `index.html` for every path outside `/api/`), a split TypeScript config (DOM types for `src/`, Node types for `api/` and tests), and one Playwright test (`e2e/home.spec.ts`) that the root `test:e2e` script runs against `vite preview` on port 4173.
@@ -41,7 +43,7 @@ P1 is a merge step in the code before the first task that imports `@lich/core`. 
 
 The sources leave these points open or in conflict. A decision marked **Agreed** has been settled with Pratham. The others are still open for review.
 
-- **D1. Conflicts follow the Source_Order.** Where the Web_App differs from X on purpose, the difference is a Recorded_Difference with its reason and its screen region. Only if the difference is still open at the X_Commit does the X_Comparison hide that one region, and the Web_PR lists each region hidden. D9 is the one point where Pratham chose X over a higher source.
+- **D1. Conflicts follow the Source_Order.** Where the Web_App differs from X on purpose, the difference is a Recorded_Difference with its reason and its screen region. Only if the difference is still open at the X_Commit does the X_Comparison hide that one region, and the Web_PR lists each region hidden. D18 sets when X wins over a higher source, and D9 is one case of it.
 - **D2. Screen states come from the address, as in X.** A Screen_State is chosen by the same `?state=` query value X uses (for example `/repos?state=empty`). X's "Screen states" picker is a prototype control and is not built. The X_Comparison hides it in X.
 - **D3. How the X_Comparison runs (source silent). Agreed.** CI cannot reach X, because X lives outside the repo. The X_Comparison is a separate root script that a developer runs locally with X served on port 5200 at the X_Commit (P2, P3). It loads X and the Web_App live in the same browser in the same run. It saves X's live screenshot as the expected image in Playwright's test output folder, which Git ignores, and compares the Web_App's screenshot with it. Nothing from X is stored in the repo. A comparison passes when at most 1% of the pixels differ, using Playwright's default per-pixel colour threshold. CI runs only the three Flow_Tests (scan, revive and Back).
 - **D4. Motion is compared frame by frame (source silent). Agreed.** Pixel comparison of moving scenes needs fixed times. The X_Comparison controls the page clock (timers, `requestAnimationFrame` and `performance.now`) and compares frames at fixed times that the Design_Document lists.
@@ -49,7 +51,7 @@ The sources leave these points open or in conflict. A decision marked **Agreed**
 - **D6. Data through `src/lib/api.ts`, with view types. Agreed.** `ui.md` says pages call the backend only through `src/lib/api.ts`. In this spec the Data_Module returns Sample_Data with no network call. The Data_Module holds the Sample_Data as `@lich/core` values and maps them to the View_Types (P1). The screens read only View_Types, defined in `apps/web`, which also carry the values X shows that `@lich/core` has no field for. A later spec swaps the data source in the same file. The Data_Module stays synchronous in this spec.
 - **D7. Sign in and install skip GitHub, as in X.** "Sign in with GitHub" goes straight to the callback, and "Continue to GitHub" comes straight back installed. The copy stays word for word, including X's line "In this prototype GitHub is skipped and you come straight back." The GitHub App spec replaces both.
 - **D8. Install count. Agreed.** X_Plan 3.3 says "Installed on 3 repos.", but X_Plan 3.4 lists four sample repos. The exact-numbers rule in `ui.md` wins: the screen says "Installed on 4 repos.", as X does.
-- **D9. Lift panel labels. Agreed.** X_Plan section 2 labels the lift buttons by room ("Radiology", "Archive", "How it works"). X labels them by action ("How it works", "Scan", "Revivals"), a change made in X's phase 7 after a first-time-visitor test, because a newcomer reads them more easily. Pratham chose X's labels, so on this point X wins over X_Plan and the Source_Order does not apply. The Web_App matches X, and there is no recorded difference for the labels.
+- **D9. Lift panel labels. Agreed.** X_Plan section 2 labels the lift buttons by room ("Radiology", "Archive", "How it works"). X labels them by action ("How it works", "Scan", "Revivals"), a change made in X's phase 7 after a first-time-visitor test, because a newcomer reads them more easily. Pratham chose X's labels, so on this point X wins over X_Plan and the Source_Order does not apply. The Web_App matches X, and there is no recorded difference for the labels. D18 now makes this the general rule.
 - **D10. New packages.** This spec is the UI spec that `tech.md` names, so it chooses the animation libraries: GSAP for motion and three.js for the 3D scenes, as X does, plus the four `@fontsource` font packages. GSAP is not under the MIT licence. The design step reads GSAP's current licence text and records what it says. The expected outcome, still to be checked and not yet a confirmed fact: GSAP is free for all use under its own standard licence, and that licence allows GSAP as a dependency of an MIT project.
 - **D11. "No lag" is measured against X (source silent on numbers).** The Perf_Check measures X and the Web_App on the same machine in the same run, and the Web_App passes when each number is no worse than X's by more than 10%.
 - **D12. Routes outside this spec.** The routes for X_Plan screens 3.7 to 3.15 show the Being_Built_Screen from X's phase 1, so every link on the six screens leads somewhere. The X_Comparison skips them, because X now shows the finished rooms there.
@@ -58,17 +60,20 @@ The sources leave these points open or in conflict. A decision marked **Agreed**
 - **D15. Software WebGL warnings in CI. Agreed.** Chromium in CI may draw WebGL in software and log warnings about it. This is decided only if CI shows them. Then the Flow_Tests filter out those exact messages and never all warnings.
 - **D16. Scan flow reading. Agreed.** The scan flow test opens the Result_Screen from the `acme/linkboard` jacket, chooses "Scan again" and waits for the scan to return to the same history entry. This also checks RD5. The Back order of Requirement 29 follows from that history.
 - **D17. Missed tokens. Agreed.** If the foundation misses a Design_Token that a screen needs, the token is added in a Foundation_Fix. The work for each screen then changes only files in that screen's own folder. Screen work never edits the Token_Stylesheet or Design_Steering.
+- **D18. X at the X_Commit wins. Agreed.** Wherever this spec differs from X at the X_Commit `68b2ec8`, the Web_App follows X. There are two exceptions: X breaks an accessibility requirement, or X breaks the real-facts rule (Requirement 8 criterion 15). In those two cases the spec wins and the difference is a Recorded_Difference. Where the Web_App follows X over a higher source, the difference is not a Recorded_Difference. The requirements below already follow X for the Way_Back labels and places, the Step_Line, sign out, the blank film under Reduced_Motion, the focus ring, the film pixel ratio, the large-monitor root zoom and the stacking order.
 
 ### Recorded differences
 
 | Id | Where | Difference from X | Reason | Status |
 |---|---|---|---|---|
-| RD2 | Sign in (default), install (default), repos, scanning (while exposing), result | An in-page way back, where X at `c2e5286` has none | X_Brief review item 2: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
-| RD3 | Repos, scanning, result | A Step_Line naming the current step and the next one | X_Brief review item 4: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
+| RD2 | Sign in, install (default), scanning, result | An in-page way back, where X at `c2e5286` has none | X_Brief review item 2: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
+| RD3 | Sign in, install (default), repos, scanning, result | A Step_Line naming the current step and the next one | X_Brief review item 4: Pratham's review wins over X | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
 | RD4 | Result for `acme/old-admin` | Guide note "903 bones. One broken. Start with B." (X at `c2e5286` says "Start with A", but the only fracture there is B) | Correct copy | Closing: expected closed at `68b2ec8`; the X_Comparison confirms it |
 | RD5 | History after "Scan again" | No second history entry for the same result | X_Brief review item 3 (Back must not seem to do nothing) | Agreed |
 
 RD1 (lift panel labels) was dropped: the Web_App uses X's labels (D9). The ids of the other rows are unchanged.
+
+The Repos_Screen is not in RD2. X at the X_Commit has no in-page way back there, so under D18 the Web_App has none either. The Way_Back labels and the Step_Line words follow X at the X_Commit (D18) and are not Recorded_Differences.
 
 RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2ec8`. The X_Comparison confirms this when it runs. The Web_App builds the Way_Back and the Step_Line as X shows them at `68b2ec8`, and uses the RD4 copy. Pratham has approved the Way_Back and the Step_Line in X at that commit, so there is no separate approval step (P2). The X_Comparison compares their regions like any other part, with nothing hidden. Hiding a region is only a fallback for a Recorded_Difference that is still open at the X_Commit, and the Web_PR lists each region hidden.
 
@@ -146,12 +151,14 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 
 1. THE Web_App SHALL contain only files the Team wrote for the Web_App, with no file copied from X.
 2. THE Team SHALL leave every file in X unchanged in the tasks of this spec.
-3. WHEN two sources disagree, THE Web_App SHALL follow the higher source in the Source_Order, except for the lift panel labels of D9 (D1).
+3. WHEN two sources disagree, THE Web_App SHALL follow the higher source in the Source_Order, except where criterion 9 makes X win (D1, D9, D18).
 4. WHEN the Web_App differs from X on purpose, THE Design_Document SHALL list the difference as a Recorded_Difference with its reason and its screen region.
 5. THE Web_App SHALL show, for every In_Scope_Route and Screen_State, the same visible text as X for the same path and state, word for word, except where a Recorded_Difference says otherwise.
 6. THE Web_App SHALL match X's layout, colours, type, motion timings, easing and 3D scenes for every In_Scope_Route and Screen_State at every Viewport, as the X_Comparison checks.
 7. WHERE every source is silent on a point, THE Design_Document SHALL name the point and the choice made.
 8. THE Team SHALL write all Web_App code itself, using X's shapes, shader maths, copy and timing values where the match of criterion 6 needs them (D14).
+9. IF this spec differs from X at the X_Commit, THEN THE Web_App SHALL follow X, unless X breaks an accessibility requirement or Requirement 8 criterion 15 (D18).
+10. WHEN the Web_App follows X over a higher source under criterion 9, THE Design_Document SHALL leave the difference out of the Recorded_Differences (D18).
 
 ### Requirement 2: Changes to the existing web app
 
@@ -197,6 +204,11 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 10. THE Web_App SHALL write each offset and stagger inside one timeline either as a Design_Token or as a named constant in that timeline's own file, with no raw timing number inline (D5).
 11. IF a screen needs a value that no Design_Token holds, THEN THE Team SHALL add the Design_Token in a Foundation_Fix that changes only the Token_Stylesheet and Design_Steering (D17).
 12. THE Screen_Work SHALL change only files in that screen's own folder, with the Token_Stylesheet and Design_Steering unchanged (D17).
+13. THE Design_Document SHALL name one check for one-off values in the Web_App's CSS and one for one-off timing values in its scripts, each passing when the check finds nothing.
+14. THE CSS check of criterion 13 SHALL skip each `@media` and `@container` line that carries a comment naming its breakpoint Design_Token, because a media query cannot read a CSS custom property.
+15. THE script check of criterion 13 SHALL match timing keys and timer calls as whole words only, so that a longer name that contains one of those words does not match.
+16. THE Design_Tokens SHALL include X's stacking order: the leaving screen of the Page_Stage at 30, the Veil at 35, the Guide at 45, the Account_Menu at 60 and the Guide while a Toast shows at 70, with every Dialog above all of these in the browser's top layer through `showModal` (D18).
+17. THE Web_App SHALL apply X's large-monitor root zoom to the whole page: 1.125 at widths of 1800 px or more and heights of 1000 px or more, 1.2 at widths of 1800 px or more and heights of 1150 px or more, 1.333 at widths of 2200 px or more and heights of 1250 px or more, and 1 elsewhere, each as a Design_Token (D18).
 
 ### Requirement 5: Real routes
 
@@ -233,6 +245,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 8. IF the visitor presses Back while a Dialog or the Account_Menu is open, THEN THE Web_App SHALL show the previous screen with no Dialog or menu open.
 9. WHEN the visitor presses Forward to a screen whose Dialog was open before, THE Web_App SHALL show that screen with the Dialog closed.
 10. WHEN the visitor presses Back during a page transition, THE Page_Stage SHALL end the transition and show only the previous screen.
+11. WHEN the visitor signs out, THE Router SHALL replace the current history entry with the Landing, as X does (D18).
 
 ### Requirement 7: Sample session
 
@@ -277,7 +290,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 
 #### Acceptance Criteria
 
-1. THE Edge_Strip SHALL show on every screen, 36 px tall on a desktop and 44 px tall on a phone, where the strip scrolls sideways.
+1. THE Edge_Strip SHALL show on every screen, 36 px tall at widths of 641 px or more and 44 px tall at widths of 640 px or less, where the strip scrolls sideways.
 2. THE Edge_Strip SHALL be a `nav` landmark labelled "Where you are" with its items in an ordered list.
 3. THE Edge_Strip SHALL show these items, as X does: Landing "Lich radiology" (current), "Patient acme/linkboard" (link to `/repo/acme/linkboard`), "View AP", "27 Nov 2026", "1,284 packages"; Sign_In_Screen "Lich admissions" (current), "Desk 1", "27 Nov 2026", "Visitors sign in here"; Callback_Screen "Lich admissions" (link to `/sign-in`), "Printing your wristband", "27 Nov 2026"; Install_Screen "Lich admissions" (link), "Consent" (current), "Two forms, sign one"; Install_Screen installed "Lich admissions" (link), "Consent filed" (current), "27 Nov 2026"; Repos_Screen "Lich radiology" (link), "Film cabinet" (current), "4 patients", "27 Nov 2026".
 4. THE Edge_Strip SHALL show on the Scanning_Screen "Lich radiology" (link), "Film cabinet" (link, signed in only), "Patient <owner>/<name>" (link to the Result_Screen), "Exposure in progress" or, on a failure state, "Exposure stopped" (current), and "<packages> packages" or "Lockfile pending" when the repo has no package count.
@@ -285,6 +298,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 6. THE Edge_Strip SHALL show X's items for the routes of the Being_Built_Screen.
 7. THE Edge_Strip SHALL link "Lich radiology" to `/repos` while the Session is signed in and to `/` while the Session is signed out.
 8. THE Edge_Strip SHALL mark the current item with `aria-current="page"`.
+9. WHERE the Viewport is 641 px to 1023 px wide, THE Edge_Strip SHALL give each of its links a tap area at least 44 px tall through invisible padding or a pseudo-element, while the drawn strip stays 36 px tall, as in X (D18).
 
 ### Requirement 10: Lift panel and account menu
 
@@ -301,7 +315,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 7. WHILE the Session is signed out, THE Lift_Panel SHALL show a "Sign in" link to `/sign-in`.
 8. WHILE the Session is signed in, THE Lift_Panel SHALL show an "Account" button with the initials "SO" that opens the Account_Menu.
 9. THE Account_Menu SHALL show "Signed in as" `acme-dev`, a "Manage repos on GitHub" link to `https://github.com/settings/installations` that opens in a new tab, and a "Sign out" button.
-10. WHEN the visitor chooses "Sign out", THE Account_Menu SHALL close, sign the Session out, show the Landing and show the Toast "Discharged.".
+10. WHEN the visitor chooses "Sign out", THE Account_Menu SHALL close, sign the Session out, show the Landing in place of the current history entry (Requirement 6 criterion 11) and show the Toast "Discharged.".
 11. WHEN the visitor presses Esc in the Account_Menu, THE Account_Menu SHALL close and return focus to the "Account" button.
 12. WHEN the visitor presses a pointer outside the Account_Menu and its button, THE Account_Menu SHALL close.
 
@@ -386,14 +400,15 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 #### Acceptance Criteria
 
 1. THE Web_App SHALL put a "Skip to the screen" link first in the tab order that moves focus to the main region.
-2. THE Web_App SHALL show focus with a 3 px pencil-red outline 3 px from the element.
+2. THE Web_App SHALL show focus with a 3 px outline in `--pencil`, 2 px from the element, as X does (D18).
 3. THE Web_App SHALL let the visitor reach every action with Tab and use every action with Enter or Space.
-4. WHILE Reduced_Motion is set, THE Web_App SHALL show every screen in its still, complete final state, with no lens, no scan line, no scares, no transitions and no CSS animations.
-5. WHERE the Viewport is 1023 px wide or less, THE Web_App SHALL make every control at least 44 px tall.
+4. WHILE Reduced_Motion is set, THE Web_App SHALL show every screen in its still, complete final state, with no lens, no moving scan line, no scares, no transitions and no CSS animations.
+5. WHERE the Viewport is 1023 px wide or less, THE Web_App SHALL give every control a tap area at least 44 px tall, which on the Edge_Strip between 641 px and 1023 px reaches past the drawn 36 px strip (Requirement 9 criteria 1 and 9).
 6. THE Web_App SHALL wait up to 1,500 ms for the four first faces (Big Shoulders Display 800, Caveat Brush 400, Atkinson Hyperlegible 400, Martian Mono 500) before the first render, so that headings never move when fonts load.
 7. THE Build SHALL add a preload link for each of those four faces to the page head.
 8. THE Web_App SHALL log zero console errors and zero console warnings on every In_Scope_Route and Screen_State.
 9. IF Chromium in the CI_Workflow logs warnings about drawing WebGL in software, THEN THE Flow_Tests SHALL filter out only those exact messages and fail on every other console error or warning (D15).
+10. WHILE Reduced_Motion is set, THE Web_App SHALL show the scan line of each blank film still at the top of the film, as X does (D18).
 
 ### Requirement 17: One shared WebGL renderer
 
@@ -403,7 +418,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 
 1. THE Film_Engine SHALL own exactly one WebGL renderer for the whole Web_App.
 2. THE Film_Engine SHALL draw each Film_View with its own camera and film settings and copy the result into the Film_View's own canvas.
-3. THE Film_Engine SHALL cap the pixel ratio at 2, and at 1.5 where the Viewport is 1023 px wide or less or the pointer is coarse.
+3. THE Film_Engine SHALL set the pixel ratio to the device pixel ratio times the large-monitor root zoom (Requirement 4 criterion 17), then cap the result at 2, and at 1.5 where the Viewport is 1023 px wide or less or the pointer is coarse, as X does (D18).
 4. THE Film_Engine SHALL use 1,024 px shadow maps on a desktop and 512 px shadow maps where the Viewport is 1023 px wide or less or the pointer is coarse.
 5. WHILE the tab is hidden or a Film_View's canvas is off screen, THE Film_Engine SHALL stop drawing that Film_View.
 6. WHILE Reduced_Motion is set, THE Film_Engine SHALL draw a Film_View only when its content changes.
@@ -421,7 +436,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 
 #### Acceptance Criteria
 
-1. WHEN a wait passes 400 ms, THE Web_App SHALL show blank films with a scan line passing over them in place of the content (X_Plan section 5).
+1. WHEN a wait passes 400 ms, THE Web_App SHALL show blank films with a scan line passing over them in place of the content (X_Plan section 5), with the scan line still under Reduced_Motion (Requirement 16 criterion 10).
 2. WHEN a wait passes 4 s, THE Web_App SHALL change the Guide_Note to say what is happening.
 3. THE Web_App SHALL load every screen except the Landing as its own code chunk.
 4. WHEN the Film_Engine has loaded, THE Web_App SHALL fetch every other screen's chunk 1.2 s later in idle time, or 4 s after app start if the Film_Engine has not loaded by then.
@@ -433,19 +448,20 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 
 #### Acceptance Criteria
 
-1. THE Web_App SHALL give each In_Scope_Route screen one Primary_Action, shown as a large plain button, and one Way_Back inside the page, as listed in criteria 2 to 9.
+1. THE Web_App SHALL give each In_Scope_Route screen one Primary_Action, shown as a large plain button, and one Way_Back inside the page wherever criteria 2 to 9 list one.
 2. THE Landing SHALL have the Primary_Action "Scan a repo with GitHub" and no Way_Back, because the Landing is the first screen.
-3. THE Sign_In_Screen SHALL have the Primary_Action "Sign in with GitHub" ("Try again" in its error state) and the Way_Back "Back to radiology" to `/` in every state (RD2 for the default state).
+3. THE Sign_In_Screen SHALL have the Primary_Action "Sign in with GitHub" ("Try again" in its error state) and the Way_Back "Back to the front page" to `/` in every state (RD2, D18).
 4. THE Callback_Screen SHALL move on by itself and show the link "Next: choose what Lich may do" or "Next: your repos".
-5. THE Install_Screen SHALL have the Primary_Action "Continue to GitHub" and the Way_Back "Back to repos" to `/repos` while the Session is installed, or "Back to radiology" to `/` otherwise (RD2); in its installed state, the Primary_Action "Open the film cabinet" and the Way_Back "Change the access".
-6. THE Repos_Screen SHALL make each repo jacket a large link and have the Way_Back "Back to radiology" to `/` (RD2); in its empty state, the Primary_Action "Install the GitHub App"; in its no-match state, the Primary_Action "Clear the search".
-7. THE Scanning_Screen SHALL have the Way_Back "Back to repos" to `/repos` while exposing (RD2), the link "Open it now" when the film is ready, and in each failure state the Primary_Action and "Back to repos" of Requirement 24.
-8. THE Result_Screen SHALL have the recommended fix of its first entry as the Primary_Action and the Way_Back "Back to repos" to `/repos` while signed in, or "Back to radiology" to `/` while signed out (RD2); in its clean state, the Primary_Action "Scan another repo".
+5. THE Install_Screen SHALL have the Primary_Action "Continue to GitHub" and the Way_Back "Back to the front page" to `/`, whether or not the Session is installed (RD2, D18); in its installed state, the Primary_Action "Open the film cabinet" and the Way_Back "Change the access".
+6. THE Repos_Screen SHALL make each repo jacket a large link, with no in-page Way_Back, because X has none there at the X_Commit (D18); in its empty state, the Primary_Action "Install the GitHub App"; in its no-match state, the Primary_Action "Clear the search".
+7. THE Scanning_Screen SHALL have the Way_Back "Your repos" to `/repos` in every state (RD2, D18), the link "Open it now" when the film is ready, and in each failure state also the Primary_Action and the "Back to repos" button of Requirement 24, as X has both.
+8. THE Result_Screen SHALL have, in a sticky row at the foot of the report sheet, the Way_Back "Your repos" to `/repos` and the Primary_Action "Open <first dead package>" to that package's route, as X does (RD2, D18); in its clean state, the Way_Back "Your repos" in the same row and the Primary_Action "Scan another repo".
 9. THE Web_App SHALL build each Way_Back and the Step_Line as X shows them at the X_Commit (RD2, RD3).
-10. THE Step_Line SHALL name the five steps of the main flow: 1 "Scan a repo", 2 "Pick a package", 3 "Pick a fix", 4 "Watch the check", 5 "See the soul and the proof".
-11. THE Web_App SHALL show the Step_Line with step 1 current on the Repos_Screen and the Scanning_Screen, and with step 2 current on the Result_Screen, each naming the next step (RD3).
-12. IF the X_Commit has no Way_Back or no Step_Line on a screen of criteria 2 to 11, THEN THE Design_Document SHALL draw the missing Way_Back from X's ghost button in the screen's action row, and the missing Step_Line from X's mono labels and pencil marks.
+10. THE Step_Line SHALL show the five steps of the main flow with X's visible words 1 "Scan", 2 "Package", 3 "Fix", 4 "Check" and 5 "Proof" (D18), and give screen readers the step names 1 "Scan a repo", 2 "Pick a package", 3 "Pick a fix", 4 "Watch the check" and 5 "See the soul and the proof".
+11. THE Web_App SHALL show the Step_Line with step 1 current on the Sign_In_Screen in every state, the Install_Screen in its default state, the Repos_Screen and the Scanning_Screen, and with step 2 current on the Result_Screen, each with the next step shown (RD3, D18).
+12. IF the X_Commit has no Way_Back or no Step_Line on a screen where criteria 2 to 11 list one, THEN THE Design_Document SHALL draw the missing Way_Back from X's ghost button in the screen's action row, and the missing Step_Line from X's mono labels and pencil marks.
 13. THE Web_App SHALL make every button and link work or show a Toast that says the action is a sample action.
+14. WHILE the Result_Screen is loading, THE Result_Screen SHALL hide the sticky row of criterion 8 (D18).
 
 ### Requirement 20: Landing
 
@@ -475,8 +491,8 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 #### Acceptance Criteria
 
 1. THE Sign_In_Screen SHALL show, in its default state, the form "Lich admissions · Form A-1" with the title "Sign in to scan a repo.", the facts "Lich reads", "Lich stores" and "Lich changes" with X's text, the button "Sign in with GitHub" to `/auth/callback`, the small line "GitHub asks you to confirm. Lich sees your GitHub name, nothing else from your account.", the pencil note "Only the lockfile." and the Guide_Note "Name, repo, lockfile. In that order.".
-2. WHEN the Sign_In_Screen has `?state=cancelled`, THE Sign_In_Screen SHALL show the stamp "Walked out", the title "Sign in again when you are ready.", the text "You walked out of admissions. GitHub says you cancelled, so nothing was shared.", the button "Sign in with GitHub", "Back to radiology" and the Guide_Note "The door is still open. Sign in when ready." (mood empty).
-3. WHEN the Sign_In_Screen has `?state=error`, THE Sign_In_Screen SHALL show the stamp "No answer", the title "GitHub did not answer.", the text "Try again in a minute. Nothing was shared and nothing was stored.", the button "Try again", "Back to radiology" and the Guide_Note "GitHub is on its lunch break. Try again." (mood error).
+2. WHEN the Sign_In_Screen has `?state=cancelled`, THE Sign_In_Screen SHALL show the stamp "Walked out", the title "Sign in again when you are ready.", the text "You walked out of admissions. GitHub says you cancelled, so nothing was shared.", the button "Sign in with GitHub", "Back to the front page" and the Guide_Note "The door is still open. Sign in when ready." (mood empty).
+3. WHEN the Sign_In_Screen has `?state=error`, THE Sign_In_Screen SHALL show the stamp "No answer", the title "GitHub did not answer.", the text "Try again in a minute. Nothing was shared and nothing was stored.", the button "Try again", "Back to the front page" and the Guide_Note "GitHub is on its lunch break. Try again." (mood error).
 4. WHEN the Callback_Screen appears, THE Callback_Screen SHALL show "Signing you in.", "GitHub sent you back. Your wristband is printing.", a wristband printing `acme-dev` and "Sam Okafor · admitted 27 Nov 2026", and the Guide_Note "Printing your wristband." (mood loading).
 5. WHEN the Callback_Screen has been shown for 2.6 s (1.4 s under Reduced_Motion), THE Callback_Screen SHALL move on to `/repos` if the Session is installed, or to `/install` otherwise, replacing its history entry.
 
@@ -558,8 +574,9 @@ Note on criterion 2: at the X_Commit, X's Scanning_Screen computes the GitHub fi
 
 1. THE Being_Built_Screen SHALL show, as X's phase 1 did, an unexposed film with the Room's floor, the heading "<screen name>: being built.", the Room's pencil line, X's detail text and the edge print "Unexposed film · <path>".
 2. THE Being_Built_Screen SHALL use X's screen names: "Package detail", "No revival yet", "Revive in progress", "The soul", "Proof report", "Afterlife catalogue", "Revival page" and "How it works".
-3. THE Being_Built_Screen SHALL show the Primary_Action "Back to the <owner>/<name> film" on routes with a repo, and "Back to radiology" otherwise.
+3. THE Being_Built_Screen SHALL show the Primary_Action "Back to the <owner>/<name> film" on routes with a repo, and "Back to radiology" to `/` otherwise.
 4. THE Being_Built_Screen SHALL show the Guide_Note "Wrong floor. Try radiology." (mood empty).
+5. WHILE the route names a repo, THE Being_Built_Screen SHALL also show a ghost "Back to radiology" button to `/`, as X does (D18).
 
 ### Requirement 27: No lag
 
