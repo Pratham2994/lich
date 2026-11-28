@@ -91,9 +91,8 @@ try {
 }
 
 const findings = scan(text);
-if (findings.length === 0) {
-  console.log(`${file}: no raw colours or durations.`);
-} else {
+// Clean files print nothing. Only a non-zero exit sends stderr to the agent.
+if (findings.length > 0) {
   console.error(`${file}: ${findings.length} raw value(s). Use a design token (custom property) instead.`);
   for (const f of findings) {
     console.error(`  line ${f.line}: raw ${f.kind} "${f.text}" in: ${f.source}`);
