@@ -561,7 +561,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 27.1_
 
-- [~] 16. Finish the spec
+- [x] 16. Finish the spec
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root, and fix what fails.
   - Read the full diff of `p2/core-contracts` against `origin/main` and remove anything no task needed.
   - Confirm that `packages/core/src` uses no file system, network, process or thread module, and that its only built-in uses are `createHash` from `node:crypto` in `src/checksum.ts` and `types.isProxy` from `node:util` in `src/tagged.ts`. The test from 13.2 must pass.
