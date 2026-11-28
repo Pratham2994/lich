@@ -81,12 +81,12 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub sign-in auth routes", and push
 
-- [ ] 5. Repository list route (parallel with 4)
+- [x] 5. Repository list route (parallel with 4)
   - [x] 5.1 Write the repos route
     - Owns apps/web/api/repos.ts
     - createRepos and default export; loadSession as in me; pages installations and each installation's repositories; answers `{ repos, installUrl }`; GitHub 401 clears the session and answers 401 with the sign-in-again step; other GitHub failures answer 502
     - _Requirements: 1.1, 5.1, 5.2, 5.3, 5.6_
-  - [-] 5.2 Check and push
+  - [x] 5.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add repository list route", and push
 
@@ -99,15 +99,15 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Run the three package checks for apps/web
     - Commit, for example "Add signed GitHub webhook route", and push
 
-- [ ] 7. End-to-end test and final checks
-  - [~] 7.1 Write the end-to-end test file
+- [x] 7. End-to-end test and final checks
+  - [x] 7.1 Write the end-to-end test file
     - Owns apps/web/test/sign-in.test.ts
     - Builds each route from its factory with a fixed now, a test env and a fake fetch that serves fixed JSON for the token endpoint, /user, /user/installations, the repositories endpoint (with one Link next page) and the access-token endpoint, and records calls
     - Cases: login, callback, me, repos, logout, then me 401; wrong state answers 400 with no session cookie; expired token refreshed exactly once; webhook 401 for a bad signature and 204 for a good one; app JWT verified with the public key of a generateKeyPairSync PKCS#1 pair stored with literal `\n`, decoded claims checked, and the installation-token call answered by the fake GitHub
     - Expected values are fixed literals, such as `{ login: "octocat", avatarUrl: "https://avatars.example/octocat" }`
     - Run only this file with `npx vitest run apps/web/test/sign-in.test.ts`; fix route code, not expected values, if a case fails
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
-  - [~] 7.2 Run the root checks and push
+  - [x] 7.2 Run the root checks and push
     - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` once; run them a second time only after a fix
     - Do not loop the test suite; a test that only times out on this machine is load, not a failure of this feature
     - Tick the tasks in this file, commit, for example "Add end-to-end test for GitHub sign-in", and push
