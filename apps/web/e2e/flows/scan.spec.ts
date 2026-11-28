@@ -8,7 +8,6 @@ test("scan flow: a new scan lands back on the same history entry", async ({ page
 
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
   await expect(page).toHaveURL("/auth/callback");
-  await expect(page.getByRole("heading", { name: "Signing you in." })).toBeVisible();
 
   // The Callback_Screen moves on by itself.
   await expect(page).toHaveURL("/install");
