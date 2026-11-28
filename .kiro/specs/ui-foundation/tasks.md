@@ -321,7 +321,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - _Requirements: 27.2_
 
 - [ ] 21. Run the done check
-  - [ ] 21.1 Run the final checks
+  - [-] 21.1 Run the final checks
     - From the repo root on Windows, run `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`, and record `node --version` and each exit code. Each must exit 0
     - Run the two token greps and expect no output. Confirm the built chunk holding GSAP still has GSAP's notice comment
     - Confirm `git diff origin/main -- .github/workflows/ci.yml apps/web/vercel.json apps/web/api apps/web/test` shows no change

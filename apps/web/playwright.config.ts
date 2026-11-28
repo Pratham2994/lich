@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: "e2e/flows",
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // The films render on software WebGL, and parallel workers slow the scan past its wait.
+  workers: 1,
   reporter: "list",
   use: { baseURL: url },
   projects: [
