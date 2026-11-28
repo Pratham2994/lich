@@ -69,7 +69,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - [x] 3.3 Check and commit group 3
     - Run the scoped checks, then commit ("Add soul-spec reason rules and file writers") and push.
 
-- [ ] 4. Wire `soulToSpec` in `src/index.ts`
+- [x] 4. Wire `soulToSpec` in `src/index.ts`
   - Follow the design's "Data flow": check input, folder name, group, Unchanged clauses for the first 30 Call_Groups plus the Pointer_Clause when there are more, reason clauses, then the four files.
   - Throw a `TypeError` for an empty `souls` list and for an empty Package_Part, with the messages in the design's "Error Handling". Let `revivalDir` errors through unchanged.
   - Default the spec id to `globalThis.crypto.randomUUID()`.

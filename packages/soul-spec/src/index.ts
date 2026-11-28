@@ -1,4 +1,9 @@
 import type { DeadReason, SoulDocument } from "@lich/core";
+import { oneLine, unchanged, type Clause } from "./ears.js";
+import { groupCalls, type CallGroup } from "./group.js";
+import { reasonClauses } from "./reason.js";
+import { renderArgs, renderOutcome } from "./render.js";
+import { packagePart, writeBugfix, writeConfig, writeDesign, writeTasks, type ClauseCounts } from "./write.js";
 
 export interface SoulInput {
   readonly fileName: string; // shown in the Pointer_Clause, e.g. "souls/my-app.json"
@@ -31,7 +36,57 @@ export interface SpecOutput {
   readonly files: SpecFiles;
 }
 
+const CLAUSE_CAP = 30;
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+// After "CONTINUE TO" the verb is bare: "returns X" becomes "return X", "throws X" becomes "throw X".
+function bareVerb(outcome: string): string {
+  return outcome.replace(/^(return|throw)s /, "$1 ");
+}
+
+function groupClause(group: CallGroup): Clause {
+  return {
+    condition: `the project makes \`${group.key}\` with ${renderArgs(group.first, group.firstSoul)}, as in ${plural(group.count, "recorded call")} of this group`,
+    behaviour: bareVerb(renderOutcome(group.first, group.firstSoul)),
+  };
+}
+
+function pointerClause(input: SoulToSpecInput, rest: readonly CallGroup[]): Clause {
+  const calls = rest.reduce((sum, g) => sum + g.count, 0);
+  return {
+    condition: `the project makes any other recorded call in ${input.souls.map((s) => oneLine(s.fileName)).join(", ")}`,
+    behaviour: `give the recorded result for each of the ${plural(calls, "call")} in the ${plural(rest.length, "group")} past the first ${CLAUSE_CAP}`,
+  };
+}
+
 export function soulToSpec(input: SoulToSpecInput): SpecOutput {
-  void input;
-  throw new Error("not implemented");
+  if (input.souls.length === 0) throw new TypeError("soulToSpec needs at least one soul");
+  const part = packagePart(input.packageName);
+  if (part === "") throw new TypeError(`package name gives an empty folder name: ${input.packageName}`);
+
+  const groups = groupCalls(input.souls);
+  const unchangedClauses = groups.slice(0, CLAUSE_CAP).map(groupClause);
+  if (groups.length > CLAUSE_CAP) unchangedClauses.push(pointerClause(input, groups.slice(CLAUSE_CAP)));
+  const unchangedTexts = unchangedClauses.map(unchanged);
+
+  const reasons = reasonClauses(input);
+  const counts: ClauseCounts = {
+    current: reasons.current.length,
+    expected: reasons.expected.length,
+    unchanged: unchangedTexts.length,
+  };
+  const specId = input.specId ?? globalThis.crypto.randomUUID();
+
+  return {
+    folderName: `revive-${part}`,
+    files: {
+      ".config.kiro": writeConfig(specId),
+      "bugfix.md": writeBugfix(input, reasons.current, reasons.expected, unchangedTexts),
+      "design.md": writeDesign(input, reasons.current, reasons.expected, counts),
+      "tasks.md": writeTasks(input, counts),
+    },
+  };
 }
