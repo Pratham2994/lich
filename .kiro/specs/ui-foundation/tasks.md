@@ -33,9 +33,12 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Hold the Sample_Data as core values, as the design's "Sample_Data held as core values" lists, and map them to the View_Types with the design's mapping table. Import from `@lich/core` with `import type` only, in `api.ts` only
     - Export the design's functions (`today`, `currentUser`, `listRepos`, `findRepo`, `scanFor`, `deadPackages`, `skeletonTree`, `revivals`, `afterlifeTotals`, `replaySample`), all synchronous, with no network call, and return only View_Types
     - `today()` returns "27 Nov 2026". Each Heartbeat has X's 52 quarterly points from 2014 Q1 to 2026 Q4. `afterlifeTotals()` gives 6 and 38
-    - Compute the scan steps as X does: OSV counts advisories, npm counts deprecated, GitHub shows `round(packages / 6)` source repos and the archived count, e18e counts Replace and Remove. For `acme/linkboard` this gives 1 advisory, 2 deprecated, 214 source repos, 1 archived and 2 replacements
+    - Compute the scan steps as X does: OSV counts advisories, npm counts deprecated, GitHub shows `round(packages / 6)` source repos and the archived count, e18e counts Replace and Remove. A count of 0 archived shows as "None archived.". For `acme/linkboard` this gives 1 advisory, 2 deprecated, 214 source repos, "None archived." and 2 replacements
+    - `url-regex` holds core's `stale` reason (last release 5.0.0 on 21 Apr 2019, last commit 21 Apr 2019) and is not archived. It keeps its advisory GHSA-v4rh-8p82-6h5w (severity high, affecting `<=5.0.0`, no fixed version). Its entry shows the Reason_Words "advisory" and "stale"
+    - Map core's reason kinds `advisory`, `deprecated`, `archived` and `stale` to the four Reason_Words of the same name. A reason of kind `node-incompatible` or `replaceable` gets no Reason_Word
+    - Each value for a real npm package is a real fact checked against npm or GitHub, or is left out. Only the Forecast probabilities and the `acme/old-admin` scan date are sample values
     - End with the root checks, including `npm run test:e2e`. The Typecheck confirms that core's source builds under the browser project
-    - _Requirements: 3.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 24.2_
+    - _Requirements: 3.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 24.2_
 
 - [ ] 3. Write every Design_Token, Design_Steering and the motion reader
   - Write `src/styles/tokens.css`: every distinct value in X's `src/styles/tokens.css`, `film.css`, `shell.css`, `landing.css`, `admissions.css`, `repos.css` and `scan.css` becomes one custom property on `:root`. The file holds nothing else
@@ -231,6 +234,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`", the Way_Back ("Back to repos" signed in, "Back to radiology" signed out) and the Step_Line at step 2
     - The arrival timeline as the design sets it, with the 22-step scan line
     - Fine pointer picking with a 6 px tolerance and X's tip text; a click on a dead bone pushes its package route. Touch shows the name for 2.6 s and opens a dead package
+    - Each entry shows the package's Reason_Words from the Data_Module, out of the four: "advisory", "deprecated", "archived" and "stale". `url-regex` shows "advisory" and "stale"
     - Each entry in `Entry.tsx`, with `Heartbeat.tsx` (the ECG strip from the 52 points, ending in a flatline, with "Last release `<date>`") and `StepWedge.tsx` (Pulse with ten steps). Fix buttons to `?pick=<fix>`, the recommended one primary, "Replace with undici" for `request`
     - Headings "Three fractures." and "One fracture.", and the Guide_Notes in the bottom left, including "903 bones. One broken. Start with B." for `acme/old-admin` (RD4)
     - End with the root checks. Skip `npm run test:e2e` until task 18.1

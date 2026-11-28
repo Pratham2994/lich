@@ -3,7 +3,7 @@
 
 export type FixKindView = "remove" | "replace" | "revive";
 
-export type ReasonWord = "advisory" | "deprecated" | "archived";
+export type ReasonWord = "advisory" | "deprecated" | "archived" | "stale";
 
 export type UserView = { login: string; name: string; initials: string };
 
@@ -31,7 +31,7 @@ export type DeadView = {
   note: string;
   /** The Forecast sentence the result screen shows */
   forecast: string;
-  /** "May 2019" */
+  /** "April 2019" */
   lastRelease: string;
   callSites: number;
   direct: boolean;

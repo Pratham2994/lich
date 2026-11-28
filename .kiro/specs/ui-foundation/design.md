@@ -539,7 +539,14 @@ Each jacket is one large link with X's small SVG film and verdict (23.2). A repo
 
 Layout: the machine "Lich Radiology unit 2" with its "X-ray on" lamp, a Film_View (`mode: "full"`, fractures shown only for the repo's dead packages), the pencil marks, the edge print and the stamp on the left; on the right the repo name as `h1`, the counter, the step log and the found list. The Step_Line (step 1, RD3) sits under the `h1`. While exposing, the side panel has an action row with "Back to repos" (RD2), in the place the failure states use for theirs.
 
-The steps come from `api.ts` and are computed as X computes them (24.2): OSV counts advisories among the dead packages, npm counts deprecated, GitHub shows `round(packages / 6)` source repos and the archived count, e18e counts dead packages whose advised fix is Replace or Remove. For `acme/linkboard` that gives 1 advisory, 2 deprecated, 214 source repos, 1 archived and 2 replacements.
+The steps come from `api.ts` and are computed as X computes them (24.2):
+
+- OSV counts the dead packages with the Reason_Word "advisory".
+- npm counts the dead packages with the Reason_Word "deprecated".
+- GitHub shows `round(packages / 6)` source repos and the count of dead packages with the Reason_Word "archived". A count of 0 shows as "None archived.".
+- e18e counts the dead packages whose recommended fix (`FixKind`) is Replace or Remove. It does not read a `replaceable` reason, because the Sample_Data holds none.
+
+No step counts "stale". For `acme/linkboard` the details are "One batched query. 1 advisory.", "1,284 manifests. 2 deprecated.", "214 source repos. None archived." and "2 replacements known.".
 
 | State | What happens | Guide_Note (mood) |
 |---|---|---|
@@ -562,7 +569,9 @@ Arrival (25.2): the panel drops in over 0.5 s; from 0.15 s the scan line passes 
 
 Pointer (25.3 to 25.5): on a fine pointer, moving over the film picks the bone under the cursor (with a 6 px tolerance) and shows its name and "the project", "direct dependency" or "child of `<parent>`", plus "· dead, click to open" for a dead package; a click on a dead bone pushes its package route. On touch, a tap shows the name for 2.6 s with "· dead, opening" and the click that follows opens it.
 
-Each entry (25.7, 25.8): a close-up Film_View with its letter, the name linking to the package route, the version, "Revival exists" or "No revival yet", the reasons, "direct" or "via `<parent>`", "`<n>` call sites", the reason text, Pulse with the ten-step wedge, the Heartbeat strip with "Last release `<date>`", the Forecast sentence, three fix buttons (recommended one primary) to `?pick=<fix>`, "Replace with undici" for `request`, and "Recommended: `<fix>`." with its line and, for a revival, "`@lich-afterlife/url-regex` 1.0.0 protects 14 projects."
+Each entry (25.7, 25.8): a close-up Film_View with its letter, the name linking to the package route, the version, "Revival exists" or "No revival yet", the Reason_Words as chips ("advisory" and "stale" for `url-regex`, "deprecated" for `request` and `left-pad`), "direct" or "via `<parent>`", "`<n>` call sites", the reason text, Pulse with the ten-step wedge, the Heartbeat strip with "Last release `<date>`", the Forecast sentence, three fix buttons (recommended one primary) to `?pick=<fix>`, "Replace with undici" for `request`, and "Recommended: `<fix>`." with its line and, for a revival, "`@lich-afterlife/url-regex` 1.0.0 protects 14 projects."
+
+Reason chips: X draws all four Reason_Words with one style, a pencil-deep border and pencil-ink text in the mono face. "stale" has no colour of its own in X, so it needs no token of its own. The chip tokens sit in the Radiology result block of `tokens.css` and serve all four words. The "direct", "via" and call-site chips use X's plain chip style, which has its own border token in the same block.
 
 | Repo or state | Heading | Guide_Note (mood, corner) |
 |---|---|---|
@@ -605,7 +614,7 @@ They are synchronous. The backend spec that replaces the Sample_Data changes the
 
 ```ts
 type FixKindView = "remove" | "replace" | "revive";
-type ReasonWord = "advisory" | "deprecated" | "archived";
+type ReasonWord = "advisory" | "deprecated" | "archived" | "stale";
 
 type UserView = { login: string; name: string; initials: string };
 
@@ -622,7 +631,7 @@ type DeadView = {
   id: string; letter: string; version: string; pulse: number;
   reasons: ReasonWord[]; reasonText: string; note: string;
   forecast: string;                                   // the sentence X shows
-  lastRelease: string;                                // "May 2019"
+  lastRelease: string;                                // "April 2019", as X shows it
   callSites: number; direct: boolean; parent: string | null;
   advised: FixKindView;
   fixes: Record<FixKindView, { label: string; detail: string }>;
@@ -652,16 +661,19 @@ type ReplayRow = { call: string; before: string; after: string; bug?: boolean };
 
 `api.ts` holds:
 
-- **`ScanResult`** for `acme/linkboard` (1,284 packages, 3 dead), `acme/billing-api` (412, 0 dead) and `acme/old-admin` (903, `request` dead). `acme/legacy-cron` has no result, because its scan failed. `scannedAt` is an ISO date in UTC.
-- **`DeadEntry`** for each dead package:
-  - `url-regex`: `versions ["5.0.0"]`, `direct false`, `path ["get-urls", "url-regex"]`, reasons `advisory` (one `Advisory` with id `GHSA-v4rh-8p82-6h5w`, aliases `["CVE-2020-7661"]`, `fixed "none"`) and `archived`, `pulse 91`, `recommended { fix: "revive", reason: <the Revive line> }`, `revival { exists: true, name: "@lich-afterlife/url-regex" }`.
+- **`ScanResult`** for `acme/linkboard` (1,284 packages, 3 dead), `acme/billing-api` (412, 0 dead) and `acme/old-admin` (903, `request` dead). `acme/legacy-cron` has no result, because its scan failed. `scannedAt` is an ISO date in UTC. The `acme/old-admin` result holds a sample `scannedAt` that no screen shows. Screens read the scan date from `RepoView.lastScan`, which is null for `acme/old-admin`, so the Repos_Screen shows "Never" and the Result_Screen shows "Last scanned today" with "27 Nov 2026" in the Edge_Strip, as X does.
+- **`DeadEntry`** for each dead package (8.4):
+  - `url-regex`: `versions ["5.0.0"]`, `direct false`, `path ["get-urls", "url-regex"]`, `pulse 91`, `recommended { fix: "revive", reason: <the Revive line> }`, `revival { exists: true, name: "@lich-afterlife/url-regex" }`. Two reasons, in this order:
+    - `advisory` with one `Advisory`: id `GHSA-v4rh-8p82-6h5w`, aliases `["CVE-2020-7661"]`, severity `"high"`, range `"<=5.0.0"`, `fixed "none"`.
+    - `stale` with `lastRelease "2019-04-21"` (version 5.0.0) and `lastCommit "2019-04-21"`.
+    - No `archived` and no `deprecated` reason: the source repo is not archived and npm does not mark 5.0.0 as deprecated.
   - `request`: `2.88.2`, `direct true`, reason `deprecated`, `pulse 74`, `recommended.fix "replace"`, `revival { exists: false }`.
   - `left-pad`: `1.3.0`, `direct false`, `path ["table-print", "left-pad"]`, reason `deprecated`, `pulse 38`, `recommended.fix "remove"`, `revival { exists: false }`.
 - **`Heartbeat`** per dead package: 52 points, one per quarter from `2014-01-01` to `2026-10-01`, each `count` equal to X's quarterly value times 100 (X's values have two decimals, so the counts are whole numbers).
 - **`Forecast`** per dead package, with a sample probability and `modelVersion "sample"`. No screen shows these two fields.
 - **Revivals** as `Pick<CatalogueSummary, "original" | "revival" | "latestVersion" | "alive"> & Pick<CatalogueEntry, "passingProjects">`, one for each of X's six revivals.
 
-Values that no screen shows (advisory severity and range, archive date, deprecation message) are plain sample values chosen in the task.
+**Real facts only (8.15).** Every value about a real npm package is a fact checked against npm or GitHub: versions, release and commit dates, the advisory fields and the deprecation flags. The deprecation message of `request` 2.88.2 and of `left-pad` 1.3.0 is the text npm holds for that version, checked in the task. A value that cannot be checked is left out. The only sample values are the Forecast probabilities and the `acme/old-admin` scan date.
 
 ### Extra values (`src/lib/extras.ts`)
 
@@ -673,7 +685,7 @@ Values X shows that core has no field for, in View_Type shapes, with no core imp
 |---|---|
 | `DeadView.id`, `version`, `direct`, `pulse` | `DeadEntry.name`, `versions[0]`, `direct`, `pulse` |
 | `DeadView.parent` | `path[path.length - 2]`, or null when direct |
-| `DeadView.reasons` | each `DeadReason.kind`, in order |
+| `DeadView.reasons` | each `DeadReason.kind`, in order: `advisory`, `deprecated`, `archived` and `stale` map to the Reason_Word of the same name (8.13); `node-incompatible` and `replaceable` map to no word, because the Sample_Data holds neither (8.14) |
 | `DeadView.advised` | `recommended.fix` |
 | `DeadView.fixes[advised].detail` | `recommended.reason`; the other two lines from extras |
 | `DeadView.revival` | `revival.name`, joined to the revival list for `latestVersion` and `passingProjects`; null when `exists` is false |

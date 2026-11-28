@@ -256,16 +256,20 @@ const FIX_VIEW: Record<FixKind, FixKindView> = {
   revive: "revive",
 };
 
-// The screens draw only the design's three reason words. Other kinds, such as
-// url-regex's stale reason, wait for the screens that show them.
-const SHOWN_REASONS: readonly string[] = [
-  "advisory",
-  "deprecated",
-  "archived",
-] satisfies ReasonWord[];
+// A Record over every core kind, so a kind core adds later fails the typecheck
+// here until it is given a word or none. The Sample_Data holds no
+// node-incompatible or replaceable reason, so the screens have no word for them.
+const REASON_WORD: Record<DeadReason["kind"], ReasonWord | null> = {
+  advisory: "advisory",
+  deprecated: "deprecated",
+  archived: "archived",
+  stale: "stale",
+  "node-incompatible": null,
+  replaceable: null,
+};
 
-function isShown(kind: DeadReason["kind"]): kind is ReasonWord {
-  return SHOWN_REASONS.includes(kind);
+function reasonWords(reasons: readonly DeadReason[]): ReasonWord[] {
+  return reasons.flatMap((r) => REASON_WORD[r.kind] ?? []);
 }
 
 // The advised line is core's recommended.reason; the other two come from
@@ -298,7 +302,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     letter: more.letter,
     version: entry.versions[0] ?? "",
     pulse: entry.pulse,
-    reasons: entry.reasons.map((r) => r.kind).filter(isShown),
+    reasons: reasonWords(entry.reasons),
     reasonText: more.reasonText,
     note: more.note,
     forecast: more.forecast,
