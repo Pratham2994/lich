@@ -197,7 +197,7 @@ Node looks a dependency up from `old/node_modules/<name>` through `old/node_modu
 
 **Integrity** (3.3, 3.4). Each token is `<algorithm>-<base64>`, with the algorithm one of `sha1`, `sha256`, `sha384` or `sha512`. The Installer hashes the tarball bytes with `node:crypto` and compares the base64 digest. The old tarball must match the `integrity` of every soul. A dependency tarball must match its pin's token. A mismatch gives `integrity-mismatch` naming the package, the version and the algorithm. Nothing is extracted before the check passes.
 
-**Extraction** (3.7, 3.8). The Installer reads the tarball with its own small tar reader: `zlib.gunzipSync` with a 512 MB `maxOutputLength`, then 512-byte ustar headers. It handles regular files (`0` and NUL), folders (`5`), pax headers (`x` for one entry's path and size, `g` ignored) and GNU long names (`L`). Every other entry type, including hard links (`1`), symbolic links (`2`), devices (`3`, `4`) and FIFOs (`6`), makes the tarball unsafe. The first path segment is dropped, because npm tarballs put everything under one top folder, usually `package/`. A path is unsafe when it is absolute, starts with a drive letter, or has a `..` segment, with both `/` and `\` read as separators. The reader checks every entry first and writes files only when all pass, so an unsafe tarball writes nothing (`unsafe-tarball`). No install script runs, because nothing is installed with npm.
+**Extraction** (3.7, 3.8). The Installer reads the tarball with its own small tar reader: `zlib.gunzipSync` with a 512 MB `maxOutputLength`, then 512-byte ustar headers. It handles regular files (`0` and NUL), folders (`5`), pax headers (`x` for one entry's path and size, `g` ignored) and GNU long names (`L`). Every other entry type, including hard links (`1`), symbolic links (`2`), devices (`3`, `4`) and FIFOs (`6`), makes the tarball unsafe. The first path segment is dropped, because npm tarballs put everything under one top folder, usually `package/`. A path is unsafe when it is absolute, starts with a drive letter, or has a `..` segment, with both `/` and `\` read as separators. The reader checks every entry first and writes files only when all pass, so an unsafe tarball writes nothing (`unsafe-tarball`). The same pass refuses a file and a folder that share one path, and two paths that differ only in letter case (3.10). It lower-cases each file and folder path, folders that a path implies included, and keeps the first spelling of each. A second, different spelling of the same lower-cased path gives an error that names both spellings, such as `lib/A.js` and `lib/a.js`, because macOS and Windows would write both to one file. No install script runs, because nothing is installed with npm.
 
 A small reader keeps the "check everything, then write" rule under our control, and avoids a new runtime dependency. A tar library would apply its own per-entry filters, which skip bad entries instead of rejecting the tarball.
 
@@ -300,7 +300,9 @@ A match gives a `blocked` outcome with the restriction and a one-line detail. A 
 
 ### Network_Guard (`src/guard.cts`)
 
-Loaded with `--require` before the Worker. It replaces `net.Socket.prototype.connect`, `dns.lookup`, every `dns.resolve*` function, the same functions on `dns.promises`, the methods of `dns.Resolver.prototype` and `dns.promises.Resolver.prototype`, and `dgram.createSocket`. Each replacement logs `{ api, target }` and throws an `Error` with `code: "ERR_LICH_NETWORK_BLOCKED"`. HTTP, HTTPS, TLS and `fetch` all open sockets through `net.Socket`, so they are covered. The Worker reads the log through the guard's `module.exports.takeAttempts()`, from the same module instance.
+Loaded with `--require` before the Worker. It replaces `net.Socket.prototype.connect`, `dns.lookup`, every `dns.resolve*` function, the same functions on `dns.promises`, the methods of `dns.Resolver.prototype` and `dns.promises.Resolver.prototype`, and `dgram.createSocket`. Each replacement logs `{ api, target }` and throws an `Error` with `code: "ERR_LICH_NETWORK_BLOCKED"` and a message that says "network blocked by a guard". HTTP, HTTPS, TLS and `fetch` all open sockets through `net.Socket`, so they are covered. The Worker reads the log through the guard's `module.exports.takeAttempts()`, from the same module instance.
+
+The guard is in-process JavaScript, not a hard boundary (13.4). Wherever the report, a Check_Error message, a Call_Outcome detail or a code comment describes the network check, it says "network blocked by a guard". It never says the network is "blocked", "denied" or "sandboxed" alone. See Decisions.
 
 ### Replay_Engine (`src/replay.ts`)
 
@@ -325,7 +327,7 @@ Every group except excluded and orphan holds Replayed_Calls. The creating call o
 
 **Old side against the recording** (12.4 to 12.6, 13.3). With `againstRecording: true`, the engine walks the Replayed_Calls in Call_Position order, after both sides have finished:
 
-1. An old `blocked` outcome or a blocked network attempt gives `sandbox-blocked`, naming the soul's checksum, the Call_Position and the restriction.
+1. An old `blocked` outcome or a network attempt that the guard blocked gives `sandbox-blocked`, naming the soul's checksum, the Call_Position and the restriction. For the `network` restriction the message says "network blocked by a guard" (13.4).
 2. An old outcome that differs from the Recorded_Outcome under the comparison rules gives an Environment_Mismatch_Result with the checksum, the Call_Position, the Recorded_Outcome and the old outcome. When the old outcome is `timeout` or `crashed`, it also names the limit reached: the Per_Call_Limit, or the Memory_Limit for a heap overflow.
 
 The Recorded_Outcome is `returned` with `result`, or `threw` with `thrown`, plus the recorded `stateBefore` and `stateAfter`, plus the recorded callback calls whose `duringCall` is this call. Comparing after the soul ends keeps the order of checks the same as call by call, and lets late promise settlements in.
@@ -462,7 +464,7 @@ What each R4 part needs:
 | Generated variants | `replays` for the recorded calls to vary; `replay` on a variant soul; `compare`; patch `seed`, `variantsRun`, `variantsMatched`; `failures` with `from: { variant }` |
 | Advisory intended difference | `replay` on the attack calls; the raw `old` and `new` outcomes, so R4 applies its own rule, such as "the new side must not time out"; patch `advisories` and `deadReasons` |
 | Attack inputs | `replay` with `limits` overridden; each outcome's `ms` for the timing classes |
-| Safety checks | `ms` per call for `redos` and `speed`; `blocked` outcomes and network attempts for `no-eval` and `no-network`; `sides` for `no-new-deps` and `licence`; `replay` with `nodePath` for `node-versions`; patch `safety` |
+| Safety checks | `ms` per call for `redos` and `speed`; `blocked` outcomes and network attempts for `no-eval` and `no-network` (the `no-network` detail says "network blocked by a guard", 13.4); `sides` for `no-new-deps` and `licence`; `replay` with `nodePath` for `node-versions`; patch `safety` |
 | Mutation testing | `prepareNewSide` for each mutant folder; `replay` with `newSide`; patch `mutation`; `verdict: "weak"` when a mutant passes |
 
 The later `nodeCompat` spec uses `replay` with `nodePath` and patches `nodeCompat`.
@@ -668,7 +670,7 @@ The exact values the tests check come from the written souls, and each test hold
 | `pin-conflict` | two pins for one package differ in version | the package and both versions |
 | `fetch-failed` | neither the cache nor the Registry gave a tarball | the package and the version |
 | `integrity-mismatch` | a tarball does not match a token | the package, the version and the algorithm |
-| `unsafe-tarball` | a tarball has a link, a device, an absolute path or `..` | the package, the version and the entry |
+| `unsafe-tarball` | a tarball has a link, a device, an absolute path, `..`, a file and folder clash, or two paths that differ only in letter case | the package, the version and the entry, and both paths for a case clash |
 | `old-load-failed` | the old version fails to load in its Side_Process | the package and the first line of the error |
 | `sandbox-blocked` | the old side was blocked during a Replayed_Call | the checksum, the Call_Position and the restriction |
 | `worker-failed` | a Side_Process cannot start, breaks the message protocol, or the Node_Executable is older than 22.12 | the side and the stderr tail's last line |
@@ -720,13 +722,14 @@ The changed copies are made in the test from the fixture soul, and the fixture f
 - **No IPC for package code. Confirmed.** The Worker keeps a private bound copy of `process._send`, then removes `process.send`, `process._send`, `process._channel` and the raw channel handle, and replaces `process.channel` with an inert frozen stand-in, all before the package loads (5.11). Without this, a revival could send a fake `ran` reply that claims every call passed, and the parent would count it.
 - **A hang inside a Batch is stopped late. Accepted.** A call that hangs inside a Batch is stopped at the Batch_Limit, 3,000 ms by default, not at the Per_Call_Limit. The reported `timeout` comes from the one-at-a-time rerun, which is stopped within the Per_Call_Limit (10.1). Per-call kills inside a Batch would need a message per call, which loses the speed of batching.
 - **Build in the test file. Confirmed.** The E2E test file builds the checker in `beforeAll`, because the Side_Process runs the built Worker and CI runs `npm test` before `npm run build`.
+- **Network wording: "network blocked by a guard". Review note on PR #7.** The Network_Guard is in-process JavaScript, so the checker does not call the network blocked, denied or sandboxed without naming the guard. This covers the report, the `sandbox-blocked` message, the guard's error message and its comments (13.4).
+- **Tarball paths that differ only in case are refused. Review note on PR #7.** The reader rejects the tarball with `unsafe-tarball` and names both paths, as it does for a file and folder clash, because both entries land on one file on macOS and Windows and the old side would differ by OS (3.10). It checks every entry before it writes any file. This replaces the earlier "overwrites the first" limit.
 
 ## Known limits
 
 - **Locale on Windows.** ICU on Windows takes the default locale from the OS, not from `LANG`, so the Side_Controller cannot set it there. A soul recorded in another locale gives an Environment_Mismatch_Result on Windows. CI runs on Linux, where `LANG` works.
 - **State lost on restart.** A promise, an iterator or a callback held from before a kill is gone in the new process. Its outcome stays as it was at the kill. On the old side that shows as an environment mismatch, never as a pass.
-- **File names that differ only in case.** On Windows and macOS, the second of two such entries in a tarball overwrites the first.
-- **Network_Guard log.** The package can read the checker's `dist` folder, so a hostile package could reach the guard's module and empty its log. Each blocked attempt still throws, so the package still gets no network.
+- **Network_Guard is not a hard boundary.** The guard is JavaScript in the same process as the package, and the permission model on Node 22 and 24 does not cover the network. A hostile package could reach the guard's module, empty its log, or get round the replaced functions. So every text says "network blocked by a guard" and never claims a sandboxed or denied network (13.4).
 - **Pins and ranges.** The Installer trusts the lockfile's choice and does not check a pin against the declared range.
 - **Bundled dependencies. Accepted for now.** A package with `bundleDependencies` fails with `missing-pin`, because the Installer asks for a pin for every name in `dependencies`. A later spec skips the bundled names that the checked tarball holds.
 - **Raw writes to the IPC pipe.** A package can still write raw bytes to file descriptor 3, the IPC pipe. On Windows this breaks the message framing and only stops the run. On Linux and macOS a JSON line written there might be read as a reply. This is untested. Closing it needs a later design change, such as a per-run token in each reply.

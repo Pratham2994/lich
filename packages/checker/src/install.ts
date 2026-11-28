@@ -393,6 +393,20 @@ function readTarball(bytes: Buffer, name: string, version: string): TarEntry[] {
   for (const file of files) {
     if (folders.has(file)) throw unsafe(file, "a file and a folder share this path");
   }
+
+  // Two spellings of one path differ only in letter case. A case-insensitive file system, such as
+  // the default on Windows and macOS, would write both entries to one place, so the result would
+  // depend on the machine. A folder that a path implies counts too (`Lib/a.js` and `lib/b.js`).
+  const spellings = new Map<string, string>();
+  for (const path of [...files, ...folders]) {
+    const key = path.toLowerCase();
+    const first = spellings.get(key);
+    if (first === undefined) {
+      spellings.set(key, path);
+    } else if (first !== path) {
+      throw unsafe(path, `its path differs only in letter case from ${JSON.stringify(first)}`);
+    }
+  }
   return entries;
 }
 

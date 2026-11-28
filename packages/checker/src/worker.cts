@@ -1,6 +1,6 @@
 // The Worker. It runs inside each Side_Process, loads one package, runs the calls the parent
 // sends and answers with Tagged_Values. It is CommonJS so the package loads with a plain
-// `require`, the way most apps load it, and so the Network_Guard from --require is already in place.
+// `require`, the way most apps load it, and so the Network_Guard from --require is already in place (network blocked by a guard).
 import fs = require("node:fs");
 import nodeModule = require("node:module");
 import nodePath = require("node:path");
@@ -776,7 +776,11 @@ function classifyBlock(thrown: unknown): { readonly restriction: Restriction; re
     return { restriction, detail: oneLine(`${name}${where}`) };
   }
   if (code === "ERR_DLOPEN_DISABLED") return { restriction: "process", detail: oneLine(text || code) };
-  if (code === "ERR_LICH_NETWORK_BLOCKED") return { restriction: "network", detail: oneLine(text || code) };
+  // The guard's message already says "network blocked by a guard". The fallback keeps that wording
+  // for an error that lost its message.
+  if (code === "ERR_LICH_NETWORK_BLOCKED") {
+    return { restriction: "network", detail: oneLine(text || "network blocked by a guard") };
+  }
   if (inheritsFrom(thrown, evalErrorPrototype) && /code generation from strings disallowed/i.test(text)) {
     return { restriction: "code-generation", detail: oneLine(text) };
   }

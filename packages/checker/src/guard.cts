@@ -1,7 +1,8 @@
 // The Network_Guard. The Side_Controller loads this file with --require, so it is in place before
 // the Worker and the package load. On Node 22 and 24 the permission model does not cover the
-// network, so this file is what keeps a Side_Process off it. Each attempt is logged as well as
-// blocked, because a package can catch the error and the Worker must still show the attempt.
+// network, so this file stops the network APIs it knows about: the network is blocked by a guard.
+// The guard is in-process JavaScript, so it is not a hard boundary. Each attempt is logged as
+// well as refused, because a package can catch the error and the Worker must still show the attempt.
 import dgram = require("node:dgram");
 import dns = require("node:dns");
 import dnsPromises = require("node:dns/promises");
@@ -21,16 +22,16 @@ function takeAttempts(): NetworkAttempt[] {
   return taken;
 }
 
-function block(api: string, describe: Describe, args: readonly unknown[]): never {
+function refuse(api: string, describe: Describe, args: readonly unknown[]): never {
   let target = "";
   try {
     // A target may come from a hostile value, and the Worker's detail must stay on one line.
     target = describe(args).replace(/[\r\n]+/g, " ");
   } catch {
-    // A getter in the arguments threw. The attempt is still logged and still blocked.
+    // A getter in the arguments threw. The attempt is still logged and still refused by the guard.
   }
   attempts.push({ api, target });
-  throw Object.assign(new Error(`Network access is blocked in the checker: ${api} ${target}`), {
+  throw Object.assign(new Error(`Network blocked by a guard in the checker: ${api} ${target}`), {
     code: "ERR_LICH_NETWORK_BLOCKED",
   });
 }
@@ -39,8 +40,8 @@ function replace(holder: object, key: string, api: string, describe: Describe): 
   const slots = holder as Record<string, unknown>;
   // Skips a function that this Node version does not have, such as a newer record type.
   if (typeof slots[key] !== "function") return;
-  slots[key] = function blocked(...args: unknown[]): never {
-    return block(api, describe, args);
+  slots[key] = function guarded(...args: unknown[]): never {
+    return refuse(api, describe, args);
   };
 }
 
@@ -76,8 +77,8 @@ const socketTarget: Describe = (args) => {
   return text(first);
 };
 
-// `reverse` and `lookupService` are DNS queries too, so they are blocked with the `resolve*`
-// functions. The list is read from the module, so a record type that a later Node adds is covered.
+// `reverse` and `lookupService` are DNS queries too, so the guard covers them with the
+// `resolve*` functions. The list is read from the module, so a record type that a later Node adds is covered.
 function guardDns(holder: object, prefix: string): void {
   for (const key of Object.keys(holder)) {
     if (key === "lookup" || key === "reverse" || key.startsWith("resolve")) {

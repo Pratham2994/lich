@@ -67,7 +67,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 - **Side_Process**: the child process that runs one side.
 - **Side_Controller**: the module in `src/side.ts` that starts, times, kills and restarts one Side_Process.
 - **Worker**: the program in `src/worker.cts` that runs inside a Side_Process. It loads one package folder, runs calls, encodes outcomes with `encode` and keeps live objects by Instance_Id.
-- **Network_Guard**: a script loaded into each Side_Process before the package. It makes every TCP connect, DNS lookup and UDP socket creation throw.
+- **Network_Guard**: a script loaded into each Side_Process before the package. It makes every TCP connect, DNS lookup and UDP socket creation throw. It is JavaScript in the same process as the package, so it is a guard and not a hard boundary.
 - **Sandbox_Block**: an error raised by the Node permission model, by the block on code generation from strings, or by the Network_Guard.
 - **Replay_Engine**: the module in `src/replay.ts` that replays every Soul_Call of every soul on both sides and compares the outcomes.
 - **Report_Builder**: the module in `src/report.ts` that builds the `ProofReport`.
@@ -143,6 +143,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 7. THE Installer SHALL install packages by extracting their tarballs only, so that no install script of any package runs.
 8. IF a tarball entry has an absolute path, a `..` segment, or is a link or a device file, THEN THE Installer SHALL extract nothing from that tarball and the Checker SHALL reject with a Check_Error of code `unsafe-tarball`.
 9. THE Installer SHALL make every network request from the parent process.
+10. IF two entries of a tarball have paths that differ only in letter case, such as `lib/A.js` and `lib/a.js`, THEN THE Installer SHALL extract nothing from that tarball and the Checker SHALL reject with a Check_Error of code `unsafe-tarball` whose message names both paths, because both paths land on one file on macOS and Windows. A file and a folder that share one path are refused the same way.
 
 ### Requirement 4: The same dependency versions on both sides
 
@@ -271,13 +272,14 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 
 ### Requirement 13: Sandbox blocks
 
-**User Story:** As a user, I want a call stopped by the sandbox reported as such, so that a blocked network call is never mistaken for a normal error.
+**User Story:** As a user, I want a call stopped by the sandbox reported as such, so that a network call that the guard blocked is never mistaken for a normal error.
 
 #### Acceptance Criteria
 
 1. WHEN a call throws a Sandbox_Block, THE Worker SHALL give the call a `blocked` Call_Outcome that names the restriction: file access, code generation or network.
 2. WHEN the Network_Guard blocks an attempt during a call, THE Worker SHALL add the blocked attempt to that call's Call_Outcome, also when the package catches the error.
 3. IF the Old_Side gives a `blocked` Call_Outcome or a blocked attempt, THEN THE Checker SHALL reject with a Check_Error of code `sandbox-blocked` that names the soul's checksum, the Call_Position and the restriction.
+4. THE Checker SHALL use the words "network blocked by a guard" in every report text, Check_Error message and Call_Outcome detail that describes the network check, and SHALL NOT call the network "blocked", "denied" or "sandboxed" without naming the guard, because the Network_Guard is in-process JavaScript and not a hard boundary.
 
 ### Requirement 14: Comparison rules
 
@@ -434,6 +436,8 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 - AI credits: the caller passes them in (Requirement 1.2), because the Checker cannot know what a revival used.
 - Callbacks, promises and iterators: in scope, with the Async_Fixture_Package and one E2E_Test (Requirements 7, 8, 21.8 to 21.10 and 22.6), because real packages depend on them. Calls made inside a callback stay `not-run` until a later spec (Requirement 7.7), so such a check fails instead of passing silently.
 - Hanging revival and the `sandbox-blocked` error: in scope (Requirements 13.3, 21.5 and 22.3), because a hang and a sandbox block on the old side must never pass or be blamed on the revival.
+- Network wording: every text that describes the network check says "network blocked by a guard" (Requirement 13.4), because the Network_Guard is in-process JavaScript. Code in the same process could in principle get round it, so the checker must not claim a hard boundary. Review note on PR #7.
+- Tarball paths that differ only in case: the Installer rejects the tarball with `unsafe-tarball` and names both paths (Requirement 3.10), because the two entries land on one file on macOS and Windows, and the old side would then differ by OS. Review note on PR #7.
 - Limits: the defaults are 1,000 ms per call, 3,000 ms per batch, 250 calls per batch, 64 MB and 100 failures (Requirement 1.9), because measured kills at 1,001 to 1,016 ms leave room inside the 500 ms margin on slower CI runners. The hanging-revival test sets 500 ms to stay fast. The CLI spec can expose the Memory_Limit if a real package needs more.
 - Fetching tarballs: the Installer reads the Tarball_Cache first, then the Registry, and an empty cache offline gives `fetch-failed` (Requirement 3), because the old version must be the exact checked tarball. The E2E_Tests use the committed fixture cache. In CI, the workflow that runs `lich-cli check` keeps the cache between runs, keyed by the integrity tokens (R7).
 - Error messages on the next Node major: this spec replays on the current Node only, so the question does not arise here. The later `nodeCompat` spec compares old with new in full on the next Node, and compares errors with the recording by name and `code` only.

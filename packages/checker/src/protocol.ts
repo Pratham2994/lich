@@ -36,7 +36,8 @@ export type CallOutcome =
     })
   | (OutcomeParts & { readonly kind: "not-run"; readonly reason: NotRunReason });
 
-// `process` covers child processes, threads, WASI and addons, which the sandbox also denies.
+// `process` covers child processes, threads, WASI and addons, which the permission model also refuses.
+// `network` is the Network_Guard: network blocked by a guard, not a hard boundary.
 export type Restriction = "file-access" | "code-generation" | "network" | "process";
 
 // `rebuild-failed`: after a restart, every call of the soul that already ran on that side runs

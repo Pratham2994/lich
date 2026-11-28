@@ -4,7 +4,7 @@
 
 This plan builds `packages/checker` (`@lich/checker`) in small steps, one module per task. Task 1 sets up the package and writes the shared types. Task 2 writes the fixtures, so later tasks can read real souls while they write the code. Tasks 3 to 9 write the Network_Guard, the Installer, the Worker, the Side_Controller, the Replay_Engine, the Report_Builder and the Check_Function, in that order, and task 9 wires them together behind `check`.
 
-All code is TypeScript. The team's testing rules apply: there are no unit tests and no property-based tests. Every task before the end-to-end tests ends with `npm run typecheck`, `npm run lint` and `npm run build`, the root scripts in `package.json`. Task 11 writes and first runs the E2E_Tests, and task 12 runs every check once more. Task 13 blocks IPC from package code and adds the forge test. Task 14 merges `main` and runs every check.
+All code is TypeScript. The team's testing rules apply: there are no unit tests and no property-based tests. Every task before the end-to-end tests ends with `npm run typecheck`, `npm run lint` and `npm run build`, the root scripts in `package.json`. Task 11 writes and first runs the E2E_Tests, and task 12 runs every check once more. Task 13 blocks IPC from package code and adds the forge test. Task 14 merges `main` and runs every check. Task 15 answers the two review notes on PR #7: the "network blocked by a guard" wording and the refusal of tarball paths that differ only in case.
 
 Each task has a "Files" line with the files it creates or changes. `src/worker.cts` (tasks 5.1 and 5.2) and `src/side.ts` (tasks 6.1 and 6.2) have two owners because each is too large for one small task. `src/protocol.ts` (tasks 1 and 9), `src/replay.ts` (tasks 7 and 9) and `src/report.ts` (tasks 8 and 9) have two owners because task 9 also changes how the First_Difference is chosen. Those tasks say what each one adds, and they run in different waves.
 
@@ -192,6 +192,15 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Make no commit inside this task. The orchestrator commits.
   - _Requirements: 23.5, 22.7_
 
+- [x] 15. Address review notes on the guard wording and tarball case clashes
+  - Files: `packages/checker/src/install.ts`, `packages/checker/src/guard.cts`, `packages/checker/src/report.ts`, `packages/checker/src/replay.ts` (only where the wording needs it), `packages/checker/test/check.test.ts` (only if an existing check can be extended with a case-clash tarball)
+  - Use the wording "network blocked by a guard" in every report text and error message that describes the network check, because the Network_Guard is in-process JavaScript and not a hard boundary. Check the `no-network` safety entry in `report.ts`, the `sandbox-blocked` message in `replay.ts` for the `network` restriction, and the error message and the comments in `guard.cts`. Do not call the network "blocked", "denied" or "sandboxed" without naming the guard.
+  - In the tarball reader in `install.ts`, add a case-insensitive clash check next to the file and folder clash check. Lower-case each file and folder path, folders that a path implies included. When a second, different spelling of the same lower-cased path appears, throw `unsafe-tarball` with a message that names both paths. Run the check over every entry before any file is written.
+  - Task 11 holds no tarball test, so add no new test file and no unit test. Only if a tarball or installer check already exists in `check.test.ts` when this task runs, extend it with one tarball that holds `lib/A.js` and `lib/a.js`, built in the test, and expect `unsafe-tarball`.
+  - Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`.
+  - Make no commit inside this task. The orchestrator commits.
+  - _Requirements: 3.8, 3.10, 5.6, 13.3, 13.4, 16.7, 20.3, 23.5_
+
 ## Notes
 
 - No task has optional sub-tasks, and there are no unit tests or property-based tests (Requirement 23.1).
@@ -214,7 +223,8 @@ No file in `packages/checker/src/` names a particular package or branches on one
     { "id": 7, "tasks": ["11"] },
     { "id": 8, "tasks": ["12"] },
     { "id": 9, "tasks": ["13"] },
-    { "id": 10, "tasks": ["14"] }
+    { "id": 10, "tasks": ["14"] },
+    { "id": 11, "tasks": ["15"] }
   ]
 }
 ```

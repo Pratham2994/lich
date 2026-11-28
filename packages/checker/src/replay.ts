@@ -366,10 +366,12 @@ function checkAgainstRecording(
 }
 
 function sandboxBlocked(soul: SoulDocument, position: number, restriction: Restriction, detail: string): CheckError {
-  return new CheckError(
-    "sandbox-blocked",
-    `The sandbox blocked the old version (${restriction}) in soul ${soul.checksum} at call ${position}: ${detail}`,
-  );
+  // The network check is the in-process guard, so its message names the guard instead of the sandbox.
+  const what =
+    restriction === "network"
+      ? "Network blocked by a guard in the old version"
+      : `The sandbox blocked the old version (${restriction})`;
+  return new CheckError("sandbox-blocked", `${what} in soul ${soul.checksum} at call ${position}: ${detail}`);
 }
 
 // A plain crash, such as an uncaught exception, reached no limit, so it names none.
