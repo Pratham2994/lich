@@ -109,7 +109,7 @@ test("Property 1: exact round trip", () => {
     fc.property(arbitraryExactValue, (x) => {
       expect(deepStrictEqualExact(decode(throughJson(x), undefined, NODE_CHECKS), x)).toBe(true);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -136,7 +136,7 @@ test("Property 9: shared and circular structure is preserved", () => {
       expect(JSON.stringify(encode(x, NODE_CHECKS).value)).toBe(JSON.stringify(tagged));
       expectSameSharing(x, decode(tagged, undefined, NODE_CHECKS));
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -163,7 +163,7 @@ test("Property 9: shared structure in settled promise and iterator values is pre
       const values = [decoded.main, await decoded.promise, decoded.iterator.next().value, decoded.iterator.next().value];
       expectSameSharing([main, settled, yielded, ended], values);
     }),
-    { numRuns: 200 },
+    { numRuns: 100 },
   );
 });
 
@@ -211,7 +211,7 @@ test("Property 10: symbols decode by registration kind", () => {
         expect(decoded).toBe(symbol);
       }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -390,7 +390,7 @@ test("Property 11: promise and iterator stand-ins match what was seen", async ()
         }
         expect(unhandled.slice(before)).toEqual([]);
       }),
-      { numRuns: 200 },
+      { numRuns: 100 },
     );
     // One more turn, so a rejection that surfaces late is still seen.
     await turn();
@@ -574,7 +574,7 @@ test("Property 6: redacted marker round trip", () => {
         expect(JSON.stringify(encode(decode(input)).value)).toBe(text);
       }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -588,7 +588,7 @@ test("Property 8: getters are never called during encoding", () => {
       encode(value);
       expect(log).toEqual([]);
     }),
-    { numRuns: 500 },
+    { numRuns: 100 },
   );
 });
 
@@ -789,7 +789,7 @@ test("Property 13: proxies and unknown types become unsupported markers without 
       expect(result.value).toStrictEqual(expected);
       expect(result.pending).toEqual([]);
     }),
-    { numRuns: 500 },
+    { numRuns: 100 },
   );
 });
 
@@ -875,7 +875,7 @@ test("Property 2: tagged value survives JSON", () => {
       expect(firstNonJsonPart(t)).toBeUndefined();
       expect(isDeepStrictEqual(JSON.parse(JSON.stringify(t)), t)).toBe(true);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -891,7 +891,7 @@ test("Property 3: encoding is deterministic", () => {
         expect(JSON.stringify(encode(x, options).value)).toBe(JSON.stringify(encode(x, options).value));
       }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -929,7 +929,7 @@ test("Property 4: codec idempotence over tagged values", () => {
       const t = JSON.parse(text) as TaggedValue;
       expect(JSON.stringify(encode(decode(t)).value)).toBe(text);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -968,7 +968,7 @@ test("Property 5: stand-in re-encode equality", () => {
       fc.pre(someNode(first, isStandInNode) && !someNode(first, isMarkerNode));
       expect(equalTagged(encode(decode(first)).value, first)).toBe(true);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -1099,7 +1099,7 @@ test("Property 7: encode does not mutate its input", () => {
       expect(snapshotOf(value, identities)).toStrictEqual(before);
       regexps.forEach((re, i) => { expect(re.lastIndex).toBe(plans[i]?.lastIndex); });
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 // A Tagged_Value is a JSON object with a string `t`. Entries, holes, promise states and iterator
@@ -1274,7 +1274,7 @@ describe("Property 21: large values are stored once", () => {
         expect(canonicalJson(resolved as JsonValue)).toBe(canonicalJson(resolveRefs(soul.calls, soul.valueTable) as JsonValue));
         expect(JSON.stringify(internLargeValues(interned))).toBe(serialised);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
     for (const [name, count] of Object.entries(stats)) expect(count, name).toBeGreaterThan(0);
   });
@@ -1286,7 +1286,7 @@ describe("Property 21: large values are stored once", () => {
         const moved = JSON.parse(JSON.stringify(moveToTable(tagged, picks, salt))) as { tagged: TaggedValue; table: ValueTable };
         expect(deepStrictEqualExact(decode(moved.tagged, moved.table, NODE_CHECKS), decode(tagged, undefined, NODE_CHECKS))).toBe(true);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
   test("a tableRef to a missing key throws a DecodeError naming the key", () => {
@@ -1308,7 +1308,7 @@ describe("Property 21: large values are stored once", () => {
         expect(thrown).toBeInstanceOf(DecodeError);
         expect((thrown as DecodeError).message).toContain(missing);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });

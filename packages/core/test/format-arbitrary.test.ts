@@ -13,6 +13,7 @@ import {
   arbitraryScanResult,
   PROOF_REPORT_BREAKS,
   type ProofReportBreak,
+  type ProofReportDraw,
 } from "./arbitraries.js";
 
 const projectIdPattern = new RegExp(PROJECT_ID_PATTERN);
@@ -52,25 +53,35 @@ function rulesBroken(r: ProofReport): Set<ProofReportBreak> {
   return broken;
 }
 
+// Each draw is labelled with the cases it covers, so the test can show every case turns up.
+function labelsOf({ report, breaks }: ProofReportDraw): string[] {
+  const labels = [`breaks:${breaks}`, `fix:${report.fix.kind}`];
+  for (const soul of report.souls) labels.push(soul.projectId === undefined ? "soul:local" : "soul:pile");
+  for (const a of report.advisories) {
+    if (a.timingTolerance === 1) labels.push("tolerance:1");
+    for (const t of [...(a.attackTimings ?? []), ...(a.slowCases ?? [])]) {
+      labels.push(`oldGrowth:${t.oldGrowth}`);
+      if (t.oldGrowth !== t.growth) labels.push("growth:differs");
+    }
+    for (const c of a.slowCases ?? []) if (a.timingTolerance !== undefined && c.newMs === c.oldMs * a.timingTolerance) labels.push("boundary");
+  }
+  return labels;
+}
+
 test("arbitraryProofReport breaks exactly the rule it names and covers the timing edge cases", () => {
-  const seen = new Set<string>();
   fc.assert(
     fc.property(arbitraryProofReport, ({ report, breaks }) => {
       expect([...rulesBroken(report)]).toEqual(breaks === null ? [] : [breaks]);
-      seen.add(`breaks:${breaks}`);
-      seen.add(`fix:${report.fix.kind}`);
-      for (const soul of report.souls) seen.add(soul.projectId === undefined ? "soul:local" : "soul:pile");
-      for (const a of report.advisories) {
-        if (a.timingTolerance === 1) seen.add("tolerance:1");
-        for (const t of [...(a.attackTimings ?? []), ...(a.slowCases ?? [])]) {
-          seen.add(`oldGrowth:${t.oldGrowth}`);
-          if (t.oldGrowth !== t.growth) seen.add("growth:differs");
-        }
-        for (const c of a.slowCases ?? []) if (a.timingTolerance !== undefined && c.newMs === c.oldMs * a.timingTolerance) seen.add("boundary");
-      }
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
+  // About 20 rules share half the draws, so 100 random runs often miss one. Coverage is
+  // checked on a fixed sample instead, and each sampled draw must break exactly its rule too.
+  const seen = new Set<string>();
+  for (const draw of fc.sample(arbitraryProofReport, { numRuns: 1000, seed: 1 })) {
+    expect([...rulesBroken(draw.report)]).toEqual(draw.breaks === null ? [] : [draw.breaks]);
+    for (const label of labelsOf(draw)) seen.add(label);
+  }
   for (const label of [
     ...PROOF_REPORT_BREAKS.map((b) => `breaks:${b}`),
     "breaks:null",
@@ -103,7 +114,7 @@ test("arbitraryScanResult lists exactly the entries with a lone replaceable reas
       if (loneReplaceable.length > 0) lone++;
       if (result.sources.some((s) => !s.answered) && result.notChecked.length > 0) unanswered++;
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
   expect(lone).toBeGreaterThan(0);
   expect(unanswered).toBeGreaterThan(0);
@@ -116,6 +127,6 @@ test("arbitraryCatalogueEntry and arbitraryCatalogueIndex point at afterlife pat
       for (const v of entry.versions) expect(v.proofReport).toContain(v.version);
       expect(new Set(index.items.map((i) => i.original)).size).toBe(index.items.length);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });

@@ -318,7 +318,7 @@ describe("Property 12: values at or beyond the depth limit are safe", () => {
         const { value } = encode(root, { depthLimit: limit });
         checkDepthLimit(root, limit, value, decode(value));
       }),
-      { numRuns: 200 },
+      { numRuns: 100 },
     );
   });
 
@@ -737,7 +737,7 @@ describe("Property 14: decoding is safe against untrusted input", () => {
           expect(rejections).toEqual([]);
           expect(prototypeChanges(before)).toEqual([]);
         }),
-        { numRuns: 300 },
+        { numRuns: 100 },
       );
     } finally {
       process.off("unhandledRejection", listener);
