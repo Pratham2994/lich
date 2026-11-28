@@ -152,7 +152,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.7, 14.6, 16.9, 16.10, 17.6, 17.7, 19.1, 19.2, 19.3, 19.7_
 
-- [ ] 10. Checkpoint
+- [x] 10. Checkpoint
   - Ensure `npm run typecheck`, `npm run lint` and `npm run build` pass, ask the user if questions arise.
 
 - [ ] 11. Write and run the E2E_Tests
