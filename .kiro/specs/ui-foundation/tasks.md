@@ -181,7 +181,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - _Requirements: 1.9, 1.10, 4.13, 4.14, 4.15, 4.16, 4.17, 6.11, 9.1, 9.9, 10.10, 16.2, 16.5, 16.8, 16.10, 17.3, 17.11, 18.1_
 
 - [ ] 11. Build the Landing
-  - [ ] 11.1 Build the Landing hero
+  - [-] 11.1 Build the Landing hero
     - Changes only files in `src/screens/landing/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - The first viewport, with no engine needed: the headline with "with proof." in the pencil hand, the line, "Scan a repo with GitHub" (to `/repos` signed in, `/sign-in` signed out), "Try the sample" and the note
     - The hero Film_View with `skin: true`, `autoScan`, the slow turn and X's framing rules. The opening in `timeline.ts` with its times as named constants: lit at 0.1 s, dimmed at 0.17 s, lit at 0.26 s, snaps at 0.36 s, 0.48 s and 0.6 s, the stamp at 0.7 s, the scan at 0.75 s, the jaw drop and the skin closing from the head down
@@ -199,7 +199,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 4.11, 4.12, 15.3, 19.13, 20.11, 20.12, 20.13, 20.14_
 
-- [ ] 12. Build the Sign_In_Screen and the Callback_Screen
+- [x] 12. Build the Sign_In_Screen and the Callback_Screen
   - Changes only files in `src/screens/sign-in/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
   - The three Sign_In_Screen states of the design's table, word for word from X, with "Sign in with GitHub" to `/auth/callback` ("Try again" in the error state)
   - In every state, the Way_Back "Back to the front page" to `/` and the Step_Line at step 1 with the next step named, as X has them at the X_Commit
@@ -207,7 +207,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
   - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 7.3, 7.8, 11.11, 19.1, 19.3, 19.4, 19.11, 19.13, 21.1, 21.2, 21.3, 21.4, 21.5_
 
-- [ ] 13. Build the Install_Screen
+- [x] 13. Build the Install_Screen
   - Changes only files in `src/screens/install/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
   - "What may Lich do?" with forms C-1 and C-2 as radio inputs in a fieldset, C-2 chosen first and marked "Recommended". The chosen form signs "Sam Okafor" over 0.55 s in 12 steps, and the other shows "Sign this one instead"
   - The Primary_Action "Continue to GitHub" with the Way_Back "Back to the front page" to `/` in the same row, whether or not the Session is installed. On click the button reads "Opening GitHub", is disabled, and after 900 ms (200 ms under Reduced_Motion) the entry is replaced with `?state=installed`
@@ -216,7 +216,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
   - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 7.4, 7.8, 19.1, 19.5, 19.11, 19.13, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6_
 
-- [ ] 14. Build the Repos_Screen
+- [x] 14. Build the Repos_Screen
   - Changes only files in `src/screens/repos/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
   - The default state from the design's table: "Film cabinet.", the line, the search "Find a repo", "Install on more repos", the Step_Line at step 1 with the next step named, the drawer "ACME A to Z" with four jackets and the Sample_Stamp
   - No in-page Way_Back in any state, because X has none here at the X_Commit
@@ -226,7 +226,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 11.11, 15.3, 19.1, 19.6, 19.11, 19.13, 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9_
 
 - [ ] 15. Build the Scanning_Screen
-  - [ ] 15.1 Build the scan and its finish
+  - [x] 15.1 Build the scan and its finish
     - Changes only files in `src/screens/scanning/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
     - The machine "Lich Radiology unit 2" with its lamp, the Film_View (`mode: "full"`, fractures only for the repo's dead packages), the pencil marks, edge print and Sample_Stamp; the repo name as `h1`, the Step_Line at step 1 with the next step named, the counter, the step log from `scanFor()` and the found list
     - The Way_Back "Your repos" to `/repos` at the foot of the scan side, in every state, as X has it at the X_Commit

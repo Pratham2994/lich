@@ -244,6 +244,61 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795871297794
       }
+    ],
+    "11.1 Build the Landing hero": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871323540
+      }
+    ],
+    "12. Build the Sign_In_Screen and the Callback_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871323859
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872630957
+      }
+    ],
+    "13. Build the Install_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871324895
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872631328
+      }
+    ],
+    "14. Build the Repos_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871325932
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872632035
+      }
+    ],
+    "15.1 Build the scan and its finish": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871326261
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872632416
+      }
     ]
   }
 }
