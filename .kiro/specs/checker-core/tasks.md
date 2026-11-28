@@ -4,7 +4,7 @@
 
 This plan builds `packages/checker` (`@lich/checker`) in small steps, one module per task. Task 1 sets up the package and writes the shared types. Task 2 writes the fixtures, so later tasks can read real souls while they write the code. Tasks 3 to 9 write the Network_Guard, the Installer, the Worker, the Side_Controller, the Replay_Engine, the Report_Builder and the Check_Function, in that order, and task 9 wires them together behind `check`.
 
-All code is TypeScript. The team's testing rules apply: there are no unit tests and no property-based tests. Every task before the end-to-end tests ends with `npm run typecheck`, `npm run lint` and `npm run build`, the root scripts in `package.json`. Task 11 writes and first runs the E2E_Tests, and task 12 runs every check once more.
+All code is TypeScript. The team's testing rules apply: there are no unit tests and no property-based tests. Every task before the end-to-end tests ends with `npm run typecheck`, `npm run lint` and `npm run build`, the root scripts in `package.json`. Task 11 writes and first runs the E2E_Tests, and task 12 runs every check once more. Task 13 blocks IPC from package code and adds the forge test. Task 14 merges `main` and runs every check.
 
 Each task has a "Files" line with the files it creates or changes. `src/worker.cts` (tasks 5.1 and 5.2) and `src/side.ts` (tasks 6.1 and 6.2) have two owners because each is too large for one small task. `src/protocol.ts` (tasks 1 and 9), `src/replay.ts` (tasks 7 and 9) and `src/report.ts` (tasks 8 and 9) have two owners because task 9 also changes how the First_Difference is chosen. Those tasks say what each one adds, and they run in different waves.
 
@@ -174,6 +174,24 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Ensure `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass, ask the user if questions arise.
   - _Requirements: 23.5_
 
+- [~] 13. Block IPC from the package and add the forge fixture and test
+  - Files: `packages/checker/src/worker.cts`, `fixtures/checker/revivals/url-regex-forge/**`, `packages/checker/test/check.test.ts`
+  - In the Worker, before it handles any message, keep a private bound copy of `process.send` in a local variable and send every reply through it. Then delete `process.send` and `process.channel` (and `process._channel` when it exists) before the package loads, as the design's "IPC channel" paragraph says.
+  - Write `revivals/url-regex-forge/` as a copy of `revivals/url-regex-good/`. When it loads and on each call, it tries `process.send` with a fake `ran` reply that claims every call passed, inside a `try` and `catch`. It also changes one result, so a genuine run differs.
+  - Add one test to the existing E2E file for the forge revival, with plain fixed expected values: a Report_Result, the forge revival not counted as matching, and the First_Difference at the call whose result the revival changes. Write that call's position and `recordedMatched` as fixed numbers once a real run gives them.
+  - Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`.
+  - _Requirements: 5.11, 21.11, 22.8, 23.6, 23.7_
+
+- [ ] 14. Merge main and run every check
+  - Files: `tsconfig.json`, `package-lock.json`, `.kiro/steering/testing.md`, and any other file git reports in conflict
+  - Merge `origin/main` into `p1/checker-core`.
+  - For `.kiro/steering/testing.md`, take main's version.
+  - In the root `tsconfig.json` and `package-lock.json`, keep every entry from both sides. Regenerate `package-lock.json` with `npm install` if needed, so it stays valid.
+  - Resolve any other conflict by keeping the intent of both sides, and report each one.
+  - Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`.
+  - Make no commit inside this task. The orchestrator commits.
+  - _Requirements: 23.5, 22.7_
+
 ## Notes
 
 - No task has optional sub-tasks, and there are no unit tests or property-based tests (Requirement 23.1).
@@ -194,7 +212,9 @@ No file in `packages/checker/src/` names a particular package or branches on one
     { "id": 5, "tasks": ["9"] },
     { "id": 6, "tasks": ["10"] },
     { "id": 7, "tasks": ["11"] },
-    { "id": 8, "tasks": ["12"] }
+    { "id": 8, "tasks": ["12"] },
+    { "id": 9, "tasks": ["13"] },
+    { "id": 10, "tasks": ["14"] }
   ]
 }
 ```

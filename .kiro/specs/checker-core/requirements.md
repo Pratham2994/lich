@@ -33,6 +33,7 @@ Out of scope (other specs):
 - Pile rules: project ids in the report, the "alive" count and the rule that only CI souls join the pile.
 - Remove and Replace fixes. The checker core always reports the fix kind `revive`.
 - Any change to `@lich/core`.
+- Packages with `bundleDependencies`. For now such a package fails with `missing-pin`. A later spec skips the bundled names that the checked tarball holds.
 
 ### Done when
 
@@ -172,6 +173,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 8. THE Side_Controller SHALL apply criteria 2 to 7 on Node 22.12 or later and on Node 24.
 9. THE Side_Controller SHALL pass values between the parent process and a Side_Process only as Tagged_Values in JSON.
 10. WHEN the replay of one soul starts, THE Replay_Engine SHALL start a fresh Side_Process for each side, so that no state from another soul is present.
+11. WHEN a Side_Process starts, THE Worker SHALL keep a private bound copy of `process.send` and then remove `process.send` and `process.channel` before it loads the package, so that the package cannot send a message to the parent process.
 
 ### Requirement 6: Running calls in the worker
 
@@ -232,7 +234,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 
 #### Acceptance Criteria
 
-1. WHEN a call has run for the Per_Call_Limit, THE Side_Controller SHALL kill the Side_Process with `SIGKILL` within 500 ms after the limit.
+1. WHEN a call that hangs inside a Batch has run for the Batch_Limit, THE Side_Controller SHALL kill the Side_Process with `SIGKILL` and rerun the call one at a time under Requirement 11.3, and WHEN a call sent one at a time has run for the Per_Call_Limit, THE Side_Controller SHALL kill the Side_Process with `SIGKILL` within 500 ms after the limit, so that the reported `timeout` always comes from the one-at-a-time run.
 2. WHEN the Side_Controller kills a Side_Process for a call that ran past the Per_Call_Limit, THE Side_Controller SHALL give that call a `timeout` Call_Outcome that holds the Per_Call_Limit.
 3. WHEN a Side_Process exits during a call, THE Side_Controller SHALL give that call a `crashed` Call_Outcome that holds the exit code or the signal.
 4. WHEN a Side_Process has been killed or has exited, THE Side_Controller SHALL start a new Side_Process for that side before the next call of that side.
@@ -392,6 +394,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 8. THE `fixtures/checker/` folder SHALL hold the Async_Fixture_Package and the Async_Fixture_Revival.
 9. THE Fixture_Script SHALL write the Async_Fixture_Soul to `fixtures/checker/` by running the Async_Fixture_Package, encoding each call with `encode` and setting the checksum with `soulChecksum`.
 10. THE Soul_Calls of the Async_Fixture_Soul SHALL cover a callback invoked more than once, a promise that resolves, a promise that rejects and an iterator read to its end.
+11. THE `fixtures/checker/` folder SHALL hold a planted forging revival in `revivals/url-regex-forge/`: a copy of the prototype revival that, when it loads and on each call, tries `process.send` with a fake `ran` reply that claims every call passed, catching any error, and that also changes one result so that a genuine run differs.
 
 ### Requirement 22: End-to-end tests
 
@@ -406,6 +409,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 5. WHEN an E2E_Test runs the Check_Function on a copy of the Fixture_Soul with a different recorded Node major version, THE Check_Function SHALL return an Environment_Mismatch_Result that names the Node version field.
 6. WHEN an E2E_Test runs the Check_Function on the Async_Fixture_Soul and the Async_Fixture_Revival, THE Check_Function SHALL return a Report_Result whose `recordedReplayed` and `recordedMatched` both equal the fixed count of Soul_Calls written in the test, and whose `failures` list is empty.
 7. THE E2E_Tests SHALL live in `packages/checker/test/` with names ending in `.test.ts`, run with `npm test`, make no network request, and pass on Node 22 and Node 24.
+8. WHEN an E2E_Test runs the Check_Function on the Fixture_Soul and the planted forging revival, THE Check_Function SHALL return a Report_Result that counts no forged reply: its First_Difference is the call whose result the revival changes, its `recordedMatched` is below 15, and the revival's attempts to send fail.
 
 ### Requirement 23: How the tests are written
 

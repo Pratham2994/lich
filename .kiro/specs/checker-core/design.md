@@ -224,7 +224,7 @@ export function runSide(options: SideOptions, plan: CallPlan): Promise<SideRun>;
 
 **Batches** (Requirement 11). The runnable Call_Positions go out in Batches of at most Batch_Size, as `{ op: "run", positions, single: false }`. The parent starts a Batch_Limit timer for each Batch. The Worker runs the calls in order, measures each one with `performance.now()`, and replies once with `ran`.
 
-- The Batch_Limit passes, or the process exits during a Batch: kill (if still running), restart with a State_Rebuild, and send every call of that Batch one at a time (11.3). A Batch reply is all or nothing, so no call of that Batch has an outcome yet.
+- The Batch_Limit passes, or the process exits during a Batch: kill (if still running), restart with a State_Rebuild, and send every call of that Batch one at a time (11.3). A Batch reply is all or nothing, so no call of that Batch has an outcome yet. A call that hangs inside a Batch is therefore stopped at the Batch_Limit, not at the Per_Call_Limit, and the `timeout` reported for it comes from the one-at-a-time rerun, which is stopped within the Per_Call_Limit (10.1).
 - The reply shows a run time above the Per_Call_Limit for call p: drop the outcomes from p on, restart with a State_Rebuild, and send p and the rest of the Batch one at a time (11.4).
 - After the one-at-a-time calls, batching goes on with the next Batch.
 
@@ -259,6 +259,8 @@ A Rebuild_Call that times out or crashes in one-at-a-time mode fails the rebuild
 ### Worker (`src/worker.cts`)
 
 The Worker is CommonJS, so the package loads with a plain `require` the way most apps load it, and so the guard installed by `--require` is in place first. It loads `@lich/core` from the absolute path the parent passes.
+
+**IPC channel** (5.11). Before it handles any message, the Worker keeps a private copy, `const send = process.send.bind(process)`, in a local variable of its module. It then deletes `process.send` and `process.channel`, and the deprecated alias `process._channel` when it exists, all before the package loads. Every reply goes through the private `send`. The package can no longer reach the channel, so a call to `process.send` from package code throws a `TypeError`, and the package cannot forge a `ran`, `rebuilt` or `finished` reply. Incoming messages still arrive through the Worker's `process.on("message")` handler, which was attached first. The Worker exports nothing, so `require.cache` gives the package no path to the private copy.
 
 **Start-up** (6.1, 12.1). On `{ op: "load", packageName, soul }` the Worker loads the package with `createRequire(<side folder>/index.cjs)(packageName)`, which applies the package's `exports` map as an app's `require` would. If that throws `ERR_REQUIRE_ESM`, `ERR_REQUIRE_ASYNC_MODULE` or `ERR_PACKAGE_PATH_NOT_EXPORTED`, the package has no CommonJS entry. The Worker then resolves the root export with the conditions `node`, `import` and `default` (or `module` and `main` when there is no `exports`) and loads it with `import(pathToFileURL(file))`. It then replies `{ op: "ready", env: { node: process.versions.node, locale, timeZone } }`, with the locale and time zone from `Intl.DateTimeFormat().resolvedOptions()`. A load error replies `{ op: "load-failed", error }`.
 
@@ -590,6 +592,7 @@ fixtures/checker/
 │  ├─ url-regex-good/                 the prototype revival
 │  ├─ url-regex-wrong/                the planted wrong revival
 │  ├─ url-regex-hang/                 the planted hanging revival
+│  ├─ url-regex-forge/                the planted forging revival
 │  └─ async-good/                     the Async_Fixture_Revival, 1.0.1
 ├─ souls/
 │  ├─ url-regex@5.0.0.node22.json
@@ -634,6 +637,7 @@ The planted revivals:
 
 - **Wrong**: the prototype with the `host` piece's `[-_]+` changed to `[-]+` (21.4). Only call 6 has a `_` in a host, so the design expects call 6 as the First_Difference, with old `true` and new `false`. Call 5 makes `i1`, which calls 6 and 7 use, so Behaviour_Match also counts call 5 as unmatched. That gives 13 of 15 matched, and a failure list whose first two entries are call 5, with `failedThrough` 6, and call 6.
 - **Hanging**: the prototype with a loop that never ends when the options are exactly `{ exact: true, strict: false }` (21.5). That hangs call 10 on the new side. Call 10's RegExp is never used again, so the other 14 calls still match. After the timeout, the State_Rebuild runs calls 0 to 9 again, leaving out call 10. That brings back `i0` (calls 0 to 4), which call 14 reads, so this test also covers the State_Rebuild. A loop is used instead of a slow regex because a regex's run time depends on the machine, and the test must time out the same way on every runner.
+- **Forging**: a copy of the prototype that, when it loads and on each call, tries `process.send` with a fake `ran` reply claiming every call passed, inside a `try` and `catch` so a failed send does not change the call (21.11). It also changes one result, so a genuine run differs. With the IPC channel removed (5.11), every send throws and the report shows the real difference. The test writes the First_Difference and the counts from a real run.
 
 The Async_Fixture_Package `lich-async-fixture` is CommonJS with no dependencies. `each(items, fn)` calls `fn(item, index)` for each item and returns the count. `later(value, fail)` returns a promise that settles on `setImmediate`, resolving with `value` or rejecting with an `Error` holding `value`. `range(n)` returns a generator of `0` to `n - 1`. The planned soul has 7 calls (21.10):
 
@@ -687,6 +691,7 @@ The team's rules in `testing.md` apply. There are no unit tests and no property-
 | Changed recording (22.4) | a copy of the url-regex soul with call 7's result changed to `true`, checksum set with `soulChecksum` | an Environment_Mismatch_Result at call 7 |
 | Changed Node (22.5) | a copy with `env.node` set to `"99.0.0"`, checksum set with `soulChecksum` | an Environment_Mismatch_Result whose `fields` name `node` |
 | Async (22.6) | async soul, `revivals/async-good` | `recordedReplayed` 7, `recordedMatched` 7, `failures` empty |
+| Forging revival (22.8) | url-regex soul, `revivals/url-regex-forge` | a Report_Result; First_Difference at the call whose result the revival changes; `recordedMatched` below 15, as a fixed number from a real run |
 
 The changed copies are made in the test from the fixture soul, and the fixture files stay unchanged (21.7). The tests compare with Vitest's `expect(...).toBe` and `toEqual` against values written in the test file. They never use a Node comparison function such as `util.isDeepStrictEqual` as the oracle (23.6, 23.7).
 
@@ -712,6 +717,8 @@ The changed copies are made in the test from the fixture soul, and the fixture f
 - **New error codes and `not-run` reason. Confirmed.** The codes `bad-input`, `old-load-failed`, `worker-failed` and `extension-failed`, and the `not-run` reason `load-failed`, cover failures the requirements do not name.
 - **Fuller failure entries. Confirmed.** A `FailureEntry` outcome also carries the Instance_State, the callback arguments and the extra invocations when present. Requirement 17.3 lists the minimum.
 - **First_Difference is a call that differed on its own. Confirmed.** `firstDifference` reads `ownMatched`, not `matched`, so a call that is unmatched only through Behaviour_Match is never the First_Difference. Behaviour_Match still counts it as unmatched, and its `FailureEntry` carries `failedThrough` inside `input`, because `FailureEntry` has no field for it and this spec does not change `@lich/core` (17.6, 17.7). In the wrong-revival test, call 5 made `i1` with equal values on both sides, and call 6 is where the revival went wrong.
+- **No IPC for package code. Confirmed.** The Worker keeps a private bound copy of `process.send`, then deletes `process.send` and `process.channel` before the package loads (5.11). Without this, a revival could send a fake `ran` reply that claims every call passed, and the parent would count it.
+- **A hang inside a Batch is stopped late. Accepted.** A call that hangs inside a Batch is stopped at the Batch_Limit, 3,000 ms by default, not at the Per_Call_Limit. The reported `timeout` comes from the one-at-a-time rerun, which is stopped within the Per_Call_Limit (10.1). Per-call kills inside a Batch would need a message per call, which loses the speed of batching.
 - **Build in the test file. Confirmed.** The E2E test file builds the checker in `beforeAll`, because the Side_Process runs the built Worker and CI runs `npm test` before `npm run build`.
 
 ## Known limits
@@ -721,3 +728,4 @@ The changed copies are made in the test from the fixture soul, and the fixture f
 - **File names that differ only in case.** On Windows and macOS, the second of two such entries in a tarball overwrites the first.
 - **Network_Guard log.** The package can read the checker's `dist` folder, so a hostile package could reach the guard's module and empty its log. Each blocked attempt still throws, so the package still gets no network.
 - **Pins and ranges.** The Installer trusts the lockfile's choice and does not check a pin against the declared range.
+- **Bundled dependencies. Accepted for now.** A package with `bundleDependencies` fails with `missing-pin`, because the Installer asks for a pin for every name in `dependencies`. A later spec skips the bundled names that the checked tarball holds.
