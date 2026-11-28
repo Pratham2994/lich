@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
 import { useFilm } from "../../film/useFilm";
-import type { Frame } from "../../film/view";
-import { deadPackages, scanFor } from "../../lib/api";
+import { scanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -13,7 +12,8 @@ import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
-import { Machine } from "./Machine";
+import { Machine, MACHINE_TURN, machineFrame, plainFor } from "./Machine";
+import { failureOf, ScanFailed } from "./ScanFailed";
 import { StepLog } from "./StepLog";
 import { playScan, showFinished } from "./timeline";
 import "./scanning.css";
@@ -22,37 +22,14 @@ import "./scanning.css";
 // lockfile is read, and circles each fracture the moment it shows. When the
 // film is ready it is carried to the lightbox, the Result_Screen.
 
-// X's framing: a tall film gives the Skeleton a little more width.
-const TALL = 0.9;
-const FRAME_TALL: Frame = { cx: 0.5, cy: 0.52, h: 0.86, wMax: 0.9 };
-const FRAME_WIDE: Frame = { cx: 0.5, cy: 0.52, h: 0.88, wMax: 0.86 };
-const TURN = -0.08;
-
 export function Scanning({ route }: ScreenProps) {
   const scan = scanFor(route.params.owner ?? "", route.params.name ?? "");
   // The router sends a repo the Sample_Data does not hold to the unknown route.
   if (scan === null) return null;
-  if (scan.repo.failed !== null) return <NotScanned scan={scan} />;
+  const failure = failureOf(route.state, scan.repo.failed);
+  // A new failure, or none, is a new exposure, as X keys it.
+  if (failure !== null) return <ScanFailed key={`${route.key}:${failure}`} scan={scan} failure={failure} />;
   return <ScanRoom key={route.key} route={route} scan={scan} />;
-}
-
-// A repo whose last scan failed. Its failure state is not built yet, so it
-// keeps the heading, the Guide_Note and the way back, and never shows a scan
-// that could not have run.
-function NotScanned({ scan }: { scan: ScanView }) {
-  const heading = useScreenHeading();
-  useGuide("Blank film. Add a lockfile, then scan again.", "error");
-  return (
-    <main className="scanning" id="main" tabIndex={-1}>
-      <section className="scan-side">
-        <StepLine step={1} dark />
-        <h1 className="scan-patient" tabIndex={-1} ref={heading}>
-          {scan.repo.slug}
-        </h1>
-        <WayBack href="/repos" label="Your repos" className="scan-back" />
-      </section>
-    </main>
-  );
 }
 
 function isHere(route: Route): boolean {
@@ -98,11 +75,10 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
     () => ({
       mode: "full",
       reduced,
-      frame: (w, h) => (w / h < TALL ? FRAME_TALL : FRAME_WIDE),
+      frame: machineFrame,
       pose: {
-        // Only the repo's own dead packages show as broken.
-        plain: deadIds.length === 0 ? true : deadPackages().map((d) => d.id).filter((id) => !deadIds.includes(id)),
-        rotY: TURN,
+        plain: plainFor(deadIds),
+        rotY: MACHINE_TURN,
         // An exposure starts from a blank film, so its first frame shows no bones.
         reveal: instant ? 1 : 0,
       },

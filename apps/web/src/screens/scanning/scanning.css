@@ -194,6 +194,10 @@
   }
 }
 
+.sl-failed .sl-detail {
+  color: var(--pencil);
+}
+
 .scan-found {
   list-style: none;
   margin: var(--space-22) 0 0;
@@ -244,8 +248,45 @@
   margin-top: var(--space-22);
 }
 
-/* --bp-short: the log tightens so it ends above the guide's note. */
+/* ---------- a stopped scan ---------- */
+
+.scan-fail {
+  margin-bottom: var(--space-30);
+}
+
+.scan-fail-body {
+  margin: var(--space-18) 0 var(--space-26);
+  /* Foundation_Fix pending: the 46ch measure token. Until it lands this
+     resolves to no limit. */
+  max-width: var(--radiology-measure-fail);
+  color: var(--bone-2);
+}
+
+.scan-fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.countdown {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-26) 0 0;
+}
+
+.cd-num {
+  font: var(--weight-800) var(--text-64) / var(--leading-0-9) var(--f-display);
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --bp-short: the button already counts down, so the big clock goes, and
+   the log tightens so it ends above the guide's note. */
 @media (max-height: 800px) {
+  .countdown {
+    display: none;
+  }
+
   .sl {
     min-height: var(--space-36);
     padding: var(--space-4) 0;
@@ -268,6 +309,11 @@
 
   .machine {
     height: min(calc(60svh / var(--z)), var(--space-620));
+  }
+
+  /* A stopped exposure has a shorter machine, so the note comes sooner. */
+  .scanning:has(.scan-fail) .machine {
+    height: min(calc(40svh / var(--z)), var(--space-420));
   }
 
   .scan-side {
@@ -298,6 +344,12 @@
   .machine {
     height: var(--space-440);
     padding: 0 var(--space-8) var(--space-8);
+  }
+
+  /* A stopped exposure: a shorter machine, so the note and its button are
+     on the first screen. */
+  .scanning:has(.scan-fail) .machine {
+    height: var(--space-300);
   }
 
   .machine-top {
@@ -355,5 +407,13 @@
 
   .sl-detail {
     grid-column: 2;
+  }
+
+  .scan-fail-actions .btn {
+    width: 100%;
+  }
+
+  .scan-fail .display-3 {
+    font-size: var(--text-40);
   }
 }

@@ -1,4 +1,6 @@
 import type { RefObject } from "react";
+import type { Frame } from "../../film/view";
+import { deadPackages } from "../../lib/api";
 import type { DeadView } from "../../lib/view";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { Clips } from "../../ui/Film";
@@ -7,6 +9,27 @@ import { classes } from "../../ui/classes";
 
 // The X-ray machine on the left of the scanning screen: its plate and lamp,
 // and the film on its lightbox with a pencil ring ready for each fracture.
+
+// X's framing: a tall film gives the Skeleton a little more width.
+const TALL = 0.9;
+const FRAME_TALL: Frame = { cx: 0.5, cy: 0.52, h: 0.86, wMax: 0.9 };
+const FRAME_WIDE: Frame = { cx: 0.5, cy: 0.52, h: 0.88, wMax: 0.86 };
+
+/** Where the Skeleton sits on the machine's film, for a scan and a failed scan alike. */
+export function machineFrame(w: number, h: number): Frame {
+  return w / h < TALL ? FRAME_TALL : FRAME_WIDE;
+}
+
+/** The machine's film turns the Skeleton a little, as X has it. */
+export const MACHINE_TURN = -0.08;
+
+/** Only the repo's own dead packages show as broken. */
+export function plainFor(dead: readonly string[]): true | string[] {
+  if (dead.length === 0) return true;
+  return deadPackages()
+    .map((d) => d.id)
+    .filter((id) => !dead.includes(id));
+}
 
 // url-regex is the widest break, so X gives it the larger ring.
 const RING_WIDE = { rx: 36, ry: 29 };

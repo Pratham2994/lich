@@ -16,6 +16,8 @@ const LINE_TOP = 0.08;
 const LINE_SPAN = 0.88;
 /** Frames the finished film draws, so it shows even under reduced motion. */
 const FINISHED_FRAMES = 4;
+/** How far each part of a failure note rises from, in px. */
+const FAIL_RISE = 18;
 
 export type ScanHooks = {
   /** `done` steps are finished. */
@@ -135,4 +137,31 @@ export function showFinished(view: FilmView): void {
   view.pose.flash = -1;
   view.pose.jaw = 0;
   view.invalidate(FINISHED_FRAMES);
+}
+
+/** A stopped film at once: how much of it shows, how exposed and how fogged. */
+export function showStopped(view: FilmView, film: { reveal: number; expose: number; fog: number }): void {
+  view.state.scanAuto = false;
+  view.state.scanOn = 0;
+  view.state.expose = film.expose;
+  view.state.fog = film.fog;
+  view.pose.reveal = film.reveal;
+  view.pose.flash = -1;
+  view.invalidate(FINISHED_FRAMES);
+}
+
+/**
+ * The failure note's parts rise in one after another inside `root`. Returns
+ * the context, so the caller can revert it.
+ */
+export function playFailNote(root: HTMLElement): gsap.Context {
+  return gsap.context(() => {
+    gsap.from(".scan-fail > *", {
+      y: FAIL_RISE,
+      opacity: 0,
+      duration: sec("--dur-scan-fail-in"),
+      stagger: sec("--dur-scan-fail-stagger"),
+      ease: ease("--ease-js-arrive"),
+    });
+  }, root);
 }
