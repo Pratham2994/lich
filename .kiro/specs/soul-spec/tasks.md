@@ -78,7 +78,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - Run the scoped checks, then commit ("Wire soulToSpec") and push.
   - _Requirements: 1.2, 1.3, 1.4, 1.6, 1.7, 2.3, 5.4, 5.5, 8.1_
 
-- [ ] 5. Add the fixture soul, the expected files and the end-to-end test
+- [x] 5. Add the fixture soul, the expected files and the end-to-end test
   - [x] 5.1 Write `scripts/make-url-regex-soul.ts` and commit its soul
     - Follow the design's "Fixture script" steps 1 to 6: load `url-regex` from `fixtures/capture/node_modules` with `createRequire`, run the six fixed calls, encode with `encode` from `packages/core/dist`, take the integrity from `fixtures/capture/package-lock.json`, intern large values, set the checksum with `soulChecksum`, and stop unless `validateSoul` accepts the soul.
     - Build core first if `packages/core/dist` is out of date (`npx tsc -b packages/core/tsconfig.build.json`). Run the script once with `node --experimental-strip-types packages/soul-spec/scripts/make-url-regex-soul.ts`.
@@ -91,14 +91,14 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
     - Owns: `packages/soul-spec/scripts/write-expected.ts`, `packages/soul-spec/test/fixtures/expected/.config.kiro`, `packages/soul-spec/test/fixtures/expected/bugfix.md`, `packages/soul-spec/test/fixtures/expected/design.md`, `packages/soul-spec/test/fixtures/expected/tasks.md`.
     - _Requirements: 7.1, 7.2, 7.7, 8.2_
 
-  - [ ] 5.3 Write `test/soul-spec.e2e.test.ts`
+  - [x] 5.3 Write `test/soul-spec.e2e.test.ts`
     - Read the committed soul, replace `globalThis.fetch` with a function that throws, and call `soulToSpec` with the fixed input and the spec id `00000000-0000-4000-8000-000000000000`.
     - Check the six points in the design's "Testing Strategy" with plain fixed values: the folder name, `===` against each expected file, the Bug Analysis headings, clause forms and 3 Unchanged clauses, the two properties, the parsed `.config.kiro`, and the same text on a second call.
     - Run it alone with `npx vitest run packages/soul-spec`.
     - Owns: `packages/soul-spec/test/soul-spec.e2e.test.ts`.
     - _Requirements: 8.1, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6_
 
-  - [ ] 5.4 Check and commit group 5
+  - [x] 5.4 Check and commit group 5
     - Run the scoped checks, then commit ("Add the soul-spec end-to-end test") and push.
 
 - [ ] 6. Final checkpoint
