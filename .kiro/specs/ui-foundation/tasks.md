@@ -320,8 +320,8 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Replaced by the lag check by hand in task 21.3
     - _Requirements: 27.2_
 
-- [ ] 21. Run the done check
-  - [-] 21.1 Run the final checks
+- [x] 21. Run the done check
+  - [x] 21.1 Run the final checks
     - From the repo root on Windows, run `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`, and record `node --version` and each exit code. Each must exit 0
     - Run the two token greps and expect no output. Confirm the built chunk holding GSAP still has GSAP's notice comment
     - Confirm `git diff origin/main -- .github/workflows/ci.yml apps/web/vercel.json apps/web/api apps/web/test` shows no change
@@ -332,7 +332,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Confirm that every place where the Web_App differs from X is a Recorded_Difference in the design, with its reason and region, and that the design names each point the sources leave silent with the choice made
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 1.8, 2.3, 2.4, 2.5, 3.4, 4.5, 28.4, 28.6, 29.10, 30.5_
 
-  - [ ] 21.2 Prepare the Web_PR text, tick the tasks and commit
+  - [x] 21.2 Prepare the Web_PR text, tick the tasks and commit
     - Write the Web_PR text in the task report, not as a file. Title: a short imperative sentence such as `Add the UI foundation and first six screens`, with no AI credit line, co-author trailer or emojis
     - State the X_Comparison done by hand: the Landing, sign in, install, repos and the `acme/linkboard` result matched X at the X_Commit `68b2ec8` at 1440x900, compared by Pratham on 28 Nov 2026. State that lag is checked by hand, with an empty result line that task 21.3 fills in
     - State each Recorded_Difference with its reason and whether it is open or closed at the X_Commit, and each region the X_Comparison set aside or "The X_Comparison set nothing aside."
@@ -341,7 +341,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Merge the latest `origin/main` into `p1/ui-foundation`, run the root checks again, then push. Do not open the pull request or merge it
     - _Requirements: 1.5, 1.6, 28.1, 28.2, 28.3, 28.5, 30.2, 30.3, 30.5, 30.6, 30.7, 30.8_
 
-  - [ ] 21.3 Checkpoint: CI, the Preview_Deployment and the lag check on the Web_PR
+  - [x] 21.3 Checkpoint: CI, the Preview_Deployment and the lag check on the Web_PR
     - Runs after the user opens the Web_PR from `p1/ui-foundation`
     - CI passes on every job on Node 22 and Node 24, including the E2E_Run with the Flow_Tests on software WebGL
     - If CI logs a console error or warning, fix the Web_App. The shared console check has no filter
