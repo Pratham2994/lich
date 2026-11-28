@@ -79,6 +79,30 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795864519117
       }
+    ],
+    "6.1 Write `src/router.ts`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864531865
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865056052
+      }
+    ],
+    "8.1 Write the scene code in `src/film/`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864532019
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865056439
+      }
     ]
   }
 }

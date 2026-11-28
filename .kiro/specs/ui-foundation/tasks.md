@@ -67,7 +67,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - _Requirements: 5.10, 7.1, 7.2, 7.3, 7.4, 7.5, 11.4, 12.3, 12.4, 12.5, 18.1, 18.2, 24.7_
 
 - [ ] 6. Write the Router and the screen registry
-  - [ ] 6.1 Write `src/router.ts`
+  - [x] 6.1 Write `src/router.ts`
     - Write the whole route table from the design: all 16 rows with path, name, Room, floor, title, `built` flag and the Being_Built_Screen name. No screen task edits this file
     - `parse()`: patterns in X's order, a trailing slash treated as no slash, path parts decoded with `decodeURIComponent`, a malformed part or an `owner/name` missing from the Sample_Data giving `unknown` in the radiology Room, and `key` as name plus path
     - `navigate()` with push and replace, `idx` in `history.state` (0 for an entry with no state), `EntryState` with `returnTo` and `done`, a push to the exact current path and query doing nothing, plus `back()`, `withState()` and `useRoute()`
@@ -134,7 +134,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - _Requirements: 5.9, 6.8, 6.9, 6.10, 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9_
 
 - [ ] 8. Write the Film_Engine
-  - [ ] 8.1 Write the scene code in `src/film/`
+  - [x] 8.1 Write the scene code in `src/film/`
     - `device.ts`: pixel ratio `min(devicePixelRatio, 2)`, or 1.5 on `(max-width: 1023px), (pointer: coarse)`; shadow size 1,024 px, or 512 px on that query
     - `shaders.ts`: the bone and film composite shaders, using X's shader maths
     - `skeleton.ts`: the Skeleton from `skeletonTree()` as X builds it: 5 neck bones, 8 chest vertebrae with one rib per child package, 5 lower-back bones, meshes tagged with package names and fractures at the three dead packages
