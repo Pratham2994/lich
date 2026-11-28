@@ -1,0 +1,77 @@
+import { createPrivateKey, createSign, type KeyObject } from "node:crypto";
+import { ConfigError, type Deps, type Env } from "./env.js";
+import { GitHubError, githubHeaders } from "./github.js";
+
+const API_ORIGIN = "https://api.github.com";
+// GitHub rejects an app JWT whose expiry is more than 10 minutes after iat.
+const JWT_LIFETIME_SECONDS = 600;
+// Backdating iat covers clock drift between this server and GitHub.
+const CLOCK_DRIFT_SECONDS = 60;
+
+function base64urlJson(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+function readPrivateKey(raw: string): KeyObject {
+  // Hosting dashboards often store a multi-line PEM on one line with literal \n.
+  const pem = raw.replace(/\\n/g, "\n");
+  try {
+    return createPrivateKey(pem);
+  } catch {
+    // The original error is dropped so no part of the key can reach a log.
+    throw new ConfigError("GITHUB_APP_PRIVATE_KEY could not be read");
+  }
+}
+
+export function appJwt(env: Env, nowMs: number): string {
+  const iat = Math.floor(nowMs / 1000) - CLOCK_DRIFT_SECONDS;
+  const header = base64urlJson({ alg: "RS256", typ: "JWT" });
+  const payload = base64urlJson({
+    iat,
+    exp: iat + JWT_LIFETIME_SECONDS,
+    iss: env.appId,
+  });
+  const signingInput = `${header}.${payload}`;
+  const signer = createSign("RSA-SHA256");
+  signer.update(signingInput);
+  signer.end();
+  const signature = signer
+    .sign(readPrivateKey(env.appPrivateKey))
+    .toString("base64url");
+  return `${signingInput}.${signature}`;
+}
+
+export async function installationToken(
+  deps: Deps,
+  env: Env,
+  installationId: number,
+): Promise<string> {
+  // The id goes into the URL path, so only a positive integer is allowed there.
+  if (!Number.isSafeInteger(installationId) || installationId <= 0) {
+    throw new RangeError("Installation id must be a positive integer");
+  }
+  const response = await deps.fetch(
+    `${API_ORIGIN}/app/installations/${installationId}/access_tokens`,
+    {
+      method: "POST",
+      headers: githubHeaders(appJwt(env, deps.now())),
+    },
+  );
+  if (!response.ok) {
+    throw new GitHubError(response.status);
+  }
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new GitHubError(response.status);
+  }
+  const token =
+    typeof body === "object" && body !== null
+      ? (body as Record<string, unknown>).token
+      : undefined;
+  if (typeof token !== "string" || token === "") {
+    throw new GitHubError(response.status);
+  }
+  return token;
+}
