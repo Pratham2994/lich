@@ -1,4 +1,5 @@
-﻿// PreToolUse gate for shell commands. When the command is an npm install, it
+﻿/* global fetch, AbortSignal */
+// PreToolUse gate for shell commands. When the command is an npm install, it
 // checks each named package and blocks the ones that are dead.
 // Exit code 2 blocks the call and sends stderr to the agent. Every failure to
 // check (network error, timeout, odd input) allows the command with exit 0.
@@ -50,7 +51,7 @@ function installSpecs(command) {
 
 // Returns the bare package name, or null for local paths, git URLs, tarballs and aliases.
 function packageName(spec) {
-  if (/^(?:[.~\/\\]|[a-z]:[\\/]|file:|git[+:@]|https?:|github:|gitlab:|bitbucket:|npm:)/i.test(spec)) return null;
+  if (/^(?:[.~/\\]|[a-z]:[\\/]|file:|git[+:@]|https?:|github:|gitlab:|bitbucket:|npm:)/i.test(spec)) return null;
   if (/\.(?:tgz|tar\.gz|tar)$/i.test(spec)) return null;
   const at = spec.indexOf('@', 1);
   const name = at === -1 ? spec : spec.slice(0, at);
