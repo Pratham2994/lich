@@ -123,7 +123,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm test`.
   - _Requirements: 2.7, 9.2, 10.2, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-- [~] 7. Final check
+- [x] 7. Final check
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root once, and fix any failure at its cause.
   - Read the full diff against `origin/main`. Remove anything no task asked for, and check it holds no secret and no change to `packages/core`.
   - Tick every task in this file.
