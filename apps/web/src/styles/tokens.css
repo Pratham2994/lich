@@ -1,0 +1,740 @@
+/* Every design token of the web app, and nothing else. The values are the
+   prototype's, so the screens can match it pixel for pixel. Other stylesheets
+   use only var(--...) for colour, type, space and motion; scripts read the
+   --dur-* and --ease-js-* tokens through src/motion/tokens.ts. Each token is
+   listed with its use in .kiro/steering/design.md. */
+
+:root {
+  /* ==================== Colour ==================== */
+
+  /* ---------- Colour: Shared ---------- */
+  /* Core palette */
+  --wall: #15191c;
+  --wall-2: #1b2024;
+  --bezel: #252b2f;
+  --bezel-hi: #3a4247;
+  --bezel-lo: #0e1113;
+  --light: #e4ebee;
+  --light-off: #2f3539;
+  --film: #0c141a;
+  --bone: #e2e9ec;
+  --bone-2: #a9b6be;
+  --bone-3: #84929b;
+  --pencil: #f24c39;
+  --pencil-deep: #c42d1d;
+  --pencil-ink: #a8261a;
+  --ink: #0c141a;
+  --ink-2: #3d4a52;
+  --paper: #dfe6e9;
+  --paper-2: #cfd8dc;
+  --steel: #8f9aa0;
+  --room-radiology: #e4ebee;
+  --room-lobby: #e4ebee;
+  --room-morgue: #b7c6b2;
+  --room-seance: #e5a456;
+  --room-darkroom: #c8321e;
+  --room-archive: #e4ebee;
+
+  /* Shell and shared parts */
+  --white: #fff;
+  --ink-hover: #1d2a33;
+  --clip-metal: #9ea8ad;
+  --hand-metal: #f4f7f8;
+  --edge-strip-rule: #1f2a31;
+  --lift-panel-1: #2c3337;
+  --lift-panel-2: #232a2e;
+  --lift-panel-3: #1f2528;
+  --lift-screw: #1a1f22;
+  --lift-screw-slot: #4b555b;
+  --lift-display: #0a0e10;
+  --lift-arrow-off: #2b3337;
+  --lift-button-hi: #5a656b;
+  --lift-button-lo: #353d42;
+  --lift-button-lit-lo: #d5dee2;
+  --lift-avatar-hi: #4a545a;
+  --gunmetal: #2a3135;
+  --veil-radiology: #05080a;
+  --veil-lobby: #0a0d0f;
+  --veil-morgue: #0d130f;
+  --veil-seance: #140c05;
+  --veil-darkroom: #1d0402;
+  --toast-tape: rgba(220, 226, 228, 0.96);
+  --dialog-backdrop: rgba(4, 7, 9, 0.74);
+  --black: #000;
+  --guide-tape: rgba(220, 226, 228, 0.97);
+  --veil-darkroom-safelight: #7a1208;
+  --veil-seance-candle: #3a1e06;
+
+  /* Tints of the core colours */
+  --black-a45: rgba(0, 0, 0, 0.45);
+  --black-a55: rgba(0, 0, 0, 0.55);
+  --bone-a035: rgba(226, 233, 236, 0.035);
+  --bone-a045: rgba(226, 233, 236, 0.045);
+  --bone-a07: rgba(226, 233, 236, 0.07);
+  --bone-a08: rgba(226, 233, 236, 0.08);
+  --bone-a20: rgba(226, 233, 236, 0.2);
+  --bone-a25: rgba(226, 233, 236, 0.25);
+  --bone-a45: rgba(226, 233, 236, 0.45);
+  --bone-a50: rgba(226, 233, 236, 0.5);
+  --bone-a55: rgba(226, 233, 236, 0.55);
+  --bone-a62: rgba(226, 233, 236, 0.62);
+  --bone-a92: rgba(226, 233, 236, 0.92);
+  --ink-a06: rgba(12, 20, 26, 0.06);
+  --ink-a07: rgba(12, 20, 26, 0.07);
+  --ink-a08: rgba(12, 20, 26, 0.08);
+  --ink-a18: rgba(12, 20, 26, 0.18);
+  --ink-a28: rgba(12, 20, 26, 0.28);
+  --ink-a30: rgba(12, 20, 26, 0.3);
+  --ink-a42: rgba(12, 20, 26, 0.42);
+  --ink-a48: rgba(12, 20, 26, 0.48);
+  --ink-a50: rgba(12, 20, 26, 0.5);
+  --ink-a55: rgba(12, 20, 26, 0.55);
+  --white-a018: rgba(255, 255, 255, 0.018);
+
+  /* ---------- Colour: Lobby ---------- */
+  /* Sign in and its callback */
+  --lobby-printer-slot: #101518;
+  --lobby-band: #eef2f3;
+  --lobby-band-snap: #cbd3d6;
+
+  /* ---------- Colour: Radiology ---------- */
+  /* Radiology: used by two or more radiology screens */
+  --radiology-film-faint: rgba(226, 233, 236, 0.32);
+  --radiology-cabinet-steel: #2b3236;
+
+  /* Landing */
+  --radiology-lens-tick: rgba(226, 233, 236, 0.6);
+  --radiology-treat-note: rgba(12, 20, 26, 0.82);
+  --radiology-proof-wall: #120c0c;
+  --radiology-safelight: #3a0c07;
+  --radiology-proof-frame-1: #5a3e25;
+  --radiology-proof-frame-2: #3a2615;
+  --radiology-proof-frame-3: #2a1b0e;
+  --radiology-proof-film: #0e0504;
+  --radiology-proof-edge: #c9938a;
+  --radiology-proof-caption: #b88b84;
+  --radiology-tiny-bone: rgba(226, 233, 236, 0.72);
+  --radiology-tiny-head-line: rgba(226, 233, 236, 0.75);
+  --radiology-tiny-metal: #f6f9fa;
+
+  /* Repos */
+  --radiology-drawer-inside-1: #0b0f11;
+  --radiology-drawer-inside-2: #161b1e;
+  --radiology-drawer-inside-3: #1c2226;
+  --radiology-drawer-sheen: rgba(255, 255, 255, 0.02);
+  --radiology-drawer-front: #3d464b;
+  --radiology-drawer-pull-hi: #737e84;
+  --radiology-drawer-pull-lo: #4c565b;
+  --radiology-jacket-tab: #c9d2d6;
+  --radiology-jacket-bones: rgba(226, 233, 236, 0.7);
+  --radiology-jacket-bones-fill: rgba(226, 233, 236, 0.18);
+  --radiology-jacket-ghost: rgba(226, 233, 236, 0.26);
+  --radiology-jacket-blank: rgba(12, 20, 26, 0.1);
+  --radiology-jacket-blank-tab: #b9c3c8;
+  --radiology-jacket-fog-hi: #c9d3d7;
+  --radiology-jacket-fog-lo: #7d8a90;
+
+  /* Scanning */
+  --radiology-xray-off-text: #4a2a26;
+  --radiology-xray-off: #241513;
+  --radiology-xray-off-rim: #3a2420;
+  --radiology-xray-on-text: #fff3f0;
+
+  /* Result */
+  --radiology-sheet-scrollbar: #9aa6ac;
+  --radiology-entry-rule: rgba(12, 20, 26, 0.22);
+  --radiology-entry-active: rgba(12, 20, 26, 0.035);
+  --radiology-thumb-edge: rgba(12, 20, 26, 0.85);
+  --radiology-ecg-major: rgba(226, 233, 236, 0.16);
+  --radiology-ecg-paper-grid: rgba(196, 45, 29, 0.12);
+  --radiology-ecg-paper-major: rgba(196, 45, 29, 0.26);
+
+  /* ==================== Type ==================== */
+
+  /* ---------- Type: Shared ---------- */
+  /* Families */
+  --f-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --f-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --f-mono: 'Martian Mono', ui-monospace, monospace;
+  --f-hand: 'Caveat Brush', cursive;
+
+  /* Weights */
+  --weight-400: 400;
+  --weight-500: 500;
+  --weight-700: 700;
+  --weight-800: 800;
+
+  /* Size scale */
+  --text-6: 6px;
+  --text-6-5: 6.5px;
+  --text-8: 8px;
+  --text-8-5: 8.5px;
+  --text-9: 9px;
+  --text-9-5: 9.5px;
+  --text-10: 10px;
+  --text-10-5: 10.5px;
+  --text-11: 11px;
+  --text-11-5: 11.5px;
+  --text-12: 12px;
+  --text-12-5: 12.5px;
+  --text-13: 13px;
+  --text-13-5: 13.5px;
+  --text-14: 14px;
+  --text-14-5: 14.5px;
+  --text-15: 15px;
+  --text-15-5: 15.5px;
+  --text-16: 16px;
+  --text-16-5: 16.5px;
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-19-5: 19.5px;
+  --text-20: 20px;
+  --text-21: 21px;
+  --text-22: 22px;
+  --text-23: 23px;
+  --text-24: 24px;
+  --text-25: 25px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-30: 30px;
+  --text-32: 32px;
+  --text-34: 34px;
+  --text-36: 36px;
+  --text-38: 38px;
+  --text-40: 40px;
+  --text-42: 42px;
+  --text-44: 44px;
+  --text-46: 46px;
+  --text-48: 48px;
+  --text-54: 54px;
+  --text-56: 56px;
+  --text-60: 60px;
+  --text-62: 62px;
+  --text-64: 64px;
+  --text-70: 70px;
+  --text-72: 72px;
+  --text-80: 80px;
+  --text-84: 84px;
+  --text-88: 88px;
+  --text-100: 100px;
+  --text-104: 104px;
+  --text-108: 108px;
+  --text-120: 120px;
+  --text-128: 128px;
+  --text-160: 160px;
+  --text-380: 380px;
+
+  /* Sizes relative to the parent */
+  --text-0-74em: 0.74em;
+  --text-0-86em: 0.86em;
+
+  /* Line heights */
+  --leading-0-8: 0.8;
+  --leading-0-84: 0.84;
+  --leading-0-86: 0.86;
+  --leading-0-88: 0.88;
+  --leading-0-9: 0.9;
+  --leading-0-92: 0.92;
+  --leading-0-95: 0.95;
+  --leading-1: 1;
+  --leading-1-02: 1.02;
+  --leading-1-05: 1.05;
+  --leading-1-1: 1.1;
+  --leading-1-15: 1.15;
+  --leading-1-2: 1.2;
+  --leading-1-3: 1.3;
+  --leading-1-35: 1.35;
+  --leading-1-4: 1.4;
+  --leading-1-42: 1.42;
+  --leading-1-45: 1.45;
+  --leading-1-5: 1.5;
+  --leading-1-55: 1.55;
+  --leading-1-6: 1.6;
+  --leading-1-7: 1.7;
+  --leading-1-9: 1.9;
+
+  /* Letter spacing */
+  --tracking-minus-0-005: -0.005em;
+  --tracking-0-01: 0.01em;
+  --tracking-0-02: 0.02em;
+  --tracking-0-04: 0.04em;
+  --tracking-0-06: 0.06em;
+  --tracking-0-08: 0.08em;
+  --tracking-0-1: 0.1em;
+  --tracking-0-12: 0.12em;
+  --tracking-0-14: 0.14em;
+  --tracking-0-16: 0.16em;
+  --tracking-0-2: 0.2em;
+  --tracking-0-22: 0.22em;
+  --tracking-0-24: 0.24em;
+
+  /* ---------- Type: Lobby ---------- */
+  /* None: the Lobby screens use the shared type tokens. */
+
+  /* ---------- Type: Radiology ---------- */
+  /* None: the Radiology screens use the shared type tokens. */
+
+  /* ==================== Space ==================== */
+
+  /* ---------- Space: Shared ---------- */
+  /* Shell sizes and the root zoom */
+  --edge-strip-h: 36px;
+  --edge-h: var(--edge-strip-h);
+  --lift-w: 92px;
+  --z: 1;
+
+  /* Length scale */
+  --space-0: 0px;
+  --space-0-75: 0.75px;
+  --space-1: 1px;
+  --space-1-5: 1.5px;
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-7: 7px;
+  --space-8: 8px;
+  --space-9: 9px;
+  --space-10: 10px;
+  --space-11: 11px;
+  --space-12: 12px;
+  --space-13: 13px;
+  --space-14: 14px;
+  --space-15: 15px;
+  --space-16: 16px;
+  --space-17: 17px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-21: 21px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-25: 25px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-30: 30px;
+  --space-31: 31px;
+  --space-32: 32px;
+  --space-34: 34px;
+  --space-36: 36px;
+  --space-38: 38px;
+  --space-40: 40px;
+  --space-42: 42px;
+  --space-44: 44px;
+  --space-46: 46px;
+  --space-48: 48px;
+  --space-50: 50px;
+  --space-52: 52px;
+  --space-54: 54px;
+  --space-55: 55px;
+  --space-56: 56px;
+  --space-58: 58px;
+  --space-60: 60px;
+  --space-62: 62px;
+  --space-64: 64px;
+  --space-66: 66px;
+  --space-68: 68px;
+  --space-70: 70px;
+  --space-72: 72px;
+  --space-74: 74px;
+  --space-76: 76px;
+  --space-78: 78px;
+  --space-80: 80px;
+  --space-82: 82px;
+  --space-84: 84px;
+  --space-86: 86px;
+  --space-88: 88px;
+  --space-90: 90px;
+  --space-92: 92px;
+  --space-96: 96px;
+  --space-98: 98px;
+  --space-100: 100px;
+  --space-102: 102px;
+  --space-104: 104px;
+  --space-108: 108px;
+  --space-110: 110px;
+  --space-112: 112px;
+  --space-118: 118px;
+  --space-120: 120px;
+  --space-124: 124px;
+  --space-130: 130px;
+  --space-140: 140px;
+  --space-150: 150px;
+  --space-160: 160px;
+  --space-170: 170px;
+  --space-176: 176px;
+  --space-180: 180px;
+  --space-190: 190px;
+  --space-196: 196px;
+  --space-200: 200px;
+  --space-210: 210px;
+  --space-220: 220px;
+  --space-238: 238px;
+  --space-240: 240px;
+  --space-260: 260px;
+  --space-270: 270px;
+  --space-290: 290px;
+  --space-300: 300px;
+  --space-376: 376px;
+  --space-386: 386px;
+  --space-394: 394px;
+  --space-400: 400px;
+  --space-408: 408px;
+  --space-418: 418px;
+  --space-420: 420px;
+  --space-426: 426px;
+  --space-432: 432px;
+  --space-440: 440px;
+  --space-460: 460px;
+  --space-470: 470px;
+  --space-480: 480px;
+  --space-484: 484px;
+  --space-492: 492px;
+  --space-500: 500px;
+  --space-508: 508px;
+  --space-520: 520px;
+  --space-560: 560px;
+  --space-600: 600px;
+  --space-620: 620px;
+  --space-640: 640px;
+  --space-680: 680px;
+  --space-720: 720px;
+  --space-780: 780px;
+  --space-800: 800px;
+  --space-820: 820px;
+  --space-900: 900px;
+  --space-999: 999px;
+  --space-1100: 1100px;
+  --space-1140: 1140px;
+  --space-1180: 1180px;
+  --space-1280: 1280px;
+  --space-1340: 1340px;
+
+  /* Radii */
+  --radius-1: 1px;
+  --radius-2: 2px;
+  --radius-3: 3px;
+  --radius-4: 4px;
+  --radius-5: 5px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-9: 9px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-38: 38px;
+
+  /* Text measures */
+  --measure-built-detail: 56ch;
+
+  /* Zoom on large monitors */
+  --zoom-large: 1.125;
+  --zoom-larger: 1.2;
+  --zoom-largest: 1.333;
+
+  /* Breakpoints */
+  --bp-narrow: 1023px;
+  --bp-phone: 640px;
+  --bp-short: 800px;
+  --bp-shorter: 760px;
+  --bp-landscape: 500px;
+  --bp-wide: 1024px;
+  --bp-sheet: 560px;
+  --bp-large-w: 1800px;
+  --bp-large-h: 1000px;
+  --bp-larger-h: 1150px;
+  --bp-largest-w: 2200px;
+  --bp-largest-h: 1250px;
+
+  /* Stacking order */
+  --z-page-1: 1;
+  --z-page-2: 2;
+  --z-page-3: 3;
+  --z-page-4: 4;
+  --z-page-5: 5;
+  --z-page-6: 6;
+  --z-page-7: 7;
+  --z-page-8: 8;
+  --z-page-leaving: 30;
+  --z-veil: 35;
+  --z-edge-strip: 40;
+  --z-lift: 41;
+  --z-guide: 45;
+  --z-menu: 60;
+  --z-guide-toasts: 70;
+  --z-skip: 100;
+
+  /* Shadows */
+  --shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 0 #8f9ca4, 0 10px 22px rgba(0, 0, 0, 0.38);
+  --shadow-button-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 0 #8f9ca4, 0 4px 10px rgba(0, 0, 0, 0.38);
+  --shadow-button-ink: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.3);
+  --shadow-lightbox: inset 0 0 0 1px rgba(0, 0, 0, 0.3), inset 0 3px 8px rgba(0, 0, 0, 0.22);
+  --shadow-film: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-clip: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.45);
+  --shadow-edge-strip: 0 1px 0 #05080a;
+  --shadow-lift: inset -1px 0 0 rgba(255, 255, 255, 0.05), 6px 0 18px rgba(0, 0, 0, 0.35);
+  --shadow-lift-screw: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-lift-display: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-lift-button: 0 0 0 3px #161a1d, 0 0 0 4px #3c454a, inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 3px rgba(0, 0, 0, 0.4), 0 3px 5px rgba(0, 0, 0, 0.5);
+  --shadow-lift-button-lit: 0 0 0 3px #161a1d, 0 0 0 4px var(--pencil), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 3px 5px rgba(0, 0, 0, 0.5);
+  --shadow-lift-button-open: 0 0 0 3px #161a1d, 0 0 0 4px var(--bone-2), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --shadow-account-menu: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 40px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 2px 0 rgba(0, 0, 0, 0.25), 0 30px 60px rgba(0, 0, 0, 0.55);
+  --shadow-dialog-clip: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 3px 5px rgba(0, 0, 0, 0.3);
+  --shadow-lift-phone: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 -6px 18px rgba(0, 0, 0, 0.4);
+  --shadow-lift-button-phone: 0 0 0 2px #161a1d, 0 0 0 3px #3c454a, inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 3px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --shadow-lift-button-lit-phone: 0 0 0 2px #161a1d, 0 0 0 3px var(--pencil), inset 0 -2px 3px rgba(0, 0, 0, 0.18), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --shadow-lift-button-open-phone: 0 0 0 2px #161a1d, 0 0 0 3px var(--bone-2), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --shadow-dialog-actions: 0 -10px 16px -12px rgba(12, 20, 26, 0.35);
+  --shadow-flow-nav: 0 -12px 16px -14px rgba(12, 20, 26, 0.45);
+  --shadow-scanbar: 0 -18px 24px rgba(226, 233, 236, 0.06);
+
+  /* ---------- Space: Lobby ---------- */
+  /* Lobby: used by sign in and install */
+  --lobby-card-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 28px 56px rgba(0, 0, 0, 0.55);
+
+  /* Sign in and its callback */
+  --measure-sign-in-state: 42ch;
+  --lobby-printer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --lobby-led-shadow: 0 0 0 2px #1a1f22;
+  --lobby-printer-slot-shadow: inset 0 8px 14px rgba(0, 0, 0, 0.6);
+  --lobby-band-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1), 0 6px 10px rgba(0, 0, 0, 0.4);
+  --lobby-band-snap-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.2), 0 0 0 3px #eef2f3;
+
+  /* Install */
+  --measure-install-head: 56ch;
+  --measure-install-line: 40ch;
+  --measure-install-go: 52ch;
+  --measure-install-done: 48ch;
+  --lobby-consent-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 20px 40px rgba(0, 0, 0, 0.45);
+  --lobby-consent-on-shadow: 0 0 0 3px var(--bone), 0 2px 0 rgba(0, 0, 0, 0.25), 0 30px 50px rgba(0, 0, 0, 0.55);
+
+  /* ---------- Space: Radiology ---------- */
+  /* Landing */
+  --radiology-measure-lede: 46ch;
+  --radiology-measure-section: 58ch;
+  --radiology-lens-ring-shadow: 0 0 0 1px rgba(12, 20, 26, 0.6), inset 0 0 0 6px rgba(226, 233, 236, 0.04);
+  --radiology-safelight-glow: inset 0 -10px 0 #c8321e, 0 40px 120px 40px rgba(200, 50, 30, 0.16);
+  --radiology-proof-frame-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.25), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6);
+  --radiology-proof-film-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  --radiology-after-wall-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+  --radiology-after-film-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+  --radiology-after-clip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 3px 5px rgba(0, 0, 0, 0.4);
+
+  /* Repos */
+  --radiology-measure-line: 44ch;
+  --radiology-drawer-inside-shadow: inset 0 0 0 1px #2a3236, inset 0 30px 40px rgba(0, 0, 0, 0.6);
+  --radiology-drawer-front-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 30px rgba(0, 0, 0, 0.5);
+  --radiology-drawer-pull-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 6px rgba(0, 0, 0, 0.45);
+  --radiology-jacket-tab-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --radiology-jacket-film-shadow: 0 -2px 8px rgba(0, 0, 0, 0.4);
+  --radiology-jacket-shadow: 0 -6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --radiology-cabinet-empty-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+  --radiology-cabinet-button-shadow: 0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.3);
+  --radiology-jacket-tab-phone-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 20px rgba(0, 0, 0, 0.35);
+  --radiology-jacket-phone-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+
+  /* Scanning */
+  --radiology-measure-fail: 46ch;
+  --radiology-machine-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px rgba(0, 0, 0, 0.4);
+
+  /* Result */
+  --radiology-measure-report: 64ch;
+  --radiology-measure-reason: 60ch;
+  --radiology-measure-clean: 50ch;
+  --radiology-bone-tip-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  --radiology-sheet-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 24px 48px rgba(0, 0, 0, 0.5);
+  --radiology-sheet-clip-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.35);
+  --radiology-sheet-button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 #000, 0 6px 14px rgba(12, 20, 26, 0.28);
+  --radiology-thumb-shadow: 0 0 0 5px var(--light), 0 0 0 6px rgba(12, 20, 26, 0.25), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+  /* ==================== Motion ==================== */
+
+  /* ---------- Motion: Shared ---------- */
+  /* Easing curves */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.2, 1.8, 0.4, 1);
+  --ease-backdrop: ease-out;
+  --ease-scanbar: steps(18);
+
+  /* Duration scale for CSS */
+  --dur-100: 100ms;
+  --dur-120: 120ms;
+  --dur-140: 140ms;
+  --dur-150: 150ms;
+  --dur-160: 160ms;
+  --dur-180: 180ms;
+  --dur-200: 200ms;
+  --dur-220: 220ms;
+  --dur-250: 250ms;
+  --dur-260: 260ms;
+  --dur-300: 300ms;
+  --dur-320: 320ms;
+  --dur-350: 350ms;
+  --dur-400: 400ms;
+  --dur-700: 700ms;
+  --dur-1400: 1400ms;
+
+  /* Durations and waits in scripts */
+  --dur-font-wait: 1500ms;
+  --dur-preload-after-engine: 1200ms;
+  --dur-preload-fallback: 4000ms;
+  --dur-idle-fallback: 200ms;
+  --dur-engine-warm-fallback: 300ms;
+  --dur-engine-warm-timeout: 3000ms;
+  --dur-wait-blank: 400ms;
+  --dur-wait-long: 4000ms;
+  --dur-toast: 5000ms;
+  --dur-guide-rise: 220ms;
+  --dur-guide-write-base: 250ms;
+  --dur-guide-write-per-char: 24ms;
+  --dur-guide-write-max: 1100ms;
+  --dur-guide-bob: 70ms;
+  --dur-guide-bob-period: 140ms;
+  --dur-guide-mark: 350ms;
+  --dur-guide-tap: 180ms;
+  --dur-guide-tap-rest: 500ms;
+  --dur-guide-rest: 5000ms;
+  --dur-lift-step-max: 150ms;
+  --dur-lift-tick-total: 520ms;
+  --dur-lift-arrow-hold: 260ms;
+  --dur-page-leave-dip: 70ms;
+  --dur-page-leave-drop: 300ms;
+  --dur-page-leave-drawer: 300ms;
+  --dur-page-leave-fade: 160ms;
+  --dur-page-enter-film: 460ms;
+  --dur-page-enter-delay: 160ms;
+  --dur-page-enter-drawer: 500ms;
+  --dur-page-enter-drawer-delay: 120ms;
+  --dur-page-enter-fade: 300ms;
+  --dur-page-enter-fade-delay: 200ms;
+  --dur-veil-blink-in: 140ms;
+  --dur-veil-blink-dip: 50ms;
+  --dur-veil-blink-back: 40ms;
+  --dur-veil-strike-in: 100ms;
+  --dur-veil-strike-out: 240ms;
+  --dur-veil-dark-in: 120ms;
+  --dur-veil-safelight: 180ms;
+  --dur-veil-out: 300ms;
+  --dur-film-scan-cycle: 7500ms;
+  --dur-film-scan-sweep: 3400ms;
+  --dur-film-skin-close: 5200ms;
+
+  /* GSAP eases */
+  --ease-js-page-leave: power3.in;
+  --ease-js-page-leave-dip: power1.out;
+  --ease-js-page-fade-out: power1.in;
+  --ease-js-page-enter: expo.out;
+  --ease-js-page-fade-in: power2.out;
+  --ease-js-veil-in: power2.in;
+  --ease-js-veil-out: power2.out;
+  --ease-js-veil-safelight: power1.inOut;
+  --ease-js-veil-settle: power1.out;
+  --ease-js-guide-rise: power2.out;
+  --ease-js-guide-bob: sine.inOut;
+  --ease-js-guide-mark: power2.out;
+  --ease-js-guide-tap: power2.in;
+  --ease-js-arrive: expo.out;
+  --ease-js-pencil: power3.out;
+  --ease-js-stamp: power4.in;
+
+  /* ---------- Motion: Lobby ---------- */
+  /* Lobby: used by sign in and install */
+  --dur-lobby-paper: 600ms;
+  --dur-lobby-stamp: 240ms;
+
+  /* Sign in and its callback */
+  --dur-sign-in-pencil-fade: 300ms;
+  --dur-sign-in-pencil-fade-delay: 500ms;
+  --dur-sign-in-pencil-draw: 500ms;
+  --dur-sign-in-pencil-draw-delay: 550ms;
+  --dur-sign-in-stamp-delay: 350ms;
+  --dur-callback-move-on: 2600ms;
+  --dur-callback-move-on-reduced: 1400ms;
+  --dur-callback-start: 250ms;
+  --dur-callback-band: 1400ms;
+  --dur-callback-line: 10ms;
+  --dur-callback-line-stagger: 180ms;
+  --dur-callback-led: 120ms;
+  --ease-js-callback-band: steps(28);
+
+  /* Install */
+  --dur-install-stamp-delay: 300ms;
+  --dur-install-forms: 700ms;
+  --dur-install-forms-stagger: 100ms;
+  --dur-install-sign: 550ms;
+  --dur-install-continue: 900ms;
+  --dur-install-continue-reduced: 200ms;
+  --ease-js-install-sign: steps(12);
+
+  /* ---------- Motion: Radiology ---------- */
+  /* Radiology: used by two or more radiology screens */
+  --dur-radiology-scan-step: 30ms;
+  --ease-js-jaw-open: power3.out;
+  --ease-js-pop: back.out(3);
+
+  /* Landing */
+  --dur-landing-stamp: 220ms;
+  --dur-landing-hint: 400ms;
+  --dur-landing-jaw-open: 140ms;
+  --dur-landing-jaw-hold: 300ms;
+  --dur-landing-jaw-close: 450ms;
+  --dur-landing-blink: 80ms;
+  --dur-landing-blink-hold: 60ms;
+  --dur-landing-blink-open: 140ms;
+  --dur-landing-look-from: 2600ms;
+  --dur-landing-look-until: 6200ms;
+  --dur-landing-idle-blink: 4300ms;
+  --dur-landing-rest-blink: 650ms;
+  --dur-landing-tour-start: 900ms;
+  --dur-landing-tour-step: 2600ms;
+  --dur-landing-tour-settle: 700ms;
+  --dur-landing-tap-hold: 4200ms;
+  --dur-landing-treat-circle: 400ms;
+  --dur-landing-treat-kind: 400ms;
+  --dur-landing-treat-body: 500ms;
+  --dur-landing-treat-stagger: 280ms;
+  --dur-landing-proof-count: 1800ms;
+  --dur-landing-proof-ghost-out: 250ms;
+  --dur-landing-proof-bump: 70ms;
+  --dur-landing-proof-set: 10ms;
+  --dur-landing-proof-stroke: 400ms;
+  --ease-js-landing-blink: power2.in;
+  --ease-js-landing-treat-kind: steps(8);
+  --ease-js-landing-proof-count: steps(24);
+  --ease-js-landing-ghost-out: power2.in;
+  --ease-js-landing-proof-bump: power2.out;
+
+  /* Repos */
+  --dur-repos-loading: 900ms;
+  --dur-repos-jackets: 600ms;
+  --dur-repos-jackets-stagger: 70ms;
+  --dur-repos-films-delay: 150ms;
+
+  /* Scanning */
+  --ease-spin: linear;
+  --dur-scan: 4800ms;
+  --dur-scan-jaw-open: 160ms;
+  --dur-scan-jaw-hold: 350ms;
+  --dur-scan-jaw-close: 500ms;
+  --dur-scan-done-after: 100ms;
+  --dur-scan-done-wait: 1100ms;
+  --dur-scan-done-wait-reduced: 1600ms;
+  --dur-scan-left-toast: 2400ms;
+  --dur-scan-rate-limit: 120000ms;
+  --dur-scan-countdown-tick: 1000ms;
+  --dur-scan-fail-in: 500ms;
+  --dur-scan-fail-stagger: 70ms;
+  --ease-js-scan: none;
+  --ease-js-scan-counter: steps(60);
+
+  /* Result */
+  --dur-result-panel: 500ms;
+  --dur-result-circle: 400ms;
+  --dur-result-letter: 300ms;
+  --dur-result-mark-stagger: 200ms;
+  --dur-result-sheet: 550ms;
+  --dur-result-entry: 500ms;
+  --dur-result-entry-stagger: 120ms;
+  --dur-result-tip: 2600ms;
+}

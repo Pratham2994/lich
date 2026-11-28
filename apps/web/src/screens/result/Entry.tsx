@@ -1,0 +1,112 @@
+import type { DeadView, FixKindView } from "../../lib/view";
+import { Heartbeat } from "./Heartbeat";
+import { StepWedge } from "./StepWedge";
+import { ThumbFilm } from "./ThumbFilm";
+
+// One dead package on the report: its close-up, what is wrong with it, how
+// dead it is, and the three fixes with the recommended one as the plain
+// button.
+
+const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
+
+// X names the maintained package on request's Replace button.
+const FIX_TEXT: Readonly<Record<string, Partial<Record<FixKindView, string>>>> = {
+  request: { replace: "Replace with undici" },
+};
+
+type Props = {
+  dead: DeadView;
+  /** The package route, /repo/<owner>/<name>/<package> */
+  href: string;
+  /** Every dead package of this repo, so the close-up breaks only those. */
+  repoDead: readonly string[];
+  active: boolean;
+  setActive: (id: string | null) => void;
+  reduced: boolean;
+};
+
+export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: Props) {
+  const advised = d.fixes[d.advised];
+  return (
+    <li
+      className={active ? "entry is-active" : "entry"}
+      onPointerEnter={() => setActive(d.id)}
+      onPointerLeave={() => setActive(null)}
+      onFocus={() => setActive(d.id)}
+      onBlur={() => setActive(null)}
+    >
+      <ThumbFilm id={d.id} letter={d.letter} dead={repoDead} reduced={reduced} />
+      <div className="entry-main">
+        <div className="entry-top">
+          <h2 className="entry-name">
+            <a href={href}>{d.id}</a> <span className="entry-ver">{d.version}</span>
+          </h2>
+          <span className={d.revival ? "badge-after yes" : "badge-after no"}>
+            {d.revival ? "Revival exists" : "No revival yet"}
+          </span>
+        </div>
+        <ul className="entry-tags" aria-label="Reasons">
+          {d.reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+          <li className="tag-plain">{d.direct || d.parent === null ? "direct" : `via ${d.parent}`}</li>
+          <li className="tag-plain">
+            {d.callSites} {d.callSites === 1 ? "call site" : "call sites"}
+          </li>
+        </ul>
+        <p className="entry-reason">{d.reasonText}</p>
+        <dl className="entry-facts">
+          <div className="ef-pulse">
+            <dt>Pulse</dt>
+            <dd>
+              <b>{d.pulse}</b>
+              <StepWedge value={d.pulse} />
+            </dd>
+          </div>
+          <div className="ef-beat">
+            <dt>Heartbeat</dt>
+            <dd>
+              <Heartbeat
+                beat={d.beat}
+                onPaper
+                label={`Release and commit activity for ${d.id} from 2014 to 2026. Last release ${d.lastRelease}, then a flatline.`}
+              />
+              <span className="ef-last">Last release {d.lastRelease}</span>
+            </dd>
+          </div>
+          <div className="ef-fore">
+            <dt>Forecast</dt>
+            <dd>{d.forecast}</dd>
+          </div>
+        </dl>
+        <div className="entry-fixes" role="group" aria-label={`Fixes for ${d.id}`}>
+          {KINDS.map((k) => {
+            const own = FIX_TEXT[d.id]?.[k];
+            // X names the package for screen readers ("Remove left-pad").
+            // Where a button has its own words, the name starts with them,
+            // so speech control can use what the eye reads.
+            return (
+              <a
+                key={k}
+                className={k === d.advised ? "btn btn-small btn-primary" : "btn btn-small btn-ghost"}
+                href={`${href}?pick=${k}`}
+                aria-label={own === undefined ? `${d.fixes[k].label} ${d.id}` : `${own} for ${d.id}`}
+              >
+                {own ?? d.fixes[k].label}
+              </a>
+            );
+          })}
+        </div>
+        <p className="entry-advice">
+          <span className="hand-note">Recommended: {advised.label}.</span> {advised.detail}
+          {d.revival && (
+            <>
+              {" "}
+              <code>{d.revival.name}</code> {d.revival.version} protects {d.revival.projects} projects.
+            </>
+          )}
+        </p>
+      </div>
+    </li>
+  );
+}

@@ -1,0 +1,501 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add the UI packages": [
+      {
+        "executionId": "2892ab5a-6f86-46b8-9299-050b2954b597",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859138081
+      }
+    ],
+    "2.1 Write `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/format.ts`": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859345838
+      }
+    ],
+    "2.2 Merge `main`, then write `src/lib/api.ts`": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859531651
+      },
+      {
+        "executionId": "f5a80c28-fbb0-4edc-a497-57f82f99a2aa",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795860220628
+      },
+      {
+        "executionId": "f5a80c28-fbb0-4edc-a497-57f82f99a2aa",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795860591635
+      },
+      {
+        "executionId": "9b8f3b65-efb5-4090-9b10-9ab5901b9e03",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795860997072
+      },
+      {
+        "executionId": "9b8f3b65-efb5-4090-9b10-9ab5901b9e03",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795861672131
+      }
+    ],
+    "2. Add the Data_Module and the View_Types": [
+      {
+        "executionId": "4fd5a780-5f19-4cb8-bf09-18acd0b2db79",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795859922524
+      }
+    ],
+    "3. Write every Design_Token, Design_Steering and the motion reader": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795862187176
+      }
+    ],
+    "4. Write the shared CSS and the `ui/` parts": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795863509785
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864518978
+      }
+    ],
+    "5. Write the app state and the shared hooks": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795863509888
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864519117
+      }
+    ],
+    "6.1 Write `src/router.ts`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864531865
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865056052
+      }
+    ],
+    "8.1 Write the scene code in `src/film/`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864532019
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865056439
+      }
+    ],
+    "7.1 Write the Edge_Strip `src/shell/EdgeStrip.tsx`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865079516
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865580910
+      }
+    ],
+    "7.2 Write the Lift_Panel and the Account_Menu": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865079633
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865581047
+      }
+    ],
+    "7.3 Write the Guide and the Toast_Stack": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865079721
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865581132
+      }
+    ],
+    "7.4 Write the Dialog `src/shell/Dialog.tsx`": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865080967
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865581262
+      }
+    ],
+    "7.5 Write the Sample_Stamp, Step_Line, Way_Back and Being_Built_Screen": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865081230
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865581931
+      }
+    ],
+    "8.2 Write the engine, the Film_View and their loading": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795865603766
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866267446
+      }
+    ],
+    "8. Write the Film_Engine": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866267509
+      }
+    ],
+    "6.2 Write `src/shell/lazy.tsx`, `src/screens/registry.ts` and the six stubs": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866277310
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866696653
+      }
+    ],
+    "6. Write the Router and the screen registry": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866696722
+      }
+    ],
+    "7.6 Write the Page_Stage and the Veil": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866702233
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795867347735
+      }
+    ],
+    "7. Write the shell parts": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795867347857
+      }
+    ],
+    "9. Wire the app together": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795867353351
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795868669524
+      }
+    ],
+    "10. Checkpoint: the foundation works": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795868683814
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871297794
+      }
+    ],
+    "11.1 Build the Landing hero": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871323540
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795873790312
+      }
+    ],
+    "12. Build the Sign_In_Screen and the Callback_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871323859
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872630957
+      }
+    ],
+    "13. Build the Install_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871324895
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872631328
+      }
+    ],
+    "14. Build the Repos_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871325932
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872632035
+      }
+    ],
+    "15.1 Build the scan and its finish": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795871326261
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872632416
+      }
+    ],
+    "16.1 Build the film and the report sheet": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795872655951
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795873790429
+      }
+    ],
+    "11.2 Build the Landing below the fold": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795873796819
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201206
+      }
+    ],
+    "15.2 Build the failure states and the lockfile Dialog": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795873797820
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201472
+      }
+    ],
+    "16.2 Build the clean, loading and failed-scan states": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795873798309
+      },
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201690
+      },
+      {
+        "executionId": "b13cd392-f51d-44c6-9f01-6651b75cb43a",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795876937980
+      },
+      {
+        "executionId": "b13cd392-f51d-44c6-9f01-6651b75cb43a",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795877300692
+      }
+    ],
+    "11. Build the Landing": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201309
+      }
+    ],
+    "15. Build the Scanning_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201551
+      }
+    ],
+    "16. Build the Result_Screen": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875201787
+      }
+    ],
+    "17. Checkpoint: the six screens work end to end": [
+      {
+        "executionId": "1979e613-278e-4d3c-9d58-4fcc13dab01e",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795875238264
+      },
+      {
+        "executionId": "b13cd392-f51d-44c6-9f01-6651b75cb43a",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795876937819
+      }
+    ],
+    "18.1 Point Playwright at the flows and write the scan flow": [
+      {
+        "executionId": "b13cd392-f51d-44c6-9f01-6651b75cb43a",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795877323233
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878292625
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878561905
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878590187
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795879039589
+      }
+    ],
+    "18.2 Write the revive flow": [
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878562146
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795879039833
+      }
+    ],
+    "18.3 Write the Back flow": [
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795878562557
+      },
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795879039945
+      }
+    ],
+    "18. Write the Flow_Tests": [
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795879040024
+      }
+    ],
+    "21.1 Run the final checks": [
+      {
+        "executionId": "c8611685-acd2-4991-bd03-ee50a8edbc12",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795879059766
+      },
+      {
+        "executionId": "87300e23-3738-4621-a451-a3a970942f9c",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795882542463
+      },
+      {
+        "executionId": "f4dd9923-aa12-40d0-bdc6-ebe2f04aedd3",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795883248647
+      }
+    ],
+    "21.2 Prepare the Web_PR text, tick the tasks and commit": [
+      {
+        "executionId": "f4dd9923-aa12-40d0-bdc6-ebe2f04aedd3",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795883252124
+      },
+      {
+        "executionId": "f4dd9923-aa12-40d0-bdc6-ebe2f04aedd3",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795883264358
+      }
+    ],
+    "21.3 Checkpoint: CI, the Preview_Deployment and the lag check on the Web_PR": [
+      {
+        "executionId": "f4dd9923-aa12-40d0-bdc6-ebe2f04aedd3",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795883264455
+      }
+    ],
+    "21. Run the done check": [
+      {
+        "executionId": "f4dd9923-aa12-40d0-bdc6-ebe2f04aedd3",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795883264581
+      }
+    ]
+  }
+}
