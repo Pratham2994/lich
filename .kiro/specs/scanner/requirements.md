@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The scanner reads a project's npm lockfile and finds its dead packages. It checks each package against four Data_Sources, decides the reasons each package is dead, gives a placeholder Pulse and a recommended fix, and returns one Scan_Result in the format that the core contracts define. The scanner runs in Node and in the browser, so the CLI, the web app and the Power can share it. It never reads files or environment variables: the caller passes the lockfile text and every option.
+The scanner reads a project's npm lockfile and finds its dead packages. It checks each package against four Data_Sources, decides the reasons each package is dead, gives a placeholder Pulse and a recommended fix, and returns one Scan_Result in the format that the core contracts define. The scanner runs in Node and in the browser, so the CLI, the web app and the Power can share it. It never reads files or environment variables: the caller passes the lockfile text and every option. The caller may also pass the text of the project's `package.json`, which the CLI and the web API can both read.
 
 Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a real cache.
 
@@ -13,6 +13,7 @@ Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a
 - **Format_Validator**: the core function that checks a Scan_Result, `validateScanResult`.
 - **Data_Source**: one of `advisories` (OSV), `npm` (the npm registry), `repo-host` (GitHub) and `replacements` (the e18e module-replacements data).
 - **Lockfile**: the text of a `package-lock.json` with `lockfileVersion` 1, 2 or 3.
+- **Package_Json_Text**: the text of the root project's `package.json`, passed by the caller as the `packageJsonText` option.
 - **Installed_Package**: one name and version that the Lockfile installs.
 - **Direct_Dependency**: an Installed_Package named in the root project's dependencies, dev dependencies, optional dependencies or peer dependencies.
 - **Malware_Advisory**: an OSV advisory whose id starts with `MAL-`.
@@ -37,6 +38,7 @@ Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a
 4. THE Scanner SHALL take all input from the `scan` arguments and SHALL read no file and no environment variable.
 5. THE Scanner SHALL accept these options: Fetch, a GitHub token, Now, the project's Node version, a Revival_Lookup, the maximum number of concurrent npm requests, a per-request timeout in milliseconds, a cache interface with `getCached` and `putCached`, and a flag that asks the Scanner to validate the Scan_Result before returning.
 6. THE Scanner SHALL define the cache interface types and SHALL call no cache method in this spec.
+7. THE Scanner SHALL accept an optional Package_Json_Text as a string option named `packageJsonText`.
 
 ### Requirement 2: Lockfile parsing
 
@@ -51,6 +53,10 @@ Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a
 5. THE Scanner SHALL set the Scan_Result lockfile type to `package-lock`, the lockfile version to the `lockfileVersion` as a string, and the total package count to the number of distinct Installed_Packages.
 6. IF the Lockfile text is not valid JSON or has a `lockfileVersion` other than 1, 2 or 3, THEN THE Scanner SHALL reject the `scan` promise with an error that names the problem.
 7. WHEN the same project is given as a version 1 Lockfile and as a version 3 Lockfile, THE Scanner SHALL return the same dead package names, versions and direct flags for both.
+8. WHERE the caller passes a Package_Json_Text, THE Scanner SHALL take the Direct_Dependency names from the `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies` fields of the Package_Json_Text, for Lockfile versions 1, 2 and 3.
+9. WHERE the caller passes no Package_Json_Text and the Lockfile has version 2 or 3, THE Scanner SHALL take the Direct_Dependency names from the four dependency fields of `packages[""]` in the Lockfile.
+10. WHERE the caller passes no Package_Json_Text and the Lockfile has version 1, THE Scanner SHALL mark a top-level Lockfile entry as a Direct_Dependency when no other Lockfile entry requires the entry.
+11. IF the Package_Json_Text is not valid JSON, THEN THE Scanner SHALL reject the `scan` promise with the error "package.json is not valid JSON".
 
 ### Requirement 3: Advisories
 
@@ -89,6 +95,8 @@ Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a
 3. WHEN a repo is archived, THE Scanner SHALL add an `archived` Dead_Reason with the repo URL and the archive date.
 4. IF GitHub answers that a repo does not exist, THEN THE Scanner SHALL treat the repo as unknown and SHALL record no failure for that package.
 5. IF the caller passes no GitHub token, THEN THE Scanner SHALL mark `repo-host` as not answered and SHALL make no GitHub request.
+6. WHEN a repo is archived and GitHub gives no `archivedAt`, THE Scanner SHALL use the repo's `pushedAt` as the archive date.
+7. IF a repo is archived and GitHub gives neither `archivedAt` nor `pushedAt`, THEN THE Scanner SHALL set the archive date to the empty string.
 
 ### Requirement 6: Replacements
 
@@ -158,3 +166,4 @@ Out of scope: `node-incompatible` reasons, the CLI command, the web route, and a
 4. WHEN the test scans each fixture Lockfile, THE test SHALL check that the Format_Validator accepts the Scan_Result and that `url-regex` is dead with an advisory whose fixed version is `none` and a recommended fix of `revive`.
 5. THE test SHALL compare the results against plain fixed expected values written in the test.
 6. WHEN the Fake_Fetch fails every npm request, THE test SHALL check that `npm` is marked not answered and that no Dead_Entry holds a `deprecated` or `stale` Dead_Reason.
+7. WHEN the test scans the version 1 fixture Lockfile with the fixture project's `package.json` as the Package_Json_Text, THE test SHALL compare the direct flags against plain fixed expected values written in the test.

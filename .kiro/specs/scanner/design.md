@@ -86,6 +86,7 @@ export interface ScanOptions {
   timeoutMs?: number;                 // default 10_000
   cache?: ScanCache;                  // typed only; never called in this spec
   validate?: boolean;                 // default false
+  packageJsonText?: string;           // root package.json text; when given, direct names come from it
 }
 
 export function scan(lockfileText: string, options?: ScanOptions): Promise<ScanResult>;
@@ -100,6 +101,7 @@ export function scan(lockfileText: string, options?: ScanOptions): Promise<ScanR
 - Versions 2 and 3: read `packages`. Skip the root, keys without `node_modules/` and entries with `link: true`. The name is the `name` field when present, else the text after the last `node_modules/`. Direct names come from the four dependency fields of `packages[""]`. Paths come from a breadth-first walk from the root that resolves each dependency the way Node does, by walking up the `node_modules` folders.
 - Version 1: walk the nested `dependencies` tree. Each entry's `requires` resolves to the nearest enclosing `dependencies` scope. A version 1 file has no root manifest, so a top-level entry counts as direct when no other entry requires it.
 - Version 2 files hold both maps. The scanner reads `packages`.
+- With `packageJsonText`: the scanner parses it, and bad JSON throws "package.json is not valid JSON". Direct names are the keys of its `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies`, for versions 1, 2 and 3. A name listed there but absent from the lockfile is ignored. Without `packageJsonText`, the rules above apply. Paths for indirect names still come from the lockfile walk (Decision 17).
 
 ### osv.ts
 
@@ -126,6 +128,8 @@ r0: repository(owner: $o0, name: $n0) {
 ```
 
 Owner and name are passed as GraphQL variables, never pasted into the query text. GitHub answers HTTP 200 with partial `data` and an `errors` list. The scanner reads each error's `path` and `type` to tell the repos' outcomes apart.
+
+For an archived repo the archive date is `archivedAt`. When `archivedAt` is missing, the scanner uses `pushedAt`, and when both are missing, the empty string (Decision 18).
 
 ### e18e.ts and replacements.json
 
@@ -186,6 +190,7 @@ There is one end-to-end test file, `test/scan.e2e.test.ts`, run by the root `npm
   1. Scan each lockfile with `validate: true` and a fixed `now`. Check that the validator accepts the result, that `url-regex` has an advisory with `fixed: "none"` and fix `revive`, and that the whole result equals a fixed expected value written in the test.
   2. Check that both lockfiles give the same dead names, versions and direct flags.
   3. Fail every npm request. Check that `npm` is not answered and that no entry holds `deprecated` or `stale`.
+  4. Scan the version 1 lockfile with `packageJsonText` set to the text of `fixtures/scan-project/package.json`. Check the direct flags against plain fixed values written in the test. This case uses the saved responses. If it makes a request that no other case makes, the save script adds that one response and nothing else. The expected values of cases 1 to 3 do not change.
 
 ## Decisions
 
@@ -205,7 +210,8 @@ There is one end-to-end test file, `test/scan.e2e.test.ts`, run by the root `npm
 14. **Root tsconfig.** One new project reference for `packages/scanner` in the shared root file.
 15. **Timeouts.** 10 seconds per request by default, through `AbortSignal.timeout`, which works in Node and in browsers.
 16. **Last commit date.** `defaultBranchRef.target` on `Commit`, field `committedDate`, because `pushedAt` changes on pushes to any branch.
-17. **Version 1 direct flags.** A top-level entry counts as direct when nothing else requires it. Version 1 files hold no root manifest, so a direct dependency that is also required by another package shows as indirect. The fixture avoids that case.
+17. **Direct flags.** With `packageJsonText`, direct names come from `package.json` for every lockfile version, so version 1 no longer marks a direct dependency as indirect. Without it, versions 2 and 3 read `packages[""]`, and in version 1 a top-level entry counts as direct when nothing else requires it. Version 1 files hold no root manifest, so in that case a direct dependency that is also required by another package shows as indirect. The CLI and the web API can both read `package.json`, so they pass it. `package.json` is the only file that lists what the project itself asked for.
+18. **Archive date fallback.** With no `archivedAt`, the archive date is `pushedAt`, else the empty string. An archived repo takes no pushes, so `pushedAt` is the closest known date to archiving.
 
 ## Needs the other teammate
 

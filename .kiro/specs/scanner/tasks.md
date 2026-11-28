@@ -2,7 +2,7 @@
 
 ## Overview
 
-This plan builds `packages/scanner` (`@lich/scanner`) in small steps. Task 1 sets up the package and the shared internal types. The tasks in 2 and 3 each own their own files, so tasks in the same group can run in parallel. Task 4 wires everything into `scan`. Tasks 5 and 6 add the fixture project, the saved responses and the one end-to-end test. Task 7 runs the full root suite.
+This plan builds `packages/scanner` (`@lich/scanner`) in small steps. Task 1 sets up the package and the shared internal types. The tasks in 2 and 3 each own their own files, so tasks in the same group can run in parallel. Task 4 wires everything into `scan`. Tasks 5 and 6 add the fixture project, the saved responses and the one end-to-end test. Task 7 runs the full root suite. Task 8 reads direct names from `package.json`, adds the `pushedAt` fallback for the archive date and covers direct names in the end-to-end test.
 
 All code is TypeScript. Until task 6, each task ends by running `npm run typecheck`, `npm run lint` and `npm run build` from the root, and all three must pass. No task before task 6 adds tests.
 
@@ -129,10 +129,26 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Tick every task in this file.
   - _Requirements: 1.1, 10.2_
 
+- [ ] 8. Read direct names from `package.json` and fix the archive date
+  - [ ] 8.1 Use `package.json` for direct names and fall back to `pushedAt` for the archive date
+    - Add `packageJsonText?: string` to `ScanOptions` in `src/index.ts` and pass it to the lockfile parser.
+    - In `src/lockfile.ts`, when `packageJsonText` is given, parse it. Bad JSON throws "package.json is not valid JSON". Take direct names from the keys of its four dependency fields for lockfile versions 1, 2 and 3, and ignore names absent from the lockfile. Without it, keep the current rules (design, Decision 17).
+    - In `src/github.ts`, an archived repo with no `archivedAt` uses `pushedAt`. Use the empty string only when both are missing (design, Decision 18).
+    - Owns: `packages/scanner/src/index.ts`, `packages/scanner/src/lockfile.ts`, `packages/scanner/src/github.ts`.
+    - Run `npx tsc -b packages/scanner` and `npx eslint packages/scanner`.
+    - _Requirements: 1.7, 2.8, 2.9, 2.10, 2.11, 5.6, 5.7_
+
+  - [ ] 8.2 Cover direct names in the end-to-end test, then run the full check
+    - In `packages/scanner/test/scan.e2e.test.ts`, add a case that scans `fixtures/scan-project/v1/package-lock.json` with `packageJsonText` read from `fixtures/scan-project/package.json`, the same fixed `now` and the Fake_Fetch. Check each dead entry's direct flag against plain fixed values written in the test.
+    - Use the saved responses. Add a response to `responses.json` only if the case makes a request that no saved response holds, and save only that one, with no secret. Do not change the existing expected values.
+    - Run `npx vitest run packages/scanner`, then the root `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` once. Tick task 8.
+    - Owns: `packages/scanner/test/scan.e2e.test.ts`, `packages/scanner/test/fixtures/responses.json` (only if a new request appears), this `tasks.md`.
+    - _Requirements: 11.7_
+
 ## Notes
 
 - Tasks in the same group own different files, so they can run in parallel. The dependency graph below shows the order.
-- The only tests are the two end-to-end cases in task 6, as the design's "Testing Strategy" section says.
+- The only tests are the end-to-end cases in tasks 6 and 8.2, as the design's "Testing Strategy" section says.
 - The root `tsconfig.json` and `package-lock.json` changes need a review from the other team member.
 
 ## Task Dependency Graph
@@ -146,7 +162,9 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     { "id": 3, "tasks": ["4"] },
     { "id": 4, "tasks": ["5"] },
     { "id": 5, "tasks": ["6"] },
-    { "id": 6, "tasks": ["7"] }
+    { "id": 6, "tasks": ["7"] },
+    { "id": 7, "tasks": ["8.1"] },
+    { "id": 8, "tasks": ["8.2"] }
   ]
 }
 ```
