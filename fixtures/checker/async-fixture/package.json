@@ -1,0 +1,11 @@
+{
+  "name": "lich-async-fixture",
+  "version": "1.0.0",
+  "description": "A small package with a callback, promises and a generator, for the checker tests.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "index.js",
+  "files": [
+    "index.js"
+  ]
+}

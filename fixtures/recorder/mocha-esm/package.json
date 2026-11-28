@@ -1,0 +1,16 @@
+{
+  "name": "lich-fixture-recorder-mocha-esm",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Recorder end-to-end fixture: an ESM Target from a packed tarball, tested with mocha. Not a workspace.",
+  "scripts": {
+    "test": "mocha"
+  },
+  "dependencies": {
+    "lich-fixture-target": "file:vendor/lich-fixture-target-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "mocha": "12.0.3"
+  }
+}

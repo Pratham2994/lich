@@ -1,0 +1,12 @@
+[
+  {
+    "name": "ip-regex",
+    "version": "4.3.0",
+    "integrity": "sha512-B9ZWJxHHOHUhUjCPrMpLD4xEq35bUTClHM1S6CBU5ixQnkZmwipwgc96vAd7AAGM9TGHvJR+Uss+/Ak6UphK+Q=="
+  },
+  {
+    "name": "tlds",
+    "version": "1.261.0",
+    "integrity": "sha512-QXqwfEl9ddlGBaRFXIvNKK6OhipSiLXuRuLJX5DErz0o0Q0rYxulWLdFryTkV5PkdZct5iMInwYEGe/eR++1AA=="
+  }
+]

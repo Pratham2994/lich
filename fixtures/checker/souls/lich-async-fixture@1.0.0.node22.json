@@ -1,0 +1,211 @@
+{
+  "formatVersion": 1,
+  "package": "lich-async-fixture",
+  "version": "1.0.0",
+  "integrity": "sha512-9B34c5sD9M1DPJMrNVFLXwzFNoL2fGlf9/5xC/Utq8hZauYxN8PPzCydEUKmnh+qVq8UYFVWVvyDmsD4XTheKA==",
+  "env": {
+    "node": "22.23.5",
+    "platform": "win32",
+    "locale": "en-IN",
+    "timeZone": "Asia/Calcutta"
+  },
+  "source": {
+    "kind": "local"
+  },
+  "mocked": false,
+  "recorder": {
+    "name": "lich-fixture-checker",
+    "version": "0.0.0"
+  },
+  "calls": [
+    {
+      "kind": "call",
+      "exportPath": [
+        "each"
+      ],
+      "args": [
+        {
+          "t": "array",
+          "v": [
+            {
+              "t": "number",
+              "v": 1
+            },
+            {
+              "t": "number",
+              "v": 2
+            },
+            {
+              "t": "number",
+              "v": 3
+            }
+          ]
+        },
+        {
+          "t": "function",
+          "callbackId": "cb0",
+          "name": "onItem",
+          "length": 2
+        }
+      ],
+      "result": {
+        "t": "number",
+        "v": 3
+      }
+    },
+    {
+      "kind": "callback",
+      "callbackId": "cb0",
+      "args": [
+        {
+          "t": "number",
+          "v": 1
+        },
+        {
+          "t": "number",
+          "v": 0
+        }
+      ],
+      "duringCall": 0,
+      "result": {
+        "t": "undefined"
+      }
+    },
+    {
+      "kind": "callback",
+      "callbackId": "cb0",
+      "args": [
+        {
+          "t": "number",
+          "v": 2
+        },
+        {
+          "t": "number",
+          "v": 1
+        }
+      ],
+      "duringCall": 0,
+      "result": {
+        "t": "undefined"
+      }
+    },
+    {
+      "kind": "callback",
+      "callbackId": "cb0",
+      "args": [
+        {
+          "t": "number",
+          "v": 3
+        },
+        {
+          "t": "number",
+          "v": 2
+        }
+      ],
+      "duringCall": 0,
+      "result": {
+        "t": "undefined"
+      }
+    },
+    {
+      "kind": "call",
+      "exportPath": [
+        "later"
+      ],
+      "args": [
+        {
+          "t": "string",
+          "v": "ok"
+        }
+      ],
+      "result": {
+        "t": "promise",
+        "state": {
+          "status": "fulfilled",
+          "value": {
+            "t": "string",
+            "v": "ok"
+          },
+          "at": 5
+        }
+      }
+    },
+    {
+      "kind": "call",
+      "exportPath": [
+        "later"
+      ],
+      "args": [
+        {
+          "t": "string",
+          "v": "bad"
+        },
+        {
+          "t": "boolean",
+          "v": true
+        }
+      ],
+      "result": {
+        "t": "promise",
+        "state": {
+          "status": "rejected",
+          "reason": {
+            "t": "error",
+            "name": "Error",
+            "message": "bad"
+          },
+          "at": 6
+        }
+      }
+    },
+    {
+      "kind": "call",
+      "exportPath": [
+        "range"
+      ],
+      "args": [
+        {
+          "t": "number",
+          "v": 3
+        }
+      ],
+      "result": {
+        "t": "iterator",
+        "async": false,
+        "yields": [
+          {
+            "value": {
+              "t": "number",
+              "v": 0
+            },
+            "at": 7
+          },
+          {
+            "value": {
+              "t": "number",
+              "v": 1
+            },
+            "at": 7
+          },
+          {
+            "value": {
+              "t": "number",
+              "v": 2
+            },
+            "at": 7
+          }
+        ],
+        "end": {
+          "kind": "return",
+          "at": 7,
+          "value": {
+            "t": "undefined"
+          }
+        }
+      }
+    }
+  ],
+  "valueTable": {},
+  "notProvable": [],
+  "checksum": "d64413435e40e5fe4937fefde2cddc9126262715ed6a8a11e3dd2640f6e5af27"
+}

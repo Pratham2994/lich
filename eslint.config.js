@@ -20,6 +20,10 @@ export default defineConfig([
     "**/playwright/.cache/",
     "**/.vercel/",
     "fixtures/capture/",
+    "fixtures/recorder/",
+    "fixtures/checker/",
+    // These scripts import built output, so a clean checkout cannot type-check them.
+    "packages/soul-spec/scripts/",
   ]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],
@@ -47,6 +51,20 @@ export default defineConfig([
       "no-restricted-imports": [
         "error",
         { patterns: [{ regex: "^node:", message: "The scanner source must run outside Node." }] },
+      ],
+    },
+  },
+  {
+    // soulToSpec reads no file and has no side effects, so its source must not depend on Node built-ins.
+    files: ["packages/soul-spec/src/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { regex: "^node:", message: "The soul-spec source must not depend on Node built-ins." },
+          ],
+        },
       ],
     },
   },
