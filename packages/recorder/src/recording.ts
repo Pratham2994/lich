@@ -5,7 +5,19 @@
 // `wrap.ts` build on it, so it imports none of them.
 import { Buffer } from "node:buffer";
 import { types } from "node:util";
-import { encode, type EncodeOptions, type EncodeResult, type InstanceState, type NotProvableReason } from "@lich/core";
+import {
+  completePending,
+  encode,
+  type EncodeOptions,
+  type EncodeResult,
+  type InstanceState,
+  type NotProvableReason,
+  type PendingEvent,
+  type PendingHandle,
+  type TaggedValue,
+  type TClass,
+  type TObjectEntry,
+} from "@lich/core";
 import { callerIsInTarget, currentContext, runInRecordedCall } from "./context.js";
 import { appendEvent, idPrefix, now, type CallSkeleton, type LocalCallId } from "./writer.js";
 
@@ -64,12 +76,43 @@ export function shareCallbackId(alias: object, fn: (...args: never[]) => unknown
   return id;
 }
 
+// The recording methods `builtins.ts` adds to a class instance, by the canonical JSON of the key's
+// Tagged_Value. Core's `encode` lists every own key, non-enumerable ones too, so without this each
+// class Tagged_Value would hold the Recorder's methods, which the checker's new side never has.
+// A WeakMap, so an instance the app drops is not kept alive by the soul's bookkeeping.
+type RecordingMethod = (...args: never[]) => unknown;
+const recordingMethods = new WeakMap<object, ReadonlyMap<string, RecordingMethod>>();
+// The instrumented objects one `encodeValue` call reaches, by Instance_Id. A class Tagged_Value
+// names its object only by that id, so this links the node back to the registry.
+let reachedInstrumented: Map<string, object> | undefined;
+
+function keyJson(key: TaggedValue): string {
+  return JSON.stringify(key);
+}
+
+// Called by `builtins.ts` once the recording methods are in place and the object has its
+// Instance_Id. Only descriptors are read, so no getter of the object runs.
+export function registerInstrumentedKeys(obj: object, keys: readonly (string | symbol)[]): void {
+  const methods = new Map<string, RecordingMethod>();
+  for (const key of keys) {
+    const method: unknown = Object.getOwnPropertyDescriptor(obj, key)?.value;
+    if (typeof method === "function") methods.set(keyJson(encode(key).value), method as RecordingMethod);
+  }
+  recordingMethods.set(obj, methods);
+}
+
+function instanceIdFor(obj: object): string | undefined {
+  const id = instanceIds.get(obj);
+  if (id !== undefined && reachedInstrumented !== undefined && recordingMethods.has(obj)) reachedInstrumented.set(id, obj);
+  return id;
+}
+
 const encodeOptions: EncodeOptions = Object.freeze({
   idPrefix,
   // 5.8: a Proxy is marked, so none of its traps run while it is encoded.
   isProxy: types.isProxy,
   bufferPrototype: Buffer.prototype as object,
-  instanceIdFor: instanceIdOf,
+  instanceIdFor,
   callbackIdFor: callbackIdOf,
 });
 
@@ -88,11 +131,162 @@ function dropStacks(root: unknown): void {
   }
 }
 
+interface Slot {
+  readonly holder: Record<string, unknown>;
+  readonly key: string;
+}
+
+// Visits every part of a Tagged_Value in document order, which is the order `encode` first
+// reaches each object, so each Reference_Id is met before every ref to it. An explicit stack, so
+// a value at the Depth_Limit cannot overflow.
+function visitInOrder(root: TaggedValue, visit: (item: object, pointer: string, slot: Slot | undefined) => void): void {
+  const seen = new Set<object>();
+  const work: { readonly item: unknown; readonly pointer: string; readonly slot: Slot | undefined }[] = [
+    { item: root, pointer: "", slot: undefined },
+  ];
+  for (let task = work.pop(); task !== undefined; task = work.pop()) {
+    const { item, pointer, slot } = task;
+    if (typeof item !== "object" || item === null || seen.has(item)) continue;
+    seen.add(item);
+    visit(item, pointer, slot);
+    const holder = item as Record<string, unknown>;
+    const keys = Object.keys(holder);
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const key = keys[i] as string;
+      const segment = key.replace(/~/gu, "~0").replace(/\//gu, "~1");
+      work.push({ item: holder[key], pointer: `${pointer}/${segment}`, slot: { holder, key } });
+    }
+  }
+}
+
+function segmentsOf(pointer: string): string[] {
+  return pointer === "" ? [] : pointer.slice(1).split("/");
+}
+
+// A handle whose pointer moved maps to the handle core made, which is the one core can complete.
+const handleOrigins = new WeakMap<PendingHandle, PendingHandle>();
+
+// Core's handles are frozen and core finds a node by its handle, so a handle `encodeValue` gave
+// with a new pointer is completed through the handle it stands for.
+export function completeEncoded(handle: PendingHandle, event: PendingEvent): void {
+  completePending(handleOrigins.get(handle) ?? handle, event);
+}
+
+// Removes the Recorder's own methods from each class Tagged_Value, so the soul holds the instance
+// as the app made it. An entry goes only when its key is a registered recording method and its
+// value is that very function, found by its Callback_Id, so an app field that replaced a method
+// stays. The removed parts are functions, which hold no other part, so only the Reference_Ids of
+// those functions and the pointers of later entries need fixing.
+function dropRecordingMethods(result: EncodeResult, reached: ReadonlyMap<string, object>): EncodeResult {
+  if (reached.size === 0) return result;
+  const root = result.value;
+  const defs = new Map<number, TaggedValue>();
+  const classes: { readonly node: TClass; readonly pointer: string }[] = [];
+  visitInOrder(root, (item, pointer) => {
+    const node = item as { t?: unknown; id?: unknown; instanceId?: unknown };
+    if (typeof node.t !== "string") return;
+    if (node.t !== "ref" && typeof node.id === "number") defs.set(node.id, item as TaggedValue);
+    if (node.t === "class" && typeof node.instanceId === "string" && reached.has(node.instanceId)) {
+      classes.push({ node: item as TClass, pointer });
+    }
+  });
+
+  const shifts: { readonly prefix: readonly string[]; readonly removed: readonly number[] }[] = [];
+  const movedDefs: TaggedValue[] = [];
+  for (const { node, pointer } of classes) {
+    const obj = node.instanceId === undefined ? undefined : reached.get(node.instanceId);
+    const methods = obj === undefined ? undefined : recordingMethods.get(obj);
+    if (methods === undefined) continue;
+    const removed: number[] = [];
+    node.own.forEach((entry: TObjectEntry, index) => {
+      const value = entry.value;
+      if (value === undefined) return;
+      const method = methods.get(keyJson(entry.key));
+      // `get`, not `callbackIdOf`, so no id is minted for a method no Tagged_Value holds.
+      const expected = method === undefined ? undefined : callbackIds.get(method);
+      if (expected === undefined) return;
+      const fn = value.t === "ref" ? defs.get(value.ref) : value;
+      if (fn?.t !== "function" || fn.callbackId !== expected) return;
+      removed.push(index);
+      if (fn === value && fn.id !== undefined) movedDefs.push(fn);
+    });
+    if (removed.length === 0) continue;
+    for (let i = removed.length - 1; i >= 0; i--) node.own.splice(removed[i] as number, 1);
+    shifts.push({ prefix: [...segmentsOf(pointer), "own"], removed });
+  }
+  if (shifts.length === 0) return result;
+
+  renumberAfterRemoval(root, movedDefs);
+
+  const pending = result.pending.map((handle) => {
+    const old = segmentsOf(handle.pointer);
+    const moved = [...old];
+    for (const { prefix, removed } of shifts) {
+      if (old.length <= prefix.length || !prefix.every((segment, i) => old[i] === segment)) continue;
+      const index = Number(old[prefix.length]);
+      moved[prefix.length] = String(index - removed.filter((r) => r < index).length);
+    }
+    const pointer = moved.length === 0 ? "" : `/${moved.join("/")}`;
+    if (pointer === handle.pointer) return handle;
+    const replaced: PendingHandle = Object.freeze({ kind: handle.kind, pointer });
+    handleOrigins.set(replaced, handleOrigins.get(handle) ?? handle);
+    return replaced;
+  });
+  return { value: root, pending };
+}
+
+// A removed function that other parts still refer to moves to the first ref to it, so the ref
+// does not dangle. An id no ref names any more is dropped, and the rest are numbered again in
+// first-reach order (8.3), which gives the ids `encode` gives the same value without the methods.
+function renumberAfterRemoval(root: TaggedValue, movedDefs: readonly TaggedValue[]): void {
+  const refCount = new Map<number, number>();
+  const firstRef = new Map<number, Slot>();
+  visitInOrder(root, (item, _pointer, slot) => {
+    const node = item as { t?: unknown; ref?: unknown };
+    if (node.t !== "ref" || typeof node.ref !== "number") return;
+    refCount.set(node.ref, (refCount.get(node.ref) ?? 0) + 1);
+    if (slot !== undefined && !firstRef.has(node.ref)) firstRef.set(node.ref, slot);
+  });
+  for (const def of movedDefs) {
+    const id = (def as { id?: number }).id;
+    if (id === undefined) continue;
+    const slot = firstRef.get(id);
+    if (slot === undefined) continue;
+    slot.holder[slot.key] = def;
+    refCount.set(id, (refCount.get(id) ?? 1) - 1);
+  }
+  const renamed = new Map<number, number>();
+  let next = 0;
+  visitInOrder(root, (item) => {
+    const node = item as { t?: unknown; ref?: unknown; id?: unknown };
+    if (node.t === "ref" && typeof node.ref === "number") {
+      const to = renamed.get(node.ref);
+      if (to !== undefined) node.ref = to;
+    } else if (typeof node.t === "string" && typeof node.id === "number") {
+      if ((refCount.get(node.id) ?? 0) === 0) {
+        Reflect.deleteProperty(node, "id");
+        return;
+      }
+      renamed.set(node.id, next);
+      node.id = next;
+      next += 1;
+    }
+  });
+}
+
 // Every value the Recorder writes goes through here, including settled values and yields.
 export function encodeValue(value: unknown): EncodeResult {
-  const result = encode(value, encodeOptions);
+  const outer = reachedInstrumented;
+  const reached = new Map<string, object>();
+  reachedInstrumented = reached;
+  let result: EncodeResult;
+  try {
+    result = encode(value, encodeOptions);
+  } finally {
+    reachedInstrumented = outer;
+  }
   dropStacks(result.value);
-  return result;
+  return dropRecordingMethods(result, reached);
 }
 
 function encodeState(state: Readonly<Record<string, unknown>>): InstanceState {
