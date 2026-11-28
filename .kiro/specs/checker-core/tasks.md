@@ -155,7 +155,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
 - [x] 10. Checkpoint
   - Ensure `npm run typecheck`, `npm run lint` and `npm run build` pass, ask the user if questions arise.
 
-- [ ] 11. Write and run the E2E_Tests
+- [x] 11. Write and run the E2E_Tests
   - Files: `packages/checker/test/check.test.ts`
   - In `beforeAll` with a 120 s timeout, build the checker with `tsc -b packages/checker/tsconfig.build.json` through `process.execPath` and the `typescript` package's `bin/tsc`.
   - Pick each soul from `fixtures/checker/souls/` for the major of `process.versions.node`. Read its pins from `fixtures/checker/pins/`. Set `tarballCache` to `fixtures/checker/cache` and `registry` to `https://registry.invalid`.

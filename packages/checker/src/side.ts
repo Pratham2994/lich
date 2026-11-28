@@ -198,6 +198,17 @@ async function dependencyReads(lookup: NodeJS.Require, name: string): Promise<st
   throw new Error(`cannot find ${name}, a dependency of @lich/core`);
 }
 
+// The parent's resolve follows the parent's `--conditions`, and a test runner can add
+// `@lich/source`, which gives core's TypeScript source. The Worker runs plain Node, so it always
+// loads the entry that the `default` condition of core's root export names.
+async function builtEntry(coreFolder: string, manifest: unknown): Promise<string> {
+  const exportsMap = typeof manifest === "object" && manifest !== null && "exports" in manifest ? manifest.exports : undefined;
+  const root = typeof exportsMap === "object" && exportsMap !== null && "." in exportsMap ? exportsMap["."] : undefined;
+  const entry = typeof root === "object" && root !== null && "default" in root ? root.default : root;
+  if (typeof entry !== "string") throw new Error("@lich/core's package.json has no default entry for its root export");
+  return realpath(join(coreFolder, entry));
+}
+
 async function findSharedReads(): Promise<SharedReads> {
   // The permission model checks real paths, so every granted path is a real one, and the
   // Worker and the guard are named by their real paths too. A checker that was not built fails
@@ -205,9 +216,10 @@ async function findSharedReads(): Promise<SharedReads> {
   const workerFile = await realpath(fileURLToPath(WORKER_URL));
   const guardFile = await realpath(fileURLToPath(GUARD_URL));
   const dist = dirname(workerFile);
-  const corePath = await realpath(createRequire(import.meta.url).resolve("@lich/core"));
-  const coreFolder = await realpath(await packageRoot(dirname(corePath)));
+  const resolved = await realpath(createRequire(import.meta.url).resolve("@lich/core"));
+  const coreFolder = await realpath(await packageRoot(dirname(resolved)));
   const manifest: unknown = JSON.parse(await readFile(join(coreFolder, "package.json"), "utf8"));
+  const corePath = await builtEntry(coreFolder, manifest);
   const dependencies =
     typeof manifest === "object" && manifest !== null && "dependencies" in manifest ? manifest.dependencies : undefined;
   const names = typeof dependencies === "object" && dependencies !== null ? Object.keys(dependencies) : [];
