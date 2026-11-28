@@ -1,0 +1,337 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up the `@lich/checker` package and its shared types": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157559
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866165430
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866689567
+      }
+    ],
+    "2.1 Write the fixture packages, the revivals and the pins": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157660
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866715138
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867952180
+      }
+    ],
+    "2.2 Write the Fixture_Script and record the souls and the Tarball_Cache": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157749
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867972546
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470155
+      }
+    ],
+    "3. Write the Network_Guard": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157824
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866715644
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867950223
+      }
+    ],
+    "4. Write the Installer": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157877
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866717149
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867950325
+      }
+    ],
+    "5.1 Write the Worker's load, call and encode path": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157939
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866717652
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867951936
+      }
+    ],
+    "5.2 Add callbacks, promises, iterators and the rebuild messages to the Worker": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866157993
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867973613
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470592
+      }
+    ],
+    "6.1 Start, time, kill and restart one Side_Process": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158051
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867974004
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470998
+      }
+    ],
+    "6.2 Add batches, the Run_Log and the State_Rebuild": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158137
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869520727
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795870724928
+      }
+    ],
+    "7. Write the Replay_Engine": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158199
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795870730204
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795871670027
+      }
+    ],
+    "8. Write the Report_Builder": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158262
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866718403
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795867950442
+      }
+    ],
+    "9. Write the Check_Function and the public API": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158321
+      },
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795872174039
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795872810814
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873095914
+      }
+    ],
+    "10. Checkpoint": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158414
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873110238
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873158706
+      }
+    ],
+    "11. Write and run the E2E_Tests": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158480
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873163906
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873677720
+      }
+    ],
+    "12. Final checkpoint": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795866158573
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873687143
+      },
+      {
+        "executionId": "67811f32-d39f-480d-b0c2-ab780093d880",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795873757549
+      }
+    ],
+    "2. Write the fixtures in `fixtures/checker/`": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470290
+      }
+    ],
+    "5. Write the Worker": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795869470844
+      }
+    ],
+    "6. Write the Side_Controller": [
+      {
+        "executionId": "9b84a9e6-5959-406e-bdc5-0261be1b78f1",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795870725000
+      }
+    ],
+    "13. Block IPC from the package and add the forge fixture and test": [
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875286590
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875294998
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875949322
+      }
+    ],
+    "14. Merge main and run every check": [
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875286717
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875957801
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795876137773
+      }
+    ],
+    "15. Address review notes on the guard wording and tarball case clashes": [
+      {
+        "executionId": "1c43b093-3b3b-4495-a31a-032d6e2536df",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795880274990
+      },
+      {
+        "executionId": "1c43b093-3b3b-4495-a31a-032d6e2536df",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795880281774
+      },
+      {
+        "executionId": "1c43b093-3b3b-4495-a31a-032d6e2536df",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795880577868
+      }
+    ]
+  }
+}

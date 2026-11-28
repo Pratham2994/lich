@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": true
+  },
+  "include": ["src", "test"],
+  "references": [{ "path": "../core/tsconfig.build.json" }]
+}

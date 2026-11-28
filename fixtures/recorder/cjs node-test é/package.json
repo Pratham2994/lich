@@ -1,0 +1,13 @@
+{
+  "name": "lich-fixture-cjs-node-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "CommonJS fixture for the recorder, tested with node --test. Not a workspace.",
+  "scripts": {
+    "test": "node --test --test-reporter=junit --test-reporter-destination=test-results.xml"
+  },
+  "dependencies": {
+    "url-regex": "5.0.0"
+  }
+}
