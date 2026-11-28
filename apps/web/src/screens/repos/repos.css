@@ -1,0 +1,789 @@
+/* plain-writing: ignore (CSS file) */
+/* The film cabinet. Every value is a token from styles/tokens.css. */
+
+.repos {
+  position: relative;
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  padding: clamp(var(--space-36), calc(5vh / var(--z)), var(--space-60))
+    clamp(var(--space-28), calc(4vw / var(--z)), var(--space-64)) var(--space-90);
+  background: var(--wall);
+}
+
+.repos-head {
+  max-width: var(--space-1280);
+  margin: 0 auto var(--space-34);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-16) var(--space-40);
+  align-items: end;
+}
+
+/* The steps run across the top of the header. */
+.repos-head .flow-steps {
+  grid-column: 1 / -1;
+  margin: 0 0 calc(-1 * var(--space-6));
+}
+
+.repos-sub {
+  margin: 0;
+  color: var(--bone-2);
+  /* Foundation_Fix pending: the 44ch measure token. Until it lands this
+     resolves to no limit. */
+  max-width: var(--radiology-measure-line);
+}
+
+.repos-tools {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.repos-search {
+  width: var(--space-260);
+}
+
+.repos-search input::-webkit-search-cancel-button {
+  filter: invert(0.7);
+}
+
+/* ---------- the drawer ---------- */
+
+/* The front sits below the inside in the markup order for screen readers,
+   but is drawn in front of it, overlapping its lower edge. */
+.drawer {
+  max-width: var(--space-1280);
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-inside {
+  order: 1;
+  min-height: var(--space-470);
+  padding: var(--space-46) var(--space-34) 0;
+  background: linear-gradient(
+    180deg,
+    var(--radiology-drawer-inside-1),
+    var(--radiology-drawer-inside-2) 30%,
+    var(--radiology-drawer-inside-3)
+  );
+  border-radius: var(--radius-10) var(--radius-10) 0 0;
+  box-shadow: var(--radiology-drawer-inside-shadow);
+  overflow: hidden;
+}
+
+.drawer-front {
+  order: 2;
+  position: relative;
+  z-index: var(--z-page-3);
+  height: var(--space-86);
+  margin-top: calc(-1 * var(--space-44));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-40);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--radiology-drawer-sheen) 0 var(--space-1),
+      transparent var(--space-1) var(--space-3)
+    ),
+    linear-gradient(180deg, var(--radiology-drawer-front), var(--radiology-cabinet-steel));
+  border-radius: var(--radius-4) var(--radius-4) var(--radius-10) var(--radius-10);
+  box-shadow: var(--radiology-drawer-front-shadow);
+}
+
+.drawer-label {
+  display: grid;
+  place-items: center;
+  width: var(--space-150);
+  height: var(--space-46);
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--space-3) solid var(--steel);
+  border-radius: var(--radius-3);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-2) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+}
+
+.drawer-label b {
+  font: var(--weight-800) var(--text-18) / var(--leading-1) var(--f-display);
+  letter-spacing: var(--tracking-0-2);
+}
+
+.drawer-pull {
+  width: var(--space-160);
+  height: var(--space-18);
+  border-radius: var(--radius-9);
+  background: linear-gradient(180deg, var(--radiology-drawer-pull-hi), var(--radiology-drawer-pull-lo));
+  box-shadow: var(--radiology-drawer-pull-shadow);
+}
+
+/* ---------- jackets ---------- */
+
+.jackets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-18);
+  align-items: end;
+}
+
+/* Each jacket stands at its own height, as files in a drawer do. */
+.jacket {
+  position: relative;
+  height: var(--space-500);
+}
+
+.jacket.t1 {
+  height: var(--space-484);
+}
+
+.jacket.t2 {
+  height: var(--space-508);
+}
+
+.jacket.t3 {
+  height: var(--space-492);
+}
+
+.jacket-link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--radius-4) var(--radius-4) 0 0;
+}
+
+.jacket-tab {
+  position: absolute;
+  z-index: var(--z-page-2);
+  top: 0;
+  height: var(--space-34);
+  padding: var(--space-9) var(--space-14) 0;
+  background: var(--radiology-jacket-tab);
+  border-radius: var(--radius-6) var(--radius-6) 0 0;
+  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-04);
+  color: var(--ink-2);
+  white-space: nowrap;
+  box-shadow: var(--radiology-jacket-tab-shadow);
+}
+
+.jacket-tab b {
+  font-weight: var(--weight-500);
+  color: var(--ink);
+}
+
+/* The tabs are staggered along the drawer so each one can be read. */
+.t0 .jacket-tab {
+  left: var(--space-10);
+}
+
+.t1 .jacket-tab {
+  left: 26%;
+}
+
+.t2 .jacket-tab {
+  left: 14%;
+}
+
+.t3 .jacket-tab {
+  right: var(--space-10);
+}
+
+.jacket-film {
+  position: absolute;
+  z-index: var(--z-page-1);
+  left: 7%;
+  right: 7%;
+  top: var(--space-40);
+  transition: transform var(--dur-350) var(--ease-out);
+}
+
+.jf {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-3);
+  box-shadow: var(--radiology-jacket-film-shadow);
+}
+
+.jf-base {
+  fill: var(--film);
+}
+
+.jf-bones {
+  fill: none;
+  stroke: var(--radiology-jacket-bones);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.jf-bones ellipse {
+  fill: var(--radiology-jacket-bones-fill);
+  stroke-width: 2.2;
+}
+
+.jf-spine {
+  stroke-width: 5;
+  stroke-dasharray: 4 2;
+}
+
+.jf-circle {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2.4;
+}
+
+.jf-edge {
+  font: var(--weight-500) var(--text-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-16);
+  fill: var(--bone-3);
+}
+
+.jf-slot {
+  fill: none;
+  stroke: var(--radiology-film-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.jf-slot-t {
+  font: var(--weight-500) var(--text-6-5) var(--f-mono);
+  fill: var(--bone-a45);
+}
+
+/* The light leak that fogged the film. Foundation_Fix pending: the two fog
+   colour tokens. Until they land the leak draws dark. */
+.jf-leak-0 {
+  stop-color: var(--radiology-jacket-fog-hi);
+  stop-opacity: 0.55;
+}
+
+.jf-leak-1 {
+  stop-color: var(--radiology-jacket-fog-lo);
+  stop-opacity: 0.28;
+}
+
+.jf-leak-2 {
+  stop-color: var(--film);
+  stop-opacity: 0;
+}
+
+.jf-cross,
+.jf-arrow {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.jf-arrow {
+  stroke-width: 1.6;
+}
+
+/* Where the patient will stand, once the scan runs. */
+.jf-ghost {
+  fill: none;
+  stroke: var(--radiology-jacket-ghost);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+
+.jf-mark {
+  font: var(--weight-400) var(--text-13) var(--f-hand);
+  fill: var(--pencil);
+}
+
+.jacket-body {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: var(--space-196);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-18) var(--space-18) var(--space-62);
+  background: var(--paper);
+  border-radius: var(--radius-3) var(--radius-3) 0 0;
+  box-shadow: var(--radiology-jacket-shadow);
+  transition: box-shadow var(--dur-300);
+}
+
+.jk-row {
+  display: grid;
+  grid-template-columns: var(--space-82) 1fr;
+  gap: var(--space-8);
+  align-items: baseline;
+  font-size: var(--text-14-5);
+}
+
+.jk-row .mono-label {
+  color: var(--ink-2);
+  font-size: var(--text-9-5);
+}
+
+.jk-name {
+  font: var(--weight-800) var(--text-20) / var(--leading-1) var(--f-display);
+  overflow-wrap: anywhere;
+}
+
+/* The pencil verdict is written over paper, so its backing stroke is paper. */
+.jk-note {
+  margin-top: var(--space-12);
+  font-size: var(--text-38);
+  line-height: var(--leading-0-95);
+  -webkit-text-stroke: var(--space-5) var(--paper);
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+
+.jk-line {
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.jk-act {
+  margin-top: auto;
+  padding-top: var(--space-12);
+  border-top: var(--space-1-5) solid var(--ink);
+  font-weight: var(--weight-700);
+  font-size: var(--text-15);
+  display: flex;
+  justify-content: space-between;
+}
+
+.jk-act::after {
+  content: '';
+  width: var(--space-14);
+  height: var(--space-14);
+  margin-top: var(--space-2);
+  background: currentColor;
+  clip-path: polygon(0 42%, 62% 42%, 62% 12%, 100% 50%, 62% 88%, 62% 58%, 0 58%);
+  transition: transform var(--dur-200) var(--ease-out);
+}
+
+/* Hover or focus slides the film out of its jacket. */
+.jacket-link:hover .jacket-film,
+.jacket-link:focus-visible .jacket-film {
+  transform: translateY(calc(-1 * var(--space-46)));
+}
+
+.jacket-link:hover .jk-act::after {
+  transform: translateX(var(--space-4));
+}
+
+.jacket-link:focus-visible {
+  outline-offset: var(--space-4);
+}
+
+.jacket.is-failed .jk-note {
+  color: var(--pencil-deep);
+}
+
+/* ---------- loading: blank jackets with a scan line ---------- */
+
+.jacket.is-blank .jacket-tab {
+  width: var(--space-120);
+}
+
+.jacket.is-blank .jacket-film {
+  height: var(--space-120);
+}
+
+.jacket.is-blank .jacket-body {
+  background:
+    repeating-linear-gradient(
+        180deg,
+        transparent 0 var(--space-25),
+        var(--radiology-jacket-blank) var(--space-25) var(--space-26)
+      )
+      0 var(--space-22) / 100% calc(100% - var(--space-80)) no-repeat,
+    var(--paper-2);
+}
+
+/* ---------- empty and no match ---------- */
+
+.cabinet-empty {
+  max-width: var(--space-560);
+  margin: var(--space-30) auto var(--space-80);
+  padding: var(--space-34) var(--space-36) var(--space-32);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  transform: rotate(-0.8deg);
+  box-shadow: var(--radiology-cabinet-empty-shadow);
+}
+
+.ce-title {
+  margin: 0 0 var(--space-12);
+  font: var(--weight-800) var(--text-48) / var(--leading-0-9) var(--f-display);
+  text-transform: uppercase;
+}
+
+.ce-body {
+  margin: 0 0 var(--space-24);
+  /* Foundation_Fix pending, as for .repos-sub. */
+  max-width: var(--radiology-measure-line);
+}
+
+.ce-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+/* On the paper note the plain button turns to ink, as in X. */
+.cabinet-empty .btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--radiology-cabinet-button-shadow);
+}
+
+.cabinet-empty .btn-ghost {
+  color: var(--ink);
+  border-color: var(--ink-a55);
+}
+
+.repos-stamp {
+  position: absolute;
+  z-index: var(--z-page-4);
+  left: var(--space-26);
+  bottom: var(--space-14);
+}
+
+/* --bp-wide */
+@media (min-width: 1024px) {
+  .repos-head {
+    margin-bottom: var(--space-20);
+  }
+}
+
+/* --bp-short: shorter jackets, so the cards end above the guide's corner. */
+@media (max-height: 800px) {
+  .repos {
+    padding-top: var(--space-24);
+  }
+
+  .repos-head {
+    margin-bottom: var(--space-20);
+  }
+
+  .drawer-inside {
+    min-height: 0;
+    padding-top: var(--space-30);
+  }
+
+  .jacket {
+    height: var(--space-418);
+  }
+
+  .jacket.t1 {
+    height: var(--space-408);
+  }
+
+  .jacket.t2 {
+    height: var(--space-426);
+  }
+
+  .jacket.t3 {
+    height: var(--space-432);
+  }
+
+  .jacket-body {
+    top: var(--space-150);
+    gap: var(--space-4);
+    padding: var(--space-14) var(--space-16) var(--space-56);
+  }
+
+  .jk-row {
+    grid-template-columns: var(--space-70) 1fr;
+  }
+
+  .jk-note {
+    margin-top: var(--space-6);
+    font-size: var(--text-32);
+  }
+
+  .jacket-link:hover .jacket-film,
+  .jacket-link:focus-visible .jacket-film {
+    transform: translateY(calc(-1 * var(--space-30)));
+  }
+}
+
+/* --bp-shorter: the head runs to three lines, so the jackets give back the
+   difference and the cabinet still ends inside the screen. */
+@media (max-height: 760px) {
+  .jacket {
+    height: var(--space-386);
+  }
+
+  .jacket.t1 {
+    height: var(--space-376);
+  }
+
+  .jacket.t2 {
+    height: var(--space-394);
+  }
+
+  .jacket.t3 {
+    height: var(--space-400);
+  }
+
+  .jacket-body {
+    top: var(--space-124);
+  }
+
+  .jk-row {
+    grid-template-columns: var(--space-60) 1fr;
+  }
+
+  .jk-name {
+    font-size: var(--text-18);
+  }
+}
+
+/* ---------- small screens ---------- */
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .repos {
+    padding: var(--space-32) var(--space-24) var(--space-150);
+  }
+
+  .repos-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-12);
+    margin-bottom: var(--space-26);
+  }
+
+  .repos-tools {
+    flex-wrap: wrap;
+  }
+
+  .repos-search {
+    flex: 1 1 var(--space-240);
+  }
+
+  .drawer-inside {
+    min-height: 0;
+    padding: var(--space-34) var(--space-22) 0;
+  }
+
+  .jackets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-26) var(--space-18);
+  }
+
+  .jacket,
+  .jacket.t1,
+  .jacket.t2,
+  .jacket.t3 {
+    height: var(--space-440);
+  }
+
+  .jacket-body {
+    top: var(--space-180);
+  }
+
+  .t1 .jacket-tab,
+  .t3 .jacket-tab {
+    left: auto;
+    right: var(--space-10);
+  }
+
+  .t2 .jacket-tab {
+    left: var(--space-10);
+  }
+}
+
+/* --bp-phone: the jackets stand in a column, each one a folder lying on its
+   side: tab on top, the film on the left, the report slip on the right. */
+@media (max-width: 640px) {
+  .repos {
+    padding: var(--space-22) var(--space-10) var(--space-40);
+  }
+
+  .repos-head {
+    padding: 0 var(--space-6);
+  }
+
+  .repos-head .display-3 {
+    font-size: var(--text-46);
+  }
+
+  .repos-tools {
+    gap: var(--space-10);
+  }
+
+  .repos-tools .btn {
+    width: 100%;
+  }
+
+  .repos-search {
+    flex-basis: 100%;
+  }
+
+  /* 16 px stops a phone zooming the page when the field takes focus. */
+  .repos .field input {
+    font-size: var(--text-16);
+  }
+
+  .drawer-inside {
+    padding: var(--space-22) var(--space-8) 0;
+    border-radius: var(--radius-8) var(--radius-8) 0 0;
+  }
+
+  .drawer-front {
+    height: var(--space-70);
+    margin-top: calc(-1 * var(--space-30));
+    gap: var(--space-20);
+  }
+
+  .drawer-label {
+    width: var(--space-120);
+    height: var(--space-40);
+  }
+
+  .drawer-pull {
+    width: var(--space-110);
+  }
+
+  .jackets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-14);
+    padding-bottom: var(--space-40);
+  }
+
+  .jacket,
+  .jacket.t1,
+  .jacket.t2,
+  .jacket.t3 {
+    height: var(--space-238);
+  }
+
+  .jacket-link {
+    border-radius: var(--radius-6) var(--radius-6) var(--radius-3) var(--radius-3);
+  }
+
+  .jacket-link::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-30) 0 0;
+    background: var(--radiology-jacket-tab);
+    border-radius: var(--radius-3);
+    box-shadow: var(--radiology-jacket-tab-phone-shadow);
+  }
+
+  .jacket-tab,
+  .t1 .jacket-tab,
+  .t2 .jacket-tab,
+  .t3 .jacket-tab {
+    left: var(--space-10);
+    right: auto;
+    height: var(--space-32);
+    padding-top: var(--space-8);
+  }
+
+  .jacket-film {
+    z-index: var(--z-page-4);
+    left: var(--space-10);
+    right: auto;
+    top: var(--space-44);
+    width: var(--space-104);
+  }
+
+  .jacket-link:hover .jacket-film,
+  .jacket-link:focus-visible .jacket-film {
+    transform: none;
+  }
+
+  .jacket-body {
+    left: var(--space-124);
+    top: var(--space-38);
+    right: var(--space-6);
+    bottom: var(--space-6);
+    gap: var(--space-3);
+    padding: var(--space-10) var(--space-12) var(--space-12);
+    border-radius: var(--radius-3);
+    box-shadow: var(--radiology-jacket-phone-shadow);
+  }
+
+  .jk-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    font-size: var(--text-13-5);
+  }
+
+  .jk-row:nth-child(2),
+  .jk-row:nth-child(3) {
+    grid-template-columns: var(--space-64) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .jk-row:first-child .mono-label {
+    display: none;
+  }
+
+  .jk-name {
+    font-size: var(--text-19);
+  }
+
+  .jk-note {
+    margin-top: var(--space-4);
+    font-size: var(--text-26);
+    -webkit-text-stroke: var(--space-4) var(--paper);
+  }
+
+  .jk-line {
+    font-size: var(--text-13-5);
+    line-height: var(--leading-1-35);
+  }
+
+  .jk-act {
+    padding-top: var(--space-8);
+    font-size: var(--text-14-5);
+  }
+
+  .jacket.is-blank .jacket-film {
+    height: var(--space-78);
+  }
+
+  .jacket.is-blank::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-30) 0 0;
+    background: var(--radiology-jacket-blank-tab);
+    border-radius: var(--radius-3);
+  }
+
+  .cabinet-empty {
+    margin: var(--space-16) var(--space-6) var(--space-70);
+    padding: var(--space-26) var(--space-18) var(--space-22);
+  }
+
+  .ce-title {
+    font-size: var(--text-40);
+  }
+
+  .ce-actions .btn,
+  .cabinet-empty > .btn {
+    width: 100%;
+  }
+
+  .repos-stamp {
+    left: auto;
+    right: var(--space-6);
+    bottom: var(--space-8);
+    scale: 0.7;
+    transform-origin: 100% 100%;
+  }
+}
