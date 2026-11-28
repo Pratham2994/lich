@@ -127,11 +127,15 @@ export function buildReport(args: ReportArgs): ProofReport {
   };
 }
 
-// The first unmatched Replayed_Call, in the same order as the failure list (17.6).
+// The first Replayed_Call whose own outcomes differ, in the same order as the failure list
+// (17.6). A call that is unmatched only through Behaviour_Match is skipped, because its own
+// outcomes were equal and the author needs the call that went wrong. So the First_Difference can
+// come after the first FailureEntry.
 export function firstDifference(replays: readonly SoulReplay[]): FirstDifference | undefined {
-  const first = unmatchedCalls(replays).next();
-  if (first.done === true) return undefined;
-  return { soulChecksum: first.value.replay.soul.checksum, call: first.value.call.position };
+  for (const { replay, call } of unmatchedCalls(replays)) {
+    if (!call.ownMatched) return { soulChecksum: replay.soul.checksum, call: call.position };
+  }
+  return undefined;
 }
 
 // By the soul's place in the input, then by Call_Position (17.4).
@@ -248,17 +252,18 @@ function failureEntry(replay: SoulReplay, call: ReplayedCall): FailureEntry {
   }
   return {
     from: { soulChecksum: soul.checksum },
-    input: inputValue(call.position, recorded, soul.valueTable),
+    input: inputValue(call, recorded, soul.valueTable),
     oldOutcome: outcomeValue(call.old, soul.valueTable),
     newOutcome: outcomeValue(call.new, soul.valueTable),
   };
 }
 
-// FailureEntry has no field for the Call_Position or the target, so they go in the input.
-function inputValue(position: number, recorded: SoulCall, table: ValueTable): TaggedValue {
+// FailureEntry has no field for the Call_Position, the target or the call that made this one
+// unmatched through Behaviour_Match, so they go in the input (17.2, 17.7).
+function inputValue(call: ReplayedCall, recorded: SoulCall, table: ValueTable): TaggedValue {
   const parts = new PartJoiner(table);
   const entries: [string, TaggedValue][] = [
-    ["call", num(position)],
+    ["call", num(call.position)],
     ["kind", str(recorded.kind)],
   ];
   if (recorded.exportPath !== undefined) entries.push(["exportPath", list(recorded.exportPath.map(str))]);
@@ -266,6 +271,7 @@ function inputValue(position: number, recorded: SoulCall, table: ValueTable): Ta
   if (recorded.member !== undefined) entries.push(["member", str(recorded.member)]);
   if (recorded.callbackId !== undefined) entries.push(["callbackId", str(recorded.callbackId)]);
   entries.push(["args", list(recorded.args.map((arg) => parts.join(arg)))]);
+  if (call.failedThrough !== undefined) entries.push(["failedThrough", num(call.failedThrough)]);
   return object(entries);
 }
 

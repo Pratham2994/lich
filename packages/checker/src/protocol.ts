@@ -251,7 +251,14 @@ export interface ReplayedCall {
   readonly group: "replayed" | "excluded" | "orphan";
   readonly old: CallOutcome;
   readonly new: CallOutcome;
-  readonly matched: boolean; // false for excluded and orphan
+  readonly matched: boolean; // after Behaviour_Match; false for excluded and orphan
+  // The raw match of this call's own outcomes, before Behaviour_Match. False for excluded and
+  // orphan. The First_Difference reads this, so it names a call that went wrong on its own.
+  readonly ownMatched: boolean;
+  // Set only when ownMatched is true and matched is false: the Call_Position of the earliest later
+  // Replayed_Call whose own outcomes differed and that made this one unmatched through
+  // Behaviour_Match, followed through a chain of objects made by objects.
+  readonly failedThrough?: number;
 }
 
 // ---------------------------------------------------------------------------------------------

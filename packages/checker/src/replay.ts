@@ -108,20 +108,25 @@ export async function replaySoul(
     if (mismatch !== undefined) return mismatch;
   }
 
-  const matched = plan.calls.map(
+  const ownMatched = plan.calls.map(
     (planned, position) =>
       planned.group === "replayed" &&
       compareOutcomes(outcomeAt(oldOutcomes, position), outcomeAt(newOutcomes, position), { soul, position }),
   );
-  applyBehaviourMatch(soul, plan, matched);
+  const { matched, failedThrough } = applyBehaviourMatch(soul, plan, ownMatched);
 
-  const calls: ReplayedCall[] = plan.calls.map((planned, position) => ({
-    position,
-    group: planned.group,
-    old: outcomeAt(oldOutcomes, position),
-    new: outcomeAt(newOutcomes, position),
-    matched: matched[position] === true,
-  }));
+  const calls: ReplayedCall[] = plan.calls.map((planned, position) => {
+    const through = failedThrough.get(position);
+    return {
+      position,
+      group: planned.group,
+      old: outcomeAt(oldOutcomes, position),
+      new: outcomeAt(newOutcomes, position),
+      matched: matched[position] === true,
+      ownMatched: ownMatched[position] === true,
+      ...(through === undefined ? {} : { failedThrough: through }),
+    };
+  });
   return { soul, calls, addedNotProvable: plan.added };
 }
 
@@ -389,23 +394,44 @@ function envFields(recorded: SoulEnvironment, live: LiveEnv): NonNullable<Enviro
 // ---------------------------------------------------------------------------------------------
 // Behaviour_Match (14.6)
 
+interface BehaviourMatch {
+  readonly matched: readonly boolean[];
+  // For each call that Behaviour_Match turned unmatched, the call whose own outcomes differed.
+  readonly failedThrough: ReadonlyMap<number, number>;
+}
+
 // From the last Call_Position to the first, so each later call is final before an earlier one
-// reads it, and one pass is enough.
-function applyBehaviourMatch(soul: SoulDocument, plan: Plan, matched: boolean[]): void {
-  // Whether every Replayed_Call after the current position that targets the Instance_Id matched.
-  const laterMatched = new Map<string, boolean>();
+// reads it, and one pass is enough. The raw matches stay as they are, because the First_Difference
+// must name a call whose own outcomes differed.
+function applyBehaviourMatch(soul: SoulDocument, plan: Plan, ownMatched: readonly boolean[]): BehaviourMatch {
+  const matched = [...ownMatched];
+  const failedThrough = new Map<number, number>();
+  // For each Instance_Id with an unmatched Replayed_Call after the current position that targets
+  // it, the smallest Call_Position among the calls whose own outcomes differed and caused it. An
+  // Instance_Id with no entry has only matched calls after the current position.
+  const laterCause = new Map<string, number>();
   for (let position = plan.calls.length - 1; position >= 0; position -= 1) {
     if (plan.calls[position]?.group !== "replayed") continue;
-    let match = matched[position] === true;
-    if (match) {
+    const own = ownMatched[position] === true;
+    let cause: number | undefined;
+    if (own) {
       for (const id of behaviourIds(soul, position)) {
-        if (laterMatched.get(id) === false) match = false;
+        const later = laterCause.get(id);
+        if (later !== undefined && (cause === undefined || later < cause)) cause = later;
       }
     }
+    const match = own && cause === undefined;
     matched[position] = match;
+    if (own && cause !== undefined) failedThrough.set(position, cause);
     const target = soul.calls[position]?.instanceId;
-    if (target !== undefined) laterMatched.set(target, (laterMatched.get(target) ?? true) && match);
+    if (target === undefined || match) continue;
+    // A call that differed on its own is its own cause. One made unmatched by a later call passes
+    // that call on, so a chain of objects made by objects still ends at the call that went wrong.
+    const mine = own ? cause : position;
+    const known = laterCause.get(target);
+    if (mine !== undefined && (known === undefined || mine < known)) laterCause.set(target, mine);
   }
+  return { matched, failedThrough };
 }
 
 // ---------------------------------------------------------------------------------------------
