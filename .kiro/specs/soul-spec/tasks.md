@@ -101,7 +101,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - [x] 5.4 Check and commit group 5
     - Run the scoped checks, then commit ("Add the soul-spec end-to-end test") and push.
 
-- [ ] 6. Final checkpoint
+- [x] 6. Final checkpoint
   - Run the root `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. If one fails, fix it and run the four once more. This is the last root run.
   - Tick every task in this file, commit ("Tick the soul-spec tasks") and push. Stop here. Do not open a pull request.
 
