@@ -21,6 +21,7 @@ export default defineConfig([
     "**/.vercel/",
     "fixtures/capture/",
     "fixtures/recorder/",
+    "fixtures/checker/",
   ]),
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,tsx}"],

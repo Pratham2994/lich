@@ -4,6 +4,7 @@
     { "path": "./tsconfig.root-files.json" },
     { "path": "./packages/core" },
     { "path": "./packages/recorder" },
+    { "path": "./packages/checker" },
     { "path": "./packages/scanner" },
     { "path": "./packages/cli" },
     { "path": "./apps/web" },
