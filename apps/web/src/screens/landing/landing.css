@@ -15,3 +15,97 @@
   paint-order: stroke fill;
   -webkit-text-stroke: var(--space-6) var(--film);
 }
+
+/* ---------- section heads ---------- */
+
+.sec-head {
+  max-width: var(--space-1340);
+  margin: 0 auto var(--space-40);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-24) var(--space-56);
+  align-items: end;
+}
+
+/* Foundation_Fix pending: the 58ch measure token for a section's lede.
+   Until it lands the lede has no measure of its own and its column limits it. */
+.sec-lede {
+  margin: 0;
+  max-width: var(--radiology-measure-section);
+  font-size: clamp(var(--text-16-5), calc(1.25vw / var(--z)), var(--text-19));
+  line-height: var(--leading-1-55);
+  color: var(--bone-2);
+}
+
+/* A plain link in running text, underlined in pencil. */
+.landing .text-link {
+  color: var(--bone);
+  font-weight: var(--weight-700);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+  text-underline-offset: var(--tracking-0-24);
+}
+
+.landing .text-link:hover {
+  color: var(--white);
+}
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .sec-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-18);
+    margin-bottom: var(--space-32);
+  }
+
+  /* A tap area at least 44 px tall, through an invisible layer centred on
+     the link, so the drawn link keeps X's size. */
+  .landing .text-link {
+    position: relative;
+  }
+
+  .landing .text-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--space-44);
+    translate: 0 -50%;
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .landing .display-2 {
+    font-size: var(--text-46);
+  }
+
+  .sec-lede {
+    font-size: var(--text-16-5);
+  }
+}
+
+/* The sections under the first screen skip layout and paint until they come
+   near the viewport, so the Landing mounts without one long layout of the
+   whole page. Each reserves about its own height meanwhile. */
+.landing > .treat {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--space-1140);
+}
+
+.landing > .proof-prev {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--space-900);
+}
+
+.landing > .after {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--space-800);
+}
+
+.landing > .foot {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--space-520);
+}

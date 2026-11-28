@@ -1,0 +1,264 @@
+/* plain-writing: ignore (CSS file) */
+/* The afterlife wall: small healed films clipped to a bezel, one per
+   revival, with the totals under them. */
+
+.after {
+  padding: clamp(var(--space-90), calc(10vw / var(--z)), var(--space-150))
+    clamp(var(--space-20), calc(3.4vw / var(--z)), var(--space-56))
+    clamp(var(--space-80), calc(9vw / var(--z)), var(--space-130));
+  background: var(--wall);
+}
+
+.after-wall {
+  max-width: var(--space-1340);
+  margin: 0 auto;
+  padding: var(--space-34) var(--space-28) var(--space-26);
+  background: var(--bezel);
+  border-radius: var(--radius-10);
+  box-shadow: var(--radiology-after-wall-shadow);
+}
+
+.after-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-22);
+}
+
+.af {
+  position: relative;
+  padding: var(--space-10) var(--space-10) var(--space-12);
+  background: var(--light);
+  border-radius: var(--radius-4);
+  color: var(--ink);
+  transform: rotate(var(--r));
+  box-shadow: var(--radiology-after-film-shadow);
+  transition: transform var(--dur-250) var(--ease-out);
+}
+
+.af:hover {
+  transform: rotate(0deg) translateY(calc(-1 * var(--space-4)));
+}
+
+.af-clip {
+  position: absolute;
+  top: calc(-1 * var(--space-8));
+  left: 50%;
+  width: var(--space-40);
+  height: var(--space-16);
+  margin-left: calc(-1 * var(--space-20));
+  border-radius: var(--radius-3);
+  background: var(--clip-metal);
+  box-shadow: var(--radiology-after-clip-shadow);
+}
+
+/* ---------- the tiny healed films ---------- */
+
+.tiny-film {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tf-base {
+  fill: var(--film);
+}
+
+.tf-bone {
+  fill: none;
+  stroke: var(--radiology-tiny-bone);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.tf-thick {
+  stroke-width: 13;
+}
+
+.tf-mid {
+  stroke-width: 8;
+}
+
+.tf-head {
+  fill: var(--radiology-film-faint);
+  stroke: var(--radiology-tiny-head-line);
+  stroke-width: 2;
+}
+
+.tf-metal {
+  fill: var(--radiology-tiny-metal);
+}
+
+.tf-screw {
+  fill: var(--film);
+}
+
+.tf-metal-line {
+  fill: none;
+  stroke: var(--radiology-tiny-metal);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.tf-rod {
+  stroke-width: 4;
+}
+
+.tf-pin {
+  stroke-width: 2.4;
+}
+
+.tf-edge {
+  font: var(--weight-500) var(--text-6-5) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  fill: var(--bone-3);
+}
+
+/* The second drawing of the bone is its marrow: a thin dark line down the
+   middle, with no metal. */
+.tf-marrow .tf-bone {
+  stroke: var(--ink-a50);
+  stroke-width: 3;
+}
+
+.tf-marrow .tf-head,
+.tf-marrow .tf-metal,
+.tf-marrow .tf-screw,
+.tf-marrow .tf-metal-line {
+  display: none;
+}
+
+.tiny-film.is-dim .tf-bone,
+.tiny-film.is-dim .tf-head {
+  opacity: 0.4;
+}
+
+/* ---------- labels ---------- */
+
+.af-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-3);
+}
+
+/* The ring goes round the whole film, clear of its paper edge. */
+.af-link:focus-visible {
+  outline-offset: var(--space-12);
+}
+
+.af-name {
+  display: block;
+  margin: var(--space-10) 0 var(--space-2);
+  font: var(--weight-800) var(--text-21) / var(--leading-1) var(--f-display);
+  overflow-wrap: anywhere;
+}
+
+.af-meta {
+  display: block;
+  margin: 0;
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-4) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.af-status {
+  display: inline-block;
+  margin: var(--space-8) 0 0;
+  padding: var(--space-3) var(--space-6) var(--space-2);
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1-2) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  border: var(--space-1-5) solid currentColor;
+  border-radius: var(--radius-3);
+  color: var(--ink);
+}
+
+.af-not-alive .af-status {
+  color: var(--pencil-deep);
+}
+
+.af-retired .af-status {
+  color: var(--ink-2);
+}
+
+.after-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-12) var(--space-24);
+  margin-top: var(--space-30);
+  padding-top: var(--space-18);
+  border-top: var(--space-1) solid var(--bezel-hi);
+}
+
+.after-sum p {
+  margin: 0;
+  font-size: var(--text-18);
+  color: var(--bone-2);
+}
+
+.after-sum b {
+  color: var(--bone);
+}
+
+/* The films hang at two heights, so the wall reads as films clipped up by
+   hand rather than a row of equal cards. --bp-wide */
+@media (min-width: 1024px) {
+  .after-row {
+    align-items: start;
+  }
+
+  .af:nth-child(even) {
+    margin-top: var(--space-26);
+  }
+}
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .after-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-28) var(--space-22);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .after {
+    padding: var(--space-72) var(--space-16) var(--space-64);
+  }
+
+  /* The wall stays one row and scrolls sideways, a film at a time. */
+  .after-wall {
+    margin: 0 calc(-1 * var(--space-16));
+    padding: var(--space-30) 0 var(--space-22);
+    border-radius: 0;
+  }
+
+  .after-row {
+    display: flex;
+    gap: var(--space-18);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: var(--space-12) var(--space-16) var(--space-14);
+    scroll-padding: 0 var(--space-16);
+    scrollbar-width: thin;
+  }
+
+  .af {
+    flex: 0 0 46%;
+    scroll-snap-align: start;
+  }
+
+  .af:hover {
+    transform: rotate(var(--r));
+  }
+
+  .after-sum {
+    margin: var(--space-16) var(--space-16) 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

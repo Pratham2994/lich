@@ -1,9 +1,12 @@
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { FilmView } from "../../film/view";
 import { ease, sec } from "../../motion/tokens";
 
 // The Landing's timelines. Durations and eases are motion tokens; the
 // positions below are X's, in seconds from the start of each timeline.
+
+gsap.registerPlugin(ScrollTrigger);
 
 // ---------- the hero opening ----------
 
@@ -82,4 +85,154 @@ export function blink(view: FilmView): gsap.core.Timeline {
     .timeline()
     .to(view.pose, { blink: 1, duration: sec("--dur-landing-blink"), ease: ease("--ease-js-landing-blink") })
     .to(view.pose, { blink: 0, duration: sec("--dur-landing-blink-open"), delay: sec("--dur-landing-blink-hold") });
+}
+
+// ---------- the treatments ----------
+
+/** The scan line crosses the treatments film in this many snapped steps. */
+const TREAT_SCAN_STEPS = 24;
+/** The film starts faint and is fully exposed when the line has passed. */
+const TREAT_EXPOSE_FROM = 0.08;
+const TREAT_CIRCLES_AT = 0.7;
+const TREAT_KINDS_AT = 0.85;
+const TREAT_BODIES_AT = 1.0;
+/** Each note body rises this far, in px, as it fades in. */
+const TREAT_BODY_RISE = 8;
+/** The pencil word starts hidden behind a clip that opens from the left. */
+const TREAT_KIND_HIDDEN = "inset(-20% 100% -20% 0)";
+/** The board plays once its top reaches 72% of the viewport. */
+const TREAT_START = "top 72%";
+
+/**
+ * The treatments board: the scan line crosses the film in snapped steps, then
+ * each fracture is circled, its treatment word written and its note laid
+ * down. Call it inside the section's gsap.context; it plays once, the first
+ * time the board scrolls into view.
+ */
+export function playTreatments(view: FilmView): void {
+  const tl = gsap.timeline({ paused: true });
+  const step = sec("--dur-radiology-scan-step");
+  view.state.expose = TREAT_EXPOSE_FROM;
+  for (let i = 0; i <= TREAT_SCAN_STEPS; i++) {
+    tl.call(
+      () => {
+        view.state.scanOn = i < TREAT_SCAN_STEPS ? 1 : 0;
+        view.state.scan = 1 - i / TREAT_SCAN_STEPS;
+        view.state.expose = TREAT_EXPOSE_FROM + ((1 - TREAT_EXPOSE_FROM) * i) / TREAT_SCAN_STEPS;
+      },
+      [],
+      i * step,
+    );
+  }
+  const stagger = sec("--dur-landing-treat-stagger");
+  tl.from(
+    ".treat-marks .pencil-circle .stroke",
+    { strokeDashoffset: 1, duration: sec("--dur-landing-treat-circle"), stagger, ease: ease("--ease-js-pencil") },
+    TREAT_CIRCLES_AT,
+  )
+    .from(
+      ".treat-note .tn-kind",
+      {
+        clipPath: TREAT_KIND_HIDDEN,
+        duration: sec("--dur-landing-treat-kind"),
+        stagger,
+        ease: ease("--ease-js-landing-treat-kind"),
+      },
+      TREAT_KINDS_AT,
+    )
+    .from(
+      ".treat-note .tn-body",
+      {
+        opacity: 0,
+        y: TREAT_BODY_RISE,
+        duration: sec("--dur-landing-treat-body"),
+        stagger,
+        ease: ease("--ease-js-arrive"),
+      },
+      TREAT_BODIES_AT,
+    );
+  ScrollTrigger.create({ trigger: ".treat-board", start: TREAT_START, once: true, onEnter: () => tl.play(0) });
+}
+
+// ---------- the proof preview ----------
+
+/** The fixed film starts this far off the old one, in UV, and slides into line. */
+const GHOST_FROM = { x: 0.075, y: -0.02 };
+const PROOF_COUNT_AT = 0.3;
+const GHOST_OUT_AT = 2.0;
+const PROOF_BUMP_AT = 2.1;
+/** The frame bumps to this scale and back, as the two films click into line. */
+const PROOF_BUMP_SCALE = 1.012;
+const PROOF_SET_AT = 2.15;
+/** One last redraw, so a film that stopped drawing shows the final state. */
+const PROOF_REDRAW_AT = 2.5;
+const PROOF_REDRAW_FRAMES = 4;
+/** The frame plays once its top reaches 70% of the viewport. */
+const PROOF_START = "top 70%";
+
+/**
+ * The proof preview's replay: the ghost of the fixed film slides into line
+ * with the old one while the count runs to the total, then the ghost fades,
+ * the frame bumps and the pencil marks it set. Call it inside the section's
+ * gsap.context. It comes back paused; `armProofReplay` plays it on scroll.
+ */
+export function proofReplay(view: FilmView, total: number, show: (n: number) => void): gsap.core.Timeline {
+  const count = { n: 0 };
+  const write = () => show(Math.round(count.n));
+  const tl = gsap.timeline({ paused: true });
+  tl.set(view.state.ghost, GHOST_FROM)
+    .set(view.state, { ghostMix: 1 })
+    .set(count, { n: 0, onComplete: write })
+    .set(".pp-set", { opacity: 0 })
+    .to(
+      view.state.ghost,
+      { x: 0, y: 0, duration: sec("--dur-landing-proof-count"), ease: ease("--ease-js-landing-proof-count") },
+      PROOF_COUNT_AT,
+    )
+    .to(
+      count,
+      {
+        n: total,
+        duration: sec("--dur-landing-proof-count"),
+        ease: ease("--ease-js-landing-proof-count"),
+        onUpdate: write,
+      },
+      PROOF_COUNT_AT,
+    )
+    .to(
+      view.state,
+      { ghostMix: 0, duration: sec("--dur-landing-proof-ghost-out"), ease: ease("--ease-js-landing-ghost-out") },
+      GHOST_OUT_AT,
+    )
+    .fromTo(
+      ".pp-frame",
+      { scale: 1 },
+      {
+        scale: PROOF_BUMP_SCALE,
+        duration: sec("--dur-landing-proof-bump"),
+        yoyo: true,
+        repeat: 1,
+        ease: ease("--ease-js-landing-proof-bump"),
+      },
+      PROOF_BUMP_AT,
+    )
+    .to(".pp-set", { opacity: 1, duration: sec("--dur-landing-proof-set") }, PROOF_SET_AT)
+    .from(
+      ".pp-set .stroke",
+      { strokeDashoffset: 1, duration: sec("--dur-landing-proof-stroke"), ease: ease("--ease-js-pencil") },
+      PROOF_SET_AT,
+    )
+    .call(() => view.invalidate(PROOF_REDRAW_FRAMES), [], PROOF_REDRAW_AT);
+  return tl;
+}
+
+/** Plays the proof replay once, the first time the frame scrolls into view. */
+export function armProofReplay(tl: gsap.core.Timeline): void {
+  ScrollTrigger.create({ trigger: ".pp-frame", start: PROOF_START, once: true, onEnter: () => tl.play(0) });
+}
+
+/** Under reduced motion the replay jumps to its end and the film redraws once. */
+export function finishProofReplay(view: FilmView, tl: gsap.core.Timeline): void {
+  tl.progress(1);
+  view.invalidate(PROOF_REDRAW_FRAMES);
 }

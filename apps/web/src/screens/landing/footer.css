@@ -1,0 +1,110 @@
+/* plain-writing: ignore (CSS file) */
+/* The closing call and the footer's edge print. */
+
+.foot {
+  background: var(--bezel);
+  padding: clamp(var(--space-70), calc(8vw / var(--z)), var(--space-110))
+    clamp(var(--space-20), calc(3.4vw / var(--z)), var(--space-56)) 0;
+}
+
+.foot-call {
+  max-width: var(--space-1340);
+  margin: 0 auto;
+  padding-bottom: clamp(var(--space-60), calc(7vw / var(--z)), var(--space-96));
+}
+
+.foot-line {
+  margin: 0 0 var(--space-32);
+  font: var(--weight-800) clamp(var(--text-48), calc(6.4vw / var(--z)), var(--text-104)) / var(--leading-0-88)
+    var(--f-display);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+/* The stroke behind the pencil matches the bezel it is written on. */
+.foot-line .hand-word {
+  -webkit-text-stroke: var(--space-6) var(--bezel);
+}
+
+.foot-actions {
+  display: flex;
+  gap: var(--space-12);
+  flex-wrap: wrap;
+}
+
+.foot-edge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-30);
+  margin: 0 calc(-1 * clamp(var(--space-20), calc(3.4vw / var(--z)), var(--space-56)));
+  padding: var(--space-16) clamp(var(--space-20), calc(3.4vw / var(--z)), var(--space-56)) var(--space-70);
+  background: var(--film);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.foot-edge a {
+  color: var(--bone-2);
+  text-decoration: none;
+  border-bottom: var(--space-1) solid transparent;
+}
+
+.foot-edge a:hover {
+  color: var(--bone);
+  border-bottom-color: var(--pencil);
+}
+
+/* Every control has a tap area at least 44 px tall here. X draws these
+   links smaller, so an invisible layer centred on each link adds the rest
+   and no pixel changes. --bp-narrow */
+@media (max-width: 1023px) {
+  .foot-edge a {
+    position: relative;
+  }
+
+  .foot-edge a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--space-44);
+    translate: 0 -50%;
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .foot {
+    padding: var(--space-64) var(--space-16) 0;
+  }
+
+  .foot-line {
+    font-size: var(--text-48);
+  }
+
+  .foot-line .hand-word {
+    display: block;
+    margin-top: var(--space-6);
+  }
+
+  .foot-actions .btn {
+    width: 100%;
+  }
+
+  .foot-edge {
+    margin: 0 calc(-1 * var(--space-16));
+    padding: var(--space-16) var(--space-16) var(--space-40);
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .foot-edge a,
+  .foot-edge span {
+    display: flex;
+    align-items: center;
+    min-height: var(--space-40);
+  }
+}
