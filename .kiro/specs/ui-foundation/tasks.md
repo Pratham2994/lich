@@ -82,7 +82,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 5.10, 18.3, 18.5, 26.2_
 
-- [ ] 7. Write the shell parts
+- [x] 7. Write the shell parts
   - [x] 7.1 Write the Edge_Strip `src/shell/EdgeStrip.tsx`
     - A `header` with a `nav` labelled "Where you are" and an ordered list. `items(route, session)` returns X's items for every route in the table, including the scanning failure label "Exposure stopped", "Lockfile pending" and the Being_Built_Screen routes
     - "Lich radiology" links to `/repos` signed in and `/` signed out. "Film cabinet" shows only signed in. The current item is a `span` with `aria-current="page"`
@@ -124,7 +124,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 11.11, 15.1, 15.2, 19.9, 19.10, 19.12, 26.1, 26.2, 26.3, 26.4_
 
-  - [ ] 7.6 Write the Page_Stage and the Veil
+  - [x] 7.6 Write the Page_Stage and the Veil
     - `src/shell/PageStage.tsx`: on a route `key` change, measure the current page once, close any open `dialog` in it, render the old page as `out` (fixed at its box, `inert`, `aria-hidden="true"`, `pointer-events: none`, on top) and the new page as `in`, taking input at once. Scroll the window to the top
     - The three kinds of motion in the design's table (same Room, morgue drawers, Room change), with every duration and ease from motion tokens and the distances and delays as named constants in this file. Every transition ends within 700 ms
     - A route change during a transition kills its tweens, drops every leaving page and shows the new route at rest. A Screen_State change on the same path updates in place with no transition. Under Reduced_Motion there is no motion and no Veil
