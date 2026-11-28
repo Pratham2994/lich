@@ -16,7 +16,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
 
 ## Tasks
 
-- [ ] 1. Shared helpers for config and HTTP
+- [x] 1. Shared helpers for config and HTTP
   - [x] 1.1 Write the environment reader
     - Owns apps/web/api/_lib/env.ts
     - Env, ConfigError and readEnv as in the design: names the missing variable without its value, needs COOKIE_SECRET of at least 32 characters, needs PUBLIC_BASE_URL to be an https origin with no path (http only for localhost and 127.0.0.1), stores the origin
@@ -30,27 +30,27 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Owns apps/web/.env.example
     - The eight variable names with empty values
     - _Requirements: 1.9_
-  - [-] 1.4 Check and push
+  - [x] 1.4 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add env and HTTP helpers for sign-in", and push
     - _Requirements: 1.10_
 
 - [ ] 2. Session and GitHub client helpers
-  - [~] 2.1 Write the GitHub client
+  - [x] 2.1 Write the GitHub client
     - Owns apps/web/api/_lib/github.ts
     - GitHubError, githubHeaders, githubGet, githubGetPages (per_page=100, Link next only on https://api.github.com, at most 10 pages), exchangeCode (non-200 or an error field throws), and the TokenAnswer type
     - _Requirements: 2.2, 5.4, 5.5, 1.8_
-  - [~] 2.2 Write the session helpers
+  - [x] 2.2 Write the session helpers
     - Owns apps/web/api/_lib/session.ts
     - Cookie names, cookieKey by HKDF, sealSession and openSession with AES-256-GCM (12-byte IV, 16-byte tag, base64url), newState, sessionFromTokens, and loadSession with the refresh flow from the design (within 60 seconds of expiry, one try, no refresh without expiry or refresh token)
     - Depends on 2.1 for TokenAnswer
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
-  - [~] 2.3 Check and push
+  - [-] 2.3 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add session cookie and GitHub client helpers", and push
 
 - [ ] 3. GitHub App authentication (parallel with 2.2)
-  - [~] 3.1 Write the app JWT and installation token helper
+  - [x] 3.1 Write the app JWT and installation token helper
     - Owns apps/web/api/_lib/github-app.ts
     - appJwt turns literal `\n` into newlines, reads the key with createPrivateKey, signs RS256 with iat 60 seconds in the past, exp iat plus 600 and iss GITHUB_APP_ID
     - installationToken POSTs to /app/installations/{id}/access_tokens with the JWT and returns the token
@@ -91,7 +91,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Commit, for example "Add repository list route", and push
 
 - [ ] 6. Webhook route (depends only on 1, parallel with 2.1)
-  - [~] 6.1 Write the webhook route
+  - [x] 6.1 Write the webhook route
     - Owns apps/web/api/webhooks/github.ts
     - createWebhook and default export; POST only; raw body by request.text(); HMAC SHA-256 compared in constant time after a length check; 401 when missing or wrong; 204 for every signed event; stores and logs nothing
     - _Requirements: 1.1, 6.1, 6.2, 6.3, 6.4_
