@@ -1,5 +1,5 @@
 // Named examples for each Kind and edge case in Requirements 3 to 11 (Requirement 27.2).
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, types } from "node:util";
 import { describe, expect, test } from "vitest";
 import {
   completePending,
@@ -64,15 +64,19 @@ describe("numbers", () => {
 // Containers decode to new objects, so they are compared by structure, not identity.
 // `toStrictEqual` tells a hole from an undefined item. Re-encoding the decoded value
 // also catches what it ignores, such as a property's enumerable flag.
-function checkStructuredRoundTrip(value: object, tagged: TaggedValue): void {
-  const result = encode(value);
+function checkStructuredRoundTrip(value: object, tagged: TaggedValue, options?: typeof NODE_CHECKS): void {
+  const result = encode(value, options);
   expect(result.pending).toEqual([]);
   const parsed = JSON.parse(JSON.stringify(result.value)) as TaggedValue;
   expect(parsed).toStrictEqual(tagged);
-  const decoded = decode(parsed);
+  const decoded = decode(parsed, undefined, options);
   expect(decoded).toStrictEqual(value);
-  expect(encode(decoded).value).toStrictEqual(tagged);
+  expect(encode(decoded, options).value).toStrictEqual(tagged);
 }
+
+// The Node-only checks the recorder passes (D7).
+// @types/node types Buffer.prototype as any, hence the cast.
+const NODE_CHECKS = { isProxy: types.isProxy, bufferPrototype: Buffer.prototype as object };
 
 const str = (v: string): TaggedValue => ({ t: "string", v });
 const num = (v: number): TaggedValue => ({ t: "number", v });
@@ -485,8 +489,15 @@ describe("binary data", () => {
   ];
 
   test.each(examples)("%s", (_name, value, tagged) => {
-    checkStructuredRoundTrip(value, tagged);
-    expect(Object.getPrototypeOf(decode(encode(value).value))).toBe(Object.getPrototypeOf(value));
+    checkStructuredRoundTrip(value, tagged, NODE_CHECKS);
+    const decoded = decode(encode(value, NODE_CHECKS).value, undefined, NODE_CHECKS);
+    expect(Object.getPrototypeOf(decoded)).toBe(Object.getPrototypeOf(value));
+  });
+
+  test("5.9 and 5.10: a Buffer is named Buffer only when the caller passes Buffer.prototype", () => {
+    const buffer = Buffer.from("ab");
+    expect(encode(buffer, { bufferPrototype: Buffer.prototype as object }).value).toStrictEqual({ t: "binary", sub: "Buffer", v: "YWI=" });
+    expect(encode(buffer).value).toStrictEqual({ t: "binary", sub: "Uint8Array", v: "YWI=" });
   });
 
   test("a Float64Array keeps NaN and -0 exactly", () => {
@@ -498,8 +509,8 @@ describe("binary data", () => {
   test("a pooled Buffer stores only its own bytes and decodes outside the pool", () => {
     const pooled = Buffer.from("hi");
     expect(pooled.buffer.byteLength).toBeGreaterThan(pooled.length);
-    expect(encode(pooled).value).toStrictEqual({ t: "binary", sub: "Buffer", v: "aGk=" });
-    const decoded = decode(encode(pooled).value) as Buffer;
+    expect(encode(pooled, NODE_CHECKS).value).toStrictEqual({ t: "binary", sub: "Buffer", v: "aGk=" });
+    const decoded = decode(encode(pooled, NODE_CHECKS).value, undefined, NODE_CHECKS) as Buffer;
     expect(decoded.byteOffset).toBe(0);
     expect(decoded.buffer.byteLength).toBe(2);
   });
@@ -1215,7 +1226,7 @@ describe("unsupported and redacted values", () => {
       err: withData(new Error("e"), "errors", tracked([1]), false),
     };
     const entry = (key: string, v: TaggedValue) => ({ key: str(key), value: v });
-    expect(encode(value).value).toStrictEqual({
+    expect(encode(value, { isProxy: types.isProxy }).value).toStrictEqual({
       t: "object",
       proto: "object",
       v: [
@@ -1233,6 +1244,14 @@ describe("unsupported and redacted values", () => {
       ],
     });
     expect(calls).toEqual([]);
+  });
+
+  test("11.11: with no isProxy, a Proxy over a plain object is encoded as the object its traps show", () => {
+    expect(encode(new Proxy({ a: 1 }, {})).value).toStrictEqual({
+      t: "object",
+      proto: "object",
+      v: [{ key: str("a"), value: num(1) }],
+    });
   });
 
   test("a Redacted_Marker decodes to a Stand_In that re-encodes byte for byte", () => {

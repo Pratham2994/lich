@@ -1,5 +1,5 @@
 // Soul examples for the Format_Validator (Requirements 8.6, 8.7, 11.4, 11.6, 11.10, 15.4, 15.9,
-// 16.6, 16.9, 16.12, 25.4, 25.5, 26.2, 27.6, 27.11, 27.13, 27.15).
+// 15.11, 15.13, 16.6, 16.9, 16.12, 25.4, 25.5, 26.2, 27.6, 27.11, 27.13, 27.15, 27.18).
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { DEPTH_LIMIT, encode, type TaggedValue } from "../src/tagged.js";
@@ -37,6 +37,24 @@ describe("soul header and walk", () => {
     expect(result.errors).toContainEqual({ pointer: "/integrity", message: "is required" });
   });
 
+  test("a soul with one sha1 integrity token is accepted (27.18)", () => {
+    const doc = pinned();
+    doc.integrity = "sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=";
+    expect(validateSoul(doc)).toEqual({ valid: true, errors: [] });
+  });
+  test("a soul whose integrity holds a sha512 and a sha1 token is rejected at /integrity (27.18)", () => {
+    const doc = pinned();
+    doc.integrity = `${String(doc.integrity)} sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=`;
+    expect(validateSoul(doc)).toEqual({
+      valid: false,
+      errors: [
+        {
+          pointer: "/integrity",
+          message: "must hold one Subresource Integrity hash, not a list: keep only the strongest, in the order sha512, sha384, sha256, sha1",
+        },
+      ],
+    });
+  });
   test("formatVersion 2 is rejected with a message naming 2 and the supported version 1", () => {
     const result = validateSoul({ ...pinned(), formatVersion: 2 });
     expect(result.valid).toBe(false);

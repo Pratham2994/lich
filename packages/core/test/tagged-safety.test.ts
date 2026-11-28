@@ -1,6 +1,7 @@
 // Named examples and Property 12 for the Depth_Limit (Requirements 11.3 and 11.4), and crafted
 // examples for safe decoding (Requirement 12, checked as Requirement 27.9 asks).
 import { readFileSync } from "node:fs";
+import { types } from "node:util";
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import {
@@ -340,9 +341,9 @@ describe("Property 12: values at or beyond the depth limit are safe", () => {
 const str = (v: string): TaggedValue => ({ t: "string", v });
 const entry = (key: string, value: TaggedValue): TObjectEntry => ({ key: str(key), value });
 
-function decodeFailure(tagged: unknown): DecodeError {
+function decodeFailure(tagged: unknown, options?: Parameters<typeof decode>[2]): DecodeError {
   try {
-    decode(tagged as TaggedValue);
+    decode(tagged as TaggedValue, undefined, options);
   } catch (error) {
     if (error instanceof DecodeError) return error;
     throw error;
@@ -478,10 +479,12 @@ describe("decode runs no code from the input", () => {
     const proxyNode = new Proxy({ t: "null" }, { get: () => { calls++; return "null"; }, ownKeys: () => { calls++; return []; } });
     const sneakyKind = { toString: () => { calls++; return "unique"; } };
     expect(decodeFailure({ t: "set", v: [getterNode] }).message).toBe("field v of a Tagged_Value is an accessor, not data at /v/0");
-    expect(decodeFailure({ t: "set", v: [proxyNode] }).message).toBe("a Tagged_Value is not a JSON object at /v/0");
+    // Plain code cannot find a Proxy without running a trap, so the caller passes the Node check (D7).
+    const checks = { isProxy: types.isProxy };
+    expect(decodeFailure({ t: "set", v: [proxyNode] }, checks).message).toBe("a Tagged_Value is not a JSON object at /v/0");
     expect(decodeFailure({ t: "symbol", kind: sneakyKind }).message).toMatch(/symbol kind is not/);
-    expect(decodeFailure({ t: "array", v: new Proxy([], {}) }).message).toMatch(/not a list/);
-    expect(() => decode({ t: "null" }, new Proxy({}, {}) as never)).toThrow(TypeError);
+    expect(decodeFailure({ t: "array", v: new Proxy([], {}) }, checks).message).toMatch(/not a list/);
+    expect(() => decode({ t: "null" }, new Proxy({}, {}) as never, checks)).toThrow(TypeError);
     expect(calls).toBe(0);
   });
 

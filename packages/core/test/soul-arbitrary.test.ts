@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import type { SoulCallKind, SoulDocument } from "../src/soul.js";
 import type { TaggedValue } from "../src/tagged.js";
-import { arbitrarySoul } from "./arbitraries.js";
+import { arbitrarySoul, SRI_DIGEST_BYTES } from "./arbitraries.js";
 
 // Instance_Ids and Value_Table keys anywhere inside a Tagged_Value.
 function collect(value: TaggedValue, ids: Set<string>, keys: Set<string>): void {
@@ -40,18 +40,25 @@ function checkSoul(soul: SoulDocument): void {
   });
   for (const key of tableKeys) expect(soul.valueTable[key]).toBeDefined();
   expect(Object.keys(soul.valueTable).length).toBeGreaterThan(0);
-  expect(soul.integrity).toMatch(/^sha512-/);
+  // One token whose base64 length matches the design's SRI regex: sha1 28, sha256 44, sha384 64, sha512 88.
+  const [algorithm, digest] = soul.integrity.split("-") as [keyof typeof SRI_DIGEST_BYTES, string];
+  expect(Object.keys(SRI_DIGEST_BYTES)).toContain(algorithm);
+  expect(digest.length).toBe({ sha1: 28, sha256: 44, sha384: 64, sha512: 88 }[algorithm]);
+  expect(Buffer.from(digest, "base64").length).toBe(SRI_DIGEST_BYTES[algorithm]);
   if (soul.source.kind === "ci") expect(soul.source.commit).toMatch(/^[0-9a-f]{40}$/);
 }
 
 test("arbitrarySoul builds well-linked souls with every Soul_Call kind", () => {
   const kinds = new Set<SoulCallKind>();
+  const algorithms = new Set<string>();
   fc.assert(
     fc.property(arbitrarySoul, (soul) => {
       checkSoul(soul);
       for (const call of soul.calls) kinds.add(call.kind);
+      algorithms.add(soul.integrity.split("-")[0] as string);
     }),
     { numRuns: 200 },
   );
   expect([...kinds].sort()).toEqual(["call", "callback", "construct", "get", "method", "set"]);
+  expect([...algorithms].sort()).toEqual(["sha1", "sha256", "sha384", "sha512"]);
 });

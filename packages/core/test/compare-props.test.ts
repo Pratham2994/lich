@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import type { SoulDocument } from "../src/soul.js";
 import { behaviourIdsOf, encode, equalTagged, type TaggedValue, type TError } from "../src/tagged.js";
 import { arbitraryExactValue, arbitrarySoul, arbitraryValue } from "./arbitraries.js";
+import { deepStrictEqualExact } from "./deep-equal.js";
 
 // The checker compares stored souls, so each value goes through JSON on the way.
 function stored(value: unknown): TaggedValue {
@@ -21,10 +22,11 @@ const isObject = (value: unknown): value is object => typeof value === "object" 
 // - a RangeError (stack overflow) on some Maps whose keys hold cycles, when it matches the
 //   keys without regard to order
 // Deep_Equal gives no answer there, so the run is skipped rather than guessed.
+// `deepStrictEqualExact` takes out Node 24's identity check on `Symbol.toStringTag`.
 function deepEqual(a: unknown, b: unknown): boolean {
   let result: boolean | undefined;
   try {
-    result = isDeepStrictEqual(a, b);
+    result = deepStrictEqualExact(a, b);
   } catch (error) {
     if (!(error instanceof TypeError || error instanceof RangeError)) throw error;
   }

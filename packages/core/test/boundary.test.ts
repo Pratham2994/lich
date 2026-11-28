@@ -13,10 +13,6 @@ const srcDir = join(coreDir, "src");
 const entry = join(srcDir, "index.ts");
 
 const FORBIDDEN = new Set(["fs", "net", "http", "https", "child_process", "worker_threads"]);
-const ALLOWED_BUILTINS: Record<string, { file: string; names: string[] }> = {
-  crypto: { file: "src/checksum.ts", names: ["createHash"] },
-  util: { file: "src/tagged.ts", names: ["types"] },
-};
 // Node resolves `exports` with these conditions for an ESM import.
 const CONDITIONS = new Set(["import", "node", "default"]);
 const BUILTINS = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
@@ -239,36 +235,47 @@ describe("the static import graph from src/index.ts", () => {
     expect(bad).toEqual([]);
   });
 
-  test("imports node:crypto only in src/checksum.ts for createHash, and node:util only in src/tagged.ts for types", () => {
-    const others = builtins.filter((use) => !(use.module in ALLOWED_BUILTINS));
-    expect(others).toEqual([]);
-    for (const [module, allowed] of Object.entries(ALLOWED_BUILTINS)) {
-      const uses = builtins.filter((use) => use.module === module);
-      expect(uses).toEqual([{ file: allowed.file, module, names: allowed.names }]);
-    }
-  });
-
-  test("uses the util types binding only as types.isProxy", () => {
-    const source = parse(join(srcDir, "tagged.ts"));
-    const misuses: string[] = [];
-    const visit = (node: ts.Node): void => {
-      if (ts.isIdentifier(node) && node.text === "types") {
-        const parent = node.parent;
-        const inImport = ts.isImportSpecifier(parent);
-        const asIsProxy =
-          ts.isPropertyAccessExpression(parent) &&
-          parent.expression === node &&
-          parent.name.text === "isProxy";
-        if (!inImport && !asIsProxy) misuses.push(parent.getText(source));
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-    expect(misuses).toEqual([]);
+  test("imports no Node built-in module, from src or from typebox (D7)", () => {
+    expect(builtins).toEqual([]);
   });
 });
 
 describe("the src files", () => {
+  // 27.16, Requirements 1.13 and 1.14: every module under src runs in a browser.
+  test("import no node:* module and name no Buffer or process global", () => {
+    const found: string[] = [];
+    const globalNames = new Set(["Buffer", "process"]);
+    const globalObjects = new Set(["globalThis", "global", "window", "self"]);
+    for (const file of srcFiles()) {
+      const source = parse(file);
+      const at = (node: ts.Node, what: string): void => {
+        const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        found.push(`${show(file)}:${String(line)}: ${what}`);
+      };
+      const visit = (node: ts.Node): void => {
+        // Type-only imports count too: a browser build should not depend on Node's types.
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+          node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier)) {
+          const module = builtinName(node.moduleSpecifier.text);
+          if (module !== undefined) at(node, `imports ${node.moduleSpecifier.text}`);
+        }
+        if (ts.isIdentifier(node) && globalNames.has(node.text)) {
+          const parent = node.parent;
+          // `x.Buffer` and `{ Buffer: 1 }` name a property, not the global, unless `x` is the global object.
+          const isMemberName =
+            (ts.isPropertyAccessExpression(parent) && parent.name === node &&
+              !(ts.isIdentifier(parent.expression) && globalObjects.has(parent.expression.text))) ||
+            (ts.isPropertyAssignment(parent) && parent.name === node) ||
+            (ts.isPropertySignature(parent) && parent.name === node);
+          if (!isMemberName) at(node, `names the ${node.text} global`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+    expect(found).toEqual([]);
+  });
+
   test("hold no eval, new Function, dynamic import or typebox/compile", () => {
     const found: string[] = [];
     for (const file of srcFiles()) {

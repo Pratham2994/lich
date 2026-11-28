@@ -11,6 +11,7 @@
 
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { types } from "node:util";
 import { completePending, encode } from "../../packages/core/dist/index.js";
 import type { EncodeResult, PendingHandle, TaggedValue } from "../../packages/core/dist/index.js";
 import urlRegex from "url-regex";
@@ -57,8 +58,14 @@ class Capture {
     this.pkg = pkg;
   }
 
+  // The Node-only checks a recorder passes, so a Proxy is marked and a Buffer keeps its name (D7).
   encode(value: unknown): EncodeResult {
-    return encode(value, { idPrefix: ID_PREFIX, instanceIdFor: this.#instanceIdFor });
+    return encode(value, {
+      idPrefix: ID_PREFIX,
+      instanceIdFor: this.#instanceIdFor,
+      isProxy: types.isProxy,
+      bufferPrototype: Buffer.prototype as object,
+    });
   }
 
   add(label: string, value: unknown): EncodeResult {

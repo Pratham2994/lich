@@ -1,5 +1,5 @@
 // Scan_Result examples for the Format_Validator (Requirements 21.1, 21.3 to 21.8, 21.11 to 21.18,
-// 25.4, 25.5, 27.6).
+// 21.19, 21.20, 25.4, 25.5, 27.6, 27.19).
 import { describe, expect, test } from "vitest";
 import { validateScanResult, type FormatError } from "../src/validate.js";
 type Doc = Record<string, unknown>;
@@ -121,6 +121,24 @@ describe("broken Scan_Results", () => {
       message:
         'Dead_Entry "url-regex" at /dead/0 holds an "advisory" Dead_Reason, but Data_Source "advisories" did not answer, so that check must be not checked',
     });
+  });
+  // 27.19: the "stale" reason at /dead/1/reasons/1 while repo-host was not checked for "request".
+  test("a stale reason with repo-host not checked for the same package is rejected", () => {
+    const notChecked = [...(scan().notChecked as Doc[]), { package: "request", source: "repo-host", reasonKinds: ["archived", "stale"] }];
+    expect(validateScanResult(scan({ notChecked }))).toEqual({
+      valid: false,
+      errors: [
+        {
+          pointer: "/dead/1/reasons/1",
+          message:
+            'Dead_Entry "request" at /dead/1 holds a "stale" Dead_Reason, but the Not_Checked_Entry at /notChecked/1 says Data_Source "repo-host" was not checked for this package',
+        },
+      ],
+    });
+  });
+  test("the same Not_Checked_Entry on another package is accepted", () => {
+    const notChecked = [...(scan().notChecked as Doc[]), { package: "chalk", source: "repo-host", reasonKinds: ["archived", "stale"] }];
+    expect(validateScanResult(scan({ notChecked }))).toEqual(ACCEPTED);
   });
   test("a pulse parsed from 1e400 is rejected", () => {
     const text = JSON.stringify(scan()).replace('"pulse":0.8', '"pulse":1e400');

@@ -71,7 +71,7 @@ graph TD
 
   gen[scripts/gen-schema.ts<br/>dev only, writes files] --> defs
   gen --> schema[schema/*.json<br/>committed]
-  checksum --> crypto[node:crypto hash only]
+  checksum --> sha[src/sha256.ts<br/>plain FIPS 180-4 sha256]
 ```
 
 Two files sit outside the runtime API and never ship in the browser bundle:
@@ -79,19 +79,58 @@ Two files sit outside the runtime API and never ship in the browser bundle:
 - `scripts/gen-schema.ts` reads the definitions in `src/schema-defs.ts` and writes the five files in `schema/`. It runs by hand or in CI, uses `node:fs`, and is excluded from `tsconfig.build.json` (whose `rootDir` is `src`). It is not part of the Public_API.
 - The fixture capture script lives in the repo's top-level `fixtures/` folder, outside the package, per O19, so `@lich/core` gets no extra dev dependencies from the real packages it records.
 
-`schema-defs.ts` is pure data: TypeBox builders return plain objects. It imports nothing with side effects. `checksum.ts` imports `node:crypto` for hashing only. Browser code in `apps/web` imports types from `@lich/core` with `import type`, which `verbatimModuleSyntax` erases, so no runtime file, and in particular no `node:crypto`, reaches the browser bundle (Requirement 1.10, O8).
+`schema-defs.ts` is pure data: TypeBox builders return plain objects. It imports nothing with side effects. `checksum.ts` gets sha256 from `src/sha256.ts`, which is plain TypeScript. Browser code in `apps/web` can import types from `@lich/core` with `import type`, which `verbatimModuleSyntax` erases, so no runtime file reaches the browser bundle (Requirement 1.10, O8). Since D7, a runtime import is also safe: see "Browser safety (D7)".
 
 ### Dependencies (Requirement 1.4)
 
 - **`typebox@1.4.7`**: the schema library. Pure, ESM, no import side effects, one transitive dependency. Used to define each format once and to derive the JSON Schema files and the static types.
-- **`node:crypto`** (built-in): sha256 only, in `checksum.ts`. Hashing changes no global state, touches no file and opens no socket (O8).
-- **`node:util`** (built-in): `types.isProxy` only, in `tagged.ts`, to find a Proxy without running its traps (Requirement 11.2). It is a built-in that only inspects a value and has no side effects.
+No other runtime dependency, and no Node built-in module (D7). `fast-check` is added as a dev dependency for the property tests. The earlier `node:crypto` (sha256) and `node:util` (`types.isProxy`) imports are gone: sha256 is plain code in `src/sha256.ts`, and the Proxy check comes in through `EncodeOptions` (see "Browser safety (D7)").
 
-No other runtime dependency. `fast-check` is added as a dev dependency for the property tests.
+### Browser safety (D7)
+
+Every module under `packages/core/src` runs in a browser (Requirements 1.13, 1.14). None imports a `node:*` module, and none reads the `Buffer` or `process` global. No module in `src/` is Node-only. The Node-only files are `scripts/gen-schema.ts` (it uses `node:fs`) and the files in `test/`.
+
+**sha256.** sha256 sits behind one small internal interface in its own module:
+
+```ts
+// src/sha256.ts. Internal: not exported from src/index.ts (Requirement 1.12).
+// Lower-case hex sha256 of the UTF-8 bytes of `text`.
+export function sha256Hex(text: string): string;
+```
+
+It is a plain TypeScript implementation of sha256 from FIPS 180-4, run over the bytes that `new TextEncoder().encode(text)` gives. It keeps no state between calls and changes no global, so it has no side effects (Requirement 1.5, O8). `checksum.ts` and `soul.ts` import it from `./sha256.js`. A property test checks it against `createHash("sha256")` from `node:crypto` (Property 33).
+
+**`tagged.ts`.** The import of `types` from `node:util` is replaced with plain checks: `Object.prototype.toString`, `instanceof` and `ArrayBuffer.isView`. These are taken once at load, as the built-in getters already are. Two checks need Node, so the caller passes them in `EncodeOptions` (Requirements 5.9, 5.10, 11.5, 11.11):
+
+- `isProxy`: the recorder passes `types.isProxy` from `node:util`. With it, `encode` checks each object with `isProxy` before any other read, as before, so no trap runs. Without it, `encode` cannot tell a Proxy from its target, and `Object.prototype.toString` and `instanceof` run the Proxy's `get` and `getPrototypeOf` traps. Browser code only decodes and compares, so it does not need the check.
+- `bufferPrototype`: the recorder passes `Buffer.prototype`. With it, a Uint8Array whose prototype is exactly that object is encoded with `sub: "Buffer"`. Without it, a Node Buffer is encoded with `sub: "Uint8Array"`.
+
+`decode` takes the same two checks as an optional third argument, `decode(tagged, table?, options?)` with `options` of type `Pick<EncodeOptions, "isProxy" | "bufferPrototype">`. With `isProxy`, `decode` rejects a Proxy in its input before reading it. With `bufferPrototype`, a binary with `sub: "Buffer"` decodes to a Uint8Array with that prototype. Without `bufferPrototype`, decoding `sub: "Buffer"` throws a `DecodeError`, since plain code cannot make a Buffer.
+
+**`soul.ts`.** `internLargeValues` measures canonical JSON with `new TextEncoder().encode(text).length`, in place of `Buffer.byteLength(text, "utf8")`. Both count UTF-8 bytes, and both turn a lone surrogate half into the 3-byte replacement character, so the threshold rule gives the same result.
+
+**Test.** One test reads every file under `packages/core/src` and fails, naming the file and line, when a file imports a `node:*` module or names the `Buffer` or `process` global (Requirement 27.16).
 
 ## Components and Interfaces
 
-All signatures below are the Public_API, re-exported from `src/index.ts`. No signature uses `any` (Requirement 1.8).
+All signatures below are the Public_API, re-exported from `src/index.ts`, except where a block says it is internal. No signature uses `any` (Requirement 1.8).
+
+### Public_API additions and internals (D9)
+
+The PR #3 review added these exports to `src/index.ts` (Requirement 1.11):
+
+```ts
+// src/scan.ts. The Dead_Reason kinds whose check depends on each Data_Source (21.14).
+export const REASON_KINDS_BY_SOURCE: Readonly<Record<DataSource, readonly DeadReasonKind[]>>;
+
+// src/afterlife.ts. True when `name` is a valid npm package name.
+export function isValidPackageName(name: string): boolean;
+
+// src/report.ts. Sub-types of ProofReport, each the Static type of its TypeBox definition.
+export type { ReportTotals, Seed, ReportDiff, Verdict, DeadReasonEntry };
+```
+
+`sha256Hex` (`src/sha256.ts`) and `VALUE_TABLE_THRESHOLD` (`src/tagged.ts`) stay internal: other modules in `src/` import them, and `src/index.ts` does not export them (Requirement 1.12). The Public_API test lists every export of `src/index.ts` and fails when the list differs from the expected one.
 
 ### Tagged codec and comparator (`src/tagged.ts`)
 
@@ -107,6 +146,9 @@ export interface EncodeOptions {
   readonly idPrefix?: string;   // defaults to ""; used by the default Callback_Ids
   readonly callbackIdFor?: (fn: (...args: never[]) => unknown) => string;
   readonly instanceIdFor?: (obj: object) => string | undefined;
+  // Node-only checks, passed in by the recorder so src/ needs no node:* import (D7).
+  readonly isProxy?: (value: object) => boolean; // types.isProxy from node:util (11.5, 11.11)
+  readonly bufferPrototype?: object;             // Buffer.prototype (5.9, 5.10)
 }
 
 export function encode(value: unknown, options?: EncodeOptions): EncodeResult;
@@ -130,7 +172,27 @@ export type PendingEvent =
 
 export function completePending(handle: PendingHandle, event: PendingEvent): void;
 
-export function decode(tagged: TaggedValue, table?: ValueTable): unknown;
+// The same Node-only checks as encode, passed in by the caller (D7).
+export function decode(
+  tagged: TaggedValue,
+  table?: ValueTable,
+  options?: Pick<EncodeOptions, "isProxy" | "bufferPrototype">,
+): unknown;
+
+// Callers branch on the class and read `pointer` instead of parsing the message (12.3).
+export class DecodeError extends Error {
+  override readonly name = "DecodeError";
+  readonly pointer: string;
+  constructor(message: string, pointer: string) {
+    super(`${message} at ${pointer === "" ? "the root" : pointer}`);
+    this.pointer = pointer;
+  }
+}
+
+// Callers branch on the class instead of parsing the message.
+export class PendingError extends Error {
+  override readonly name = "PendingError";
+}
 
 export interface EqualOptions {
   readonly behaviourIds?: ReadonlySet<string>;
@@ -148,11 +210,19 @@ export function behaviourIdsOf(soul: SoulDocument, position: number): ReadonlySe
 
 **Ids.** When `callbackIdFor` is absent, `encode` gives functions the Callback_Ids `<idPrefix>cb0`, `<idPrefix>cb1` and so on, in first-reach order. This counter starts again on each `encode` call. So a caller that encodes several values into one soul must pass `callbackIdFor` or a different `idPrefix` on each call, or two functions can get the same id (Requirement 8.6). An object gets an `instanceId` only when `instanceIdFor` returns a string for it. The recorder supplies both functions, so it controls uniqueness across calls, processes and test files (Requirements 8.5 to 8.7).
 
-**Completing pending parts.** `completePending` updates the handle's node in place inside `EncodeResult.value`, which is plain JSON the caller owns. A `fulfilled` or `rejected` event sets the promise's `state` and its Settlement_Position `at`. A `yield` event appends one entry to the iterator's `yields`. An `end` event sets the iterator's `end`. Each event carries its own Settlement_Position (Requirement 7.7). The event's value is already a Tagged_Value: the recorder encodes it with `encode` and keeps any new handles that call returns. `completePending` throws a named error when the event does not fit the handle's kind, or when the node has already settled or ended. The recorder completes every handle before it calls `internLargeValues`.
+**Completing pending parts.** `completePending` updates the handle's node in place inside `EncodeResult.value`, which is plain JSON the caller owns. A `fulfilled` or `rejected` event sets the promise's `state` and its Settlement_Position `at`. A `yield` event appends one entry to the iterator's `yields`. An `end` event sets the iterator's `end`. Each event carries its own Settlement_Position (Requirement 7.7). The event's value is already a Tagged_Value: the recorder encodes it with `encode` and keeps any new handles that call returns. `completePending` throws a `PendingError` when the handle did not come from `encode`, when `at` is not a Settlement_Position, when the event does not fit the handle's kind, or when the node has already settled or ended. The recorder completes every handle before it calls `internLargeValues`.
 
 ### Checksum (`src/checksum.ts`)
 
 ```ts
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | readonly JsonValue[]
+  | { readonly [key: string]: JsonValue };
+
 // RFC 8785 canonical JSON of any JSON value, built iteratively.
 export function canonicalJson(value: JsonValue): string;
 
@@ -250,6 +320,16 @@ Each validator walks the document iteratively, checks the shape against the form
 - a soul entry whose `projectId` does not match `PROJECT_ID_PATTERN` (18.2).
 
 Each message names what the requirement asks for: both fields, the safety check, or the advisory and the input.
+
+**Integrity rule (D8).** `validateSoul` accepts an `integrity` field that is exactly one npm-style Subresource Integrity token, with the base64 length that the algorithm's digest gives:
+
+```ts
+const SRI = /^(?:sha1-[A-Za-z0-9+/]{27}=|sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)$/u;
+```
+
+A list of tokens separated by spaces is rejected, with a message at `/integrity` that says to keep only the strongest hash, in the order sha512, sha384, sha256, sha1 (Requirements 15.11 to 15.13). The recorder reads the lockfile and keeps the strongest hash before it writes the soul (15.12). The Core_Package only checks the result.
+
+**Not checked rule (D10).** `validateScanResult` adds this rule. For each Not_Checked_Entry with package `p` and source `s`, the Dead_Entry for `p`, when there is one, holds no Dead_Reason whose kind is in `REASON_KINDS_BY_SOURCE[s]`. Each breach gives one error at the Dead_Reason's JSON Pointer, and the message names the Dead_Entry, the Dead_Reason kind and the Data_Source (Requirements 21.19, 21.20).
 
 ### Schema set (`schema/*.json`) and definitions (`src/schema-defs.ts`)
 
@@ -402,6 +482,8 @@ export type ValueTable = Record<string, TaggedValue>; // sha256 hex -> value
 
 A value nested inside another large value is handled innermost first. The walk interns the children of a node before it measures the node, so the node is measured with its large children already replaced by `tableRef`s. If the node is still 1,024 bytes or more, it is interned too. A table entry can therefore hold `tableRef`s. This keeps one rule for every Tagged_Value, and a 10 KB string nested in different objects is still stored once. `decode` puts the stored value back in place, so the Reference_Ids inside it still resolve.
 
+`internLargeValues` writes each Instance_State member back with `Object.defineProperty` (a data property that is writable, enumerable and configurable), as `tagged.ts` does for decoded keys. So a member named `__proto__` is written as an own key and does not run the `Object.prototype.__proto__` setter, which would change the state object's prototype and drop the member.
+
 `internLargeValues` does not update `checksum`. The recorder sets it with `soulChecksum` on the interned soul, so the checksum covers the interned form.
 
 #### Depth limit
@@ -421,7 +503,7 @@ The Depth_Limit is 1,000 levels, the minimum Requirement 11 allows. Below it, a 
 - **function**: a function with the recorded `name` and `length` that throws an error naming the Callback_Id when called (6.5).
 - **promise**: a promise in the recorded state; a rejected one is pre-handled so it raises no `unhandledRejection` (7.4).
 - **iterator**: an iterator of the same kind that yields the recorded values then ends the recorded way (7.5).
-- **class instance**: a Stand_In holding `className` and the decoded own fields (9.4).
+- **class instance**: a Stand_In holding `className` and the decoded own fields (9.4). `decodeClass` builds a new stand-in class for each decoded instance, so two instances of one class in a value have different prototypes after decode. Nothing may rely on `instanceof` or prototype identity after decode. The checker compares Tagged_Values, where both instances carry the same `className`.
 - **plain-object accessor**: an own accessor key decodes to an accessor whose getter throws. Re-encoding sees an accessor again, so the Tagged_Value round-trips (see Open point 4).
 
 Every Stand_In re-encodes to a Tagged_Value that `equalTagged` treats as equal to the first encoding (Requirement 13.2), and a Redacted_Marker re-encodes byte-for-byte (13.5).
@@ -481,7 +563,7 @@ export interface SoulDocument {
   formatVersion: 1;
   package: string;
   version: string;          // exact installed version
-  integrity: string;        // Subresource Integrity, required (15.1, O13)
+  integrity: string;        // one SRI token: sha1, sha256, sha384 or sha512 (15.1, 15.11 to 15.13, O13, D8)
   env: SoulEnvironment;
   source: SoulSource;
   mocked: boolean;          // (15.5)
@@ -753,7 +835,7 @@ export interface ScanResult {
 }
 ```
 
-The design maps Dead_Reason kinds to Data_Sources (Requirement 21.14): `advisory` depends on `advisories`; `deprecated` and `stale`'s last release on `npm`; `archived` and `stale`'s last commit on `repo-host`; `replaceable` on `replacements`; `node-incompatible` on no external source (computed locally). When a source did not answer, every dependent check counts as `not checked`, distinct from a check that ran and found nothing (21.15, 21.17).
+The design maps Dead_Reason kinds to Data_Sources (Requirement 21.14): `advisory` depends on `advisories`; `deprecated` and `stale`'s last release on `npm`; `archived` and `stale`'s last commit on `repo-host`; `replaceable` on `replacements`; `node-incompatible` on no external source (computed locally). When a source did not answer, every dependent check counts as `not checked`, distinct from a check that ran and found nothing (21.15, 21.17). `REASON_KINDS_BY_SOURCE` in `src/scan.ts` holds this map, and the Public_API exports it (1.11). A Dead_Entry holds no Dead_Reason whose kind the map lists for a source that a Not_Checked_Entry names for the same package (21.19, 21.20). Because `stale` is listed under both `npm` and `repo-host`, a Not_Checked_Entry for either source rules out a `stale` reason for that package.
 
 ### Catalogue
 
@@ -881,7 +963,7 @@ For all values nested to or beyond the Depth_Limit, `encode` and `decode` finish
 
 ### Property 13: Proxies and unknown types become unsupported markers without running
 
-For all Proxies, `encode` returns an Unsupported_Marker with payload `Proxy` and runs no trap; for all values with no Kind in Requirements 3 to 10, `encode` returns an Unsupported_Marker naming the type.
+For all Proxies, `encode` with the `isProxy` option set to `types.isProxy` returns an Unsupported_Marker with payload `Proxy` and runs no trap; for all values with no Kind in Requirements 3 to 10, `encode` returns an Unsupported_Marker naming the type.
 
 **Validates: Requirements 11.1, 11.2, 11.5**
 
@@ -994,14 +1076,32 @@ For all shallow documents in a generated corpus, the hand-written Format_Validat
 
 **Validates: Requirements 25.3, 25.4, 25.5**
 
+### Property 31: Not checked sources give no reasons
+
+For all Scan_Results, `validateScanResult` reports a breach exactly when some Not_Checked_Entry names a package `p` and a source `s` and the Dead_Entry for `p` holds a Dead_Reason whose kind is in `REASON_KINDS_BY_SOURCE[s]`. Each breach gives one error whose pointer is that Dead_Reason and whose message names the Dead_Entry, the kind and the source.
+
+**Validates: Requirements 21.19, 21.20**
+
+### Property 32: Integrity is one allowed token
+
+For all strings `i`, `validateSoul` accepts a soul whose `integrity` is `i` exactly when `i` is one Subresource Integrity token made with `sha1`, `sha256`, `sha384` or `sha512`, with the base64 length and padding of that algorithm's digest. Otherwise, including when `i` holds two or more tokens, it gives an error at `/integrity`.
+
+**Validates: Requirements 15.11, 15.12, 15.13**
+
+### Property 33: Plain sha256 matches node:crypto
+
+For all strings `s`, including lone surrogate halves, astral characters and UTF-8 lengths on each side of the 55, 56 and 64 byte block boundaries, `sha256Hex(s)` equals `createHash("sha256").update(s, "utf8").digest("hex")`.
+
+**Validates: Requirements 1.5, 27.17**
+
 ## Error Handling
 
 The package throws only for programming errors and malformed input, never for a value it is asked to record. Anything it cannot record faithfully becomes an Unsupported_Marker or a Redacted_Marker, and the soul carries a Not_Provable_Entry (Requirements 11.1, 11.6, 11.10).
 
-- **`encode`** never throws on a hostile value. A part that throws when read, a part below the Depth_Limit, a Proxy and an unknown type each become an Unsupported_Marker (Requirements 11.1 to 11.5). The caller finds the markers and adds Not_Provable_Entries.
+- **`encode`** never throws on a hostile value. A part that throws when read, a part below the Depth_Limit, a Proxy and an unknown type each become an Unsupported_Marker (Requirements 11.1 to 11.5). A Proxy is found only when the caller passes `isProxy` (11.5, 11.11). The caller finds the markers and adds Not_Provable_Entries.
 - **`decode`** throws a typed error with a JSON Pointer for an invalid Tagged_Value (12.3), for an undefined Reference_Id naming the id (12.4), for an unknown Kind naming the Kind and its path (12.5) and for a missing Value_Table key naming the key (10.6). It never runs code from the input and never changes a prototype (12.1, 12.2).
 - **Afterlife path functions** throw a named error for an invalid npm package name (23.7) and for an empty or unsafe project id (23.8).
-- **The Format_Validator** does not throw on a bad document. It returns `{ valid: false, errors }`, each error carrying a JSON Pointer and a message, so a caller can report every problem at once (25.5). It rejects a missing integrity hash (15.9), an unsupported Format_Version naming the version found and the versions supported (26.2), a lone `replaceable` reason (21.18) and every Proof_Report rule listed under "Format validator", including a slow-input advisory whose `timingTolerance` is missing, not finite or below 1 (20.10).
+- **The Format_Validator** does not throw on a bad document. It returns `{ valid: false, errors }`, each error carrying a JSON Pointer and a message, so a caller can report every problem at once (25.5). It rejects a missing integrity hash (15.9), an integrity that is not one allowed token (15.13), a Dead_Reason from a source that a Not_Checked_Entry names for the same package (21.20), an unsupported Format_Version naming the version found and the versions supported (26.2), a lone `replaceable` reason (21.18) and every Proof_Report rule listed under "Format validator", including a slow-input advisory whose `timingTolerance` is missing, not finite or below 1 (20.10).
 
 Error types are a small set exported from the package (for example `DecodeError`, `InvalidNameError`) so callers can branch on them without matching message text.
 
@@ -1013,10 +1113,10 @@ Tests live in `packages/core/test/`, end in `.test.ts`, and run under the root `
 
 Property-based testing applies here because the codec, comparator, checksum and name mapping are pure functions with strong "for all inputs" properties over a large input space. The library is **`fast-check@4.11.0`**, added as a dev dependency. The design does not implement property testing by hand.
 
-- Each of Properties 1 to 30 is one property test, configured with at least 1,000 runs (`{ numRuns: 1000 }`), meeting Requirement 27.3.
+- Each of Properties 1 to 33 is one property test, configured with at least 1,000 runs (`{ numRuns: 1000 }`), meeting Requirement 27.3.
 - Each test carries a comment tag: `// Feature: core-contracts, Property N: <property text>`.
 - A shared `arbitraryValue` generator produces random nested values mixing every Kind, including the edge cases the prework pulled out: sparse-array holes, null-prototype objects, non-enumerable properties, the keys `__proto__`/`constructor`/`prototype`, lone surrogate halves, null characters, NaN, Infinity, -0, subnormal numbers, large bigints, shared references and cycles (Requirements 27.3, 27.9).
-- A `arbitrarySoul`, `arbitraryProofReport` and `arbitraryScanResult` generator drive Properties 20 to 23 and 27 to 29. `arbitraryProofReport` draws tolerances of at least 1 (including exactly 1), Slow_Cases on the exact `newMs === oldMs * timingTolerance` boundary, `oldGrowth` independent of `growth`, and soul entries with and without a `projectId`.
+- A `arbitrarySoul`, `arbitraryProofReport` and `arbitraryScanResult` generator drive Properties 20 to 23, 27 to 29, 31 and 32. A valid `arbitraryScanResult` obeys the not checked rule: it draws no Dead_Reason whose kind `REASON_KINDS_BY_SOURCE` lists for a source that one of its Not_Checked_Entries names for the same package. `arbitrarySoul` draws its integrity from all four algorithms. `arbitraryProofReport` draws tolerances of at least 1 (including exactly 1), Slow_Cases on the exact `newMs === oldMs * timingTolerance` boundary, `oldGrowth` independent of `growth`, and soul entries with and without a `projectId`.
 - A `arbitraryNpmName` generator (unscoped, scoped, mixed-case, device words) drives Properties 24 to 26 (Requirement 27.8).
 
 ### Example and edge-case tests
@@ -1032,11 +1132,18 @@ Property-based testing applies here because the codec, comparator, checksum and 
 - A Proof_Report with verdict `pass` and a Slow_Case exactly on the boundary (`oldMs: 100`, `timingTolerance: 1.5`, `newMs: 150`), accepted, and the same report with `newMs: 150.001`, rejected with the Requirement 20.7 message. A tolerance of exactly 1 with `newMs` equal to `oldMs` is also accepted (20.7, 18.18).
 - A soul entry with `projectId: "acme-shop"` and one with no `projectId`, both accepted, and one with `projectId: "Acme/Shop"`, rejected with a JSON Pointer to the field (18.2).
 - A test that no `src` module imports `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` or `node:worker_threads` (27.10, Requirement 1.2). It reads the built dependency graph, so it also catches a transitive import.
+- A test that no file under `src` imports any `node:*` module or names the `Buffer` or `process` global (27.16, Requirements 1.13, 1.14).
+- The Public_API test: the export list of `src/index.ts` includes `REASON_KINDS_BY_SOURCE`, `isValidPackageName`, `ReportTotals`, `Seed`, `ReportDiff`, `Verdict` and `DeadReasonEntry`, and leaves out `sha256Hex` and `VALUE_TABLE_THRESHOLD` (1.11, 1.12).
+- `Buffer.from("ab")` encoded with `bufferPrototype: Buffer.prototype` gives `sub: "Buffer"`, and with no options gives `sub: "Uint8Array"` (5.9, 5.10). A Proxy over a plain object encoded with no `isProxy` gives an object Tagged_Value (11.11).
+- A soul with one `sha1-` integrity token, accepted, and one whose integrity holds a `sha512-` and a `sha1-` token, rejected at `/integrity` (27.18).
+- A Scan_Result with a `stale` Dead_Reason and a Not_Checked_Entry for `repo-host` on the same package, rejected, and the same result with the Not_Checked_Entry on another package, accepted (27.19).
+- `internLargeValues` on a soul whose Instance_State has a member named `__proto__` holding a value over the threshold: the result keeps `__proto__` as an own key holding a `tableRef`, and the state object's prototype is unchanged.
 
 ### Checksum and cross-platform tests
 
 - Property 22 and 23 cover stability and sensitivity (27.7).
 - One test pins the checksum of a fixed soul fixture to a known hex value. CI runs it on Ubuntu with Node 22 and Node 24; it is run by hand on Windows and macOS until those join CI (27.7, O20).
+- The full Core_Package test suite passes on Node 22 and on Node 24, the Supported_Node versions (Requirement 1.15). The CI matrix runs both.
 
 ### Schema drift and agreement
 
@@ -1052,7 +1159,11 @@ Property-based testing applies here because the codec, comparator, checksum and 
 - **D1 library**: `typebox@1.4.7`, used to define each format once and derive the TS types (`Static`) and the JSON Schema files. Validation at runtime is a hand-written iterative walk, cross-checked against the library in a test, because the library's validator overflows the stack well below the Depth_Limit.
 - **Schema files**: produced by `scripts/gen-schema.ts` (dev only) and guarded by a drift test. The Format_Validator is exported.
 - **Canonical_Form**: RFC 8785 (JCS), implemented iteratively in `src/checksum.ts` with no dependency.
-- **sha256 source**: `node:crypto` hash only, confirmed side-effect free; reached by Node consumers, erased for the browser by type-only import (O8).
+- **sha256 source**: plain FIPS 180-4 code in `src/sha256.ts`, checked against `node:crypto` in a property test (O8, D7).
+- **Browser safety (D7)**: no `node:*` import and no `Buffer` or `process` global in `src/`. The Proxy check and the Buffer prototype come in through `EncodeOptions` and the same two fields of `decode`'s options.
+- **Integrity (D8)**: one SRI token of sha1, sha256, sha384 or sha512. The recorder keeps the strongest.
+- **Public_API (D9)**: adds `REASON_KINDS_BY_SOURCE`, `isValidPackageName` and five report sub-types; `sha256Hex` and `VALUE_TABLE_THRESHOLD` stay internal.
+- **Not checked rule (D10)**: checked by `validateScanResult` with `REASON_KINDS_BY_SOURCE`.
 - **Depth_Limit**: 1,000 levels.
 - **Value_Table threshold**: a Tagged_Value whose canonical form is 1,024 bytes or more.
 - **Instance_State per kind**: RegExp `{ lastIndex }`, Date `{ time }`, generic class instance or builder a snapshot of own enumerable data fields, otherwise `{}`.
@@ -1070,3 +1181,8 @@ These points were raised during review. The design handles each within the appro
 **Open point 1. Pairing ids across runs.** The old soul and a new run use different Instance_Id and Callback_Id strings, and Requirement 14.6 compares function references by Callback_Id. This is consistent within one soul. Across the old soul and the new run, the checker replays the *recorded* calls and drives the new version with the recorded ids (it passes Stand_In callbacks that carry the recorded Callback_Id), so the ids match by construction and no pairing step is needed. The core provides id-equality comparison and `behaviourIdsOf`; the choice of when to pass Behaviour_Ids and how to drive the replay is left to the checker (Requirement 14.17). No requirement change. If a future checker needs to compare two independently recorded souls, it should pair ids by first-appearance order; that belongs in the checker spec.
 
 **Open point 4. Plain-object accessors cannot round-trip exactly.** Requirement 4.6 records an own accessor with no value and leaves the getter uncalled, so `decode` cannot restore a live getter. The design treats an accessor as a Stand_In: `decode` recreates the key as an accessor whose getter throws, so re-encoding sees an accessor again and the Tagged_Value round-trips under Requirement 13.2. An object that holds an accessor is therefore not "built only from Exact_Kinds", so it is outside the exact round-trip property (Property 1, Requirement 13.1) and inside the re-encode property (Property 5, Requirement 13.2). This is consistent with the requirements and needs no change.
+
+## Known limits
+
+- `internLargeValues` re-serialises each subtree at every ancestor, so its cost is about nodes times depth. This is fine for today's souls; revisit it for souls of 12,000 calls.
+- `decodeRegExp` builds any pattern a soul carries, including a slow one, so the checker spec (R3) needs a per-call timeout on replay.

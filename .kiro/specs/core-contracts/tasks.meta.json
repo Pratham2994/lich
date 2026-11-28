@@ -1764,6 +1764,132 @@
         "chatSessionId": "sess_a57141c8-aee4-43ab-bf85-73ad2ce51a62",
         "timestamp": 1795801127204
       }
+    ],
+    "17.1 Reproduce and fix the five Node 24 property-test failures": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260342
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852276972
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852877154
+      }
+    ],
+    "17.2 Make the Core_Package browser-safe": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260499
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852877349
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795853984668
+      }
+    ],
+    "17.3 Write Instance_State members with `Object.defineProperty` in `internLargeValues`": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260567
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795853990603
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795854264772
+      }
+    ],
+    "17.4 Accept `sha1-` integrity and keep one, the strongest, hash": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260616
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852877424
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795853984812
+      }
+    ],
+    "17.5 Export the review additions and keep two names internal": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260669
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795853991589
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795854264855
+      }
+    ],
+    "17.6 Add the not checked rule to `validateScanResult`": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260721
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795853992423
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795854265211
+      }
+    ],
+    "17.7 Checkpoint: run the root checks on Node 22 and Node 24": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795852260772
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795854271041
+      },
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795855020474
+      }
+    ],
+    "17. Apply the PR #3 review": [
+      {
+        "executionId": "b7373a15-63a3-4f4c-b5df-d9f0f101a388",
+        "chatSessionId": "sess_97d080e5-9d74-4c3c-ba2c-ed4a2191dd5a",
+        "timestamp": 1795855020575
+      }
     ]
   }
 }

@@ -568,6 +568,53 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
   - Tick every task in this file.
   - _Requirements: 1.1, 1.2, 1.4, 1.5, 12.1, 27.1_
 
+- [x] 17. Apply the PR #3 review
+  - [x] 17.1 Reproduce and fix the five Node 24 property-test failures
+    - Run the core tests on Node 24 and reproduce the five failures: in `test/tagged-props.test.ts`, "Property 1: exact round trip" and "a tableRef decodes to the value stored under its key"; in `test/compare-props.test.ts`, the three Property 15 tests. Keep the seed and the shortest counterexample of each.
+    - Find the cause in one of: the arbitraries in `test/arbitraries.ts`, a copy helper (`copyValue`, `stored`, `structuredClone`), the oracle `isDeepStrictEqual`, or the codec. State the cause and how it was confirmed.
+    - Fix the cause. Do not lower `numRuns`, narrow a generator to skip the failing input, or loosen an assertion.
+    - Check the five tests pass on Node 22 and Node 24.
+    - _Requirements: 1.15, 13.1, 10.5, 14.2, 27.3_
+
+  - [x] 17.2 Make the Core_Package browser-safe
+    - Add `src/sha256.ts` with `sha256Hex(text: string): string`, a plain TypeScript FIPS 180-4 sha256 over `new TextEncoder().encode(text)`. Move `checksum.ts` and `soul.ts` to it and remove `node:crypto` from `src/`.
+    - Write the property test for Property 33 against `createHash("sha256")` from `node:crypto`.
+    - In `src/tagged.ts`, remove the `node:util` import and the read of the `Buffer` global. Add `isProxy` and `bufferPrototype` to `EncodeOptions`, as the design's "Browser safety (D7)" section gives, and use plain checks (`Object.prototype.toString`, `instanceof`, `ArrayBuffer.isView`) for the rest.
+    - Pass `isProxy: types.isProxy` in the Proxy property test (Property 13), and `bufferPrototype: Buffer.prototype` where a test expects `sub: "Buffer"`. Update `fixtures/capture/capture.ts` to pass both.
+    - Add the examples for 5.9, 5.10 and 11.11 from the design's Testing Strategy.
+    - In `src/soul.ts`, measure canonical JSON with `new TextEncoder().encode(text).length` in place of `Buffer.byteLength`.
+    - In `test/boundary.test.ts`, replace the check that allows `node:crypto` in `checksum.ts` and `node:util` in `tagged.ts` with a test that no file under `src` imports a `node:*` module or names the `Buffer` or `process` global, naming the file and line.
+    - _Requirements: 1.5, 1.13, 1.14, 5.9, 5.10, 11.5, 11.11, 27.16, 27.17_
+
+  - [x] 17.3 Write Instance_State members with `Object.defineProperty` in `internLargeValues`
+    - In `src/soul.ts`, write each state member back with `Object.defineProperty` (writable, enumerable, configurable data property), so a member named `__proto__` stays an own key.
+    - Add a test: a soul whose Instance_State has a `__proto__` member over the Value_Table threshold keeps `__proto__` as an own key holding a `tableRef`, and the state object's prototype is unchanged.
+    - _Requirements: 10.3, 12.2_
+
+  - [x] 17.4 Accept `sha1-` integrity and keep one, the strongest, hash
+    - In `src/validate.ts`, accept exactly one SRI token of `sha1`, `sha256`, `sha384` or `sha512`, and reject a list of tokens with the `/integrity` message from the design.
+    - Update the integrity definition in `src/schema-defs.ts` to match, regenerate the files in `schema/` with `scripts/gen-schema.ts`, and check the drift test passes.
+    - Draw integrity from all four algorithms in `arbitrarySoul`.
+    - Write the property test for Property 32 and the examples for 27.18.
+    - _Requirements: 15.11, 15.12, 15.13, 25.6, 27.18_
+
+  - [x] 17.5 Export the review additions and keep two names internal
+    - Export `REASON_KINDS_BY_SOURCE`, `isValidPackageName` and the types `ReportTotals`, `Seed`, `ReportDiff`, `Verdict` and `DeadReasonEntry` from `src/index.ts`.
+    - Keep `sha256Hex` and `VALUE_TABLE_THRESHOLD` out of `src/index.ts`.
+    - Update the Public_API test in `test/index.test.ts` and the type-only import file under `test/` to list the new names and to check that the two internal names are absent.
+    - _Requirements: 1.6, 1.10, 1.11, 1.12_
+
+  - [x] 17.6 Add the not checked rule to `validateScanResult`
+    - Reject a Dead_Reason whose kind `REASON_KINDS_BY_SOURCE` lists for a source that a Not_Checked_Entry names for the same package, with one error per breach at the Dead_Reason's JSON Pointer, naming the Dead_Entry, the kind and the source.
+    - Fix `arbitraryScanResult` and any other test generator so that the valid Scan_Results it draws obey the rule.
+    - Write the property test for Property 31 and the examples for 27.19.
+    - _Requirements: 21.19, 21.20, 27.19_
+
+  - [x] 17.7 Checkpoint: run the root checks on Node 22 and Node 24
+    - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root on Node 22 and again on Node 24, and fix what fails.
+    - Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 1.15, 27.1_
+
 ## Notes
 
 - No sub-task is optional, because the design marks no test as optional.
@@ -629,7 +676,11 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
     { "id": 47, "tasks": ["13.2", "14.1"] },
     { "id": 48, "tasks": ["14.2"] },
     { "id": 49, "tasks": ["15"] },
-    { "id": 50, "tasks": ["16"] }
+    { "id": 50, "tasks": ["16"] },
+    { "id": 51, "tasks": ["17.1"] },
+    { "id": 52, "tasks": ["17.2", "17.4"] },
+    { "id": 53, "tasks": ["17.3", "17.5", "17.6"] },
+    { "id": 54, "tasks": ["17.7"] }
   ]
 }
 ```

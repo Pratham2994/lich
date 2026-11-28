@@ -1,7 +1,9 @@
 // Canonical_Form and the soul checksum (Requirement 17).
-// Only `createHash` is used from `node:crypto`: hashing has no side effects (1.5, O8).
-import { createHash } from "node:crypto";
+import { sha256Hex } from "./sha256.js";
 import type { SoulDocument } from "./soul.js";
+
+// Kept here as well, so code that took sha256Hex from this module still finds it.
+export { sha256Hex };
 
 export type JsonValue =
   | null
@@ -77,12 +79,6 @@ export function canonicalJson(value: JsonValue): string {
     for (let i = work.length - 1; i >= 0; i--) stack.push(work[i] as Work);
   }
   return parts.join("");
-}
-
-// The lower-case hex sha256 of the UTF-8 bytes of a text. Kept here so `node:crypto` is
-// imported in one file only (O8).
-export function sha256Hex(text: string): string {
-  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 // The lower-case hex sha256 of the soul's Canonical_Form without its `checksum` field (O2).

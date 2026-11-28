@@ -2,8 +2,6 @@
 // The union is hand-written because a recursive TypeBox `Static` type costs
 // seconds of type-checking; `schema-defs.ts` points its schema at these types.
 
-// Approved in the design for this one check: it finds a Proxy without running a trap (11.5).
-import { types } from "node:util";
 import type { SoulDocument } from "./soul.js";
 
 export type TaggedValue =
@@ -137,6 +135,10 @@ export interface EncodeOptions {
   // `never[]` parameters accept every function type without the unsafe `Function` type.
   readonly callbackIdFor?: (fn: (...args: never[]) => unknown) => string;
   readonly instanceIdFor?: (obj: object) => string | undefined;
+  // Node-only checks, passed in by the recorder so no module in src/ imports node:* (D7).
+  // Plain code cannot tell a Proxy from its target without running a trap.
+  readonly isProxy?: (value: object) => boolean; // types.isProxy from node:util (11.5, 11.11)
+  readonly bufferPrototype?: object;             // Buffer.prototype (5.9, 5.10)
 }
 
 // The caller sees only these fields. The link to the node is internal.
@@ -272,6 +274,8 @@ interface EncodeContext {
   readonly freshFunctions: TFunction[];
   readonly usedCallbackIds: Set<string>;
   readonly idSpace: IdSpace;
+  readonly isProxy: (value: object) => boolean;
+  readonly bufferPrototype: object | undefined;
 }
 
 // Each Stand_In that `decode` makes for a function, a promise, an iterator or a marker, mapped
@@ -299,15 +303,15 @@ const iteratorProto = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iter
 // %AsyncGeneratorPrototype% sits between a generator's own prototype and %AsyncIteratorPrototype%.
 const asyncIteratorProto = Object.getPrototypeOf(Object.getPrototypeOf(asyncStandIn.prototype)) as object;
 
-// Captured at load, so a replaced `util.types` cannot hide a Proxy.
-const isProxy = types.isProxy;
+// Used when the caller passes no `isProxy`: plain code has no way to find a Proxy (11.11).
+const noProxyCheck = (): boolean => false;
 
 const unsupported = (typeName: string): TUnsupported => ({ t: "unsupported", v: typeName });
 
 // Reading the prototype of a Proxy runs its `getPrototypeOf` trap, so the chain is checked one
 // link at a time before anything walks it. An object that inherits from a Proxy has a type only
 // the Proxy's traps could tell, so it is marked as a Proxy too.
-function inheritsFromProxy(value: object): boolean {
+function inheritsFromProxy(value: object, isProxy: (value: object) => boolean): boolean {
   for (let p = Object.getPrototypeOf(value) as object | null; p !== null; p = Object.getPrototypeOf(p) as object | null) {
     if (isProxy(p)) return true;
   }
@@ -341,7 +345,7 @@ const encoders: { readonly [K in keyof TypeofMap]: EncodeHandler<TypeofMap[K]> }
     if (value === null) return { out: { t: "null" } };
     const standIn = standIns.get(value);
     if (standIn !== undefined) return standIn(frame, ctx);
-    if (inheritsFromProxy(value)) return { out: unsupported("Proxy") };
+    if (inheritsFromProxy(value, ctx.isProxy)) return { out: unsupported("Proxy") };
     const proto: unknown = Object.getPrototypeOf(value);
     // An Array subclass is a class instance, so only a plain array matches here.
     if (Array.isArray(value) && (proto === Array.prototype || proto === null)) return encodeArray(value, frame);
@@ -368,11 +372,11 @@ const encoders: { readonly [K in keyof TypeofMap]: EncodeHandler<TypeofMap[K]> }
       const node: TIterator = { t: "iterator", async: isAsync, yields: [], end: { kind: "unfinished", at: 0 } };
       return { out: track(node, frame, ctx) };
     }
-    const binary = encodeBinary(value, proto);
+    const binary = encodeBinary(value, proto, ctx.bufferPrototype);
     if (binary !== undefined) return { out: binary };
     const typeName = unsupportedTypeName(value, proto as object);
     if (typeName !== undefined) return { out: unsupported(typeName) };
-    if (value instanceof Error) return encodeError(value, frame);
+    if (value instanceof Error) return encodeError(value, frame, ctx.isProxy);
     return encodeClass(value, proto as object, frame);
   },
   boolean: (value) => ({ out: { t: "boolean", v: value } }),
@@ -594,8 +598,6 @@ const TYPED_ARRAYS = {
   Float32Array, Float64Array, BigInt64Array, BigUint64Array,
 } as const;
 type TypedArrayName = keyof typeof TYPED_ARRAYS;
-// Read once, so a browser build of this module, which has no Buffer, still loads.
-const NodeBuffer = typeof Buffer === "function" ? Buffer : undefined;
 
 // The engine getters below read internal slots, so a view cannot lie about its type or its bytes.
 // The %TypedArray% `Symbol.toStringTag` getter gives the type name, and undefined for anything else.
@@ -618,8 +620,15 @@ const arrayBufferByteLength = builtinGetter(ArrayBuffer.prototype, "byteLength")
 const arrayBufferResizable = builtinGetter(ArrayBuffer.prototype, "resizable");
 const arrayBufferDetached = builtinGetter(ArrayBuffer.prototype, "detached");
 
+function looksLikeBuffer(proto: unknown): boolean {
+  return (
+    typeof proto === "object" && proto !== null &&
+    Object.getPrototypeOf(proto) === Uint8Array.prototype && classNameOf(proto) === "Buffer"
+  );
+}
+
 // Returns undefined when `value` is not a Binary with exactly a built-in prototype.
-function encodeBinary(value: object, proto: unknown): TBinary | TUnsupported | undefined {
+function encodeBinary(value: object, proto: unknown, bufferPrototype: object | undefined): TBinary | TUnsupported | undefined {
   if (proto === ArrayBuffer.prototype && hasBrand(arrayBufferByteLength, value)) {
     if (!isPlainBuffer(value)) return unsupported("ArrayBuffer");
     return { t: "binary", sub: "ArrayBuffer", v: toBase64(new Uint8Array(value as ArrayBuffer)) };
@@ -629,9 +638,12 @@ function encodeBinary(value: object, proto: unknown): TBinary | TUnsupported | u
   let sub: string;
   let slots: (typeof viewSlots)[keyof typeof viewSlots];
   if (typeof tag === "string" && Object.hasOwn(TYPED_ARRAYS, tag)) {
-    // Buffer is a Uint8Array subclass that Node ships, so it keeps its own name.
-    if (proto === NodeBuffer?.prototype && tag === "Uint8Array") sub = "Buffer";
+    // Buffer is a Uint8Array subclass that Node ships, so it keeps its own name (5.9).
+    if (bufferPrototype !== undefined && proto === bufferPrototype && tag === "Uint8Array") sub = "Buffer";
     else if (proto === TYPED_ARRAYS[tag as TypedArrayName].prototype) sub = tag;
+    // With no Buffer.prototype from the caller, a Buffer is known only by its shape: a class
+    // named Buffer right below Uint8Array. It keeps the name of the array it extends (5.10).
+    else if (bufferPrototype === undefined && tag === "Uint8Array" && looksLikeBuffer(proto)) sub = tag;
     else return undefined;
     slots = viewSlots.typed;
   } else if (proto === DataView.prototype) {
@@ -675,7 +687,7 @@ function toBase64(bytes: Uint8Array): string {
 
 // The fields are found through own data descriptors, so no getter runs. V8 installs `stack`
 // as an own accessor, so only a `stack` that is a plain data string is recorded.
-function encodeError(err: Error, frame: EncodeFrame): EncodeStep {
+function encodeError(err: Error, frame: EncodeFrame, isProxy: (value: object) => boolean): EncodeStep {
   const ownData = (key: string): PropertyDescriptor | undefined => {
     const desc = Object.getOwnPropertyDescriptor(err, key);
     return desc !== undefined && "value" in desc ? desc : undefined;
@@ -703,7 +715,7 @@ function encodeError(err: Error, frame: EncodeFrame): EncodeStep {
   }
   // Only a dense list with no extra keys fits the `errors` field; any other value stays an own field.
   const errors: unknown = ownData("errors")?.value;
-  if (isDenseList(errors)) {
+  if (isDenseList(errors, isProxy)) {
     handled.add("errors");
     const items: TaggedValue[] = errors.map(() => UNFILLED);
     out.errors = items;
@@ -836,8 +848,8 @@ function classNameOf(proto: object): string {
 }
 
 // A Proxy fails first, so none of its traps runs; it then becomes an own field and is marked there.
-function isDenseList(value: unknown): value is unknown[] {
-  if (isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return false;
+function isDenseList(value: unknown, isProxy: (value: object) => boolean): value is unknown[] {
+  if (typeof value !== "object" || value === null || isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return false;
   // `length` plus one key per index means there are no holes and no extra keys.
   if (Reflect.ownKeys(value).length !== value.length + 1) return false;
   for (let i = 0; i < value.length; i++) {
@@ -911,13 +923,15 @@ export function encode(value: unknown, options?: EncodeOptions): EncodeResult {
     freshFunctions: [],
     usedCallbackIds: new Set(),
     idSpace: { next: 0 },
+    isProxy: options?.isProxy ?? noProxyCheck,
+    bufferPrototype: options?.bufferPrototype,
   };
   const instanceIdFor = options?.instanceIdFor;
   const tagged = walk<unknown, TaggedValue>(value, (frame) => {
     const input = frame.input;
-    // Before any other read, because every read of a Proxy can run a trap (11.5).
-    if (isProxy(input)) return { out: unsupported("Proxy") };
     const isObject = (typeof input === "object" && input !== null) || typeof input === "function";
+    // Before any other read, because every read of a Proxy can run a trap (11.5).
+    if (isObject && ctx.isProxy(input)) return { out: unsupported("Proxy") };
     const entry = isObject ? ctx.seen.get(input) : undefined;
     if (entry !== undefined) {
       // The id is not known until the walk ends, so the ref is filled in then.
@@ -1107,10 +1121,20 @@ interface DecodeContext {
   readonly openKeys: Set<string>;
 }
 
+// The caller's Node-only checks for the `decode` call that is running. They are set for one call
+// and put back when it ends, instead of being passed down through every decode helper. Decode
+// runs no code from its input, so no second `decode` can start while one runs.
+let decodeChecks: { readonly isProxy: (value: object) => boolean; readonly bufferPrototype: object | undefined } = {
+  isProxy: noProxyCheck,
+  bufferPrototype: undefined,
+};
+const isProxy = (value: object): boolean => decodeChecks.isProxy(value);
+
 // A Tagged_Value may come from an untrusted file or from a caller, so every part is read as
 // JSON data. A Proxy, an accessor or an unusual prototype could run code when read (12.1), so
-// each is rejected before any field is read. The fields go into a null-prototype record, so an
-// absent field reads as undefined instead of falling through to a changed Object.prototype.
+// each is rejected before any field is read. A Proxy is found only when the caller passes
+// `isProxy`. The fields go into a null-prototype record, so an absent field reads as undefined
+// instead of falling through to a changed Object.prototype.
 function readRecord(value: unknown, pointer: string, what: string): Readonly<Record<string, unknown>> {
   const plain =
     typeof value === "object" && value !== null && !isProxy(value) && !Array.isArray(value) &&
@@ -1491,7 +1515,7 @@ function decodeSet(node: TSet, frame: DecodeFrame): DecodeStep {
   return { out, children, finish };
 }
 
-// Every Binary gets a buffer of its own. `Buffer.alloc` never takes memory from Node's shared pool.
+// Every Binary gets a buffer of its own, so a decoded Buffer never shares Node's pool.
 function decodeBinary(node: TBinary, frame: DecodeFrame): object {
   const { sub, v } = node as { sub: unknown; v: unknown };
   const bytes = typeof v === "string" ? fromBase64(v) : undefined;
@@ -1499,10 +1523,12 @@ function decodeBinary(node: TBinary, frame: DecodeFrame): object {
   if (sub === "ArrayBuffer") return bytes.buffer;
   if (sub === "DataView") return new DataView(bytes.buffer);
   if (sub === "Buffer") {
-    if (NodeBuffer === undefined) throw new DecodeError("a Buffer cannot be made without Node", frame.pointer);
-    const out = NodeBuffer.alloc(bytes.length);
-    out.set(bytes);
-    return out;
+    const bufferPrototype = decodeChecks.bufferPrototype;
+    if (bufferPrototype === undefined) {
+      throw new DecodeError("a Buffer cannot be made without the bufferPrototype option", frame.pointer);
+    }
+    // A Node Buffer is a Uint8Array with Buffer.prototype, so this is one, on a buffer of its own.
+    return Object.setPrototypeOf(bytes, bufferPrototype) as Uint8Array;
   }
   if (typeof sub !== "string" || !Object.hasOwn(TYPED_ARRAYS, sub)) {
     throw new DecodeError("binary type name is not a known Binary", frame.pointer);
@@ -1775,7 +1801,21 @@ function resolveTableRefs(frame: DecodeFrame, ctx: DecodeContext): { node: Tagge
   return { node, keys };
 }
 
-export function decode(tagged: TaggedValue, table?: ValueTable): unknown {
+export function decode(
+  tagged: TaggedValue,
+  table?: ValueTable,
+  options?: Pick<EncodeOptions, "isProxy" | "bufferPrototype">,
+): unknown {
+  const outer = decodeChecks;
+  decodeChecks = { isProxy: options?.isProxy ?? noProxyCheck, bufferPrototype: options?.bufferPrototype };
+  try {
+    return decodeTree(tagged, table);
+  } finally {
+    decodeChecks = outer;
+  }
+}
+
+function decodeTree(tagged: TaggedValue, table: ValueTable | undefined): unknown {
   // Checked once here, so each lookup can read the entry's descriptor without running a trap.
   const plainTable =
     table === undefined ||

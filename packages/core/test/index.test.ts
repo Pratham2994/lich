@@ -22,6 +22,7 @@ const functions = [
   "catalogueIndexPath",
   "catalogueEntryPath",
   "npmCachePath",
+  "isValidPackageName",
   "originalFromSegment",
   "validateSoul",
   "validateProofReport",
@@ -63,7 +64,23 @@ test("exports DEPTH_LIMIT and PROJECT_ID_PATTERN", () => {
   );
 });
 
+test("exports REASON_KINDS_BY_SOURCE with an entry for each data source", () => {
+  expect(Object.keys(core.REASON_KINDS_BY_SOURCE).length).toBeGreaterThan(0);
+  for (const kinds of Object.values(core.REASON_KINDS_BY_SOURCE)) {
+    expect(Array.isArray(kinds)).toBe(true);
+  }
+});
+test.each(["sha256Hex", "VALUE_TABLE_THRESHOLD"])("keeps %s internal", (name) => {
+  expect(name in core).toBe(false);
+});
 test("exports nothing outside the Public_API", () => {
-  const expected = [...functions, ...errorClasses, ...formatVersions, "DEPTH_LIMIT", "PROJECT_ID_PATTERN"];
+  const expected = [
+    ...functions,
+    ...errorClasses,
+    ...formatVersions,
+    "DEPTH_LIMIT",
+    "PROJECT_ID_PATTERN",
+    "REASON_KINDS_BY_SOURCE",
+  ];
   expect(Object.keys(core).sort()).toEqual([...expected].sort());
 });

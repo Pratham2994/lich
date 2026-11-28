@@ -1,4 +1,5 @@
 // The Public_API of @lich/core. `schema-defs.ts` stays internal: callers use the JSON Schema files.
+// `sha256Hex` and `VALUE_TABLE_THRESHOLD` also stay internal (design D9).
 export {
   DEPTH_LIMIT,
   DecodeError,
@@ -61,6 +62,7 @@ export type {
 
 export type {
   AdvisoryResult,
+  DeadReasonEntry,
   DeadReasonKind,
   FailureEntry,
   FixCandidate,
@@ -69,13 +71,18 @@ export type {
   MutationResult,
   NodeCompatResult,
   ProofReport,
+  ReportDiff,
+  ReportTotals,
   SafetyCheck,
   SafetyName,
   SafetyStatus,
+  Seed,
   SlowCase,
   SoulUsage,
   TimedInput,
+  Verdict,
 } from "./report.js";
+export { REASON_KINDS_BY_SOURCE } from "./scan.js";
 
 export type {
   Advisory,
@@ -103,6 +110,7 @@ export {
   PROJECT_ID_PATTERN,
   catalogueEntryPath,
   catalogueIndexPath,
+  isValidPackageName,
   npmCachePath,
   originalFromRevivalName,
   originalFromSegment,

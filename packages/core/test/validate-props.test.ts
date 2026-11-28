@@ -3,6 +3,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { canonicalJson, sha256Hex, soulChecksum, type JsonValue } from "../src/checksum.js";
 import type { AdvisoryResult, GrowthClass, ProofReport, TimedInput } from "../src/report.js";
+import { REASON_KINDS_BY_SOURCE, type DataSource, type ScanResult } from "../src/scan.js";
 import type { NotProvableEntry, SoulCall, SoulDocument } from "../src/soul.js";
 import type { TaggedValue } from "../src/tagged.js";
 import { validateProofReport, validateScanResult, validateSoul } from "../src/validate.js";
@@ -293,6 +294,134 @@ describe("Format_Validator scan result rules", () => {
         }
         // The generator breaks no other rule, so every error is a lone-replaceable error.
         expect([...new Set(errors.map((e) => e.pointer))].sort()).toEqual(lone.map(({ i }) => `/dead/${String(i)}/reasons`).sort());
+      }),
+      { numRuns: 1000 },
+    );
+  });
+});
+// Property 31
+
+// Extra Not_Checked_Entries for a valid result: each names a dead package or one that is not
+// dead, and any source. They hold only kinds of their own source, so 21.16 still holds.
+const extraNotCheckedArb = fc.array(
+  fc.record({ target: fc.oneof(fc.constant("chalk"), fc.nat()), source: fc.constantFrom(...(Object.keys(REASON_KINDS_BY_SOURCE) as DataSource[])) }),
+  { maxLength: 4 },
+);
+
+describe("Format_Validator not checked rule", () => {
+  test("Property 31: Not checked sources give no reasons", () => {
+    // Feature: core-contracts, Property 31: For all Scan_Results, validateScanResult reports a breach exactly when some Not_Checked_Entry names a package p and a source s and the Dead_Entry for p holds a Dead_Reason whose kind is in REASON_KINDS_BY_SOURCE[s]. Each breach gives one error whose pointer is that Dead_Reason and whose message names the Dead_Entry, the kind and the source.
+    let broken = 0;
+    let keptNearMiss = 0;
+    fc.assert(
+      fc.property(
+        arbitraryScanResult.filter((draw) => draw.loneReplaceable.length === 0),
+        extraNotCheckedArb,
+        ({ result }, extra) => {
+          const added = extra.map(({ target, source }) => ({
+            package: typeof target === "number" && result.dead.length > 0 ? (result.dead[target % result.dead.length]?.name ?? "chalk") : "chalk",
+            source,
+            reasonKinds: [...REASON_KINDS_BY_SOURCE[source]],
+          }));
+          const doc: ScanResult = { ...result, notChecked: [...result.notChecked, ...added] };
+          // The breaches, worked out from the result alone: one per Dead_Reason and source.
+          const expected: { pointer: string; name: string; kind: string; source: string }[] = [];
+          doc.dead.forEach((entry, i) => {
+            const named = new Set(doc.notChecked.filter((n) => n.package === entry.name).map((n) => n.source));
+            entry.reasons.forEach((reason, j) => {
+              for (const source of named) {
+                if ((REASON_KINDS_BY_SOURCE[source] as readonly string[]).includes(reason.kind)) {
+                  expected.push({ pointer: `/dead/${String(i)}/reasons/${String(j)}`, name: entry.name, kind: reason.kind, source });
+                }
+              }
+            });
+          });
+          const { valid, errors } = validateScanResult(doc);
+          expect(valid).toBe(expected.length === 0);
+          // The draw breaks no other rule, so every error is a breach of this one.
+          expect(errors).toHaveLength(expected.length);
+          for (const b of expected) {
+            const hits = errors.filter(
+              (e) =>
+                e.pointer === b.pointer &&
+                e.message.includes(JSON.stringify(b.name)) &&
+                e.message.includes(JSON.stringify(b.kind)) &&
+                e.message.includes(`Data_Source ${JSON.stringify(b.source)}`),
+            );
+            expect(hits).toHaveLength(1);
+          }
+          if (expected.length > 0) broken++;
+          // A valid result that still names a dead package in a Not_Checked_Entry.
+          if (expected.length === 0 && doc.notChecked.some((n) => doc.dead.some((e) => e.name === n.package))) keptNearMiss++;
+        },
+      ),
+      { numRuns: 1000 },
+    );
+    expect(broken).toBeGreaterThan(0);
+    expect(keptNearMiss).toBeGreaterThan(0);
+  });
+});
+
+// Property 32
+// Digest length in bytes for each allowed algorithm, written out here so the oracle does not share
+// the validator's regex.
+const DIGEST_BYTES: Readonly<Record<string, number>> = { sha1: 20, sha256: 32, sha384: 48, sha512: 64 };
+const BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+// True when `i` is one SRI token: an allowed algorithm, a dash, then base64 of exactly that digest's
+// length, with "=" only as the final padding the digest length gives.
+function isOneToken(i: string): boolean {
+  const dash = i.indexOf("-");
+  if (dash < 0) return false;
+  const algorithm = i.slice(0, dash);
+  // hasOwn, so that "constructor-..." is not read from the prototype.
+  if (!Object.hasOwn(DIGEST_BYTES, algorithm)) return false;
+  const bytes = DIGEST_BYTES[algorithm] as number;
+  const digest = i.slice(dash + 1);
+  const padding = (3 - (bytes % 3)) % 3;
+  if (digest.length !== Math.ceil(bytes / 3) * 4) return false;
+  const body = digest.slice(0, digest.length - padding);
+  return [...body].every((c) => BASE64_CHARS.includes(c)) && digest.slice(body.length) === "=".repeat(padding);
+}
+const base64Run = (length: number): fc.Arbitrary<string> =>
+  fc.string({ unit: fc.constantFrom(...BASE64_CHARS), minLength: length, maxLength: length });
+const algorithmArb = fc.constantFrom("sha1", "sha256", "sha384", "sha512");
+const validTokenArb = algorithmArb.chain((a) => {
+  const bytes = DIGEST_BYTES[a] as number;
+  const padding = (3 - (bytes % 3)) % 3;
+  return base64Run(Math.ceil(bytes / 3) * 4 - padding).map((body) => `${a}-${body}${"=".repeat(padding)}`);
+});
+const separatorArb = fc.constantFrom(" ", "  ", "\t", "\n", " \t");
+// Strings that are one token, near misses of one token, lists of tokens, or anything at all.
+const integrityCandidateArb: fc.Arbitrary<string> = fc.oneof(
+  validTokenArb,
+  // A length near the right one, with or without padding.
+  fc
+    .tuple(fc.constantFrom("sha1", "sha256", "sha384", "sha512", "sha224", "md5", "SHA512", "sha"), fc.integer({ min: 0, max: 90 }), fc.constantFrom("", "=", "=="))
+    .chain(([a, n, pad]) => base64Run(n).map((body) => `${a}-${body}${pad}`)),
+  // One valid token with one character swapped, added or removed.
+  fc.tuple(validTokenArb, fc.nat(), fc.constantFrom("-", "=", "_", ".", " ", "A", "é")).map(([t, at, c]) => {
+    const k = at % (t.length + 1);
+    return at % 3 === 0 ? `${t.slice(0, k)}${c}${t.slice(k + 1)}` : at % 3 === 1 ? `${t.slice(0, k)}${c}${t.slice(k)}` : `${t.slice(0, k)}${t.slice(k + 1)}`;
+  }),
+  // Two or more tokens, as a lockfile may list them.
+  fc
+    .tuple(fc.array(validTokenArb, { minLength: 2, maxLength: 4 }), separatorArb)
+    .map(([tokens, sep]) => tokens.join(sep)),
+  // One token with whitespace around it.
+  fc.tuple(validTokenArb, separatorArb, fc.boolean()).map(([t, sep, before]) => (before ? `${sep}${t}` : `${t}${sep}`)),
+  fc.string(),
+);
+describe("Format_Validator integrity rule", () => {
+  test("Property 32: Integrity is one allowed token", () => {
+    // Feature: core-contracts, Property 32: For all strings i, validateSoul accepts a soul whose integrity is i exactly when i is one Subresource Integrity token made with sha1, sha256, sha384 or sha512, with the base64 length and padding of that algorithm's digest. Otherwise, including when i holds two or more tokens, it gives an error at /integrity.
+    fc.assert(
+      fc.property(arbitrarySoul, integrityCandidateArb, (base, integrity) => {
+        const { valid, errors } = validateSoul({ ...base, integrity });
+        const expected = isOneToken(integrity);
+        expect(valid).toBe(expected);
+        // arbitrarySoul breaks no other rule, so a rejection is exactly one error at /integrity.
+        if (!expected) expect(errors.map((e) => e.pointer)).toEqual(["/integrity"]);
+        if (/\S\s+\S/u.test(integrity)) expect(errors[0]?.message).toContain("keep only the strongest");
       }),
       { numRuns: 1000 },
     );

@@ -10,10 +10,15 @@ import {
   type TaggedValue, type ValueTable, VALUE_TABLE_THRESHOLD,
 } from "../src/tagged.js";
 import { arbitraryExactValue, arbitrarySoul, arbitrarySymbol, arbitraryValue } from "./arbitraries.js";
+import { deepStrictEqualExact } from "./deep-equal.js";
+
+// The Node-only checks the recorder passes (D7). The arbitraries hold Buffers, which keep
+// their own type name only with Buffer.prototype (5.9).
+const NODE_CHECKS = { isProxy: types.isProxy, bufferPrototype: Buffer.prototype as object };
 
 // The decoder reads stored JSON, so each value goes through JSON on the way.
 function throughJson(value: unknown): TaggedValue {
-  return JSON.parse(JSON.stringify(encode(value).value)) as TaggedValue;
+  return JSON.parse(JSON.stringify(encode(value, NODE_CHECKS).value)) as TaggedValue;
 }
 
 const isObjectLike = (value: unknown): value is object =>
@@ -97,12 +102,12 @@ function expectFirstReachIds(tagged: TaggedValue): void {
 
 // Feature: core-contracts, Property 1: Exact round trip.
 // Validates: Requirements 3.2, 3.3, 3.4, 4.1, 4.4, 4.7, 5.1, 5.2, 5.3, 5.5, 5.6, 5.7, 5.8, 13.1
-// `isDeepStrictEqual` skips non-enumerable keys and does not compare shared structure.
+// Deep_Equal skips non-enumerable keys and does not compare shared structure.
 // Property 15 checks the first and Property 9 the second, so this property leaves them alone.
 test("Property 1: exact round trip", () => {
   fc.assert(
     fc.property(arbitraryExactValue, (x) => {
-      expect(isDeepStrictEqual(decode(throughJson(x)), x)).toBe(true);
+      expect(deepStrictEqualExact(decode(throughJson(x), undefined, NODE_CHECKS), x)).toBe(true);
     }),
     { numRuns: 1000 },
   );
@@ -128,8 +133,8 @@ test("Property 9: shared and circular structure is preserved", () => {
       const tagged = throughJson(x);
       expectFirstReachIds(tagged);
       // 8.3: the same value always gets the same ids.
-      expect(JSON.stringify(encode(x).value)).toBe(JSON.stringify(tagged));
-      expectSameSharing(x, decode(tagged));
+      expect(JSON.stringify(encode(x, NODE_CHECKS).value)).toBe(JSON.stringify(tagged));
+      expectSameSharing(x, decode(tagged, undefined, NODE_CHECKS));
     }),
     { numRuns: 1000 },
   );
@@ -281,15 +286,15 @@ function liveValue(c: StandInCase): object {
 // What the recorder does as the app consumes the value: one event per settlement (7.6, 7.7).
 function settle(handle: PendingHandle, c: StandInCase): void {
   if (c.kind === "promise") {
-    const tagged = encode(c.value).value;
+    const tagged = encode(c.value, NODE_CHECKS).value;
     if (c.state === "fulfilled") completePending(handle, { kind: "fulfilled", value: tagged, at: 1 });
     if (c.state === "rejected") completePending(handle, { kind: "rejected", reason: tagged, at: 1 });
     return;
   }
-  c.yields.forEach((item, i) => { completePending(handle, { kind: "yield", value: encode(item).value, at: i + 1 }); });
+  c.yields.forEach((item, i) => { completePending(handle, { kind: "yield", value: encode(item, NODE_CHECKS).value, at: i + 1 }); });
   const at = c.yields.length + 1;
   if (c.end === "early" || (c.end === "return" && !c.hasEndValue)) completePending(handle, { kind: "end", end: c.end, at });
-  else if (c.end !== "unfinished") completePending(handle, { kind: "end", end: c.end, value: encode(c.endValue).value, at });
+  else if (c.end !== "unfinished") completePending(handle, { kind: "end", end: c.end, value: encode(c.endValue, NODE_CHECKS).value, at });
 }
 
 type Outcome = { status: "fulfilled" | "rejected"; value: unknown } | { status: "pending" };
@@ -324,10 +329,12 @@ async function nextOf(iterator: object, isAsync: boolean): Promise<Outcome> {
   }
 }
 
+// The settled values are Exact_Kinds, so they compare by Deep_Equal. Plain `isDeepStrictEqual`
+// would fail on Node 24 when one holds a non-string `Symbol.toStringTag` (see deep-equal.ts).
 function expectOutcome(actual: Outcome, expected: Outcome): void {
   expect(actual.status).toBe(expected.status);
   if (actual.status !== "pending" && expected.status !== "pending") {
-    expect(isDeepStrictEqual(actual.value, expected.value)).toBe(true);
+    expect(deepStrictEqualExact(actual.value, expected.value)).toBe(true);
   }
 }
 
@@ -366,11 +373,11 @@ test("Property 11: promise and iterator stand-ins match what was seen", async ()
       fc.asyncProperty(standInCase, async (c) => {
         // Only this run's events count here, so shrinking blames the run that raised one.
         const before = unhandled.length;
-        const result = encode(liveValue(c));
+        const result = encode(liveValue(c), NODE_CHECKS);
         expect(result.pending).toHaveLength(1);
         settle(result.pending[0] as PendingHandle, c);
         // The decoder reads stored JSON, so the completed value goes through JSON on the way.
-        const standIn = decode(JSON.parse(JSON.stringify(result.value)) as TaggedValue);
+        const standIn = decode(JSON.parse(JSON.stringify(result.value)) as TaggedValue, undefined, NODE_CHECKS);
         if (c.kind === "iterator") {
           await checkIterator(standIn, c);
         } else {
@@ -776,7 +783,7 @@ test("Property 13: proxies and unknown types become unsupported markers without 
       }
       // Building a Proxy runs no trap, so anything logged from here on came from `encode`.
       expect(log).toEqual([]);
-      const result = encode(value);
+      const result = encode(value, { isProxy: types.isProxy });
       expect(log).toEqual([]);
       // 11.1 and 11.5: each marker sits in its place, and every other part, a revoked Proxy's siblings included (11.2), is still encoded.
       expect(result.value).toStrictEqual(expected);
@@ -1277,7 +1284,7 @@ describe("Property 21: large values are stored once", () => {
         const tagged = throughJson(x);
         // The table goes through JSON too, as a stored soul would.
         const moved = JSON.parse(JSON.stringify(moveToTable(tagged, picks, salt))) as { tagged: TaggedValue; table: ValueTable };
-        expect(isDeepStrictEqual(decode(moved.tagged, moved.table), decode(tagged))).toBe(true);
+        expect(deepStrictEqualExact(decode(moved.tagged, moved.table, NODE_CHECKS), decode(tagged, undefined, NODE_CHECKS))).toBe(true);
       }),
       { numRuns: 1000 },
     );
@@ -1294,7 +1301,7 @@ describe("Property 21: large values are stored once", () => {
         const rest = Object.fromEntries(Object.entries(table).filter(([key]) => key !== missing));
         let thrown: unknown;
         try {
-          decode(input, rest);
+          decode(input, rest, NODE_CHECKS);
         } catch (error) {
           thrown = error;
         }

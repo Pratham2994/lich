@@ -4,7 +4,7 @@
 // reads the same definitions as the schema files and walks an explicit work stack, so a document
 // of any depth is checked without language recursion.
 import { PROJECT_ID_PATTERN } from "./afterlife.js";
-import { sha256Hex } from "./checksum.js";
+import { sha256Hex } from "./sha256.js";
 import type { ProofReport, TimedInput } from "./report.js";
 import { REASON_KINDS_BY_SOURCE, type DataSource, type DeadReason, type ScanResult } from "./scan.js";
 import {
@@ -604,9 +604,10 @@ function pointerPath(pointer: string): PathNode {
 type Report = (pointer: string, message: string) => void;
 type RawNode = Readonly<Record<string, unknown>>;
 
-// One npm-style SRI token per algorithm, with the base64 length that algorithm's digest gives.
-const SRI_TOKEN = "(?:sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)";
-const SRI = new RegExp(`^${SRI_TOKEN}(?:[ \\t]+${SRI_TOKEN})*$`, "u");
+// Exactly one npm-style SRI token, with the base64 length that the algorithm's digest gives (D8).
+// sha1 stays because old lockfiles hold only sha1.
+const SRI = /^(?:sha1-[A-Za-z0-9+/]{27}=|sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}|sha512-[A-Za-z0-9+/]{86}==)$/u;
+const SRI_LIST = /\S\s+\S/u;
 const GITHUB_REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/u;
 const COMMIT_SHA = /^[0-9a-f]{40}$/u;
 const MARKER_REASONS: ReadonlySet<string> = new Set(["unsupported", "depth-limit", "read-threw", "proxy"]);
@@ -813,7 +814,12 @@ function stateHasLastIndex(state: unknown): boolean {
 }
 
 function checkSoulHeader(soul: SoulDocument, report: Report): void {
-  if (!SRI.test(soul.integrity)) {
+  if (SRI_LIST.test(soul.integrity)) {
+    report(
+      "/integrity",
+      "must hold one Subresource Integrity hash, not a list: keep only the strongest, in the order sha512, sha384, sha256, sha1",
+    );
+  } else if (!SRI.test(soul.integrity)) {
     report("/integrity", 'must be a Subresource Integrity hash such as "sha512-<base64 digest>"');
   }
   const source = soul.source;
@@ -1175,6 +1181,15 @@ const scanResultRules: CrossFieldRule<ScanResult> = (r, report) => {
     if (!statusAt.has(source)) report("/sources", `must hold a Data_Source_Status for ${show(source)}`);
   }
   const silent = new Set(r.sources.filter((s) => !s.answered).map((s) => s.source));
+  // 21.19 and 21.20: for each package, the Data_Sources its Not_Checked_Entries name, each with
+  // the first entry that names it, so a repeated Not_Checked_Entry gives no second error.
+  const notCheckedAt = new Map<string, Map<DataSource, number>>();
+  r.notChecked.forEach((entry, k) => {
+    let bySource = notCheckedAt.get(entry.package);
+    if (bySource === undefined) notCheckedAt.set(entry.package, (bySource = new Map<DataSource, number>()));
+    if (!bySource.has(entry.source)) bySource.set(entry.source, k);
+  });
+  const article = (kind: string): string => (/^[aeiou]/.test(kind) ? "an" : "a");
 
   r.dead.forEach((entry, i) => {
     const name = deadEntryName(entry.name, i);
@@ -1187,12 +1202,20 @@ const scanResultRules: CrossFieldRule<ScanResult> = (r, report) => {
     entry.reasons.forEach((reason, j) => {
       for (const { source, field } of reasonSources(reason)) {
         if (!silent.has(source)) continue;
-        const article = /^[aeiou]/.test(reason.kind) ? "an" : "a";
-        const kind = `${article} ${show(reason.kind)} Dead_Reason`;
+        const kind = `${article(reason.kind)} ${show(reason.kind)} Dead_Reason`;
         const what = field === undefined ? kind : `${kind} with ${field}`;
         report(
           `/dead/${i}/reasons/${j}${field === undefined ? "" : `/${field}`}`,
           `${name} holds ${what}, but Data_Source ${show(source)} did not answer, so that check must be not checked`,
+        );
+      }
+      // Unlike the rule above, a `stale` reason is ruled out by either of its sources as a
+      // whole, `lastCommit` or not, because the Not_Checked_Entry says the check did not run.
+      for (const [source, k] of notCheckedAt.get(entry.name) ?? []) {
+        if (!REASON_KINDS_BY_SOURCE[source].includes(reason.kind)) continue;
+        report(
+          `/dead/${i}/reasons/${j}`,
+          `${name} holds ${article(reason.kind)} ${show(reason.kind)} Dead_Reason, but the Not_Checked_Entry at /notChecked/${k} says Data_Source ${show(source)} was not checked for this package`,
         );
       }
     });

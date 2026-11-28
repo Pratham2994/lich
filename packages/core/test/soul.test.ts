@@ -52,4 +52,20 @@ describe("Value_Table", () => {
     const after = internLargeValues(before);
     expect(soulChecksum(after)).not.toBe(soulChecksum(before));
   });
+
+  test("an Instance_State member named __proto__ keeps its own key (10.3, 12.2)", () => {
+    // JSON.parse makes `__proto__` an own key, as it is in a soul read from disk.
+    const state = JSON.parse(`{"__proto__":${JSON.stringify(tag(big))}}`) as Record<string, TaggedValue>;
+    expect(Object.hasOwn(state, "__proto__")).toBe(true);
+    const before = soulOf([{ kind: "call", exportPath: ["parse"], args: [], result: tag(true), stateBefore: state }]);
+    const after = internLargeValues(before);
+
+    const out = after.calls[0]?.stateBefore;
+    if (out === undefined) throw new Error("stateBefore is missing");
+    const keys = Object.keys(after.valueTable);
+    expect(keys).toHaveLength(1);
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(Object.hasOwn(out, "__proto__")).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(out, "__proto__")?.value).toEqual({ t: "tableRef", key: keys[0] });
+  });
 });

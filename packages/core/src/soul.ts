@@ -1,7 +1,8 @@
 // Soul_Document types. Each one is the `Static` type of its definition in `schema-defs.ts`,
 // so the type and the JSON Schema cannot drift apart.
 import type { Static } from "typebox";
-import { canonicalJson, sha256Hex, type JsonValue } from "./checksum.js";
+import { canonicalJson, type JsonValue } from "./checksum.js";
+import { sha256Hex } from "./sha256.js";
 import type {
   CiProvenanceDef,
   InstanceStateDef,
@@ -118,7 +119,13 @@ export function internLargeValues(soul: SoulDocument): SoulDocument {
     for (const state of [stateBefore, stateAfter]) {
       if (state === undefined) continue;
       for (const [member, value] of Object.entries(state)) {
-        stack.push({ node: value, place: (node) => { state[member] = node; } });
+        // A data property, so a member named `__proto__` can never reach the prototype setter.
+        stack.push({
+          node: value,
+          place: (node) => {
+            Object.defineProperty(state, member, { value: node, writable: true, enumerable: true, configurable: true });
+          },
+        });
       }
     }
   }
@@ -131,7 +138,8 @@ export function internLargeValues(soul: SoulDocument): SoulDocument {
     // Pushed below the children, so it runs after every child has been interned.
     stack.push(() => {
       const text = canonicalJson(node as unknown as JsonValue);
-      if (Buffer.byteLength(text, "utf8") < VALUE_TABLE_THRESHOLD) return;
+      // UTF-8 bytes, counted without Buffer so this module runs in a browser (D7).
+      if (new TextEncoder().encode(text).length < VALUE_TABLE_THRESHOLD) return;
       const key = sha256Hex(text);
       if (!Object.hasOwn(table, key)) table[key] = node;
       place({ t: "tableRef", key });

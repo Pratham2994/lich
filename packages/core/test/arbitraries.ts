@@ -594,6 +594,16 @@ const soulSourceArb: fc.Arbitrary<SoulSource> = fc.oneof(
     })),
 );
 
+// Digest length in bytes for each SRI algorithm a soul may hold (D8).
+export const SRI_DIGEST_BYTES = { sha1: 20, sha256: 32, sha384: 48, sha512: 64 } as const;
+/** One SRI token from any of the four algorithms, with a digest of that algorithm's length. */
+export const arbitraryIntegrity: fc.Arbitrary<string> = fc
+  .constantFrom(...(Object.keys(SRI_DIGEST_BYTES) as (keyof typeof SRI_DIGEST_BYTES)[]))
+  .chain((algorithm) =>
+    fc
+      .uint8Array({ minLength: SRI_DIGEST_BYTES[algorithm], maxLength: SRI_DIGEST_BYTES[algorithm] })
+      .map((bytes) => `${algorithm}-${Buffer.from(bytes).toString("base64")}`),
+  );
 /**
  * Random Soul_Documents. The first call constructs an Instance_Id the later `method`,
  * `get` and `set` calls can target, and passes the function the `callback` calls name.
@@ -605,7 +615,7 @@ export const arbitrarySoul: fc.Arbitrary<SoulDocument> = fc
   .record({
     pkg: fc.constantFrom("left-pad", "JSONStream", "@scope/name"),
     version: fc.constantFrom("1.3.0", "0.0.1", "2.0.0-beta.1"),
-    integrityBytes: fc.uint8Array({ minLength: 64, maxLength: 64 }),
+    integrity: arbitraryIntegrity,
     env: fc.record({
       node: fc.constantFrom("22.12.0", "24.1.0"),
       platform: fc.constantFrom("linux", "darwin", "win32"),
@@ -618,7 +628,7 @@ export const arbitrarySoul: fc.Arbitrary<SoulDocument> = fc
     big: fc.string({ unit: fc.constantFrom(...ALNUM), minLength: 1024, maxLength: 1100 }),
     plans: fc.array(callPlanArb, { maxLength: 6 }),
   })
-  .map(({ pkg, version, integrityBytes, env, source, mocked, firstSize, big, plans }): SoulDocument => {
+  .map(({ pkg, version, integrity, env, source, mocked, firstSize, big, plans }): SoulDocument => {
     // An ASCII string with keys in sorted order is already in canonical JSON form.
     const bigValue: TaggedValue = { t: "string", v: big };
     const bigKey = createHash("sha256").update(JSON.stringify(bigValue)).digest("hex");
@@ -698,7 +708,7 @@ export const arbitrarySoul: fc.Arbitrary<SoulDocument> = fc
       formatVersion: 1,
       package: pkg,
       version,
-      integrity: `sha512-${Buffer.from(integrityBytes).toString("base64")}`,
+      integrity,
       env,
       source,
       mocked,
@@ -1355,9 +1365,10 @@ function entryPlanArb(reasons: fc.Arbitrary<DeadReason[]>): fc.Arbitrary<DeadEnt
  * Random Scan_Results for Property 29. About half hold one or more Dead_Entries whose only
  * reason is `replaceable`, listed in `loneReplaceable`. Every Data_Source has a status;
  * one that did not answer gets a Not_Checked_Entry for every dead package and the
- * reason kinds that depend on it, and answered sources can still miss one package (21.16).
- * No reason holds evidence from a source that did not answer (21.15, 21.17), so a result is
- * valid exactly when `loneReplaceable` is empty.
+ * reason kinds that depend on it, and answered sources can still miss one package, dead or
+ * not (21.16). No reason holds evidence from a source that did not answer or that a
+ * Not_Checked_Entry names for its package (21.15, 21.17, 21.19), so a result is valid exactly
+ * when `loneReplaceable` is empty.
  */
 export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
   .record({
@@ -1366,7 +1377,10 @@ export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
     lonePositions: fc.array(fc.nat(), { minLength: 2, maxLength: 2 }),
     answered: fc.tuple(mostlyTrue, mostlyTrue, mostlyTrue, mostlyTrue),
     fetchedAt: isoDateArb,
-    missed: fc.array(fc.record({ package: fc.constantFrom("chalk", "debug"), source: fc.constantFrom(...DATA_SOURCES) }), { maxLength: 2 }),
+    missed: fc.array(
+      fc.record({ target: fc.oneof(fc.constantFrom("chalk", "debug"), fc.nat()), source: fc.constantFrom(...DATA_SOURCES) }),
+      { maxLength: 3 },
+    ),
     extraPackages: fc.nat({ max: 500 }),
   })
   .map((d): ScanResultDraw => {
@@ -1376,32 +1390,37 @@ export const arbitraryScanResult: fc.Arbitrary<ScanResultDraw> = fc
       DATA_SOURCES.map((source, i) => [source, (source === "replacements" && d.lone.length > 0) || (d.answered[i] ?? true)]),
     );
     const silent = DATA_SOURCES.filter((source) => answered.get(source) === false);
-    // 21.15 and 21.17: no reason holds evidence from a source that did not answer. A `stale`
-    // reason loses only its `lastCommit` when just `repo-host` is silent.
-    const keepValid = (reasons: readonly DeadReason[]): DeadReason[] => {
-      const kept = reasons.flatMap((reason): DeadReason[] => {
-        const from = silent.filter((source) => REASON_KINDS_BY_SOURCE[source].includes(reason.kind));
-        if (from.length === 0) return [reason];
-        if (reason.kind === "stale" && from.every((source) => source === "repo-host")) {
-          return [{ kind: "stale", lastRelease: reason.lastRelease }];
-        }
-        return [];
-      });
+    const plans = d.entries.map((plan) => ({ plan, lone: false }));
+    d.lone.forEach((plan, i) => plans.splice((d.lonePositions[i] ?? 0) % (plans.length + 1), 0, { plan, lone: true }));
+    const names = plans.map((_, i) => `dead-package-${i}`);
+    // A missed source names a package that is not dead or one of the dead ones. It never names
+    // `replacements` for a lone entry, so the lone reason stays the only rule the result breaks.
+    const missed = d.missed.map(({ target, source }) => {
+      const i = typeof target === "number" && plans.length > 0 ? target % plans.length : undefined;
+      const name = i === undefined ? String(target) : names[i];
+      const lone = i !== undefined && plans[i]?.lone === true;
+      return { package: name === undefined || (lone && source === "replacements") ? "chalk" : name, source };
+    });
+    // 21.15, 21.17, 21.19: a silent source gets a Not_Checked_Entry for every dead package, so
+    // no reason may depend on it or on a source a missed entry names for that package. A
+    // `stale` reason goes when either `npm` or `repo-host` is ruled out.
+    const keepValid = (name: string, reasons: readonly DeadReason[]): DeadReason[] => {
+      const ruledOut = new Set([...silent, ...missed.filter((m) => m.package === name).map((m) => m.source)]);
+      const kept = reasons.filter((reason) => ![...ruledOut].some((source) => REASON_KINDS_BY_SOURCE[source].includes(reason.kind)));
       // An entry left with no reason, or only `replaceable`, gets one that depends on no source.
       return kept.some((reason) => reason.kind !== "replaceable") ? kept : [NODE_INCOMPATIBLE, ...kept];
     };
-    const plans = d.entries.map((plan) => ({ plan: { ...plan, reasons: keepValid(plan.reasons) }, lone: false }));
-    d.lone.forEach((plan, i) => plans.splice((d.lonePositions[i] ?? 0) % (plans.length + 1), 0, { plan, lone: true }));
-    const dead: DeadEntry[] = plans.map(({ plan }, i) => {
-      const name = `dead-package-${i}`;
-      return { name, ...plan, ...(plan.direct ? {} : { path: ["direct-dep", name] }) };
+    const dead: DeadEntry[] = plans.map(({ plan, lone }, i) => {
+      const name = names[i] ?? `dead-package-${i}`;
+      const reasons = lone ? plan.reasons : keepValid(name, plan.reasons);
+      return { name, ...plan, reasons, ...(plan.direct ? {} : { path: ["direct-dep", name] }) };
     });
     const sources = DATA_SOURCES.map((source) => ({ source, fetchedAt: d.fetchedAt, answered: answered.get(source) ?? true }));
     const notChecked = [
       ...sources
         .filter((s) => !s.answered)
         .flatMap((s) => dead.map((entry) => ({ package: entry.name, source: s.source, reasonKinds: [...REASON_KINDS_BY_SOURCE[s.source]] }))),
-      ...d.missed.map((m) => ({ ...m, reasonKinds: [...REASON_KINDS_BY_SOURCE[m.source]] })),
+      ...missed.map((m) => ({ ...m, reasonKinds: [...REASON_KINDS_BY_SOURCE[m.source]] })),
     ];
     return {
       result: {

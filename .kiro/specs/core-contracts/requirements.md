@@ -45,13 +45,17 @@ The reviewers settled these points. Each outcome is folded into the requirements
 - **D4. Timing tolerance.** Each slow-input advisory in the Proof_Report holds a Timing_Tolerance of at least 1, and a Slow_Case passes when the new duration is at most the old duration times that tolerance. The checker spec sets the value. (Requirements 18.16, 18.17, 18.18, 20.7, 20.10)
 - **D5. Old Growth_Class.** Each attack input and Slow_Case holds the Growth_Class of the old version next to the new one. (Requirement 18.16)
 - **D6. Projects in the proof report.** Each soul entry in the Proof_Report holds an optional project id, so a report can name the projects whose souls matched. (Requirement 18.2)
+- **D7. Core runs in a browser (PR #3 review).** Every runtime module in `packages/core/src` runs in a browser: no `node:*` import and no `Buffer` or `process` global. sha256 is plain code. The Node-only checks that `encode` needs, the Proxy check and the Buffer prototype, come in through the encode options, and the recorder passes them. (Requirements 1.5, 1.13, 1.14, 5.9, 5.10, 11.5, 11.11, 27.16, 27.17)
+- **D8. Integrity algorithms (PR #3 review).** A soul accepts a `sha1-` integrity hash as well as `sha256-`, `sha384-` and `sha512-`, because old lockfiles hold only sha1. A soul holds one hash, the strongest the lockfile gives. (Requirements 15.11 to 15.13, 27.18)
+- **D9. Public_API additions (PR #3 review).** `REASON_KINDS_BY_SOURCE`, `isValidPackageName` and the report sub-types join the Public_API. `sha256Hex` and `VALUE_TABLE_THRESHOLD` stay internal. (Requirements 1.11, 1.12)
+- **D10. Not checked means not reported (PR #3 review).** A Dead_Entry holds no Dead_Reason from a Data_Source that a Not_Checked_Entry names for the same package. (Requirements 21.19, 21.20, 27.19)
 - **O1. Stand_Ins.** Values built only from Exact_Kinds are Deep_Equal after a round trip. Values that contain a Stand_In_Kind give the same Tagged_Value when encoded again, and the design fixes the form of each Stand_In. (Requirements 6.5, 9.4, 13.1, 13.2)
 - **O2. Checksum field.** The Checksum_Function ignores the `checksum` field, so a soul can store its own checksum. (Requirement 17.2)
 - **O3. Value_Table and checksum.** The checksum covers the stored form, including the Value_Table, so a different layout of the same soul gives a different checksum. The design sets the size above which a value goes into the Value_Table. (Requirements 10.3, 17.3)
 - **O5. Error comparison.** Errors compare on constructor name, message, `code` and every other own data field, never on the stack. (Requirement 14.5)
 - **O6. Order of keys and entries.** The order of plain object keys does not count in equality. The order of Map and Set entries counts. (Requirements 14.7, 14.10)
 - **O7. Shared structure in equality.** `[a, a]` and `[a, copy of a]` compare as different. (Requirements 14.10, 14.11)
-- **O8. `node:crypto` and the browser.** Browser code imports types only from the Core_Package. The design confirms that a type-only import pulls in no runtime code. (Requirements 1.5, 1.10)
+- **O8. `node:crypto` and the browser.** Browser code imports types only from the Core_Package. The design confirms that a type-only import pulls in no runtime code. D7 later removed `node:crypto` from the Core_Package, so runtime imports are safe too. (Requirements 1.5, 1.10)
 - **O9. Encoding promises and iterators.** `encode` returns a pending state that the recorder completes as the app consumes the value. Each settlement records its position in the call order. (Requirement 7)
 - **O10. Proxies.** The Tagged_Codec detects a Proxy and gives an Unsupported_Marker without running any trap. The recorder encodes the targets of its own proxies, not the proxies. (Requirement 11.5)
 - **O11. Non-enumerable properties.** Own non-enumerable properties of a plain object become entries with a flag, so nothing is dropped. (Requirements 4.7, 14.18)
@@ -140,9 +144,10 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 - **Schema_Set**: the JSON Schema files in `packages/core/schema/`: soul, proof report, scan result, catalogue entry and catalogue index.
 - **Format_Validator**: the code that checks a JSON document against one schema in the Schema_Set and the rules in Requirements 15, 20 and 21. The design decides whether the Public_API exports it.
 - **Format_Version**: the `formatVersion` field of a Soul_Document, Proof_Report, Scan_Result, Catalogue_Entry or Catalogue_Index: a positive integer, 1 for the first version.
-- **Deep_Equal**: two values for which Node's `util.isDeepStrictEqual` returns true. This treats NaN as equal to NaN, -0 as different from 0, and a hole in an array as different from `undefined`, and it compares prototypes, own properties, RegExp `lastIndex` and Date time values.
+- **Deep_Equal**: two values for which Node's `util.isDeepStrictEqual` returns true. This treats NaN as equal to NaN, -0 as different from 0, and a hole in an array as different from `undefined`, and it compares prototypes, own properties, RegExp `lastIndex` and Date time values. An own `Symbol.toStringTag` that is not a string is compared like any other own property, by value. Node 24 compares such a tag by identity, so the tests compare it by value themselves (`test/deep-equal.ts`).
 - **Real_Value_Fixture**: a JSON file of values captured by running a real version of a real npm package, stored with the package name and version.
 - **Supported_OS**: Windows, macOS and Linux.
+- **Supported_Node**: the current Node.js version, 22, and the next, 24.
 
 ## Requirements
 
@@ -156,12 +161,17 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 2. THE Core_Package SHALL use no module that reads or writes files, opens network connections, starts processes or starts threads, including `node:fs`, `node:net`, `node:http`, `node:https`, `node:child_process` and `node:worker_threads`.
 3. WHEN a module of the Core_Package is imported, THE Core_Package SHALL leave global state, environment variables and the file system unchanged.
 4. THE Core_Package SHALL use only runtime dependencies that have no side effects on import, including the schema library chosen in D1, and the design SHALL list each one with its reason.
-5. WHERE the Core_Package uses `node:crypto`, THE Core_Package SHALL use only hash computation from `node:crypto`, and the design SHALL confirm that this has no side effects (O8).
+5. THE Core_Package SHALL compute sha256 with its own code, and the design SHALL confirm that this code has no side effects (O8, D7).
 6. THE Core_Package SHALL export the Public_API from `src/index.ts`.
 7. THE Core_Package SHALL make each file in the Schema_Set importable by other workspaces through the `exports` field of `packages/core/package.json`.
 8. THE Public_API SHALL contain no `any` type.
 9. THE Core_Package SHALL give the same results on every Supported_OS.
 10. THE Core_Package SHALL let browser code in `apps/web` import every type in the Public_API with a type-only import that adds no runtime code to the browser bundle, including no `node:crypto` (O8).
+11. THE Public_API SHALL include `REASON_KINDS_BY_SOURCE`, `isValidPackageName` and the Proof_Report sub-types `ReportTotals`, `Seed`, `ReportDiff`, `Verdict` and `DeadReasonEntry` (D9).
+12. THE Core_Package SHALL keep `sha256Hex` and `VALUE_TABLE_THRESHOLD` internal, out of the Public_API (D9).
+13. THE Core_Package SHALL let every module under `packages/core/src` that the Public_API exports run in a browser, with no import of a Node built-in module (`node:*`) and no use of the Node globals `Buffer` and `process` (D7).
+14. THE Core_Package SHALL keep Node-only code in `packages/core/scripts/` and `packages/core/test/` only (D7).
+15. THE Core_Package SHALL pass its full test suite on every Supported_Node version.
 
 ### Requirement 2: Tagged value shape
 
@@ -215,6 +225,8 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 6. THE Tagged_Codec SHALL encode a Set as an ordered list of Tagged_Values.
 7. THE Tagged_Codec SHALL encode each Binary with its exact type name (Buffer, ArrayBuffer, DataView or the typed array name) and its exact bytes.
 8. WHEN a thrown value is not an Error, THE Tagged_Codec SHALL encode the thrown value by its own Kind, so that `throw "text"` and `throw undefined` are kept.
+9. WHERE the caller passes the Node Buffer prototype in the encode options, THE Tagged_Codec SHALL encode a Node Buffer with the type name `Buffer` (D7).
+10. WHERE the caller passes no Node Buffer prototype, THE Tagged_Codec SHALL encode a Node Buffer with the type name of the typed array it extends, `Uint8Array` (D7).
 
 ### Requirement 6: Symbols and functions
 
@@ -292,12 +304,13 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 2. IF reading a part of a value throws, THEN THE Tagged_Codec SHALL put an Unsupported_Marker in place of that part and SHALL encode the rest of the value.
 3. IF a value is nested deeper than the Depth_Limit, THEN THE Tagged_Codec SHALL put an Unsupported_Marker in place of the part below the Depth_Limit.
 4. WHEN a value nested to the Depth_Limit is encoded or decoded, THE Tagged_Codec SHALL finish without a stack overflow.
-5. WHEN a value is a Proxy, THE Tagged_Codec SHALL return an Unsupported_Marker with the payload `Proxy` and SHALL leave every trap of the Proxy unrun (O10).
+5. WHERE the caller passes a Proxy check in the encode options, WHEN a value is a Proxy, THE Tagged_Codec SHALL return an Unsupported_Marker with the payload `Proxy` and SHALL leave every trap of the Proxy unrun (O10, D7).
 6. WHEN a Soul_Call holds an Unsupported_Marker, THE Soul_Document SHALL hold a Not_Provable_Entry for that Soul_Call.
 7. THE Tagged_Value format SHALL include the `redacted` Kind, whose payload holds the type name of the original value and a one-line reason (O12).
 8. THE Core_Package SHALL leave the choice of which values to redact to the recorder, and SHALL hold no redaction logic (O12).
 9. WHEN a Redacted_Marker is decoded, THE Tagged_Codec SHALL return a Stand_In that `encode` turns back into the same Redacted_Marker.
 10. WHEN a Soul_Call holds a Redacted_Marker, THE Soul_Document SHALL hold a Not_Provable_Entry for that Soul_Call.
+11. WHERE the caller passes no Proxy check in the encode options, THE Tagged_Codec SHALL encode a Proxy as the value its traps show, and the design SHALL name this gap (D7).
 
 ### Requirement 12: Decoding untrusted input
 
@@ -364,6 +377,9 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 8. THE Soul_Document SHALL be stored in the pile as one JSON file per soul (D2).
 9. IF a Soul_Document has no integrity hash, THEN THE Format_Validator SHALL reject the Soul_Document with a message that names the missing field (O13).
 10. THE Soul_Document SHALL hold the Recorder_Info of the tool that recorded the soul.
+11. THE Soul_Document SHALL hold exactly one integrity hash, made with one of the algorithms `sha1`, `sha256`, `sha384` or `sha512` (D8).
+12. WHEN the lockfile gives more than one hash for a package, THE Soul_Document SHALL hold the strongest of them, in the order `sha512`, then `sha384`, then `sha256`, then `sha1` (D8).
+13. IF the integrity hash of a Soul_Document is not one Subresource Integrity token made with `sha1`, `sha256`, `sha384` or `sha512`, THEN THE Format_Validator SHALL reject the Soul_Document with a message that names the `integrity` field (D8).
 
 ### Requirement 16: Soul calls
 
@@ -476,6 +492,8 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 16. IF a Data_Source did not answer for one package, THEN THE Scan_Result SHALL hold a Not_Checked_Entry for that package, that Data_Source and the Dead_Reason kinds that could not be checked.
 17. IF a check could not run for a package, THEN THE Scan_Result SHALL show that check as `not checked`, distinct from a check that ran and found no problem.
 18. IF a Dead_Entry holds a `replaceable` Dead_Reason and no other Dead_Reason, THEN THE Format_Validator SHALL reject the Scan_Result with a message that names the Dead_Entry (O17).
+19. WHEN a Scan_Result holds a Not_Checked_Entry for a package and a Data_Source, THE Scan_Result SHALL hold no Dead_Reason in that package's Dead_Entry whose kind `REASON_KINDS_BY_SOURCE` lists for that Data_Source (D10).
+20. IF a Dead_Entry holds a Dead_Reason whose kind `REASON_KINDS_BY_SOURCE` lists for a Data_Source that a Not_Checked_Entry names for the same package, THEN THE Format_Validator SHALL reject the Scan_Result with a message that names the Dead_Entry, the Dead_Reason kind and the Data_Source (D10).
 
 ### Requirement 22: Catalogue entry
 
@@ -563,3 +581,7 @@ These requirements go beyond the brief because the brief's goal ("any package") 
 13. THE Core_Package tests SHALL check a Soul_Document that joins records from two processes, with Instance_Ids and Callback_Ids prefixed per process, and SHALL check that the Format_Validator accepts it and that every id stays distinct.
 14. THE Core_Package tests SHALL check that the Format_Validator rejects a Proof_Report with the verdict `pass` and an attack input whose Growth_Class for the new version is `exponential`, with the message from Requirement 20.
 15. THE Core_Package tests SHALL check that `equalTagged` returns false for a pair of Tagged_Values that hold a Redacted_Marker, and that the Soul_Document schema accepts a Redacted_Marker.
+16. THE Core_Package tests SHALL check that no file under `packages/core/src` imports a `node:*` module or uses the `Buffer` or `process` global (D7).
+17. THE Core_Package tests SHALL check the sha256 code in criterion 1.5 against `createHash("sha256")` from `node:crypto` with a property test (D7).
+18. THE Core_Package tests SHALL check that the Format_Validator accepts a Soul_Document with one `sha1-` integrity token and rejects one that holds two tokens (D8).
+19. THE Core_Package tests SHALL check criteria 21.19 and 21.20 with a Scan_Result that breaks the rule and one that keeps it (D10).

@@ -261,7 +261,9 @@ export const SoulDocumentDef = Type.Object({
   formatVersion: Type.Literal(SOUL_FORMAT_VERSION),
   package: Type.String(),
   version: Type.String(), // exact installed version
-  integrity: Type.String(), // Subresource Integrity, required (15.1, O13)
+  // One SRI token of sha1, sha256, sha384 or sha512, required (15.1, 15.11, O13, D8). The schema
+  // holds no pattern: `validateSoul` checks the token so that a list gets its own message (15.13).
+  integrity: Type.String(),
   env: SoulEnvironmentDef,
   source: SoulSourceDef,
   mocked: Type.Boolean(),
