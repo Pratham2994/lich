@@ -93,7 +93,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6_
 
-- [~] 4. Wire the steps together in `scan`
+- [x] 4. Wire the steps together in `scan`
   - Replace the stub in `src/index.ts` with the ten steps of the design's "Data flow" section, in order: parse, advisories, npm abbreviated, choose full documents (direct names and names with a reason), npm full, repo host, stale, replacements, fix with Pulse and revival, validate.
   - Stale: add a `stale` reason with the last release date when the last release is more than 2 years before Now and the last commit is unknown or also older than 2 years. Include the last commit date when it is known. Skip names with `npmFailed` or `repoHostFailed`. When `repo-host` is not answered as a whole, `stale` may come from npm alone (Decision 6).
   - Replacements: add a `replaceable` reason with the replacement names and source `replacements` only to names that already hold a reason.

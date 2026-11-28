@@ -159,6 +159,16 @@
         "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
         "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
         "timestamp": 1795866045565
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866735501
+      },
+      {
+        "executionId": "fa5769eb-2c93-4f1b-ae76-34c5b158c434",
+        "chatSessionId": "sess_b97a4f04-4218-49a1-bfd4-45961083db4b",
+        "timestamp": 1795866963767
       }
     ],
     "5. Add the fixture project and the saved responses": [
