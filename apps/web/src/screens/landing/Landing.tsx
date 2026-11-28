@@ -1,17 +1,18 @@
-import { useGuide } from "../../shell/app-state";
-import { useScreenHeading } from "../../shell/hooks";
+import { useApp, useGuide } from "../../shell/app-state";
+import { Hero } from "./Hero";
+import "./landing.css";
 
-// Stub until the Landing task: the heading and the Guide_Note, so the route,
-// its title and the focus move work from the start. It takes no props yet;
-// the registry still types it as a screen that is given { route }.
+// 3.1 Landing: the front page. It is in the main chunk, and its first
+// viewport is plain markup, so the headline and both buttons show before
+// the film engine has loaded. The sections below the fold follow the hero
+// inside the same main, each in its own file in this folder.
 export function Landing() {
-  const heading = useScreenHeading();
+  const { session } = useApp();
   useGuide("Hold still. This won’t hurt.");
+  const scanHref = session.signedIn ? "/repos" : "/sign-in";
   return (
-    <main id="main" tabIndex={-1}>
-      <h1 tabIndex={-1} ref={heading}>
-        Dead packages get a second life, <em>with proof.</em>
-      </h1>
+    <main className="landing" id="main" tabIndex={-1}>
+      <Hero scanHref={scanHref} />
     </main>
   );
 }

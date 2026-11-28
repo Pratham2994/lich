@@ -1,0 +1,445 @@
+/* plain-writing: ignore (CSS file) */
+/* The Landing hero: the lightbox and film fill the first viewport, with the
+   copy laid on the film and the lens following the pointer. */
+
+.hero {
+  height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  min-height: var(--space-640);
+  max-height: var(--space-1100);
+  padding: var(--space-16);
+  display: grid;
+  background: var(--bezel);
+}
+
+.hero-panel {
+  min-height: 0;
+}
+
+.hero-film {
+  cursor: crosshair;
+}
+
+.hero-film .hero-copy {
+  cursor: auto;
+}
+
+.hero-copy {
+  position: absolute;
+  z-index: var(--z-page-6);
+  left: clamp(var(--space-32), calc(4.4vw / var(--z)), var(--space-76));
+  top: 50%;
+  translate: 0 -52%;
+  width: min(52%, var(--space-720));
+}
+
+.headline {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: var(--weight-800);
+  text-transform: uppercase;
+  font-size: clamp(var(--text-60), calc(7.9vw / var(--z)), var(--text-128));
+  line-height: var(--leading-0-84);
+  letter-spacing: var(--tracking-minus-0-005);
+  color: var(--bone);
+  text-wrap: initial;
+}
+
+.hl-line {
+  display: block;
+}
+
+/* Foundation_Fix pending: the 46ch measure token for this line. Until it
+   lands the line has no measure of its own and the copy box limits it. */
+.lede {
+  margin: clamp(var(--space-20), calc(3vh / var(--z)), var(--space-32)) 0 0;
+  max-width: var(--radiology-measure-lede);
+  font-size: clamp(var(--text-17), calc(1.3vw / var(--z)), var(--text-19-5));
+  line-height: var(--leading-1-5);
+  color: var(--bone-2);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: clamp(var(--space-22), calc(3.4vh / var(--z)), var(--space-34));
+}
+
+.hero-note {
+  margin: var(--space-14) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--bone-3);
+}
+
+.hero-stamp {
+  position: absolute;
+  z-index: var(--z-page-6);
+  right: var(--space-30);
+  top: var(--space-30);
+}
+
+.hero-film .edge-side {
+  top: var(--space-150);
+  right: var(--space-16);
+}
+
+.hero-film .lead-r {
+  top: var(--space-22);
+  left: var(--space-22);
+}
+
+/* The fracture marks show only through the lens, and in the wake of the
+   first scan pass: the band just above the scan line. The film's frame
+   callback sets the five custom properties inline. */
+.hero-marks {
+  --by: calc(-1 * var(--space-999));
+  --bh: var(--space-0);
+  --lx: calc(-1 * var(--space-999));
+  --ly: calc(-1 * var(--space-999));
+  --lr: var(--space-0);
+  --band: linear-gradient(
+    to bottom,
+    transparent calc(var(--by) - var(--bh)),
+    var(--black) calc(var(--by) - var(--bh) * 0.7),
+    var(--black) var(--by),
+    transparent calc(var(--by) + var(--space-2))
+  );
+  -webkit-mask-image:
+    radial-gradient(circle var(--lr) at var(--lx) var(--ly), var(--black) 97%, transparent 100%),
+    var(--band);
+  mask-image:
+    radial-gradient(circle var(--lr) at var(--lx) var(--ly), var(--black) 97%, transparent 100%),
+    var(--band);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.hero-film.is-still .hero-marks {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.hero-marks .mark-url-regex .note {
+  left: var(--space-56);
+  top: calc(-1 * var(--space-18));
+  width: var(--space-170);
+  white-space: normal;
+  transform: rotate(-4deg);
+}
+
+.hero-marks .mark-request .note {
+  left: calc(-1 * var(--space-64));
+  top: var(--space-40);
+  transform: rotate(3deg);
+}
+
+.hero-marks .mark-left-pad .note {
+  left: calc(-1 * var(--space-40));
+  top: var(--space-44);
+  width: var(--space-150);
+  white-space: normal;
+  transform: rotate(-3deg);
+}
+
+/* The ring is drawn at a 150 px radius and scaled to the lens from script. */
+.lens-ring {
+  position: absolute;
+  left: calc(-1 * var(--space-150));
+  top: calc(-1 * var(--space-150));
+  width: var(--space-300);
+  height: var(--space-300);
+  margin: 0;
+  z-index: var(--z-page-5);
+  border-radius: 50%;
+  border: var(--space-1-5) solid var(--bone-a50);
+  box-shadow: var(--radiology-lens-ring-shadow);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lens-ring i {
+  position: absolute;
+  background: var(--radiology-lens-tick);
+}
+
+.lens-ring i:nth-child(1),
+.lens-ring i:nth-child(2) {
+  left: 50%;
+  width: var(--space-1-5);
+  height: var(--space-14);
+  margin-left: calc(-1 * var(--space-0-75));
+}
+
+.lens-ring i:nth-child(1) {
+  top: calc(-1 * var(--space-7));
+}
+
+.lens-ring i:nth-child(2) {
+  bottom: calc(-1 * var(--space-7));
+}
+
+.lens-ring i:nth-child(3),
+.lens-ring i:nth-child(4) {
+  top: 50%;
+  height: var(--space-1-5);
+  width: var(--space-14);
+  margin-top: calc(-1 * var(--space-0-75));
+}
+
+.lens-ring i:nth-child(3) {
+  left: calc(-1 * var(--space-7));
+}
+
+.lens-ring i:nth-child(4) {
+  right: calc(-1 * var(--space-7));
+}
+
+.look-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-page-4);
+  margin: 0;
+  font-size: var(--text-30);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: rotate(-4deg);
+}
+
+.look-hint .pencil-arrow {
+  position: absolute;
+  left: var(--space-30);
+  top: var(--space-30);
+  width: var(--space-110);
+  height: var(--space-120);
+  overflow: visible;
+}
+
+.hero-film.is-still .look-hint,
+.hero-film.is-still .lens-ring {
+  display: none;
+}
+
+/* --bp-narrow */
+@media (max-width: 1023px) {
+  .hero {
+    max-height: none;
+    min-height: var(--space-600);
+    padding: var(--space-12);
+  }
+
+  .hero-copy {
+    left: var(--space-32);
+    right: var(--space-32);
+    top: auto;
+    bottom: var(--space-120);
+    translate: none;
+    width: auto;
+    max-width: var(--space-640);
+  }
+
+  .headline {
+    font-size: clamp(var(--text-46), calc(10.4vw / var(--z)), var(--text-88));
+  }
+
+  .hero-stamp {
+    top: var(--space-22);
+    right: var(--space-22);
+    /* zoom, not scale: GSAP writes scale inline after the stamp lands */
+    zoom: 0.85;
+  }
+
+  .hero-film .edge-side {
+    top: var(--space-120);
+  }
+}
+
+/* --bp-phone */
+@media (max-width: 640px) {
+  .hero {
+    min-height: var(--space-560);
+    padding: var(--space-8);
+  }
+
+  .hero-panel {
+    padding: var(--space-8);
+  }
+
+  .hero-film .lead-r {
+    top: var(--space-14);
+    left: var(--space-14);
+    font-size: var(--text-18);
+  }
+
+  .hero-film .edge-side {
+    display: none;
+  }
+
+  /* The copy sits on the lower part of the film, clear of the Guide's note. */
+  .hero-copy {
+    left: var(--space-16);
+    right: var(--space-16);
+    bottom: var(--space-62);
+  }
+
+  .headline {
+    font-size: clamp(var(--text-46), calc(14.4vw / var(--z)), var(--text-60));
+    line-height: var(--leading-0-86);
+  }
+
+  .lede {
+    margin-top: var(--space-14);
+    font-size: var(--text-16);
+    line-height: var(--leading-1-45);
+    color: var(--bone);
+  }
+
+  .lede-more {
+    display: none;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    gap: var(--space-10);
+    margin-top: var(--space-18);
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    min-height: var(--space-54);
+    font-size: var(--text-17);
+  }
+
+  .hero-note {
+    display: none;
+  }
+
+  .hero-stamp {
+    top: var(--space-12);
+    right: var(--space-10);
+    zoom: 0.62;
+  }
+
+  .hero-film.is-touch {
+    cursor: auto;
+  }
+
+  .hero-marks .pencil-circle {
+    scale: 0.6;
+  }
+
+  .hero-marks .note {
+    white-space: nowrap;
+    font-size: var(--text-19);
+    -webkit-text-stroke: var(--space-4) var(--film);
+  }
+
+  .hero-marks .note span {
+    display: none;
+  }
+
+  .hero-marks .mark-url-regex .note {
+    left: var(--space-40);
+    top: calc(-1 * var(--space-14));
+    width: auto;
+  }
+
+  .hero-marks .mark-request .note {
+    left: var(--space-34);
+    top: calc(-1 * var(--space-8));
+  }
+
+  .hero-marks .mark-left-pad .note {
+    left: calc(-1 * var(--space-78));
+    top: var(--space-10);
+    width: auto;
+  }
+
+  .lens-ring i:nth-child(1),
+  .lens-ring i:nth-child(2) {
+    height: var(--space-10);
+  }
+
+  .lens-ring i:nth-child(3),
+  .lens-ring i:nth-child(4) {
+    width: var(--space-10);
+  }
+}
+
+/* Phone landscape: the first screen keeps the headline, the one line on who
+   it is for and both buttons in view, with the Skeleton on the right.
+   --bp-narrow and --bp-landscape */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .hero {
+    min-height: 0;
+    padding: var(--space-8);
+  }
+
+  .hero-copy {
+    left: var(--space-24);
+    right: auto;
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    width: 58%;
+  }
+
+  .headline {
+    font-size: var(--text-44);
+  }
+
+  .lede {
+    margin-top: var(--space-10);
+    font-size: var(--text-14-5);
+    line-height: var(--leading-1-42);
+  }
+
+  .hero-actions {
+    margin-top: var(--space-12);
+    gap: var(--space-10);
+  }
+
+  .hero-actions .btn {
+    min-height: var(--space-44);
+    padding: var(--space-10) var(--space-16);
+    font-size: var(--text-15);
+  }
+
+  .hero-note {
+    display: none;
+  }
+
+  .hero-stamp {
+    top: var(--space-10);
+    right: var(--space-14);
+    zoom: 0.55;
+  }
+}
+
+/* Touch lens, at any size: the label sits under its circle, inside the small
+   lens, names only the fracture the lens is on, and drops the long reason. */
+.hero-film.is-touch .hero-marks .pencil-circle {
+  scale: 0.6;
+}
+
+.hero-film.is-touch .hero-marks .note {
+  left: 0;
+  top: var(--space-16);
+  width: auto;
+  translate: -50% 0;
+  transform: none;
+  white-space: nowrap;
+  font-size: var(--text-19);
+  -webkit-text-stroke: var(--space-4) var(--film);
+  opacity: 0;
+  transition: opacity var(--dur-200);
+}
+
+.hero-film.is-touch .hero-marks .note span {
+  display: none;
+}
+
+.hero-film.is-touch .hero-marks .mark.is-near .note {
+  opacity: 1;
+}

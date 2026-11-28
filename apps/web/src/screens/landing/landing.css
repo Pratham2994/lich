@@ -1,0 +1,17 @@
+/* plain-writing: ignore (CSS file) */
+/* Parts that more than one Landing section uses. */
+
+/* A word written in red pencil inside a display heading. */
+.hand-word {
+  display: inline-block;
+  font-family: var(--f-hand);
+  font-style: normal;
+  font-weight: var(--weight-400);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--pencil);
+  font-size: var(--text-0-74em);
+  transform: rotate(-5deg) translateY(-0.04em);
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--space-6) var(--film);
+}
