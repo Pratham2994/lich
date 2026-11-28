@@ -93,7 +93,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 10.6, 10.7_
 
-- [ ] 6. Write the Side_Controller
+- [x] 6. Write the Side_Controller
   - [x] 6.1 Start, time, kill and restart one Side_Process
     - Files: `packages/checker/src/side.ts` (this task creates the file and writes `runSide` with every call sent one at a time)
     - Write `SideOptions` and `runSide(options, plan)` as the design gives them. Add one option field for a shared set of live Side_Processes, so the Check_Function can stop every process it started.
@@ -105,7 +105,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - After a kill or an exit, wait for `exit`, fork a new process for that side only, and check its `ready` env again. Send `finish` at the end and stop the process, waiting for `exit`.
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 10.1, 10.2, 10.3, 10.4, 10.5, 19.6, 20.3_
-  - [~] 6.2 Add batches, the Run_Log and the State_Rebuild
+  - [x] 6.2 Add batches, the Run_Log and the State_Rebuild
     - Files: `packages/checker/src/side.ts` (this task adds batching, the Run_Log, the State_Rebuild and `rebuild-failed`)
     - Send runnable calls in Batches of at most Batch_Size with a Batch_Limit timer. When the timer fires or the process exits during a Batch, kill, restart with a State_Rebuild, and send that Batch one call at a time. When a reply shows a run time above the Per_Call_Limit for call p, drop the outcomes from p on, restart with a State_Rebuild, and send p and the rest of the Batch one at a time. Then go on batching.
     - Keep one Run_Log per side per soul, adding an entry each time an outcome is kept, as the design's "Run_Log" section says.
@@ -114,7 +114,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 10.6, 10.7, 10.8, 11.1, 11.3, 11.4, 11.5_
 
-- [~] 7. Write the Replay_Engine
+- [-] 7. Write the Replay_Engine
   - Files: `packages/checker/src/replay.ts`
   - Write `replaySoul(soul, sides, limits, options)` and `compareOutcomes(a, b, context)`. `ReplayOptions` holds `againstRecording`, the shared process set, and the Extension overrides `limits`, `nodePath` and `newSide`.
   - Build the call plan: the excluded, orphan, nested, callback and runnable groups, as the design gives them. Excluded calls with no Unsupported_Marker and no Redacted_Marker in their arguments still run. Each orphan adds a Not_Provable_Entry with the same reason, naming both Call_Positions. Nested calls get `not-run` with `nested-call`.
