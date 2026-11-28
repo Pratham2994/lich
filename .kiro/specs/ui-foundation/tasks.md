@@ -12,7 +12,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 
 ## Tasks
 
-- [ ] 1. Add the UI packages
+- [x] 1. Add the UI packages
   - Add to `apps/web/package.json` the dependencies `three` `^0.187.0`, `gsap` `^3.15.1`, `@fontsource/big-shoulders-display`, `@fontsource/atkinson-hyperlegible`, `@fontsource/martian-mono` and `@fontsource/caveat-brush`, each `^5.3.0`, and the dev dependency `@types/three` `^0.187.0`, as in the design's package table
   - Add no other package: no router library, no state library, no other animation library and no image diff library
   - Run `npm install` from the repo root, then `npm ls --workspace @lich/web --depth=0`, and confirm three.js 0 (release 187), GSAP 3 and each `@fontsource` package 5
