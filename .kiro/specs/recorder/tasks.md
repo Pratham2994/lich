@@ -25,7 +25,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
   - _Requirements: 1.1, 1.2, 1.4, 13.6_
 
 - [ ] 2. Create the fixture projects under `fixtures/recorder/`
-  - [~] 2.1 Create the CommonJS fixture tested with `node --test`
+  - [x] 2.1 Create the CommonJS fixture tested with `node --test`
     - Create the folder `fixtures/recorder/cjs node-test é/`. The space and the `é` in its name make the end-to-end test cover a Project path that holds both.
     - Its `package.json` has `"type": "commonjs"`, `url-regex` at exactly `5.0.0`, and a `test` script that runs `node --test` with the `junit` reporter written to `test-results.xml`. The end-to-end test runs it through the default `npm test` and reads that file. Add a `.gitignore` that lists `test-results.xml`.
     - Write `src/links.js`, which `require`s `url-regex` and exports three helpers: one that checks a string with `urlRegex({ exact: true }).test`, one that lists the URLs in a text with `String.prototype.match` and `urlRegex()`, and one that wraps each URL with `String.prototype.replace`, `urlRegex()` and a replacer function.
@@ -34,7 +34,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: every file under `fixtures/recorder/cjs node-test é/`
     - _Requirements: 2.4, 2.9, 3.1, 7.2, 7.4, 7.6, 18.2_
 
-  - [~] 2.2 Create the ESM fixture tested with Vitest
+  - [x] 2.2 Create the ESM fixture tested with Vitest
     - Create `fixtures/recorder/esm-vitest/` with `"type": "module"`, `url-regex` at exactly `5.0.0`, `vitest` at exactly `5.1.2` and a `test` script of `vitest run`.
     - Give it a `vitest.config.js` of its own, so the inner Vitest never reads the repo's root config. Set no pool there; the end-to-end test picks the pool on the command line.
     - Write `src/links.js`, which imports the default export of `url-regex` from ESM and calls `test` and `exec` on the RegExps it returns.
@@ -43,7 +43,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: every file under `fixtures/recorder/esm-vitest/`
     - _Requirements: 3.2, 18.2, 18.4_
 
-  - [~] 2.3 Create the Jest fixture
+  - [x] 2.3 Create the Jest fixture
     - Create `fixtures/recorder/jest/` as a CommonJS project with `url-regex` at exactly `5.0.0` and `jest` at exactly `30.5.2`, and a `test` script of `jest`.
     - Put the Jest config in `package.json`, with `testEnvironment` `node` and a `setupFiles` list that holds one setup file of the project's own, `test/setup.js`. That file sets a global flag and one test checks it, which shows the project's setup file still runs once the Jest_Setup is added after it.
     - Write `src/links.js`, which `require`s `url-regex`, and two test files that use it.
@@ -51,7 +51,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: every file under `fixtures/recorder/jest/`
     - _Requirements: 4.2, 4.3, 18.2_
 
-  - [~] 2.4 Write the ESM Target package for the mocha fixture
+  - [x] 2.4 Write the ESM Target package for the mocha fixture
     - Create `fixtures/recorder/esm-target/` with a `package.json` named `lich-fixture-target`, version `1.0.0`, `"type": "module"`, `"exports": "./index.js"` and no dependencies.
     - Write `index.js` with these exports: a class with a private field and two methods, such as a counter with `add(n)` and `total()`; an async function that waits on a timer and resolves to a new instance of that class; a generator function that yields a few numbers; and a default export function.
     - Run the root typecheck, lint and build scripts.
@@ -68,8 +68,8 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: every file under `fixtures/recorder/mocha-esm/`, `.gitattributes`
     - _Requirements: 3.3, 3.4, 9.6, 9.10, 14.4, 18.3, 18.6_
 
-- [ ] 3. Write the event writer and the environment reader
-  - [~] 3.1 Write `src/writer.ts`
+- [x] 3. Write the event writer and the environment reader
+  - [x] 3.1 Write `src/writer.ts`
     - Define the `RecorderEvent` union with the kinds the design's "`writer.ts`" section lists: `load`, `other-copy`, `mock`, `call-start`, `call-end`, `settle` and `not-provable`. It is internal and needs no JSON Schema.
     - Make the process identity once, when the module loads: the process id, the `threadId` from `node:worker_threads`, and a random part of at least 8 hexadecimal characters. Build both the Process_File name `<segment>.<pid>.<threadId>.<random>.jsonl` and the Id_Prefix from these three parts.
     - Create the Process_File in the Soul_Dir on the first event only, so a Test_Process that never loads the Target leaves no file.
@@ -81,7 +81,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/writer.ts`
     - _Requirements: 4.5, 12.1, 12.2, 12.4, 12.6_
 
-  - [~] 3.2 Write `src/env.ts`
+  - [x] 3.2 Write `src/env.ts`
     - `processEnvironment()` returns the Node version, the platform, the locale and the IANA time zone, the last two from `Intl.DateTimeFormat().resolvedOptions()`.
     - `targetIntegrity(projectDir, target, version)` reads the `packages` entry of the Target_Copy folder in the Project's `package-lock.json`. It returns the strongest token of the entry's `integrity` field in the order `sha512`, `sha384`, `sha256`, `sha1`. With no lockfile, no entry or no `integrity` field, it returns `missing` with a one-line reason. When the entry's `version` differs from `version`, it says so and gives both, so the merge can stop with `version-mismatch`.
     - `soulSource()` returns `{ kind: "ci", repo, commit, runId }` from `GITHUB_REPOSITORY`, `GITHUB_SHA` and `GITHUB_RUN_ID` when `GITHUB_ACTIONS` is `true`, and `{ kind: "local" }` otherwise.
@@ -91,7 +91,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - _Requirements: 14.1, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10_
 
 - [ ] 4. Write the call context and the recording core
-  - [~] 4.1 Write `src/context.ts`
+  - [x] 4.1 Write `src/context.ts`
     - Keep the synchronous frame variable `current` and one `AsyncLocalStorage`, as the design's "Calls inside a recorded call" section sets. Give the three contexts: *recorded call X*, *app callback of X* and *app*.
     - Export a function that reads the context (`current` when set, else the store, else *app*), a function that runs code in *recorded call X* through both `current` and `als.run`, one that sets only `current` for built-in methods, and one that runs an app callback in *app callback of X*. Each restores `current` in a `finally` block.
     - Write the caller check. Capture CallSites with `Error.captureStackTrace` under a temporary `Error.prepareStackTrace` and `Error.stackTraceLimit`, and restore both straight after. Take the first frame that has a file name, is not a `node:` module and is not in the Recorder's own folder. Normalise the file name (a `file:` URL becomes a path, the path is resolved, case is ignored on Windows) and report whether it lies inside the Target_Copy folder.
