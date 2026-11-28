@@ -296,21 +296,13 @@ export function withState(route: Route, state: string | null): string {
 
 // History entries.
 
-/**
- * What each history entry carries. idx counts up from the first entry of the
- * visit. returnTo is the Result path a "Scan again" came from, and done marks
- * a scan that has finished, so Forward to it does not move on a second time.
- */
-export type EntryState = { idx: number; returnTo?: string; done?: boolean };
+/** What each history entry carries. idx counts up from the first entry of the visit. */
+export type EntryState = { idx: number };
 
 function readEntry(state: unknown): EntryState | null {
   if (typeof state !== "object" || state === null) return null;
-  const { idx, returnTo, done } = state as Record<string, unknown>;
-  if (typeof idx !== "number") return null;
-  const entry: EntryState = { idx };
-  if (typeof returnTo === "string") entry.returnTo = returnTo;
-  if (done === true) entry.done = true;
-  return entry;
+  const { idx } = state as Record<string, unknown>;
+  return typeof idx === "number" ? { idx } : null;
 }
 
 /** The current entry's state. An entry this app did not write counts as idx 0. */
@@ -365,22 +357,19 @@ export function useRoute(): Route {
 
 /**
  * Push a new entry, or replace the current one for a move the app makes by
- * itself. A replace keeps the entry's idx. `entry` sets returnTo and done.
+ * itself. A replace keeps the entry's idx.
  */
-export function navigate(
-  href: string,
-  opts: { replace?: boolean; entry?: Omit<EntryState, "idx"> } = {},
-): void {
+export function navigate(href: string, opts: { replace?: boolean } = {}): void {
   start();
   const url = new URL(href, location.href);
   const target = url.pathname + url.search + url.hash;
   const { idx } = currentEntry();
   if (opts.replace) {
-    history.replaceState({ ...opts.entry, idx }, "", target);
+    history.replaceState({ idx }, "", target);
   } else {
     // A double click must not add a second entry for the same screen.
     if (url.pathname + url.search === here()) return;
-    history.pushState({ ...opts.entry, idx: idx + 1 }, "", target);
+    history.pushState({ idx: idx + 1 }, "", target);
   }
   notify();
 }

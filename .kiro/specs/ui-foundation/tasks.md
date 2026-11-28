@@ -70,7 +70,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - [x] 6.1 Write `src/router.ts`
     - Write the whole route table from the design: all 16 rows with path, name, Room, floor, title, `built` flag and the Being_Built_Screen name. No screen task edits this file
     - `parse()`: patterns in X's order, a trailing slash treated as no slash, path parts decoded with `decodeURIComponent`, a malformed part or an `owner/name` missing from the Sample_Data giving `unknown` in the radiology Room, and `key` as name plus path
-    - `navigate()` with push and replace, `idx` in `history.state` (0 for an entry with no state), `EntryState` with `returnTo` and `done`, a push to the exact current path and query doing nothing, plus `back()`, `withState()` and `useRoute()`
+    - `navigate()` with push and replace, `idx` in `history.state` (0 for an entry with no state), `EntryState` with `idx` only, a push to the exact current path and query doing nothing, plus `back()`, `withState()` and `useRoute()`
     - One `click` listener on `document` that captures a link only for button 0, no modifier key, no `target`, no `download`, the same origin and a path outside `/api/`
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.11, 6.1, 6.2, 6.5, 26.2_
@@ -231,7 +231,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - The machine "Lich Radiology unit 2" with its lamp, the Film_View (`mode: "full"`, fractures only for the repo's dead packages), the pencil marks, edge print and Sample_Stamp; the repo name as `h1`, the Step_Line at step 1 with the next step named, the counter, the step log from `scanFor()` and the found list
     - The Way_Back "Your repos" to `/repos` at the foot of the scan side, in every state, as X has it at the X_Commit
     - One 4.8 s timeline: bones in build order with the scan line under the newest, the counter to the package count in 60 steps, step `i` done at `i/5`, each fracture circled as its bone shows, and the jaw opening 0.42 rad over 0.16 s and closing once at the first fracture
-    - Done: "Film ready. Open it now" and, after 1,100 ms (1,600 ms under Reduced_Motion), replace with the Result_Screen, or mark the entry `done: true` and call `back()` when it has `returnTo`. An entry revisited with `done: true` shows the finished film and does not move on
+    - Done: "Film ready. Open it now" and, after 1,100 ms (1,600 ms under Reduced_Motion), replace the entry with the Result_Screen. After "Scan again" this lands back on the same history slot, so the history length does not grow (RD5)
     - Leaving early calls `toastLater` for 2.4 s with "`<owner>/<name>`: 3 fractures found." (or "1 fracture found", or "clean film") and "See the film". Under Reduced_Motion show the finished state at once
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 6.6, 15.3, 19.1, 19.7, 19.11, 19.13, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7, 24.13_
@@ -248,7 +248,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
 - [x] 16. Build the Result_Screen
   - [x] 16.1 Build the film and the report sheet
     - Changes only files in `src/screens/result/`, replacing its stub. Never edits `tokens.css`, Design_Steering or any other shared file. A gap goes through the Foundation_Fix route in the Notes
-    - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (pushing the Scanning_Screen with `returnTo`), "Last scanned `<date>`" and the Step_Line at step 2 with the next step named
+    - Left: the turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), lettered pencil circles, the bone tip and the Sample_Stamp. Right: "Radiologist’s report · `<owner>/<name>`", the heading, "Scan again" (replacing the entry with the Scanning_Screen, RD5), "Last scanned `<date>`" and the Step_Line at step 2 with the next step named
     - The sticky row at the foot of the report sheet, as X has it at the X_Commit: the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route
     - The arrival timeline as the design sets it, with the 22-step scan line
     - Fine pointer picking with a 6 px tolerance and X's tip text; a click on a dead bone pushes its package route. Touch shows the name for 2.6 s and opens a dead package
@@ -256,17 +256,17 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - Each entry in `Entry.tsx`, with `Heartbeat.tsx` (the ECG strip from the 52 points, ending in a flatline, with "Last release `<date>`") and `StepWedge.tsx` (Pulse with ten steps). Fix buttons to `?pick=<fix>`, the recommended one primary, "Replace with undici" for `request`
     - Headings "Three fractures." and "One fracture.", and the Guide_Notes in the bottom left, including "903 bones. One broken. Start with B." for `acme/old-admin` (RD4)
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
-    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
+    - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.1, 6.6, 8.10, 15.3, 19.1, 19.8, 19.11, 19.13, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.9_
 
   - [x] 16.2 Build the clean, loading and failed-scan states
     - Same file ownership as 16.1
-    - `acme/billing-api`: "Clean film.", X's line, "Nothing to set.", the checks list, "Browse the afterlife" and the success Guide_Note. The sticky row holds the Way_Back "Your repos" and the Primary_Action "Scan another repo" to `/repos`
+    - `acme/billing-api`: "Clean film.", X's line, "Nothing to set.", the checks list, the clean actions with the Primary_Action "Scan another repo" to `/repos` beside "Browse the afterlife", and the success Guide_Note. The sticky row holds only the Way_Back "Your repos", as X does at the X_Commit
     - `?state=loading`: "Developing.", three blank entries "Developing film `<i>` of 3", a dark film, and the Guide_Note "Developing the film." that changes to "Reading `<packages>` packages." after 4 s. The sticky row is hidden while loading
     - `acme/legacy-cron`: replace the entry with its Scanning_Screen
     - End with the root checks. Skip `npm run test:e2e` until task 18.1
     - _Requirements: 1.5, 1.9, 1.10, 4.11, 4.12, 6.2, 19.8, 19.13, 19.14, 25.10, 25.11, 25.12_
 
-- [-] 17. Checkpoint: the six screens work end to end
+- [x] 17. Checkpoint: the six screens work end to end
   - Run the root checks. Skip `npm run test:e2e` until task 18.1
   - Run the two token greps in the design's Design tokens section and expect no output from either
   - By hand, in `npm run preview` run in your own terminal: walk Landing, sign in, callback, install, repos, the `acme/linkboard` result, "Scan again" and "Revive", and compare each screen with X side by side
@@ -276,7 +276,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - [ ] 18.1 Point Playwright at the flows and write the scan flow
     - In `playwright.config.ts`, set `testDir` to `e2e/flows`. Keep the web server on port 4173 and the rest of the config
     - Add a shared console check in `e2e/flows/` that fails a test on any console error or warning from the page. It has no filter list yet
-    - Write `e2e/flows/scan.spec.ts`: from `/` through "Scan a repo with GitHub", "Sign in with GitHub", the Callback_Screen, "Continue to GitHub", "Open the film cabinet" and the `acme/linkboard` jacket, then "Scan again", waiting for the scan to return to the same Result_Screen entry. Pass only when the path is `/repo/acme/linkboard` and the page shows "Three fractures." and "1,284 packages read."
+    - Write `e2e/flows/scan.spec.ts`: from `/` through "Scan a repo with GitHub", "Sign in with GitHub", the Callback_Screen, "Continue to GitHub", "Open the film cabinet" and the `acme/linkboard` jacket, then note `history.length`, choose "Scan again" and wait for the scan to land back on `/repo/acme/linkboard`. Pass only when the path is `/repo/acme/linkboard`, `history.length` equals the noted value and the page shows "Three fractures." and "1,284 packages read."
     - Expected values are plain fixed values, with no Node comparison function
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 2.2, 2.3, 16.8, 29.1, 29.2, 29.7, 29.8, 29.9_

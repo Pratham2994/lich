@@ -21,7 +21,6 @@ The Data_Module maps the `@lich/core` types to the View_Types. Core is on `main`
 | Point | Choice |
 |---|---|
 | Router library | None. A small router of our own on the History API (see Router). |
-| A Scanning_Screen entry reached again by Forward after its scan finished | Shows the finished film and "Open it now", and does not move on by itself. |
 | Title of an unknown path | "Lich". The routes of D12 use X's titles for them. |
 | How a Recorded_Difference still open at the X_Commit is hidden | Listed in the X_Comparison config, then hidden as the section "Recorded Differences and their regions" says. |
 | Pixel ratio in the X_Comparison | 1 at every Viewport. |
@@ -231,9 +230,9 @@ Interface:
 function parse(location: { pathname: string; search: string }): Route;
 function useRoute(): Route;                        // re-renders on every history change
 function navigate(href: string, opts?: { replace?: boolean; entry?: EntryState }): void;
-function back(): void;                             // history.back()
+function back(): void;                             // history.back(); no screen in this spec calls it
 function withState(route: Route, state: string | null): string;
-type EntryState = { idx: number; returnTo?: string; done?: boolean };
+type EntryState = { idx: number };
 ```
 
 How it works:
@@ -251,14 +250,15 @@ Rules:
 | Move | History call | Requirement |
 |---|---|---|
 | Visitor follows a link | push | 6.1 |
+| "Scan again" on a Result_Screen to its Scanning_Screen | replace | 6.1, 6.6 |
 | Callback_Screen to `/install` or `/repos` after 2.6 s | replace | 6.2 |
 | "Continue to GitHub" to `/install?state=installed` after 900 ms | replace | 6.2 |
-| Scanning_Screen to Result_Screen when the scan is done | replace, or `back()` for "Scan again" (below) | 6.2, 6.6 |
+| Scanning_Screen to Result_Screen when the scan is done | replace | 6.2, 6.6 |
 | Result_Screen of a repo whose last scan failed to its Scanning_Screen | replace | 6.2, 25.12 |
 | Sign out from the Account_Menu | replace with `/`, as X does | 6.11, 10.10 |
 | Screen_State changes on the same path (search text, chosen form) | none | |
 
-**"Scan again" (RD5).** The "Scan again" link on a Result_Screen pushes the Scanning_Screen with `returnTo` set to the Result path. When that scan is done, the Scanning_Screen marks its own entry `done: true` with `replaceState` and calls `back()`. The visitor lands on the same Result_Screen entry they came from, with no second entry for that path. The finished scanning entry stays as the Forward entry. If the visitor goes Forward to it, the screen sees `done: true` and shows the finished film with "Open it now", without moving on (source silent, see the Overview table).
+**"Scan again" (RD5).** The "Scan again" link on a Result_Screen calls `navigate(href, { replace: true })`, so the Scanning_Screen takes the Result_Screen's history entry, as X does. When that scan is done, the Scanning_Screen replaces its own entry with the Result_Screen, as after any scan. The visitor lands back on `/repo/<owner>/<name>` in the same history slot, and the history length does not grow. No entry state beyond `idx` is needed, so `EntryState` carries only `idx`.
 
 **Timers that move on by themselves** (callback 2.6 s, install 900 ms, scan done 1,100 ms, leaving a failed result) are cleared when their screen unmounts. A visitor who presses Back during the wait is never pulled forward again (6.3).
 
@@ -281,8 +281,8 @@ sequenceDiagram
   V->>H: Continue to GitHub, replace /install?state=installed (idx 2)
   V->>H: push /repos (idx 3)
   V->>H: push /repo/acme/linkboard (idx 4)
-  V->>H: Scan again, push .../scanning with returnTo (idx 5)
-  H-->>H: scan done, mark done, back() to idx 4
+  V->>H: Scan again, replace with .../scanning (idx 4)
+  H-->>H: scan done, replace with /repo/acme/linkboard (idx 4)
   V->>H: Back: /repos, then /install?state=installed, then /sign-in, then /
 ```
 
@@ -464,7 +464,7 @@ Per screen, as X has them at the X_Commit (19.1 to 19.8, 19.11, 19.14):
 | Repos_Screen, every state | none, because X has none | each jacket is a large link; "Install the GitHub App" (empty); "Clear the search" (no match) | step 1 |
 | Scanning_Screen, every state | "Your repos" to `/repos`, at the foot of the scan side | "Open it now" when the film is ready; on a failure, the failure's button and "Back to repos" as well | step 1 |
 | Result_Screen with dead packages | "Your repos" to `/repos`, in a sticky row at the foot of the report sheet | "Open `<first dead package>`" to that package's route, in the same row | step 2, at the top of the sheet |
-| Result_Screen clean | "Your repos", in the same sticky row | "Scan another repo" | step 2, at the top of the sheet |
+| Result_Screen clean | "Your repos", alone in the sticky row | "Scan another repo", beside "Browse the afterlife" in the clean actions | step 2, at the top of the sheet |
 | Result_Screen `?state=loading` | the sticky row is hidden (19.14) | hidden with it | step 2, at the top of the sheet |
 
 X at the X_Commit has a Way_Back and a Step_Line on every screen where the table lists one, so the fallback of 19.12 is not used.
@@ -595,8 +595,7 @@ No step counts "stale". For `acme/linkboard` the details are "One batched query.
 | State | What happens | Guide_Note (mood) |
 |---|---|---|
 | exposing | one 4.8 s timeline: bones show in build order with the scan line under the newest one; the counter runs to the package count in 60 steps; step `i` is done at `i/5` of 4.8 s; each fracture is circled when its bone shows; the jaw opens 0.42 rad over 0.16 s and closes once at the first fracture | "Breathe in. Hold it." (loading) |
-| done | "Film ready. Open it now"; after 1,100 ms (1,600 ms under Reduced_Motion) replace with the Result_Screen, or `back()` when the entry has `returnTo` | "Film ready. Bringing it to the lightbox." (success) |
-| done, revisited by Forward | the finished film and "Open it now"; no move | same |
+| done | "Film ready. Open it now"; after 1,100 ms (1,600 ms under Reduced_Motion) replace the entry with the Result_Screen, also after "Scan again" | "Film ready. Bringing it to the lightbox." (success) |
 | left early | 2.4 s later, the Toast "`<owner>/<name>`: 3 fractures found." (or "1 fracture found", or "clean film") with "See the film", kept until dismissed | |
 | no lockfile (`acme/legacy-cron`) | fogged blank film, "The film came out blank.", X's text, "Show how to add one", "Back to repos", step 1 failed "No package-lock.json found." | "Blank film. Add a lockfile, then scan again." (error) |
 | lockfile Dialog | form ref "Lich radiology · Note 4", "Add a package-lock.json", X's steps, `npm install --package-lock-only`, "I added it. Scan again", "Close" | |
@@ -607,7 +606,7 @@ No step counts "stale". For `acme/linkboard` the details are "One batched query.
 
 #### Result_Screen (`/repo/:owner/:name`, Requirement 25)
 
-Left: the lightbox with a turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), the lettered pencil circles, the bone tip and the stamp. Right: the report sheet "Radiologist’s report · `<owner>/<name>`". At the top of the sheet sits the Step_Line at step 2 (RD3). Then the heading, "Scan again" (pushes the Scanning_Screen with `returnTo`) and "Last scanned `<date>`". At the foot of the sheet a sticky row holds the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route, "Open url-regex" for `acme/linkboard` (RD2, 19.8). In the clean state the same row holds "Your repos" and "Scan another repo". While the Result_Screen is loading, the row is hidden (19.14).
+Left: the lightbox with a turning Film_View (`autoScan`, turn base −0.06, amplitude 0.38, speed 0.16), the lettered pencil circles, the bone tip and the stamp. Right: the report sheet "Radiologist’s report · `<owner>/<name>`". At the top of the sheet sits the Step_Line at step 2 (RD3). Then the heading, "Scan again" (replaces the entry with the Scanning_Screen, 6.6) and "Last scanned `<date>`". At the foot of the sheet a sticky row holds the Way_Back "Your repos" to `/repos` and the Primary_Action "Open `<first dead package>`" to that package's route, "Open url-regex" for `acme/linkboard` (RD2, 19.8). In the clean state the row holds only "Your repos", and "Scan another repo" sits beside "Browse the afterlife" in the clean actions, as X does. While the Result_Screen is loading, the row is hidden (19.14).
 
 Arrival (25.2): the panel drops in over 0.5 s; from 0.15 s the scan line passes in 22 steps 0.03 s apart while exposure rises from 0.1 to 1; the circles draw from 0.8 s and the letters pop from 0.95 s, 0.2 s apart; the sheet slides in from 0.1 s and the entries rise from 0.35 s, 0.12 s apart.
 
@@ -621,7 +620,7 @@ Reason chips: X draws all four Reason_Words with one style, a pencil-deep border
 |---|---|---|
 | `acme/linkboard` | "Three fractures." | "1,284 bones. Three broken. Start with A." (idle, bl) |
 | `acme/old-admin` | "One fracture." | "903 bones. One broken. Start with B." (idle, bl) (RD4) |
-| `acme/billing-api` | "Clean film." with X's line, "Nothing to set.", the checks list, "Scan another repo", "Browse the afterlife" | "Clean film. Nothing to set." (success, bl) |
+| `acme/billing-api` | "Clean film." with X's line, "Nothing to set.", the checks list, the clean actions "Scan another repo" and "Browse the afterlife" side by side; the sticky row holds only "Your repos" | "Clean film. Nothing to set." (success, bl) |
 | `?state=loading` | "Developing.", three blank entries "Developing film `<i>` of 3", a dark film | "Developing the film." then, after 4 s, "Reading `<packages>` packages." (loading, bl) |
 | `acme/legacy-cron` | replaces its entry with the Scanning_Screen (25.12) | |
 
@@ -774,7 +773,7 @@ The rules come from `.kiro/steering/testing.md`. There are no unit tests, no pro
 
 `playwright.config.ts` keeps the web server on port 4173 and changes `testDir` to `e2e/flows`. `e2e/home.spec.ts` is removed (2.2). Chromium at Desktop (1440x900), run by the root `npm run test:e2e` in the CI_Workflow on Node 22 and Node 24 (29.8). Each test fails on any console error or warning from the page.
 
-- **Scan flow** (`scan.spec.ts`): `/` → "Scan a repo with GitHub" → "Sign in with GitHub" → the Callback_Screen moves on → "Continue to GitHub" → "Open the film cabinet" → the `acme/linkboard` jacket → "Scan again" → wait for the scan to finish. Pass when the path is `/repo/acme/linkboard` and the page shows "Three fractures." and "1,284 packages read." (29.2).
+- **Scan flow** (`scan.spec.ts`): `/` → "Scan a repo with GitHub" → "Sign in with GitHub" → the Callback_Screen moves on → "Continue to GitHub" → "Open the film cabinet" → the `acme/linkboard` jacket → note `history.length` → "Scan again" → wait for the scan to land back on `/repo/acme/linkboard`. Pass when the path is `/repo/acme/linkboard`, `history.length` equals the noted value and the page shows "Three fractures." and "1,284 packages read." (29.2).
 - **Revive flow** (`revive.spec.ts`): from `/repo/acme/linkboard`, choose "Revive" on the `url-regex` entry. Pass when the path is `/repo/acme/linkboard/url-regex`, the query has `pick=revive`, the page shows "Package detail: being built.", and "Back to the acme/linkboard film" returns to `/repo/acme/linkboard` (29.3).
 - **Back flow** (`back.spec.ts`):
   1. Walk the scan flow. Press Back four times and check the paths, in this order: `/repos`, `/install?state=installed`, `/sign-in`, `/`. Press Forward once and check `/sign-in`. Load `/repo/acme/linkboard` and check "Three fractures." (29.4).
@@ -883,6 +882,6 @@ The X_Comparison compares every region with nothing hidden. RD2, RD3 and RD4 are
 | RD2 | the Way_Back buttons, each with `data-rd="RD2"`: "Back to the front page" in the Sign_In_Screen action row (every state) and the Install_Screen default action row, "Your repos" at the foot of the Scanning_Screen side (every state), and "Your repos" in the sticky row at the foot of the Result_Screen sheet. The Repos_Screen has none. | closed: X has a Way_Back, so it is compared | our element gets `display: none`, because X has no element there and the rest of the layout must line up |
 | RD3 | the Step_Line, `data-rd="RD3"`: at the top of the Sign_In_Screen form (every state), the Install_Screen default state, the Repos_Screen, the Scanning_Screen side panel and the Result_Screen sheet | closed: X has a Step_Line, so it is compared | as RD2 |
 | RD4 | the Guide_Note on the `acme/old-admin` Result_Screen | closed: X's note says "Start with B", so it is compared | the Guide_Note element is hidden in our page and the same region is hidden in X's screenshot |
-| RD5 | history only, no pixels | not a pixel difference | not compared; the Back flow test covers it |
+| RD5 | history only, no pixels | closed: X also replaces the entry on "Scan again" | not compared; the scan and Back flow tests cover it |
 
 The Web_PR lists each element the X_Comparison hid, with its Recorded_Difference, or states that it hid nothing (30.8). It also lists every Recorded_Difference and whether it is open or closed at the X_Commit (30.6).

@@ -6,7 +6,7 @@ import { scanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
-import { back, currentEntry, navigate, parse, repoPath, useRoute, type Route } from "../../router";
+import { navigate, parse, repoPath, useRoute, type Route } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
@@ -50,11 +50,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   const deadIds = scan.dead.map((d) => d.id);
   const resultPath = repoPath(repo.owner, repo.name);
 
-  // Read once: the entry says whether this scan came from "Scan again" and
-  // whether it has already finished, when Forward brings the visitor back.
-  const [entry] = useState(currentEntry);
-  const revisited = entry.done === true;
-  const instant = reduced || revisited;
+  const instant = reduced;
 
   const [stepsDone, setStepsDone] = useState(instant ? steps.length : 0);
   const [found, setFound] = useState<string[]>(instant ? deadIds : []);
@@ -146,23 +142,19 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
     // film, the motion setting and leaving restart or stop it.
   }, [view, noFilm, instant, live]);
 
-  // Carries the film to the lightbox. After "Scan again" that is the Result
-  // entry the visitor came from, so Back never meets a second copy of it.
+  // Carries the film to the lightbox. The result takes this entry's place, so
+  // after "Scan again" the history is as long as before it.
   const moveOn = useCallback(() => {
     if (!isHere(route)) return;
-    if (entry.returnTo !== undefined && entry.idx > 0) back();
-    else navigate(entry.returnTo ?? resultPath, { replace: true });
-  }, [entry, resultPath, route]);
+    navigate(resultPath, { replace: true });
+  }, [resultPath, route]);
 
   useEffect(() => {
-    if (!done || revisited || !live || !isHere(route)) return;
-    // Marked first, so Forward to this entry shows the finished film and stays.
-    const mark = entry.returnTo === undefined ? { done: true } : { returnTo: entry.returnTo, done: true };
-    navigate(window.location.pathname + window.location.search, { replace: true, entry: mark });
+    if (!done || !live || !isHere(route)) return;
     const wait = ms(reduced ? "--dur-scan-done-wait-reduced" : "--dur-scan-done-wait");
     const timer = window.setTimeout(moveOn, wait);
     return () => window.clearTimeout(timer);
-  }, [done, revisited, live, reduced, entry, moveOn, route]);
+  }, [done, live, reduced, moveOn, route]);
 
   // Leaving before the film is ready: the scan carries on out of sight and
   // says how it went a little later.

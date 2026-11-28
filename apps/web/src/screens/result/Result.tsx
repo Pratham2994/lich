@@ -132,13 +132,13 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     else marks.current.delete(id);
   }, []);
 
-  // A new scan of the same repo. The Scanning_Screen goes back to this entry
-  // when it is done, so Back never meets a second copy of this film.
+  // A new scan of the same repo takes this entry's place, and the finished
+  // scan puts the result back in it, so Back still leads to the repos.
   const scanAgain = (e: MouseEvent<HTMLAnchorElement>) => {
     // A modified click opens a new tab as usual.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    navigate(`${resultPath}/scanning`, { entry: { returnTo: resultPath } });
+    navigate(`${resultPath}/scanning`, { replace: true });
   };
 
   return (
