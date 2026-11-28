@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { gsap } from "gsap";
+import { ease, ms, sec } from "../motion/tokens";
+import { classes } from "../ui/classes";
+import { Hand } from "../ui/Hand";
+import { PencilStrike, PencilTick } from "../ui/Pencil";
+import { useApp } from "./app-state";
+import { NARROW, useMedia, useReducedMotion } from "./hooks";
+import { ToastLive, ToastTapes } from "./Toasts";
+
+// The radiologist's hand and its red china marker. It writes the screen's one
+// Guide_Note in a fixed corner and marks the note's mood. A Toast is a note
+// too: while one is up, the hand writes the newest Toast on its strip of tape
+// in the note's place, and the note comes back when the Toasts go.
+
+// The writing timeline. Durations and eases are motion tokens; these are the
+// positions, distances and the step rule inside it.
+/** The pencil starts writing while the hand is still rising, in seconds. */
+const WRITE_AT = 0.18;
+/** The hand rises this far into place, in px. */
+const RISE_PX = 26;
+/** The pencil bobs this far while it writes, in px. */
+const BOB_PX = 3;
+/** The hand starts this far before the first letter, in px. */
+const HAND_LEAD_PX = 8;
+/** The loading tap: how far the hand dips, in px, and turns, in degrees. */
+const TAP_PX = 5;
+const TAP_TURN_DEG = 3;
+/** The note opens in steps, so it reads as written, not wiped in. */
+const MIN_STEPS = 8;
+const STEPS_PER_CHAR = 0.9;
+
+// The note is revealed by a clip from the right. The negative insets leave
+// room for the pencil's text stroke and the rotated letters.
+const CLIP_SHUT = "inset(-20% 100% -20% -10%)";
+const CLIP_OPEN = "inset(-20% -10% -20% -10%)";
+
+/** Past this scroll, in px, the note tucks away until the visitor is back at the top. */
+const TUCK_SCROLL_PX = 40;
+
+function writeTime(chars: number): number {
+  return Math.min(sec("--dur-guide-write-max"), sec("--dur-guide-write-base") + chars * sec("--dur-guide-write-per-char"));
+}
+
+function writeSteps(chars: number): number {
+  return Math.max(MIN_STEPS, Math.round(chars * STEPS_PER_CHAR));
+}
+
+function subscribeScroll(onChange: () => void): () => void {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+function useScrolledPast(px: number): boolean {
+  const snapshot = useCallback(() => window.scrollY > px, [px]);
+  return useSyncExternalStore(subscribeScroll, snapshot);
+}
+
+function overlaps(a: DOMRect, b: DOMRect): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+
+// On a small screen a note in the bottom corner can land on text the visitor
+// needs. A screen marks such text with data-guide-avoid. A screen with a way
+// back and a next action pins its buttons to the bottom edge on a phone,
+// right where the tape would be, so the note moves up there too, as X does.
+function shouldPinUp(tape: DOMRect | undefined): boolean {
+  if (document.querySelector("main .flow-back, main .flow-next")) return true;
+  if (!tape) return false;
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-guide-avoid]")).some((el) => {
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && overlaps(box, tape);
+  });
+}
+
+export function Guide() {
+  const { guide, toasts } = useApp();
+  const reduced = useReducedMotion();
+  const narrow = useMedia(NARROW);
+  const scrolled = useScrolledPast(TUCK_SCROLL_PX);
+  const root = useRef<HTMLElement>(null);
+
+  const top = toasts.at(-1);
+  const hasToast = top !== undefined;
+  const text = top ? top.text + (top.action ? ` ${top.action.label}` : "") : (guide?.note ?? "");
+  const mood = top ? "toast" : (guide?.mood ?? "idle");
+  const writeKey = top ? `t${top.id}` : guide ? `g${guide.key}` : "";
+
+  // On a narrow screen the hand takes a note down a while after writing it.
+  // Toasts stay up: they leave on their own timers.
+  const [restedKey, setRestedKey] = useState("");
+  const restsAway = narrow && writeKey.startsWith("g");
+  useEffect(() => {
+    if (!restsAway) return;
+    const timer = window.setTimeout(() => setRestedKey(writeKey), ms("--dur-guide-rest"));
+    return () => window.clearTimeout(timer);
+  }, [restsAway, writeKey]);
+  const tucked = scrolled || (restsAway && restedKey === writeKey);
+
+  const [up, setUp] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !writeKey) return;
+
+    // Measure the tape where it would sit, in the bottom corner, then pin it
+    // up if it would cover something. The class is set here as well as in
+    // the markup, so the timeline below measures the note in its final place.
+    let pin = false;
+    if (narrow && !hasToast) {
+      el.classList.remove("up");
+      pin = shouldPinUp(el.querySelector<HTMLElement>(".gd-tape")?.getBoundingClientRect());
+    }
+    el.classList.toggle("up", pin);
+    setUp(pin);
+
+    // With Toasts only the newest tape is written, so the older ones behind
+    // it stay put.
+    const note =
+      el.querySelector<HTMLElement>(".gd-tapes .toast:last-child .toast-text") ?? el.querySelector<HTMLElement>(".gd-write");
+    const slot = el.querySelector<HTMLElement>(".gd-write");
+    const hand = el.querySelector<HTMLElement>(".gd-hand");
+    if (!note || !slot || !hand) return;
+    const mark = el.querySelector<SVGPathElement>(".gd-mark path");
+    // The hand rests at the end of the slot; it starts at the first letter.
+    const from = slot.getBoundingClientRect().right - note.getBoundingClientRect().left;
+
+    const ctx = gsap.context(() => {
+      if (reduced) {
+        gsap.set(note, { clipPath: CLIP_OPEN });
+        gsap.set(hand, { x: 0, y: 0, rotate: 0, opacity: 1 });
+        if (mark) gsap.set(mark, { strokeDashoffset: 0 });
+        return;
+      }
+      const dur = writeTime(text.length);
+      const writing = `steps(${writeSteps(text.length)})`;
+      const tl = gsap.timeline();
+      tl.set(note, { clipPath: CLIP_SHUT })
+        .set(hand, { x: -from - HAND_LEAD_PX })
+        .fromTo(
+          hand,
+          { opacity: 0, y: RISE_PX },
+          { opacity: 1, y: 0, duration: sec("--dur-guide-rise"), ease: ease("--ease-js-guide-rise") },
+        )
+        .to(note, { clipPath: CLIP_OPEN, duration: dur, ease: writing }, WRITE_AT)
+        .to(hand, { x: 0, duration: dur, ease: writing }, WRITE_AT)
+        .to(
+          hand,
+          {
+            y: -BOB_PX,
+            duration: sec("--dur-guide-bob"),
+            yoyo: true,
+            repeat: Math.round(dur / sec("--dur-guide-bob-period")),
+            ease: ease("--ease-js-guide-bob"),
+          },
+          WRITE_AT,
+        );
+      if (mark) {
+        tl.fromTo(
+          mark,
+          { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, duration: sec("--dur-guide-mark"), ease: ease("--ease-js-guide-mark") },
+        );
+      }
+      if (mood === "loading") {
+        tl.to(hand, {
+          y: TAP_PX,
+          rotate: TAP_TURN_DEG,
+          duration: sec("--dur-guide-tap"),
+          ease: ease("--ease-js-guide-tap"),
+          repeat: -1,
+          yoyo: true,
+          repeatDelay: sec("--dur-guide-tap-rest"),
+        });
+      }
+    }, el);
+    return () => ctx.revert();
+  }, [writeKey, text, mood, hasToast, reduced, narrow]);
+
+  return (
+    <aside
+      ref={root}
+      aria-label="Guide"
+      className={classes(
+        "guide-corner",
+        guide?.corner ?? "br",
+        top && "has-toast",
+        tucked && "tucked",
+        up && !top && "up",
+      )}
+    >
+      <p className="sr-only" aria-live="polite">
+        {guide?.note}
+      </p>
+      <ToastLive />
+      {writeKey && (
+        <div className={`gd gd-${mood}`}>
+          {top ? (
+            <div className="gd-write gd-tapes">
+              <ToastTapes />
+            </div>
+          ) : (
+            // On a narrow screen this wrapper is a strip of film tape, so the
+            // note reads as laid over the page, never as pencil on its text.
+            <div className="gd-tape">
+              <p className="gd-write gd-note hand-note" aria-hidden="true">
+                {guide?.note}
+              </p>
+            </div>
+          )}
+          {mood === "error" && <PencilStrike className="gd-mark" />}
+          {mood === "success" && <PencilTick className="gd-mark" />}
+          <div className="gd-hand" aria-hidden="true">
+            <Hand pencil reach />
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}
