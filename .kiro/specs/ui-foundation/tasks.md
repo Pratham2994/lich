@@ -51,7 +51,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks, including `npm run test:e2e`
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7, 4.8, 4.9, 4.10_
 
-- [ ] 4. Write the shared CSS and the `ui/` parts
+- [x] 4. Write the shared CSS and the `ui/` parts
   - Write `src/styles/base.css`, `shell.css` and `film.css` with the rules that two or more screens share: the large plain button, the ghost button (`btn btn-ghost`), the paper form, the stamp ink, the lightbox and the film base. A rule only one screen uses waits for that screen's task
   - Show focus as a 3 px `--pencil` outline 3 px from the element. Make every control at least 44 px tall at widths up to 1023 px. Under Reduced_Motion, stop every CSS animation
   - Draw every action in the shared parts as a native `a`, `button` or form control, never a click handler on a `div` or `span`, so Tab reaches it and Enter or Space uses it. The shell and screen tasks follow the same rule
@@ -60,7 +60,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks, including `npm run test:e2e`
   - _Requirements: 4.5, 15.1, 16.2, 16.3, 16.4, 16.5, 18.1_
 
-- [ ] 5. Write the app state and the shared hooks
+- [x] 5. Write the app state and the shared hooks
   - Write `src/shell/app-state.tsx` as the design's App state section sets: the Session in `sessionStorage["lich-session"]`, starting signed out and not installed, with an in-memory fallback that starts signed out; `signIn()`, `setInstalled(true)` and `signOut()`; `useGuide(note, mood, corner)` that keeps the same key for the same note, mood and corner; `toast()` with at most three Toasts, oldest dropped first, and a Toast without an action removed after the 5 s token; `toastLater(ms, t)` with its timer in the context; and `floor`
   - Write `src/shell/hooks.ts`: `useReducedMotion`, `useMedia` built from the three breakpoint numbers, `useWait` returning `"none"`, `"blank"` after 400 ms and `"long"` after 4 s from the motion tokens, and `useScreenHeading` that focuses the `h1` with `preventScroll`
   - End with the root checks, including `npm run test:e2e`

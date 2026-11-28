@@ -55,6 +55,30 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795862187176
       }
+    ],
+    "4. Write the shared CSS and the `ui/` parts": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795863509785
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864518978
+      }
+    ],
+    "5. Write the app state and the shared hooks": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795863509888
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795864519117
+      }
     ]
   }
 }
