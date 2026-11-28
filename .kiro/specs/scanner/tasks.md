@@ -55,8 +55,8 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 8.7_
 
-- [ ] 3. Write the Data_Source modules and the fix rules
-  - [~] 3.1 Write `src/osv.ts`
+- [x] 3. Write the Data_Source modules and the fix rules
+  - [x] 3.1 Write `src/osv.ts`
     - Send the name and version pairs to `POST https://api.osv.dev/v1/querybatch` in batches of at most 1,000, and match `results[i]` to query `i`. Query a result with `next_page_token` again for that one package until no token remains.
     - Fetch each unique advisory id once from `GET https://api.osv.dev/v1/vulns/{id}`. Drop records with a `withdrawn` time.
     - Add one `advisory` reason per affected name, holding each advisory's id, aliases, severity (Decision 11), range (Decision 12) and fixed version. The fixed version is the lowest `fixed` event above the installed version, else `none`. When a name has several affected versions, list each advisory once, with `fixed` taken for the highest affected installed version.
@@ -66,7 +66,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 9.2, 9.3, 9.4, 9.5_
 
-  - [~] 3.2 Write `src/npm.ts`
+  - [x] 3.2 Write `src/npm.ts`
     - Abbreviated pass: fetch `https://registry.npmjs.org/<name>` with `Accept: application/vnd.npm.install-v1+json` for every name, at most `npmConcurrency` at once through `limit`. Add a `deprecated` reason listing each installed version with a `deprecated` message, and the message.
     - Full pass, a separate exported function: for the names the caller passes, fetch the same URL with `Accept: application/json`. Set `lastRelease` from `time[dist-tags.latest]` and never from `time.modified`. Set `repo` from the `repository` field, string or object, as the design's "npm.ts" section says: strip `git+` and `.git`, turn the git, ssh and shorthand forms into `https://github.com/owner/repo`, and keep `directory`.
     - Write a scoped name as `@scope%2Fname` in the URL.
@@ -75,7 +75,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 4.1, 4.3, 4.4, 4.5, 4.6, 9.2, 9.3, 9.4, 9.5_
 
-  - [~] 3.3 Write `src/github.ts`
+  - [x] 3.3 Write `src/github.ts`
     - With no GitHub token, return `answered: false` and make no request.
     - Otherwise send `POST https://api.github.com/graphql` with `Authorization: bearer <token>`, at most 100 repos per query, one alias per repo, reading `isArchived`, `archivedAt`, `pushedAt` and `defaultBranchRef.target.committedDate`. Pass owner and name as GraphQL variables, never inside the query text.
     - Add an `archived` reason with the repo URL and archive date for each archived repo. Set `lastCommit` from `committedDate` (Decision 16).
@@ -85,7 +85,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 9.2, 9.3, 9.4, 9.5_
 
-  - [~] 3.4 Write `src/fix.ts`
+  - [x] 3.4 Write `src/fix.ts`
     - Apply the rules from the design's "fix.ts" section in order, first match wins: Malware_Advisory gives `remove`; at least one advisory with every advisory fixed gives `replace`, "upgrade to <highest fixed version>"; a `removal`, `simple` or `native` replacement whose `nodeMin` is at or below the project's Node version gives `remove`; a `documented` replacement gives `replace`; anything else gives `revive`, naming the first reason.
     - With no Node version, a `native` replacement does not match. Use single functions from `semver/functions/*`.
     - Every fix carries a one-line reason.
