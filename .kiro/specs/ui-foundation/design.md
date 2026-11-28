@@ -370,13 +370,13 @@ The morgue, séance, darkroom and archive groups are added by their own specs.
 <Guide/>                                      fixed corner, holds the Toasts
 ```
 
-Focus shows a 3 px `--pencil` outline with a 2 px offset from the element, as X does (16.2). At widths up to 1023 px every control has a tap area at least 44 px tall (16.5). On the Edge_Strip that tap area reaches past the drawn strip (see Edge_Strip).
+Focus shows a 3 px `--pencil` outline with a 3 px offset from the element, as X does at the X_Commit (16.2). A form field that holds focus (`.field:focus-within`) uses a 2 px offset, as X does. At widths up to 1023 px every control has a tap area at least 44 px tall (16.5). On the Edge_Strip that tap area reaches past the drawn strip (see Edge_Strip).
 
 ### Edge_Strip (`src/shell/EdgeStrip.tsx`)
 
 A `header` with a `nav` labelled "Where you are" and an ordered list (9.2). `items(route, session)` returns the list for the route, with X's labels from X's `src/shell/EdgeStrip.tsx` (9.3 to 9.6). Items with an `href` are links; the current item is a `span` with `aria-current="page"` (9.8). "Lich radiology" links to `/repos` while signed in and to `/` while signed out (9.7). The strip is 36 px tall at widths of 641 px or more, which includes the tablet range from 641 px to 1023 px, as X has it. At 640 px or less it is 44 px tall and scrolls sideways (9.1). Items after the third carry X's `es-extra` behaviour on narrow screens.
 
-**Tap areas from 641 px to 1023 px (9.9, 16.5).** Each link in the strip gets a tap area at least 44 px tall while the drawn strip stays 36 px tall. A transparent `::before` on the link, centred on it and 44 px tall, takes the pointer. It is absolutely placed, so it changes neither the layout nor any pixel, and the X_Comparison still sees X's strip. Where a pseudo-element is already in use on a link, invisible padding with an equal negative margin does the same job. The strip's own overflow must not clip the larger area.
+**Tap areas from 641 px to 1023 px (9.9, 16.5).** Each control in the strip gets a tap area at least 44 px tall while the drawn strip stays 36 px tall. The whole area must be tappable. The strip sits at the top of the window, so an area centred on a link would start about 4.5 px above the window, where no tap can reach. So the area runs from the top of the window to 44 px below it. A transparent `::before` on the link, with its top at the top of the window and 44 px tall, takes the pointer. It is absolutely placed, so it changes neither the layout nor any pixel, and the X_Comparison still sees X's strip. Where a pseudo-element is already in use on a link, invisible padding with an equal negative margin covers the same 0 to 44 px band. The strip's own overflow must not clip the larger area.
 
 ### Lift_Panel and Account_Menu (`src/shell/LiftPanel.tsx`, `AccountMenu.tsx`)
 

@@ -19,10 +19,19 @@ export function isLiteDevice(): boolean {
   return window.matchMedia(LITE_DEVICE).matches;
 }
 
-/** Pixel ratio for a film's buffers. */
+/**
+ * The large-monitor root zoom from --z on :root, or 1. A film canvas is sized
+ * in CSS pixels under that zoom, so its buffer needs the zoom on top of the
+ * device ratio to stay sharp on a big screen.
+ */
+function rootZoom(): number {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--z")) || 1;
+}
+
+/** Pixel ratio for a film's buffers, as X sets it. */
 export function filmPixelRatio(): number {
   const cap = isLiteDevice() ? PIXEL_RATIO_MAX_LITE : PIXEL_RATIO_MAX;
-  return Math.min(window.devicePixelRatio || 1, cap);
+  return Math.min((window.devicePixelRatio || 1) * rootZoom(), cap);
 }
 
 /** Shadow map size for the one shadow-casting light of a lit room. */

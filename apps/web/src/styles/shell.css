@@ -1208,6 +1208,54 @@
   }
 }
 
+/* Tablets: the strip keeps X's 36 px, which is too short for a thumb. Each
+   link gets a transparent 44 px tap area from the top of the window down.
+   Centred on the link, the area would start above the window, where no tap
+   lands. The area is absolutely placed and draws nothing, so layout and
+   pixels stay as X has them. The nav clips only sideways here, so the area
+   can reach past the strip. Its fade mask also limits where a pointer lands,
+   so invisible padding with an equal negative margin makes the nav's box
+   cover the whole area without moving it; the fade runs sideways, so a
+   taller box draws the same. That taller box would also take clicks meant
+   for the page below the strip, so the nav and its list let the pointer
+   through and only the links and their tap areas take it. */
+/* above --bp-phone, up to --bp-narrow */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .es-nav {
+    padding-block: var(--space-11) var(--space-16);
+    margin-block: calc(-1 * var(--space-11)) calc(-1 * var(--space-16));
+  }
+
+  .es-nav,
+  .es-nav ol {
+    overflow-x: clip;
+    overflow-y: visible;
+    pointer-events: none;
+  }
+
+  .es-nav a,
+  .es-nav a::before {
+    pointer-events: auto;
+  }
+
+  .es-nav a {
+    position: relative;
+  }
+
+  /* The link is centred in the strip above the strip's 1 px rule, and 50%
+     is half the link's padding box, which leaves out its own 1 px bottom
+     border. Together the two halves add 1 px, so this top lands on the top
+     of the window. */
+  .es-nav a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% + var(--space-1) - var(--edge-strip-h) / 2);
+    height: var(--space-44);
+  }
+}
+
 /* --bp-phone */
 @media (max-width: 640px) {
   :root {

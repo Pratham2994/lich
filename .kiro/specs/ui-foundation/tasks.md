@@ -163,7 +163,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks. Skip `npm run test:e2e` until task 18.1
   - _Requirements: 2.1, 2.2, 2.3, 2.6, 3.4, 5.9, 5.11, 5.12, 16.1, 16.6, 16.7, 17.9, 17.10, 18.4_
 
-- [-] 10. Checkpoint: the foundation works
+- [x] 10. Checkpoint: the foundation works
   - Before this checkpoint closes, make these foundation fixes in the shared files. Each one follows X at the X_Commit (1.9, 1.10)
   - Token greps: the CSS grep skips each `@media` and `@container` line that carries a comment naming its breakpoint token, and the script grep matches timing keys and timer calls as whole words only. Both greps in the design's Design tokens section return nothing (4.13, 4.14, 4.15)
   - Engine start-up: remove the pixel readback and keep the warm-up draw, so Chromium logs no "GPU stall due to ReadPixels" warning (16.8, 17.11)

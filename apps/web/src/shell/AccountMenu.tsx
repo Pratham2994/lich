@@ -48,7 +48,9 @@ export function AccountMenu({ button, onClose }: Props) {
   const onSignOut = () => {
     onClose();
     signOut();
-    navigate("/");
+    // Replace, as X does, so Back from the Landing does not reopen a screen
+    // that needs the Session just ended.
+    navigate("/", { replace: true });
     toast({ text: "Discharged." });
   };
 

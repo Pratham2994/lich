@@ -13,7 +13,7 @@ Every colour, type, space and motion value of the web app is a design token. Thi
 - Scripts never write a timing number inline. They read the `--dur-*` and `--ease-js-*` tokens through `src/motion/tokens.ts`: `ms(name)` and `sec(name)` give a duration in milliseconds or seconds, and `ease(name)` gives a GSAP ease. The name is the full token name, such as `ms("--dur-toast")`. An unknown name throws, so a typo fails on the first run.
 - A position or stagger inside one timeline may be a named constant at the top of that timeline's own file, such as `const LIT_AGAIN_AT = 0.26`. The Motion section lists these constants.
 - Screen work never edits `tokens.css` or this file. A missed token goes in a Foundation_Fix that changes only these two files and adds the token to the same group in both.
-- A task review runs the two token greps in the ui-foundation design (section "Design tokens") and expects no output.
+- A task review runs the two token checks in the ui-foundation design (section "Design tokens", under "Check") from the repo root and expects no output from either. Both are Node one-liners, so they run the same in PowerShell and a POSIX shell. The CSS check finds hex colours, `rgb()` and `rgba()` colours and numbers with `px`, `ms` or `s` in every stylesheet except `tokens.css`, and skips an `@media` or `@container` line whose comment names its `--bp-` token. The script check finds the timing keys `duration`, `ease`, `delay`, `stagger` and `repeatDelay` followed by a quote or a digit, and `setTimeout` or `setInterval` with a raw number, each matched as a whole word only.
 
 ## Names and groups
 

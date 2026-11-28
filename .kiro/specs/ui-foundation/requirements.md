@@ -298,7 +298,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 6. THE Edge_Strip SHALL show X's items for the routes of the Being_Built_Screen.
 7. THE Edge_Strip SHALL link "Lich radiology" to `/repos` while the Session is signed in and to `/` while the Session is signed out.
 8. THE Edge_Strip SHALL mark the current item with `aria-current="page"`.
-9. WHERE the Viewport is 641 px to 1023 px wide, THE Edge_Strip SHALL give each of its links a tap area at least 44 px tall through invisible padding or a pseudo-element, while the drawn strip stays 36 px tall, as in X (D18).
+9. WHERE the Viewport is 641 px to 1023 px wide, THE Edge_Strip SHALL give each of its controls a tap area at least 44 px tall through invisible padding or a pseudo-element, placed from 0 px to 44 px below the top of the window so that the whole area is inside the window and can be tapped, while the drawn strip stays 36 px tall and no pixel changes, as in X (D18).
 
 ### Requirement 10: Lift panel and account menu
 
@@ -400,7 +400,7 @@ RD2, RD3 and RD4 are closing differences, expected closed at the X_Commit `68b2e
 #### Acceptance Criteria
 
 1. THE Web_App SHALL put a "Skip to the screen" link first in the tab order that moves focus to the main region.
-2. THE Web_App SHALL show focus with a 3 px outline in `--pencil`, 2 px from the element, as X does (D18).
+2. THE Web_App SHALL show focus with a 3 px outline in `--pencil`, 3 px from the element, and 2 px from the element on a form field that holds focus (`.field:focus-within`), as X does at the X_Commit (D18).
 3. THE Web_App SHALL let the visitor reach every action with Tab and use every action with Enter or Space.
 4. WHILE Reduced_Motion is set, THE Web_App SHALL show every screen in its still, complete final state, with no lens, no moving scan line, no scares, no transitions and no CSS animations.
 5. WHERE the Viewport is 1023 px wide or less, THE Web_App SHALL give every control a tap area at least 44 px tall, which on the Edge_Strip between 641 px and 1023 px reaches past the drawn 36 px strip (Requirement 9 criteria 1 and 9).

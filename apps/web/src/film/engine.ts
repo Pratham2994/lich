@@ -175,9 +175,11 @@ export class Engine {
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
-  // Draws the bones, the skin and the composite once into tiny targets and
-  // waits for the GPU. Otherwise the first real draw uploads every geometry
-  // and finishes the programs in the middle of a screen's opening.
+  // Draws the bones, the skin and the composite once into tiny targets.
+  // Otherwise the first real draw uploads every geometry and finishes the
+  // programs in the middle of a screen's opening. It never reads pixels back:
+  // that blocks the main thread on the GPU and makes Chromium log a stall
+  // warning, and the draw alone is enough to start the upload and compile.
   private warm(): void {
     const r = this.renderer;
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
@@ -205,8 +207,6 @@ export class Engine {
     const u = this.quadMaterial.uniforms;
     u.tBones.value = u.tSecond.value = u.tSkin.value = target.texture;
     this.composite(this.quadMaterial, 4, 4);
-    const gl = r.getContext();
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     u.tBones.value = u.tSecond.value = u.tSkin.value = null;
     for (const child of extra.children) (child as THREE.Mesh).geometry.dispose();
     target.dispose();

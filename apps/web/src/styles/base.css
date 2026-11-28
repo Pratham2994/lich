@@ -37,7 +37,8 @@ body {
   color: var(--white);
 }
 
-/* Focus is the red pencil, 3 px wide and 3 px out, on every control. */
+/* Focus is the red pencil, 3 px wide and 3 px out, on every control. A text
+   field sits 2 px out instead, as X has it. */
 :focus-visible {
   outline: var(--space-3) solid var(--pencil);
   outline-offset: var(--space-3);
@@ -264,7 +265,7 @@ kbd {
 .field:focus-within {
   border-color: var(--bone-2);
   outline: var(--space-3) solid var(--pencil);
-  outline-offset: var(--space-3);
+  outline-offset: var(--space-2);
 }
 
 .field input {

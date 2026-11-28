@@ -239,10 +239,11 @@
   }
 }
 
-/* A still screen shows no scan line at all, so a parked line never reads
-   as part of the film. */
+/* With motion off the line rests at the top of the film with its glow, as X
+   has it, so the film still reads as loading without moving. */
 @media (prefers-reduced-motion: reduce) {
   .scanbar {
-    display: none;
+    top: 0;
+    animation: none;
   }
 }
