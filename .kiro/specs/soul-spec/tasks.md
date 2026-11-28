@@ -27,28 +27,28 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - Run the scoped checks, then commit ("Add the soul-spec package scaffold") and push.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.8_
 
-- [ ] 2. Write the modules that build clauses from souls
-  - [ ] 2.1 Write `src/render.ts`
+- [x] 2. Write the modules that build clauses from souls
+  - [x] 2.1 Write `src/render.ts`
     - `renderValue`, `renderArgs` and `renderOutcome` as in the design's "render.ts" section and its table, one fixed form per kind.
     - Read the Tagged_Value fields only, never `decode`. Resolve a `tableRef` through the soul's Value_Table, and render a missing key as `tableRef(<first 12 chars of key>)`.
     - Cut strings, RegExp sources and error messages at 80 characters with the length suffix.
     - Owns: `packages/soul-spec/src/render.ts`.
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
 
-  - [ ] 2.2 Write `src/ears.ts`
+  - [x] 2.2 Write `src/ears.ts`
     - `Clause`, `current`, `expected`, `unchanged` and `oneLine` as in the design's "ears.ts" section.
     - `oneLine` turns every run of whitespace, newlines included, into one space and trims the result.
     - Owns: `packages/soul-spec/src/ears.ts`.
     - _Requirements: 5.3_
 
-  - [ ] 2.3 Write `src/group.ts`
+  - [x] 2.3 Write `src/group.ts`
     - `CallGroup` and `groupCalls` as in the design's "group.ts" section.
     - Pass 1 builds the `instanceId` index keyed by `<soul position>:<instanceId>`, first creating call wins. Pass 2 computes the Group_Key from the design's table and counts each call in exactly one group, in order of first appearance.
     - Write an empty `exportPath` as `default`. An unknown `instanceId` gives `<kind> #<member>`.
     - Owns: `packages/soul-spec/src/group.ts`.
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-  - [ ] 2.4 Check and commit group 2
+  - [x] 2.4 Check and commit group 2
     - Run the scoped checks, then commit ("Add soul-spec grouping, rendering and clauses") and push.
 
 - [ ] 3. Write the reason rules and the file writers
