@@ -48,7 +48,7 @@ Order: tasks 1, 2 and 4 have no dependencies. Tasks 3 and 5 need 1 and 2, and ta
   - Any error thrown by `record()` becomes a `CliError` with its message, exit 2. Print `progress` lines for the resolved paths and the start and end of `record()`.
   - _Requirements: 1.1 to 1.7, 2.1 to 2.4, 5.1, 5.3, 5.4, 6.2_
 
-- [~] 4. Lockfile reader in `src/lockfile.ts`
+- [x] 4. Lockfile reader in `src/lockfile.ts`
   - Owns: `src/lockfile.ts` (new). No dependency on other tasks.
   - Export `interface LockedOld { version: string; pins: DependencyPin[] }` and `readLockfile(projectDir: string, pkg: string): LockedOld`. Import `DependencyPin` from `@lich/checker`.
   - Read `<projectDir>/package-lock.json`. It needs `lockfileVersion` 2 or higher and a `packages` map. `version` is `packages["node_modules/<pkg>"].version`.
