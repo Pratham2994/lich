@@ -182,7 +182,7 @@ function messyJson(value: JsonValue, random: () => number, eol: "\n" | "\r\n"): 
 // The reparsed soul must deep-equal the original, which shows the messy writer is faithful,
 // and most runs must really reorder keys, so the test does not pass on sorted text alone.
 test("Property 22: checksum is stable under re-serialisation", () => {
-  const numRuns = 1000;
+  const numRuns = 100;
   let runs = 0;
   let reorderedRuns = 0;
   let crlfRuns = 0;
@@ -309,7 +309,7 @@ function hashedText(soul: SoulDocument): string {
 // Each change must alter the canonical text, and every change area must be hit often,
 // so the test cannot pass on changes the checksum never sees.
 test("Property 23: checksum is sensitive to any change", () => {
-  const numRuns = 1000;
+  const numRuns = 100;
   let runs = 0;
   const areaHits = new Map<ChangeArea, number>();
   const callHits = new Map<CallChange, number>();

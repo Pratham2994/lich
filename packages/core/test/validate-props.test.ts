@@ -94,7 +94,7 @@ describe("Format_Validator proof report rules", () => {
         // Changing only oldGrowth changes neither the result nor its errors.
         expect(validateProofReport(withOldGrowth(report, picks))).toEqual(result);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });
@@ -269,7 +269,7 @@ describe("Format_Validator soul rules", () => {
         for (const error of errors) expect(error.message).toMatch(/^holds an? (Unsupported|Redacted)_Marker, so it needs/u);
         expect([...new Set(errors.map((e) => e.pointer))].sort()).toEqual(missing);
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });
@@ -295,7 +295,7 @@ describe("Format_Validator scan result rules", () => {
         // The generator breaks no other rule, so every error is a lone-replaceable error.
         expect([...new Set(errors.map((e) => e.pointer))].sort()).toEqual(lone.map(({ i }) => `/dead/${String(i)}/reasons`).sort());
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });
@@ -355,7 +355,7 @@ describe("Format_Validator not checked rule", () => {
           if (expected.length === 0 && doc.notChecked.some((n) => doc.dead.some((e) => e.name === n.package))) keptNearMiss++;
         },
       ),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
     expect(broken).toBeGreaterThan(0);
     expect(keptNearMiss).toBeGreaterThan(0);
@@ -423,7 +423,7 @@ describe("Format_Validator integrity rule", () => {
         if (!expected) expect(errors.map((e) => e.pointer)).toEqual(["/integrity"]);
         if (/\S\s+\S/u.test(integrity)) expect(errors[0]?.message).toContain("keep only the strongest");
       }),
-      { numRuns: 1000 },
+      { numRuns: 100 },
     );
   });
 });

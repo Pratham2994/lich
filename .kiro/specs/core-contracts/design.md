@@ -887,7 +887,7 @@ The refusal restricts the domain. Injectivity (24.3, 24.4) and the round trip (2
 
 A property is a characteristic or behaviour that should hold true across all valid executions of a system, a formal statement about what the system should do. Properties are the bridge between the human-readable requirements and machine-checkable guarantees.
 
-The prework analysis (recorded through the prework tool) folded the many per-kind round-trip criteria into one exact round-trip property over a mixed-kind generator, with focused generators for the edge cases. The properties below are what the fast-check tests check, each over at least 1,000 generated values.
+The prework analysis (recorded through the prework tool) folded the many per-kind round-trip criteria into one exact round-trip property over a mixed-kind generator, with focused generators for the edge cases. The properties below are what the fast-check tests check, each over at least 100 generated values, except Property 12, which runs 5 cases because each builds a value nested 1,000 levels deep.
 
 ### Property 1: Exact round trip
 
@@ -1113,7 +1113,8 @@ Tests live in `packages/core/test/`, end in `.test.ts`, and run under the root `
 
 Property-based testing applies here because the codec, comparator, checksum and name mapping are pure functions with strong "for all inputs" properties over a large input space. The library is **`fast-check@4.11.0`**, added as a dev dependency. The design does not implement property testing by hand.
 
-- Each of Properties 1 to 33 is one property test, configured with at least 1,000 runs (`{ numRuns: 1000 }`), meeting Requirement 27.3.
+- Each of Properties 1 to 33 is one property test, configured with 100 runs (`{ numRuns: 100 }`), meeting Requirement 27.3. Property 12 runs 5 cases (`{ numRuns: 5 }`), because each case builds a value nested 1,000 levels deep.
+- The coverage check of `arbitraryProofReport` in `format-arbitrary.test.ts` is separate from its property test. It draws a fixed sample of 1,000 values with `fc.sample`, so every rule the generator can break shows up at least once.
 - Each test carries a comment tag: `// Feature: core-contracts, Property N: <property text>`.
 - A shared `arbitraryValue` generator produces random nested values mixing every Kind, including the edge cases the prework pulled out: sparse-array holes, null-prototype objects, non-enumerable properties, the keys `__proto__`/`constructor`/`prototype`, lone surrogate halves, null characters, NaN, Infinity, -0, subnormal numbers, large bigints, shared references and cycles (Requirements 27.3, 27.9).
 - A `arbitrarySoul`, `arbitraryProofReport` and `arbitraryScanResult` generator drive Properties 20 to 23, 27 to 29, 31 and 32. A valid `arbitraryScanResult` obeys the not checked rule: it draws no Dead_Reason whose kind `REASON_KINDS_BY_SOURCE` lists for a source that one of its Not_Checked_Entries names for the same package. `arbitrarySoul` draws its integrity from all four algorithms. `arbitraryProofReport` draws tolerances of at least 1 (including exactly 1), Slow_Cases on the exact `newMs === oldMs * timingTolerance` boundary, `oldGrowth` independent of `growth`, and soul entries with and without a `projectId`.

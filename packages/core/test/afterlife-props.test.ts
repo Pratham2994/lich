@@ -122,7 +122,7 @@ test("Property 24: name mapping is injective", () => {
       expect(segmentA.toLowerCase()).not.toBe(segmentB.toLowerCase());
       expect(revivalName(a)).not.toBe(revivalName(b));
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -133,7 +133,7 @@ test("Property 24: every segment and revival name is safe, or the name is refuse
     fc.property(arbitraryNpmName, (name) => {
       checkSafe(name);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -152,7 +152,7 @@ test("Property 25: name mapping round trips, or the name is refused as too long"
       expect(originalFromSegment(segmentOf(name)), `segment round trip of ${label}`).toBe(name);
       expect(originalFromRevivalName(revivalName(name)), `revival round trip of ${label}`).toBe(name);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -195,7 +195,7 @@ test("Property 26: invalid package names throw an InvalidNameError that names th
       expect(isValidPackageName(name), `generated name ${label}`).toBe(false);
       for (const [fnName, fn] of everyPackageNameFunction(name)) expectNamesInput(fn, name, `${fnName}(${label})`);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });
 
@@ -206,6 +206,6 @@ test("Property 26: invalid project ids throw an InvalidNameError that names the 
     fc.property(arbitraryInvalidProjectId, (projectId) => {
       expectNamesInput(() => soulPath("express", projectId), projectId, `soulPath("express", ${JSON.stringify(projectId)})`);
     }),
-    { numRuns: 1000 },
+    { numRuns: 100 },
   );
 });

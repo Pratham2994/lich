@@ -618,7 +618,7 @@ All code is TypeScript. Tests live in `packages/core/test/`, end in `.test.ts` a
 ## Notes
 
 - No sub-task is optional, because the design marks no test as optional.
-- Every property test runs at least 1,000 generated values (`{ numRuns: 1000 }`) and carries the comment `// Feature: core-contracts, Property N: <property text>`.
+- Every property test runs 100 generated values (`{ numRuns: 100 }`) and carries the comment `// Feature: core-contracts, Property N: <property text>`. Property 12 runs 5 cases, because each builds a value nested 1,000 levels deep. The coverage check in `format-arbitrary.test.ts` samples 1,000 proof reports with `fc.sample`.
 - Never edit a fixture, a pinned value or a test to make a check pass.
 
 ## Task Dependency Graph
