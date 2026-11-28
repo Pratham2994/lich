@@ -60,7 +60,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub App JWT and installation token", and push
 
-- [ ] 4. Auth routes
+- [x] 4. Auth routes
   - [x] 4.1 Write the login route
     - Owns apps/web/api/auth/login.ts
     - createLogin and default export; GET only; state cookie with Max-Age 600; redirect to the GitHub authorise address
@@ -77,7 +77,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Owns apps/web/api/auth/logout.ts
     - createLogout and default export; POST only; exact Origin match clears the session and answers 204, otherwise 403 with no Set-Cookie
     - _Requirements: 1.1, 4.3, 4.4_
-  - [-] 4.5 Check and push
+  - [x] 4.5 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub sign-in auth routes", and push
 
@@ -86,7 +86,7 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Owns apps/web/api/repos.ts
     - createRepos and default export; loadSession as in me; pages installations and each installation's repositories; answers `{ repos, installUrl }`; GitHub 401 clears the session and answers 401 with the sign-in-again step; other GitHub failures answer 502
     - _Requirements: 1.1, 5.1, 5.2, 5.3, 5.6_
-  - [~] 5.2 Check and push
+  - [-] 5.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add repository list route", and push
 
