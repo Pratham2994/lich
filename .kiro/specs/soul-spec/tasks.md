@@ -79,7 +79,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
   - _Requirements: 1.2, 1.3, 1.4, 1.6, 1.7, 2.3, 5.4, 5.5, 8.1_
 
 - [ ] 5. Add the fixture soul, the expected files and the end-to-end test
-  - [ ] 5.1 Write `scripts/make-url-regex-soul.ts` and commit its soul
+  - [x] 5.1 Write `scripts/make-url-regex-soul.ts` and commit its soul
     - Follow the design's "Fixture script" steps 1 to 6: load `url-regex` from `fixtures/capture/node_modules` with `createRequire`, run the six fixed calls, encode with `encode` from `packages/core/dist`, take the integrity from `fixtures/capture/package-lock.json`, intern large values, set the checksum with `soulChecksum`, and stop unless `validateSoul` accepts the soul.
     - Build core first if `packages/core/dist` is out of date (`npx tsc -b packages/core/tsconfig.build.json`). Run the script once with `node --experimental-strip-types packages/soul-spec/scripts/make-url-regex-soul.ts`.
     - Owns: `packages/soul-spec/scripts/make-url-regex-soul.ts`, `packages/soul-spec/test/fixtures/url-regex.soul.json`.
