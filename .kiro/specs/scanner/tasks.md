@@ -22,8 +22,8 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6_
 
-- [ ] 2. Write the modules that need no network
-  - [~] 2.1 Write `src/http.ts`
+- [x] 2. Write the modules that need no network
+  - [x] 2.1 Write `src/http.ts`
     - `getJson(fetch, url, init, timeoutMs)` calls Fetch with `signal: AbortSignal.timeout(timeoutMs)` and returns `{ ok: true, status, data }` or `{ ok: false, status?, error }`.
     - A thrown error, a timeout, a status outside 200 to 299 and a body that is not JSON all give `ok: false`. `getJson` never throws.
     - `limit(n)` returns a function that runs at most `n` async tasks at once.
@@ -31,7 +31,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 4.6, 9.1, 9.4_
 
-  - [~] 2.2 Write `src/lockfile.ts`
+  - [x] 2.2 Write `src/lockfile.ts`
     - Parse the Lockfile text into the distinct name and version pairs, the versions per name, the direct flag per name and one shortest dependency path for each indirect name.
     - Versions 2 and 3: read `packages` as the design's "lockfile.ts" section says, skipping the root, keys without `node_modules/` and `link: true` entries. Direct names come from the four dependency fields of `packages[""]`. Paths come from a breadth-first walk that resolves each dependency by walking up the `node_modules` folders.
     - Version 1: walk the nested `dependencies` tree, resolving each `requires` to the nearest enclosing scope. A top-level entry is direct when no other entry requires it (design, Decision 17). Add no option for this.
@@ -40,7 +40,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-  - [~] 2.3 Write the replacement data and `src/e18e.ts`
+  - [x] 2.3 Write the replacement data and `src/e18e.ts`
     - Write `scripts/trim-replacements.ts`. It reads the `native`, `micro-utilities` and `preferred` manifests from the pinned `module-replacements` package and writes `src/replacements.json`: each module name mapped to its replacements as `{ id, type, nodeMin? }`, with `nodeMin` kept only for `native`, plus `{ "source": "module-replacements", "version": "3.4.0" }`.
     - Run the script once and commit `src/replacements.json`.
     - `e18e.ts` exports a lookup by package name that returns the replacements, and the replacement name for each one: `replacementModule` for `documented` and `id` for the others. It makes no network request.
@@ -48,7 +48,7 @@ All tasks run on the branch `p2/scanner`, with one pull request, because each gr
     - Run `npm run typecheck`, `npm run lint` and `npm run build`.
     - _Requirements: 6.1_
 
-  - [~] 2.4 Write `src/pulse.ts`
+  - [x] 2.4 Write `src/pulse.ts`
     - `pulse(entry)` returns a finite number: Malware_Advisory 100, other advisory 40, deprecated 20, archived 20, stale 10, replaceable 5, plus 10 for a Direct_Dependency.
     - Keep all weights in this one function, since the Pulse spec replaces it later.
     - Owns: `packages/scanner/src/pulse.ts`.
