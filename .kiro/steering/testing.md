@@ -4,23 +4,24 @@ inclusion: always
 
 # Testing
 
-These rules apply to every spec and every change.
+These rules apply to every spec and every task. The team decided them on 28 Nov 2026.
 
-## End-to-end tests
+## Kinds of test
 
-Tests are end to end. Each one runs a real command, flow or page against a small fixture and checks what comes out. Write one end-to-end test per feature, not one per function.
+- No unit tests and no property-based tests, in any spec, including the recorder and the checker.
+- No "Correctness Properties" section in a spec.
+- Tests are end-to-end only: run the real command, flow or page on a small fixture and check the result.
+- One end-to-end test per feature, not per function. Keep the number of tests small.
 
-Write these tests at a milestone, when a group of features works end to end. That is usually the last task or two of a spec. Do not add a test after every task.
+## When to write and run them
 
-## No unit tests
-
-Do not write unit tests. A spec has no "Correctness Properties" section and no property-based test tasks.
-
-There are two exceptions: the checker's old-versus-new comparison and the recorder's value capture. Specs for those two may use fast-check property tests, and each property runs 100 cases in CI.
+- Write the end-to-end tests at a real milestone, when a group of features works end to end, or at the end of the spec. This is usually the last task or two.
+- Do not write or run tests after every task. Between milestones, a task ends with typecheck, lint and build.
 
 ## Expected values
 
-An expected value in a test is a plain fixed value written in the test or fixture. Never use one of Node's own comparison functions, such as `util.isDeepStrictEqual`, to decide the expected result. Their behaviour changes between Node versions, and the tests must pass on Node 22 and Node 24 alike.
+- Expected values are plain fixed values.
+- Never use Node's own comparison functions, such as `util.isDeepStrictEqual`, as the oracle. The tests must pass on Node 22 and Node 24 alike.
 
 ## Core
 
@@ -29,10 +30,12 @@ An expected value in a test is a plain fixed value written in the test or fixtur
 - Property 12 (values at or beyond the depth limit) runs 5 cases, because each case builds a value nested 1,000 levels deep.
 - The coverage check in `format-arbitrary.test.ts` draws a fixed sample of 1,000 proof reports with `fc.sample`, so that every rule the generator can break shows up at least once.
 
-## Size and speed
+## UI specs
 
-Keep tasks small and code direct. The deadline is 4 December 2026.
+- The end-to-end tests are the Playwright screenshot comparison against X, the chosen UI prototype, plus a few flows: scan, revive and the browser Back button.
+- Check each listed screen size once per milestone. Do not loop on one size: if a size still differs after one fix, write it in the pull request and move on. Size polish happens at the end.
 
-## Own words
+## Speed
 
-Write specs, steering, code and commit messages in your own words. The repo is public, so never copy local file paths, tool names or private working notes into it.
+- Keep the tasks small and the code direct.
+- Speed matters: the deadline is 4 Dec 2026.
