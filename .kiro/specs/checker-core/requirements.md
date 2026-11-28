@@ -173,7 +173,7 @@ Terms from the core-contracts spec keep their meaning there: Tagged_Value, Soul_
 8. THE Side_Controller SHALL apply criteria 2 to 7 on Node 22.12 or later and on Node 24.
 9. THE Side_Controller SHALL pass values between the parent process and a Side_Process only as Tagged_Values in JSON.
 10. WHEN the replay of one soul starts, THE Replay_Engine SHALL start a fresh Side_Process for each side, so that no state from another soul is present.
-11. WHEN a Side_Process starts, THE Worker SHALL keep a private bound copy of `process.send` and then remove `process.send` and `process.channel` before it loads the package, so that the package cannot send a message to the parent process.
+11. WHEN a Side_Process starts, THE Worker SHALL keep a private bound copy of `process._send` for its own replies and then, before it loads the package, remove `process.send`, `process._send`, `process._channel` and the raw channel handle that Node keeps on `process` under its `kChannelHandle` symbol, and replace `process.channel` with an inert frozen stand-in that holds only the empty pending-message list Node reads, so that the package can send no IPC message to the parent process.
 
 ### Requirement 6: Running calls in the worker
 

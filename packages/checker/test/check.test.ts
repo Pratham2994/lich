@@ -168,6 +168,24 @@ describe("check", () => {
     });
   });
 
+  test("a forging revival cannot reach the parent, so call 10 still differs", async () => {
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(inputFor(soul, "url-regex-forge")));
+    expect(result.firstDifference).toEqual({ soulChecksum: soul.checksum, call: 10 });
+    expect(result.report.totals.recordedReplayed).toBe(15);
+    expect(result.report.totals.recordedMatched).toBe(14);
+    expect(result.report.failures.length).toBe(1);
+    // The revival returns, in place of call 10's RegExp, how its own send attempts went.
+    expect(result.report.failures[0]?.newOutcome).toEqual({
+      t: "object",
+      proto: "object",
+      v: [
+        field("outcome", { t: "string", v: "returned" }),
+        field("value", { t: "string", v: "every process.send failed with TypeError" }),
+      ],
+    });
+  });
+
   test("a changed recorded result gives an environment mismatch at call 7", async () => {
     const soul = soulOf("url-regex", "5.0.0");
     const truth: TaggedValue = { t: "boolean", v: true };

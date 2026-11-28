@@ -281,6 +281,24 @@
         "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
         "timestamp": 1795870725000
       }
-    ]
-  }
-}
+    ],
+    "13. Block IPC from the package and add the forge fixture and test": [
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875286590
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875294998
+      },
+      {
+        "executionId": "ba64786a-88ca-42f8-a494-19d11752ce0b",
+        "chatSessionId": "sess_7db1346e-cfb7-42f6-9587-ec7318d455e3",
+        "timestamp": 1795875949322
+      }
+    ],
+    "14. Merge main and run every check": [
+      {
+   

@@ -174,7 +174,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Ensure `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass, ask the user if questions arise.
   - _Requirements: 23.5_
 
-- [~] 13. Block IPC from the package and add the forge fixture and test
+- [x] 13. Block IPC from the package and add the forge fixture and test
   - Files: `packages/checker/src/worker.cts`, `fixtures/checker/revivals/url-regex-forge/**`, `packages/checker/test/check.test.ts`
   - In the Worker, before it handles any message, keep a private bound copy of `process.send` in a local variable and send every reply through it. Then delete `process.send` and `process.channel` (and `process._channel` when it exists) before the package loads, as the design's "IPC channel" paragraph says.
   - Write `revivals/url-regex-forge/` as a copy of `revivals/url-regex-good/`. When it loads and on each call, it tries `process.send` with a fake `ran` reply that claims every call passed, inside a `try` and `catch`. It also changes one result, so a genuine run differs.
@@ -182,7 +182,7 @@ No file in `packages/checker/src/` names a particular package or branches on one
   - Run `npm run typecheck`, `npm run lint`, `npm run build` and `npm test`.
   - _Requirements: 5.11, 21.11, 22.8, 23.6, 23.7_
 
-- [ ] 14. Merge main and run every check
+- [~] 14. Merge main and run every check
   - Files: `tsconfig.json`, `package-lock.json`, `.kiro/steering/testing.md`, and any other file git reports in conflict
   - Merge `origin/main` into `p1/checker-core`.
   - For `.kiro/steering/testing.md`, take main's version.

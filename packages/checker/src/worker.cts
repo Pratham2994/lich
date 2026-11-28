@@ -215,15 +215,51 @@ process.on("unhandledRejection", (reason: unknown) => {
   die(70, `unhandled rejection from the package: ${describe(reason)}`);
 });
 
+// ---------------------------------------------------------------------------------------------
+// The IPC channel. Package code must not reach it, or a revival could send the parent a forged
+// reply that claims every call matched.
+
+type ChannelWrite = (message: WorkerMessage, handle: undefined, options: object, callback: (error: Error | null) => void) => unknown;
+
+let channelWrite: ChannelWrite | undefined;
+
+// `process.send` only checks `process.connected` and then calls `process._send`, which writes
+// through Node's own closure over the pipe. So the Worker keeps `_send` and removes both, since
+// either one alone is enough to forge a reply. The raw pipe handle under a symbol goes too.
+//
+// Node drops every incoming message while `process.channel` is falsy, and its disconnect path
+// asserts it is set. So the Control object, whose `fd`, `ref` and `unref` would give the package a
+// way in, is swapped for an inert stand-in that holds only the empty pending-message list Node reads.
+function closeChannelToPackage(): void {
+  const write: unknown = Reflect.get(process, "_send");
+  const control: unknown = process.channel;
+  if (typeof write !== "function" || typeof process.send !== "function" || !isObjectLike(control)) {
+    throw new Error("the Worker has no IPC channel");
+  }
+  const pendingKey = Object.getOwnPropertySymbols(control).find((key) => key.description === "kPendingMessages");
+  const handleKey = Object.getOwnPropertySymbols(process).find((key) => key.description === "kChannelHandle");
+  if (pendingKey === undefined) throw new Error("this Node version keeps the IPC channel in a form the Worker does not know");
+  channelWrite = write.bind(process) as ChannelWrite;
+  const standIn: object = Object.freeze(Object.assign(Object.create(null) as object, { [pendingKey]: Object.freeze([]) }));
+  Reflect.deleteProperty(process, "send");
+  Reflect.deleteProperty(process, "_send");
+  Reflect.deleteProperty(process, "_channel");
+  if (handleKey !== undefined) Reflect.deleteProperty(process, handleKey);
+  // Writable, because Node sets it to null when the channel closes.
+  Object.defineProperty(process, "channel", { value: standIn, writable: true, enumerable: true, configurable: true });
+}
+
 function send(message: WorkerMessage): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (process.send === undefined) {
-      reject(new Error("the Worker has no IPC channel"));
+    const write = channelWrite;
+    // The same check `process.send` makes before it writes.
+    if (write === undefined || !process.connected) {
+      reject(new Error("the Worker's IPC channel is closed"));
       return;
     }
     // The callback fires once the message is written, so a `running` message is out before a
     // call that blocks the event loop starts.
-    process.send(message, undefined, {}, (error: Error | null) => {
+    write(message, undefined, { swallowErrors: false }, (error: Error | null) => {
       if (error === null) resolve();
       else reject(error);
     });
@@ -1342,6 +1378,13 @@ function start(): void {
         die(71, reason);
       });
   });
+  // After the listener, which Node keeps calling through its own closure, and before any
+  // message is read, so the package never loads while the channel is in reach.
+  try {
+    closeChannelToPackage();
+  } catch (error) {
+    die(71, describe(error));
+  }
 }
 
 start();
