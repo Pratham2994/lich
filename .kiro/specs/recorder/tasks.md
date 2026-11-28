@@ -90,7 +90,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/env.ts`
     - _Requirements: 14.1, 14.4, 14.5, 14.6, 14.7, 14.8, 14.10_
 
-- [ ] 4. Write the call context and the recording core
+- [x] 4. Write the call context and the recording core
   - [x] 4.1 Write `src/context.ts`
     - Keep the synchronous frame variable `current` and one `AsyncLocalStorage`, as the design's "Calls inside a recorded call" section sets. Give the three contexts: *recorded call X*, *app callback of X* and *app*.
     - Export a function that reads the context (`current` when set, else the store, else *app*), a function that runs code in *recorded call X* through both `current` and `als.run`, one that sets only `current` for built-in methods, and one that runs an app callback in *app callback of X*. Each restores `current` in a `finally` block.
@@ -111,7 +111,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/recording.ts`
     - _Requirements: 5.4, 5.5, 5.8, 5.9, 6.3, 6.4, 10.4, 10.6, 10.7, 11.6, 12.1, 14.9_
 
-  - [~] 4.3 Write `src/callbacks.ts`
+  - [x] 4.3 Write `src/callbacks.ts`
     - Replace each app function passed to a recorded call with a wrapper. Keep one wrapper per app function in a `WeakMap`, so the same function always gives the Target the same wrapper and the same Callback_Id.
     - When the Target calls the wrapper in *recorded call Y*, record a `callback` Soul_Call with the Callback_Id, the arguments, the result or the thrown value, and `duringCall` set to Y. Run the app function in *app callback of Y*.
     - When the wrapper runs in any other context, record the `callback` Soul_Call with no `duringCall` and write a Not_Provable_Entry with reason `unsupported` that says the Target called the callback outside a recorded call.
@@ -141,7 +141,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/promises.ts`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.9, 9.10, 9.11, 11.1, 11.4, 11.7_
 
-  - [~] 5.3 Write `src/iterators.ts`
+  - [x] 5.3 Write `src/iterators.ts`
     - Hand the caller the Target's own sync or async iterator or generator. Define own `next`, `return` and `throw` on it that run the Target code in *recorded call* context.
     - Record each value the app takes as a `yield`, and how the iteration ended as `end` (`return`, `throw` or `early`), each through `completePending` and a `settle` event.
     - Take from the iterator only what the app takes. An iterator the app never finishes stays in the not-finished state.
@@ -189,14 +189,14 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/src/jest-setup.ts`, `packages/recorder/rolldown.config.js`, `packages/recorder/package.json` (the `build` script only)
     - _Requirements: 4.3, 12.3_
 
-- [ ] 7. Join the events into one soul
+- [x] 7. Join the events into one soul
   - [x] 7.1 Write `src/mocks.ts`
     - Write `mockedStatus(events)` as the design's "`mocks.ts`" section gives it: no `load` event, a `load` event with zero Soul_Calls, or a `mock` event each set `mocked` to true with a `mocked` Not_Provable_Entry whose detail names the sign seen. Otherwise `mocked` is false.
     - Run the root typecheck, lint and build scripts.
     - Owns: `packages/recorder/src/mocks.ts`
     - _Requirements: 15.1, 15.2, 15.3, 15.4_
 
-  - [~] 7.2 Write `src/merge.ts`
+  - [x] 7.2 Write `src/merge.ts`
     - Follow steps 1 to 8 of the design's "`merge.ts`" section: read the Process_Files in sorted name order, compare the `load` environments, gather the details from `env.ts`, order the calls by start time, then process ordinal, then per-process order, and rewrite every `duringCall`, every Not_Provable_Entry Call_Position and every Settlement_Position.
     - Build the `SoulDocument` with `SOUL_FORMAT_VERSION`, run `internLargeValues`, set `checksum` with `soulChecksum`, then run `validateSoul`.
     - On success, write `<segment>.soul.json` in the Soul_Dir, replacing an earlier one, and remove the Process_Files. On any stop (`env-mismatch`, `no-integrity`, `version-mismatch`, `validation-failed` or `mocked`), write no Soul_File, keep the Process_Files, and return the reason, a one-line detail and, for `validation-failed`, every `FormatError` with its JSON Pointer.
