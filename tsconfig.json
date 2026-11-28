@@ -4,6 +4,7 @@
     { "path": "./tsconfig.root-files.json" },
     { "path": "./packages/core" },
     { "path": "./packages/scanner" },
+    { "path": "./packages/soul-spec" },
     { "path": "./packages/cli" },
     { "path": "./apps/web" },
     { "path": "./apps/web/tsconfig.src.json" }

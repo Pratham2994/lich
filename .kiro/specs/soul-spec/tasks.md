@@ -16,7 +16,7 @@ All tasks run on the branch `p2/soul-spec`. Each top-level task ends with one co
 
 ## Tasks
 
-- [ ] 1. Set up `@lich/soul-spec` and the root edits
+- [x] 1. Set up `@lich/soul-spec` and the root edits
   - Create `packages/soul-spec/package.json` by copying `packages/scanner/package.json`: name `@lich/soul-spec`, private, `type: module`, the `exports` entry with the `@lich/source` condition, and `typecheck` and `build` scripts that call `tsc -b`. The only dependency is `@lich/core`.
   - Create `packages/soul-spec/tsconfig.json` (src, test and scripts, no emit) and `packages/soul-spec/tsconfig.build.json` (src only, to `dist`), following `packages/scanner`. Both reference `../core`.
   - Write `src/index.ts` with `SoulInput`, `AdvisoryDetail`, `SoulToSpecInput`, `SpecFiles`, `SpecOutput` and the `soulToSpec` signature exactly as the design's "index.ts" section gives them. The body throws "not implemented" until task 4.

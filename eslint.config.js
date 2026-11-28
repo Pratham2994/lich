@@ -51,6 +51,20 @@ export default defineConfig([
     },
   },
   {
+    // soulToSpec reads no file and has no side effects, so its source must not depend on Node built-ins.
+    files: ["packages/soul-spec/src/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { regex: "^node:", message: "The soul-spec source must not depend on Node built-ins." },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.{js,mjs,cjs}"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: nodeGlobals },
