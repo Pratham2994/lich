@@ -61,28 +61,28 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Commit, for example "Add GitHub App JWT and installation token", and push
 
 - [ ] 4. Auth routes
-  - [~] 4.1 Write the login route
+  - [x] 4.1 Write the login route
     - Owns apps/web/api/auth/login.ts
     - createLogin and default export; GET only; state cookie with Max-Age 600; redirect to the GitHub authorise address
     - _Requirements: 1.1, 2.1_
-  - [~] 4.2 Write the callback route
+  - [x] 4.2 Write the callback route
     - Owns apps/web/api/auth/callback.ts
     - createCallback and default export; clears the state cookie on every answer; 400 for an error parameter, no code or bad state (timingSafeEqual after a length check); 502 when the exchange or /user fails; session cookie and redirect to /repos on success
     - _Requirements: 1.1, 2.2, 2.3, 2.4, 2.5, 3.2_
-  - [~] 4.3 Write the me route
+  - [x] 4.3 Write the me route
     - Owns apps/web/api/auth/me.ts
     - createMe and default export; 200 with login and avatarUrl, 401 when signed out, 401 with the sign-in-again step and cleared cookie when refresh fails, passes on a new session cookie
     - _Requirements: 1.1, 4.1, 4.2, 3.4, 3.5_
-  - [~] 4.4 Write the logout route
+  - [x] 4.4 Write the logout route
     - Owns apps/web/api/auth/logout.ts
     - createLogout and default export; POST only; exact Origin match clears the session and answers 204, otherwise 403 with no Set-Cookie
     - _Requirements: 1.1, 4.3, 4.4_
-  - [~] 4.5 Check and push
+  - [-] 4.5 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add GitHub sign-in auth routes", and push
 
 - [ ] 5. Repository list route (parallel with 4)
-  - [~] 5.1 Write the repos route
+  - [x] 5.1 Write the repos route
     - Owns apps/web/api/repos.ts
     - createRepos and default export; loadSession as in me; pages installations and each installation's repositories; answers `{ repos, installUrl }`; GitHub 401 clears the session and answers 401 with the sign-in-again step; other GitHub failures answer 502
     - _Requirements: 1.1, 5.1, 5.2, 5.3, 5.6_
@@ -90,12 +90,12 @@ Each top-level task ends with a commit and `git push -u origin p2/sign-in`. Stag
     - Run the three package checks for apps/web
     - Commit, for example "Add repository list route", and push
 
-- [ ] 6. Webhook route (depends only on 1, parallel with 2.1)
+- [x] 6. Webhook route (depends only on 1, parallel with 2.1)
   - [x] 6.1 Write the webhook route
     - Owns apps/web/api/webhooks/github.ts
     - createWebhook and default export; POST only; raw body by request.text(); HMAC SHA-256 compared in constant time after a length check; 401 when missing or wrong; 204 for every signed event; stores and logs nothing
     - _Requirements: 1.1, 6.1, 6.2, 6.3, 6.4_
-  - [-] 6.2 Check and push
+  - [x] 6.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add signed GitHub webhook route", and push
 
