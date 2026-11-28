@@ -84,8 +84,11 @@ function regexpOf(call: SoulCall): { source: string; flags: string; lastIndex: n
 async function recordWithPool(pool: "forks" | "threads"): Promise<void> {
   const resultsDir = makeTempDir("lich-vitest-with-");
   const plainDir = makeTempDir("lich-vitest-without-");
+  // The fixture sits inside the repo's npm workspace root, so the inner Vitest would use the same
+  // `node_modules/.vitest-cache` as the outer one and the two can clash at startup. The inner run
+  // keeps its module cache off.
   const commandFor = (dir: string): string =>
-    `npx vitest run --pool=${pool} --reporter=json --outputFile="${join(dir, "results.json")}"`;
+    `npx vitest run --pool=${pool} --fsModuleCache=false --reporter=json --outputFile="${join(dir, "results.json")}"`;
   const statusBefore = gitStatusOf(fixture);
   const nodeOptionsBefore = process.env.NODE_OPTIONS;
 

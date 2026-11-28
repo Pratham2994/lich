@@ -273,7 +273,7 @@ CI needs no change. The existing workflow already runs `npm test` on Node 22 and
     - Owns: `packages/recorder/test/mocha-esm.test.ts`
     - _Requirements: 3.3, 3.4, 9.3, 9.6, 9.10, 16.1, 18.3, 18.5, 18.6, 18.7, 18.8, 18.11_
 
-- [ ] 11. Final checkpoint: run the root checks on Node 22 and Node 24
+- [x] 11. Final checkpoint: run the root checks on Node 22 and Node 24
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the repo root on Node 22 and again on Node 24, and fix what fails in `packages/recorder/src`. Never change a fixture or a pinned value to make a test pass.
   - Tick every task in this file.
   - Ensure all tests pass, ask the user if questions arise.
