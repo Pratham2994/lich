@@ -66,7 +66,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
   - End with the root checks, including `npm run test:e2e`
   - _Requirements: 5.10, 7.1, 7.2, 7.3, 7.4, 7.5, 11.4, 12.3, 12.4, 12.5, 18.1, 18.2, 24.7_
 
-- [ ] 6. Write the Router and the screen registry
+- [x] 6. Write the Router and the screen registry
   - [x] 6.1 Write `src/router.ts`
     - Write the whole route table from the design: all 16 rows with path, name, Room, floor, title, `built` flag and the Being_Built_Screen name. No screen task edits this file
     - `parse()`: patterns in X's order, a trailing slash treated as no slash, path parts decoded with `decodeURIComponent`, a malformed part or an `owner/name` missing from the Sample_Data giving `unknown` in the radiology Room, and `key` as name plus path
@@ -75,7 +75,7 @@ Testing follows `.kiro/steering/testing.md`. There are no unit tests, no Correct
     - End with the root checks, including `npm run test:e2e`
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.11, 6.1, 6.2, 6.5, 26.2_
 
-  - [ ] 6.2 Write `src/shell/lazy.tsx`, `src/screens/registry.ts` and the six stubs
+  - [x] 6.2 Write `src/shell/lazy.tsx`, `src/screens/registry.ts` and the six stubs
     - `lazyScreen(load)` with `preload()`, rendering at once once loaded, suspending on the one fetch before that, and clearing its cached promise and rethrowing on failure. Do not use `React.lazy`
     - `registry.ts`: one loader per route name. The Landing is imported directly so it is in the main chunk. The other five screen folders are `lazyScreen` loaders. The Being_Built_Screen routes map to `src/shell/BeingBuilt.tsx` in the main chunk
     - One stub `index.ts` in each of `landing/`, `sign-in/`, `install/`, `repos/`, `scanning/` and `result/` under `src/screens/`. Each stub renders `<main id="main" tabindex="-1">`, its `h1` with X's copy and its Guide_Note, and calls `useScreenHeading`

@@ -182,6 +182,25 @@
         "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
         "timestamp": 1795866267509
       }
+    ],
+    "6.2 Write `src/shell/lazy.tsx`, `src/screens/registry.ts` and the six stubs": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866277310
+      },
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866696653
+      }
+    ],
+    "6. Write the Router and the screen registry": [
+      {
+        "executionId": "3397422e-9b68-4b8a-b31d-cdd08914a7ef",
+        "chatSessionId": "sess_29d239b3-8a58-4e83-a2fc-6f8eb82cb90c",
+        "timestamp": 1795866696722
+      }
     ]
   }
 }
