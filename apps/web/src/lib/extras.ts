@@ -1,19 +1,27 @@
-﻿// Sample values the screens show that @lich/core has no field for. The repos,
+// Sample values the screens show that @lich/core has no field for. The repos,
 // the user and the counts are synthetic, as the Sample_Stamp says, but a fact
 // stated about a real npm package is true for that package. api.ts joins them to
 // the core values by package name or repo slug, so this file never imports
 // core and the screens never import this file.
 
 import type {
+  CallSite,
   DeadView,
   DiffFile,
   FixKindView,
   HowFacts,
   PlateBone,
+
+  DiffLine,
+  LiveStep,
+  PackageSheet,
+  ProofView,
   RepoView,
   ReplayRow,
   RevivalView,
   SkeletonTree,
+  SoulCall,
+  SoulFacts,
   UserView,
 } from "./view";
 
@@ -357,3 +365,458 @@ export const HOW_EXTRAS: Pick<HowFacts, "osvQueries" | "tests" | "inputs" | "cre
   inputs: 3117,
   credits: 3.2,
 };
+
+// Values for the package, revive, live, soul and proof screens, taken from X.
+// The call sites, diffs and counts are sample values, as the Sample_Stamp says.
+// Style note: this block keeps X's quoting and layout so it can be compared line by line.
+// ---- Package and live: the three fixes for each package ----
+const URL_SITES: CallSite[] = [
+  { file: 'src/links/extract.ts', line: 14, code: 'getUrls(body)' },
+  { file: 'src/links/extract.ts', line: 31, code: 'getUrls(title, { requireSchemeOrWww: true })' },
+  { file: 'src/feed/import.ts', line: 52, code: 'getUrls(item.summary)' },
+  { file: 'src/feed/import.ts', line: 88, code: 'getUrls(item.content)' },
+  { file: 'src/api/preview.ts', line: 23, code: 'getUrls(req.body.text)' },
+  { file: 'src/jobs/unfurl.ts', line: 40, code: 'getUrls(message.text)' },
+]
+
+const REQUEST_SITES: CallSite[] = [
+  { file: 'src/http/client.ts', line: 12, code: 'request.get(url, opts, cb)' },
+  { file: 'src/http/client.ts', line: 27, code: 'request.post({ url, json: body }, cb)' },
+  { file: 'src/http/client.ts', line: 44, code: 'request(url).pipe(file)' },
+  { file: 'src/feed/fetch.ts', line: 19, code: 'request.get(feedUrl, cb)' },
+  { file: 'src/feed/fetch.ts', line: 61, code: 'request.head(url, cb)' },
+  { file: 'src/api/preview.ts', line: 47, code: 'request.get(link, { timeout: 5000 }, cb)' },
+  { file: 'src/jobs/unfurl.ts', line: 22, code: 'request.get(url, cb)' },
+  { file: 'src/jobs/unfurl.ts', line: 58, code: 'request.get({ url, encoding: null }, cb)' },
+  { file: 'src/auth/oauth.ts', line: 33, code: 'request.post(tokenUrl, { form }, cb)' },
+  { file: 'src/auth/oauth.ts', line: 71, code: 'request.get(profileUrl, { jar }, cb)' },
+  { file: 'scripts/backfill.ts', line: 16, code: 'request.get(api, cb)' },
+]
+
+const PAD_SITES: CallSite[] = [{ file: 'src/report/table.ts', line: 18, code: 'leftPad(total, 5)' }]
+
+const LICH_YML: DiffLine[] = [
+  ['+', 'name: lich'],
+  ['+', 'on: pull_request'],
+  ['+', 'jobs:'],
+  ['+', '  check:'],
+  ['+', '    runs-on: ubuntu-latest'],
+  ['+', '    steps:'],
+  ['+', '      - uses: actions/checkout@v4'],
+  ['+', '      - uses: actions/setup-node@v4'],
+  ['+', '        with: { node-version: 20 }'],
+  ['+', '      - run: npm ci'],
+  ['+', '      # record every call your tests make into url-regex'],
+  ['+', '      - run: npx lich-cli record url-regex -- npm test'],
+  ['+', '      # replay them against the revival and the shared pile'],
+  ['+', '      - run: npx lich-cli check url-regex --pile'],
+]
+
+export const PACKAGE_SHEETS: Record<string, PackageSheet> = {
+  'url-regex': {
+    drawer: 6,
+    cause: 'ReDoS advisory GHSA-v4rh-8p82-6h5w, CVE-2020-7661. No fixed version.',
+    causeShort: 'ReDoS advisory, no fixed version',
+    died: 'April 2019, version 5.0.0',
+    found: 'Indirect, through get-urls',
+    sites: URL_SITES,
+    sheets: {
+      remove: {
+        kind: 'redirect',
+        title: 'Remove url-regex',
+        line: 'Lich cannot do this one for you.',
+        why: [
+          'url-regex comes in through get-urls, so removing it means removing get-urls too.',
+          'Your code calls get-urls at 6 places to find links inside free text. Nothing built into Node does that, so each one is a rewrite by hand.',
+          'Revive keeps every answer the same and fixes only the attack input.',
+        ],
+        instead: 'revive',
+        insteadLabel: 'Revive instead',
+        sites: { label: 'The 6 places you would rewrite', list: URL_SITES },
+      },
+      replace: {
+        kind: 'redirect',
+        title: 'Replace url-regex',
+        line: 'No maintained package gives the same answers.',
+        why: [
+          'linkify-it is the closest. Run against your recorded calls, it answers 412 of 12,408 differently: it adds http:// to bare domains and stops at different punctuation.',
+          'Each of those 412 would be a change in what your app shows.',
+          'Revive keeps all 12,408 answers and fixes only the attack input.',
+        ],
+        instead: 'revive',
+        insteadLabel: 'Revive instead',
+      },
+      revive: {
+        kind: 'plan',
+        title: 'Revive url-regex',
+        line: 'Keep url-regex. Point it at the fixed copy in the afterlife, and check every pull request against your recorded calls.',
+        pr: { number: 12, branch: 'lich/revive-url-regex', title: 'lich: revive url-regex with @lich-afterlife/url-regex 1.0.0' },
+        change: [],
+        contains: [
+          {
+            label: 'package.json',
+            detail: 'One override. Your code still imports url-regex; npm installs the revival in its place.',
+            code: '"overrides": {\n  "url-regex": "npm:@lich-afterlife/url-regex@1.0.0"\n}',
+          },
+          {
+            label: '.github/workflows/lich.yml',
+            detail: 'New file. On every pull request it records the calls your tests make into url-regex and checks them against the revival.',
+          },
+          {
+            label: 'lich-proof.md',
+            detail: 'The proof report: 12,408 of 12,408 recorded calls match. The attack input took over 10 s before and 2 ms after.',
+          },
+          {
+            label: 'package-lock.json',
+            detail: 'url-regex 5.0.0 swapped for @lich-afterlife/url-regex 1.0.0. Nothing else moves.',
+          },
+        ],
+        fullDiff: [
+          {
+            path: 'package.json',
+            lines: [
+              [' ', '  "dependencies": {'],
+              [' ', '    "get-urls": "^10.0.1",'],
+              [' ', '  },'],
+              ['+', '  "overrides": {'],
+              ['+', '    "url-regex": "npm:@lich-afterlife/url-regex@1.0.0"'],
+              ['+', '  },'],
+            ],
+          },
+          { path: '.github/workflows/lich.yml', note: 'new file', lines: LICH_YML },
+          {
+            path: 'package-lock.json',
+            lines: [
+              ['-', '    "node_modules/url-regex": {'],
+              ['-', '      "version": "5.0.0",'],
+              ['-', '      "resolved": "https://registry.npmjs.org/url-regex/-/url-regex-5.0.0.tgz",'],
+              ['+', '    "node_modules/url-regex": {'],
+              ['+', '      "name": "@lich-afterlife/url-regex",'],
+              ['+', '      "version": "1.0.0",'],
+              ['+', '      "resolved": "https://registry.npmjs.org/@lich-afterlife/url-regex/-/url-regex-1.0.0.tgz",'],
+            ],
+          },
+          { path: 'lich-proof.md', note: 'new file, 214 lines', lines: [['+', '# Proof: url-regex 5.0.0 to @lich-afterlife/url-regex 1.0.0'], ['+', ''], ['+', '12,408 of 12,408 recorded calls match.']] },
+        ],
+        patchName: 'lich-revive-url-regex.patch',
+      },
+    },
+  },
+  request: {
+    drawer: 7,
+    cause: 'Deprecated by its author. No more releases, no security fixes.',
+    causeShort: 'Deprecated, no more releases',
+    died: 'February 2020, version 2.88.2',
+    found: 'Direct, in package.json',
+    sites: REQUEST_SITES,
+    sheets: {
+      remove: {
+        kind: 'redirect',
+        title: 'Remove request',
+        line: 'Your code still makes HTTP calls. It needs something.',
+        why: [
+          'request is called at 11 places, from the feed fetcher to the OAuth login.',
+          'Removing it leaves those 11 calls with nothing to call, so your build breaks.',
+          'Replace moves them to fetch, which is built into Node 18 and later.',
+        ],
+        instead: 'replace',
+        insteadLabel: 'Replace with fetch instead',
+      },
+      replace: {
+        kind: 'plan',
+        title: 'Replace request',
+        line: 'Move all 11 calls to fetch, built into Node 18 and later. Your package.json already asks for Node 20.',
+        pr: { number: 13, branch: 'lich/replace-request', title: 'lich: replace request with fetch' },
+        sites: { label: 'The 11 call sites', list: REQUEST_SITES },
+        change: [
+          {
+            path: 'src/http/client.ts',
+            note: 'line 12, the same shape at 10 more places',
+            lines: [
+              ['-', "import request from 'request'"],
+              ['-', 'request.get(url, opts, (err, res, body) => done(err, body))'],
+              ['+', 'const res = await fetch(url, opts)'],
+              ['+', "if (!res.ok) throw new HttpError(res.status, url)"],
+              ['+', 'return await res.text()'],
+            ],
+          },
+          {
+            path: 'package.json',
+            lines: [
+              ['-', '    "request": "^2.88.2",'],
+              ['-', '    "@types/request": "^2.48.12",'],
+            ],
+          },
+        ],
+        differs: {
+          title: 'What works differently',
+          items: [
+            'Errors: fetch does not reject on 404 or 500. The pull request checks res.ok where your code checked statusCode.',
+            'Streams: request(url).pipe(file) becomes Readable.fromWeb(res.body).pipe(file), in src/http/client.ts line 44.',
+            'Timeouts: { timeout: 5000 } becomes { signal: AbortSignal.timeout(5000) }, in src/api/preview.ts line 47.',
+            'Cookies: request kept a cookie jar and fetch keeps none. src/auth/oauth.ts line 71 used it, so the pull request passes the cookie header itself.',
+            'Callbacks become async functions. 4 callers in src/feed change to await.',
+          ],
+        },
+        patchName: 'lich-replace-request.patch',
+      },
+      revive: { kind: 'choose' },
+    },
+  },
+  'left-pad': {
+    drawer: 5,
+    cause: 'Deprecated. String.prototype.padStart does the same job.',
+    causeShort: 'Deprecated, built into JavaScript now',
+    died: 'April 2018, version 1.3.0',
+    found: 'Indirect, through table-print, and called once by your code',
+    sites: PAD_SITES,
+    sheets: {
+      remove: {
+        kind: 'plan',
+        title: 'Remove left-pad',
+        line: 'Rewrite the one call with padStart, and move table-print to 3.0.0, which dropped left-pad. It leaves your lockfile.',
+        pr: { number: 14, branch: 'lich/remove-left-pad', title: 'lich: remove left-pad' },
+        sites: { label: 'The one call site', list: PAD_SITES },
+        change: [
+          {
+            path: 'src/report/table.ts',
+            lines: [
+              ['-', "import leftPad from 'left-pad'"],
+              [' ', ''],
+              ['-', 'const cell = leftPad(total, 5)'],
+              ['+', 'const cell = String(total).padStart(5)'],
+            ],
+          },
+          {
+            path: 'package.json',
+            lines: [
+              ['-', '    "table-print": "^2.1.0",'],
+              ['+', '    "table-print": "^3.0.0",'],
+            ],
+          },
+        ],
+        same: 'Same answers: both pad with spaces to the left, and both leave longer strings alone.',
+        patchName: 'lich-remove-left-pad.patch',
+      },
+      replace: {
+        kind: 'redirect',
+        title: 'Replace left-pad',
+        line: 'No package needed for this.',
+        why: ['String.prototype.padStart has done this since Node 8. Adding another package would replace one dependency with another.', 'Remove rewrites the one call and drops left-pad.'],
+        instead: 'remove',
+        insteadLabel: 'Remove instead',
+      },
+      revive: { kind: 'choose' },
+    },
+  },
+}
+
+// The steps of the live check, in order.
+export const LIVE_STEPS: LiveStep[] = [
+  { id: 'pr', label: 'Pull request opened' },
+  { id: 'ci', label: 'lich.yml running' },
+  { id: 'soul', label: 'Recording the soul' },
+  { id: 'check', label: 'Checking against the revival and the pile' },
+  { id: 'post', label: 'Result posted on the pull request' },
+]
+
+export const KIRO_PROMPT =
+  'Revive url-regex with the Lich Power. Record its soul from my tests, write the smallest fix for GHSA-v4rh-8p82-6h5w, and prove the fixed copy against every recorded call.'
+
+// ---- Proof report for url-regex in acme/linkboard ----
+export const PROOF: ProofView = {
+  pkg: 'url-regex',
+  from: '5.0.0',
+  to: '@lich-afterlife/url-regex 1.0.0',
+  replayed: 12408,
+  projects: 14,
+  pileCalls: 61240,
+  run: 4812,
+  date: '27 Nov 2026',
+  attack: {
+    call: "urlRegex().test('a'.repeat(50000) + '@')",
+    before: 'over 10 s',
+    beforeNote: 'stopped at the 10 s limit',
+    after: '2 ms',
+  },
+  // the slow-case rule: no recorded call may run 3 times slower than before, or over 50 ms
+  slowRule: 'No recorded call may run more than 3 times slower than before, or over 50 ms.',
+  slow: [
+    { call: "urlRegex().test(<4,096-character URL>)", before: '0.9 ms', after: '1.6 ms', within: true },
+    { call: "<12 KB page>.match(urlRegex())", before: '3.1 ms', after: '3.4 ms', within: true },
+  ],
+  rule: {
+    name: 'Advisory',
+    line: 'Only the attack input may change.',
+    detail:
+      'For GHSA-v4rh-8p82-6h5w the attack input is any call where url-regex 5.0.0 took over 1 s. One recorded call fits. Its answer may differ and its time must fall under 50 ms. Every other call must match exactly: the same return value, the same thrown error, the same lastIndex afterwards.',
+  },
+  fail: {
+    call: "urlRegex({ strict: false }).test('http://[::1]:3000/')",
+    test: 'test/links/extract.test.ts:88',
+    input: "'http://[::1]:3000/'",
+    oldAnswer: 'true',
+    newAnswer: 'false',
+    why: 'The fix bounds the user and password part, and the new pattern also stops at the first bracket, so IPv6 hosts no longer match.',
+  },
+  credits: 3.2,
+  spec: {
+    path: '.kiro/specs/revive-url-regex/requirements.md',
+    lines: [
+      '## Requirement 1: no catastrophic backtracking',
+      'WHEN urlRegex() is tested against any input up to 50,000 characters',
+      'THE revival SHALL return within 50 ms.',
+      '',
+      '## Requirement 2: the same answers',
+      'WHEN any call recorded in the soul is replayed against the revival',
+      'THE revival SHALL return the value url-regex 5.0.0 returned,',
+      'or throw the error it threw, except for the attack input.',
+    ],
+  },
+  audit: [
+    { t: '00:00', tool: 'lich.soul.load', what: '12,408 calls from acme/linkboard, 61,240 from the pile' },
+    { t: '00:03', tool: 'readFile', what: 'node_modules/url-regex/index.js (38 lines)' },
+    { t: '00:05', tool: 'lich.advisory', what: 'GHSA-v4rh-8p82-6h5w: the auth group (?:\\S+(?::\\S*)?@)? backtracks' },
+    { t: '00:19', tool: 'writeFile', what: 'revival/index.js: bound the user and password to 256 characters each' },
+    { t: '00:21', tool: 'lich.verify', what: '12,408 of 12,408 match, attack input 2 ms' },
+    { t: '00:34', tool: 'lich.verify --pile', what: '61,240 of 61,240 match across 14 projects' },
+    { t: '00:36', tool: 'lich.slowcases', what: '2 slower calls, both within the rule' },
+    { t: '00:38', tool: 'writeFile', what: 'proof/url-regex.json' },
+  ],
+  diff: [
+    {
+      path: 'revival/index.js',
+      note: 'the only change to the package',
+      lines: [
+        [' ', "const ipRegex = require('ip-regex');"],
+        [' ', "const tlds = require('tlds');"],
+        [' ', ''],
+        [' ', 'module.exports = options => {'],
+        [' ', "\toptions = {strict: true, ...options};"],
+        [' ', ''],
+        [' ', "\tconst protocol = `(?:(?:[a-z]+:)?//)${options.strict ? '' : '?'}`;"],
+        ['-', "\tconst auth = '(?:\\\\S+(?::\\\\S*)?@)?';"],
+        ['+', "\tconst auth = '(?:[^\\\\s:@/]{1,256}(?::[^\\\\s@/]{0,256})?@)?';"],
+        [' ', "\tconst ip = ipRegex.v4().source;"],
+        [' ', "\tconst host = '(?:(?:[a-z\\\\u00a1-\\\\uffff0-9][-_]*)*[a-z\\\\u00a1-\\\\uffff0-9]+)';"],
+      ],
+    },
+  ],
+}
+
+// ---- The soul of url-regex in acme/linkboard ----
+export const SOUL_CALLS: SoulCall[] = [
+  {
+    id: 'test',
+    name: 'urlRegex().test(s)',
+    what: 'call',
+    count: 5212,
+    spell: 'TEST',
+    example: "urlRegex().test('https://acme.io/b/42')",
+    result: 'true',
+    answer: { kind: 'yes' },
+    note: 'Is there a link anywhere in this text?',
+  },
+  {
+    id: 'match',
+    name: 's.match(urlRegex())',
+    what: 'call',
+    count: 2906,
+    spell: 'MATCH',
+    example: "'see http://a.io and b.io/x'.match(urlRegex())",
+    result: "['http://a.io', 'b.io/x']",
+    answer: { kind: 'value', spell: '2' },
+    note: 'Every link in a comment, to unfurl it.',
+  },
+  {
+    id: 'exact',
+    name: 'urlRegex({ exact: true }).test(s)',
+    what: 'call',
+    count: 1388,
+    spell: 'EXACT',
+    example: "urlRegex({ exact: true }).test('acme.io/b/42 ')",
+    result: 'false',
+    answer: { kind: 'no' },
+    note: 'Is the whole field one link? A trailing space says no.',
+  },
+  {
+    id: 'exec',
+    name: 'urlRegex().exec(s)',
+    what: 'call',
+    count: 1140,
+    spell: 'EXEC',
+    example: "urlRegex().exec('go to www.acme.io/help')",
+    result: "['www.acme.io/help', index: 6]",
+    answer: { kind: 'value', spell: '6' },
+    note: 'Where the first link starts, to cut the preview.',
+  },
+  {
+    id: 'last',
+    name: 're.lastIndex',
+    what: 'read',
+    count: 812,
+    spell: 'LASTINDEX',
+    example: "const re = urlRegex(); re.test('a.io'); re.lastIndex",
+    result: '4',
+    answer: { kind: 'value', spell: '4' },
+    note: 'A global regex remembers where it stopped.',
+  },
+  {
+    id: 'strict',
+    name: 'urlRegex({ strict: true }).test(s)',
+    what: 'call',
+    count: 604,
+    spell: 'STRICT',
+    example: "urlRegex({ strict: true }).test('acme.io')",
+    result: 'false',
+    answer: { kind: 'no' },
+    note: 'Strict mode wants a protocol. acme.io has none.',
+  },
+  {
+    id: 'flags',
+    name: 're.flags',
+    what: 'read',
+    count: 318,
+    spell: 'FLAGS',
+    example: 'urlRegex().flags',
+    result: "'gi'",
+    answer: { kind: 'value', spell: 'GI' },
+    note: 'Global and case-blind. The revival keeps both.',
+  },
+  {
+    id: 'global',
+    name: 're.global',
+    what: 'read',
+    count: 22,
+    spell: 'GLOBAL',
+    example: 'urlRegex().global',
+    result: 'true',
+    answer: { kind: 'yes' },
+    note: 'Read before the code resets lastIndex.',
+  },
+  {
+    id: 'throws',
+    name: "urlRegex({ tlds: 'com' })",
+    what: 'call',
+    count: 6,
+    spell: 'TLDS',
+    example: "urlRegex({ tlds: 'com' })",
+    result: 'TypeError: tlds.sort is not a function',
+    answer: { kind: 'throws' },
+    note: 'A bad option throws. The revival throws the same error.',
+  },
+]
+
+export const SOUL: SoulFacts = {
+  pkg: 'url-regex',
+  version: '5.0.0',
+  calls: 12408,
+  tests: 214,
+  files: 19,
+  inputs: 3117,
+  node: '20.11.1',
+  run: 4812,
+  recorded: '27 Nov 2026, 14:06',
+  aiTests: 31,
+}
+

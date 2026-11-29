@@ -10,8 +10,8 @@ test("afterlife flow: landing, catalogue, one revival, back, and an unknown path
   await page.locator('a.ar-link[href="/afterlife/url-regex"]').click();
   await expect(page).toHaveURL("/afterlife/url-regex");
   await expect(page.locator("h1.rv-title")).toContainText("@lich-afterlife/url-regex");
-  await expect(page.locator(".rv-num")).toHaveText("61,240");
-  await expect(page.locator(".rv-of")).toHaveText("of 61,240 calls match, from 14 projects");
+  await expect(page.locator(".dr-num")).toHaveText("61,240");
+  await expect(page.locator(".dr-of")).toHaveText("of 61,240 calls match, from 14 projects");
 
   await page.getByRole("link", { name: "All revivals" }).click();
   await expect(page).toHaveURL("/afterlife");

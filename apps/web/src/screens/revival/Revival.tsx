@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { aliveAt, revivalFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalDetail } from "../../lib/view";
@@ -7,11 +8,9 @@ import { useScreenHeading } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { WayBack } from "../../shell/WayBack";
 import { NotFound } from "../not-found";
-import { CopyBox } from "./CopyBox";
-import { Diff } from "./Diff";
+import { CopyBox, Diff } from "../package/parts";
+import { Count, PlateMarks, Sheet, usePlate, usePlateFrame } from "../proof/parts";
 import { History } from "./History";
-import { Count, Plate, usePlate } from "./Plate";
-import { Sheet } from "./Sheet";
 import "./revival.css";
 
 // The public page of one revival: the plate with the old film ghosted over
@@ -20,6 +19,8 @@ import "./revival.css";
 // it, and its status.
 
 const STAMP_TILT = -5;
+// Where the plate sits in the hero: a little high, so the first sheet pegs over its frame.
+const PLATE_FY = 0.38;
 const GUIDE: Record<RevivalDetail["status"], readonly [string, Mood]> = {
   alive: ["Alive again. Papers in order.", "success"],
   retired: ["The original woke up. Use that.", "idle"],
@@ -43,26 +44,46 @@ function statusLine(d: RevivalDetail, needs: number): string {
 function Page({ detail }: { detail: RevivalDetail }) {
   const { pkg, status, retiredBy } = detail;
   const heading = useScreenHeading();
-  const plate = usePlate(detail.plate, detail.calls);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const frame = usePlateFrame(heroRef, PLATE_FY);
+  const { room, count, phase } = usePlate(canvasRef, { plate: detail.plate, tray: false }, frame, {
+    total: detail.calls,
+    stopAt: detail.calls,
+    fail: false,
+  });
   const line = statusLine(detail, aliveAt());
   const override = `"overrides": {\n  "${pkg}": "npm:@lich-afterlife/${pkg}@${detail.version}"\n}`;
   const [note, mood] = GUIDE[status];
   useGuide(note, mood, "br");
 
   return (
-    <main className="rv-room revival" id="main">
-      <div className="rv-hero">
-        <Plate state={plate} note="Healed." />
+    <main className="darkroom revival" id="main">
+      <div
+        className="dr-hero rv-hero"
+        ref={heroRef}
+        onPointerMove={(e) => {
+          const el = heroRef.current;
+          if (!room || !el || e.pointerType === "touch") return;
+          const box = el.getBoundingClientRect();
+          room.pointer((e.clientX - box.left) / box.width - 0.5, (e.clientY - box.top) / box.height - 0.5);
+        }}
+        onPointerLeave={() => room?.pointer(0, 0)}
+      >
+        <div className="dr-plate">
+          <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
+          <PlateMarks room={room} show={phase === "set"} fail={false} note="Healed." />
+        </div>
         <p className="sr-only">
           A brass plate frame holds the old film of {pkg} {detail.original} and the film of the revival, locked in line.
         </p>
-        <SampleStamp className="rv-stamp" tilt={STAMP_TILT} />
+        <SampleStamp className="dr-stamp" tilt={STAMP_TILT} />
       </div>
 
-      <div className="rv-report">
+      <div className="dr-report">
         {/* The first sheet is pegged to the plate: the name, its status, the count, how to install it. */}
-        <section className="rv-sheet rv-slip on-paper" aria-labelledby="rv-h1">
-          <span className="rv-pin" aria-hidden="true" />
+        <section className="dr-sheet dr-slip rv-slip on-paper" aria-labelledby="rv-h1">
+          <span className="dr-pin" aria-hidden="true" />
           <div className="rv-head">
             <h1 className="rv-title" id="rv-h1" tabIndex={-1} ref={heading}>
               <span className="rv-scope">@lich-afterlife/</span>
@@ -74,9 +95,9 @@ function Page({ detail }: { detail: RevivalDetail }) {
               <span>{line}</span>
             </p>
           </div>
-          <div className="rv-slip-row">
+          <div className="dr-slip-row">
             <Count
-              n={plate.count}
+              n={count}
               total={detail.calls}
               label={`calls match, from ${detail.projects} ${projectWord(detail.projects)}`}
             />
@@ -96,7 +117,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
         </section>
 
         <Sheet title="The record" id="rv-rec">
-          <dl className="rv-nums">
+          <dl className="dr-nums">
             <div>
               <dt>Calls replayed</dt>
               <dd>{formatNumber(detail.calls)}</dd>
@@ -114,16 +135,16 @@ function Page({ detail }: { detail: RevivalDetail }) {
               <dd>{detail.revivedOn}</dd>
             </div>
           </dl>
-          <h3 className="rv-h3">Cause of death</h3>
-          <p className="rv-p">
+          <h3 className="dr-h3">Cause of death</h3>
+          <p className="dr-p">
             <code>{pkg}</code> {detail.original}: {detail.cause} Version {detail.original} was released {detail.releasedOn}.
           </p>
-          <h3 className="rv-h3">History</h3>
+          <h3 className="dr-h3">History</h3>
           <History detail={detail} />
-          <h3 className="rv-h3">Status</h3>
-          <p className="rv-p">{line}</p>
+          <h3 className="dr-h3">Status</h3>
+          <p className="dr-p">{line}</p>
           {status === "retired" && retiredBy !== null && (
-            <p className="rv-links">
+            <p className="dr-links">
               <a
                 className="rv-text-link"
                 href={`https://www.npmjs.com/package/${pkg}/v/${retiredBy.version}`}
@@ -136,15 +157,15 @@ function Page({ detail }: { detail: RevivalDetail }) {
           )}
         </Sheet>
 
-        <Sheet title="The fix" id="rv-fix" className="rv-fix">
-          <p className="rv-p">{detail.fix}</p>
+        <Sheet title="The fix" id="rv-fix" className="dr-fix">
+          <p className="dr-p">{detail.fix}</p>
           <Diff files={detail.diff} />
-          <h3 className="rv-h3">The Kiro spec it came from</h3>
-          <p className="rv-p">
+          <h3 className="dr-h3">The Kiro spec it came from</h3>
+          <p className="dr-p">
             <code>{detail.spec}</code> in the public <code>lich-afterlife</code> repo: requirements, design and tasks, with
             the audit trail of every tool call.
           </p>
-          <p className="rv-links">
+          <p className="dr-links">
             <a className="rv-text-link" href="/afterlife">
               Back to the archive
             </a>

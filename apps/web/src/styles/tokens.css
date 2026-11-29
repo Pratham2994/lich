@@ -93,9 +93,6 @@
 
   /* Afterlife screens */
   --afterlife-ar-tab-bg: rgba(226, 233, 236, 0.06);
-  --afterlife-rv-copybox-btn-border: rgba(223, 230, 233, 0.5);
-  --afterlife-rv-copybox-btn-bg: #1a2730;
-  --afterlife-rv-copybox-btn-bg-2: #24343f;
 
   /* ---------- Colour: Lobby ---------- */
   /* Sign in and its callback */
@@ -170,25 +167,89 @@
   /* Afterlife catalogue and revival */
   --archive-ar-intake-sheet-bg: #ebe1c8;
   --archive-mono-label-text: #6d5c3a;
-  --archive-rv-dl-text: rgba(223, 230, 233, 0.55);
-  --archive-rv-dl-del-bg: rgba(242, 76, 57, 0.17);
-  --archive-rv-dl-del-text: #ffc2b9;
-  --archive-rv-dl-del-text-2: #ff8a7a;
-  --archive-rv-dl-add-bg: rgba(223, 230, 233, 0.09);
-  --archive-rv-room-print: #e7dedb;
-  --archive-rv-room-print-2: #d9cdca;
-  --archive-rv-room-bg: #0a0202;
   --archive-rv-of-text: #d8b2aa;
-  --archive-rv-num-text: #ffb4a8;
-  --archive-hand-note-webkit-text-stroke: #120403;
-  --archive-rv-pin-bg: #8a7f74;
-  --archive-rv-pin-bg-2: #b9ada0;
-  --archive-rv-nums-border: rgba(12, 20, 26, 0.2);
   --archive-rv-status-text: #dcc6c2;
   --archive-mono-label-text-2: #c08a80;
   --archive-rv-copybox-bg: #170605;
   --archive-rv-copybox-border: rgba(232, 160, 150, 0.25);
 
+
+  /* ---------- Colour: Morgue ---------- */
+  /* package, revive and live */
+  --morgue-morgue-bg: #050706;
+  --morgue-mg-string-stroke: #c3cbc2;
+  --morgue-tag-wrap-filter: rgba(0, 0, 0, 0.4);
+  --morgue-tag-bg: rgba(12, 20, 26, 0.05);
+  --morgue-tag-hole-border: #9ba5a8;
+  --morgue-co-bg: rgba(255, 255, 255, 0.04);
+  --morgue-co-bg-2: #9aa4a6;
+  --morgue-co-bg-3: #79838a;
+  --morgue-co-bg-4: #6c767c;
+  --morgue-co-hook-bg: #d7dddf;
+  --morgue-co-hook-bg-2: #6b7579;
+  --morgue-co-clip-plate-bg: #e3e8ea;
+  --morgue-co-clip-plate-bg-2: #a3adb1;
+  --morgue-co-clip-plate-bg-3: #828c91;
+  --morgue-co-clip-wire-border: #b9c2c5;
+  --morgue-co-rivet-bg: #f4f6f7;
+  --morgue-co-rivet-bg-2: #7d878b;
+  --morgue-fx-name-text: #26313a;
+  --morgue-co-others-border-top: rgba(12, 20, 26, 0.2);
+  --morgue-dl-text: rgba(223, 230, 233, 0.55);
+  --morgue-dl-del-bg: rgba(242, 76, 57, 0.17);
+  --morgue-dl-del-text: #ffc2b9;
+  --morgue-dl-del-text-2: #ff8a7a;
+  --morgue-dl-add-bg: rgba(223, 230, 233, 0.09);
+  --morgue-copybox-btn-border: rgba(223, 230, 233, 0.5);
+  --morgue-copybox-btn-bg: #1a2730;
+  --morgue-copybox-btn-bg-2: #24343f;
+  --morgue-rv-steps-border-bottom: rgba(12, 20, 26, 0.25);
+  --morgue-s-wait-border: rgba(12, 20, 26, 0.4);
+  /* ---------- Colour: Seance ---------- */
+  /* soul */
+  --seance-seance-ledger: #e4dac4;
+  --seance-seance-ledger-2: #d6cab0;
+  --seance-seance-bg: #070504;
+  --seance-sc-slate-text: #b49a78;
+  --seance-sc-word-text-stroke: #0b0705;
+  --seance-sc-said-text: #f4e6c8;
+  --seance-sc-exact-bg: rgba(10, 7, 5, 0.82);
+  --seance-sc-exact-border: rgba(229, 164, 86, 0.28);
+  --seance-sc-exact-text: #e9dcc4;
+  --seance-sc-exact-text-2: #ff8a78;
+  --seance-sl-book-bg: rgba(60, 80, 100, 0.16);
+  --seance-sl-book-scrollbar-color: rgba(12, 20, 26, 0.35);
+  --seance-sl-margin-border-left: rgba(196, 45, 29, 0.55);
+  --seance-sl-flag-bg: rgba(12, 20, 26, 0.04);
+  --seance-sl-flag-bg-2: rgba(196, 45, 29, 0.06);
+  --seance-sl-flag-text: #5a1f16;
+  --seance-sl-blank-bg: #1a120c;
+  /* ---------- Colour: Darkroom ---------- */
+  /* proof */
+  --darkroom-darkroom-print: #e7dedb;
+  --darkroom-darkroom-print-2: #d9cdca;
+  --darkroom-darkroom-bg: #0a0202;
+  --darkroom-dr-of-text: #d8b2aa;
+  --darkroom-is-fail-text: #ffb4a8;
+  --darkroom-dr-verdict-text: #dcc6c2;
+  --darkroom-dr-blank-bg: #170605;
+  --darkroom-dr-blank-text: #c08a80;
+  --darkroom-dr-mark-text-stroke: #120403;
+  --darkroom-dr-pin-bg: #8a7f74;
+  --darkroom-dr-pin-bg-2: #b9ada0;
+  --darkroom-dr-spec-bg: #f1ebe9;
+  --darkroom-dr-none-bg: rgba(200, 50, 30, 0.12);
+  --darkroom-dre-line-stroke: #6b3a33;
+  --darkroom-dre-peg-fill: #5a3424;
+  --darkroom-dre-peg-stroke: #2a1410;
+  --darkroom-dre-spring-stroke: #9a6a5e;
+  --darkroom-dre-corner-fill: #160807;
+  --darkroom-dre-corner-stroke: #4a1d17;
+  --darkroom-dre-tray-fill: #1c0907;
+  --darkroom-dre-tray-stroke: #4a1a14;
+  --darkroom-dre-bath-fill: #2c0b08;
+  --darkroom-dre-ripple-stroke: rgba(200, 50, 30, 0.35);
+  --darkroom-dre-lip-fill: #120504;
   /* ==================== Type ==================== */
 
   /* ---------- Type: Shared ---------- */
@@ -325,6 +386,16 @@
   /* ---------- Type: Radiology ---------- */
   /* None: the Radiology screens use the shared type tokens. */
 
+  /* ---------- Type: Morgue ---------- */
+  /* package, revive and live */
+  --text-27: 27px;
+  --leading-1-08: 1.08;
+  /* ---------- Type: Seance ---------- */
+  /* soul */
+  --text-50: 50px;
+  /* ---------- Type: Darkroom ---------- */
+  /* proof */
+  --text-68: 68px;
   /* ==================== Space ==================== */
 
   /* ---------- Space: Shared ---------- */
@@ -548,8 +619,6 @@
   --space-1300: 1300px;
   --bp-tablet-w: 641px;
   --bp-laptop-w: 1366px;
-  --bp-taller: 801px;
-  --bp-medium-h: 920px;
 
   /* ---------- Space: Lobby ---------- */
   /* Lobby: used by sign in and install */
@@ -622,11 +691,41 @@
   --archive-ar-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.3);
   --archive-ar-intake-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), 0 16px 26px rgba(0, 0, 0, 0.22);
   --archive-btn-primary-shadow: 0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.25);
-  --archive-rv-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6);
-  --archive-rv-pin-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
-  --archive-measure-rv-p: 72ch;
   --archive-measure-rv-of: 24ch;
 
+
+  /* ---------- Space: Morgue ---------- */
+  /* package, revive and live */
+  --morgue-mg-stamp-text-shadow: 0 1px 2px rgba(6, 10, 8, 0.85);
+  --space-272: 272px;
+  --space-6-5: 6.5px;
+  --morgue-tag-hole-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.6);
+  --space-452: 452px;
+  --morgue-co-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 3px 0 #2c3438, 0 26px 44px rgba(0, 0, 0, 0.6);
+  --morgue-co-hook-shadow: 0 3px 4px rgba(0, 0, 0, 0.6);
+  --space-168: 168px;
+  --radius-14: 14px;
+  --morgue-co-clip-plate-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 6px 10px rgba(0, 0, 0, 0.45);
+  --morgue-co-clip-wire-shadow: 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --morgue-co-rivet-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  --morgue-co-paper-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --morgue-dlg-v-order-shadow: 0 -10px 14px -8px rgba(12, 20, 26, 0.18);
+  --space-330: 330px;
+  --space-350: 350px;
+  --space-1-6: 1.6px;
+  --space-2-5: 2.5px;
+  --space-580: 580px;
+  /* ---------- Space: Seance ---------- */
+  /* soul */
+  --seance-sl-book-shadow: -6px 0 0 -2px #2a1a10, -10px 2px 0 -3px #1a100a, 0 2px 4px rgba(0, 0, 0, 0.5), 0 28px 50px rgba(0, 0, 0, 0.65);
+  --space-368: 368px;
+  /* ---------- Space: Darkroom ---------- */
+  /* proof */
+  --space-360: 360px;
+  --darkroom-dr-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6);
+  --darkroom-dr-pin-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  --space-280: 280px;
+  --bp-height-920: 920px;
   /* ==================== Motion ==================== */
 
   /* ---------- Motion: Shared ---------- */
@@ -839,14 +938,81 @@
   --dur-archive-films: 500ms;
   --dur-archive-films-stagger: 60ms;
   --dur-archive-films-delay: 100ms;
-  --dur-revival-start: 700ms;
-  --dur-revival-count: 2200ms;
-  --dur-revival-ghost-out: 300ms;
-  --dur-revival-mark: 500ms;
-  --dur-revival-note: 600ms;
-  --dur-revival-note-delay: 250ms;
-  --ease-js-revival-count: steps(30);
-  --ease-js-revival-note: steps(14);
-  --ease-js-revival-ghost-out: power2.in;
 
+
+  /* ---------- Motion: Morgue ---------- */
+  /* package, revive and live */
+  --dur-0: 0ms;
+  --dur-600: 600ms;
+  --dur-1100: 1100ms;
+  --dur-2300: 2300ms;
+  --dur-900: 900ms;
+  --dur-package-tag-swing: 2600ms;
+  --ease-js-package-tag-swing: elastic.out(1, 0.22);
+  --dur-package-scroll-wait: 1700ms;
+  --dur-package-twitch-wait: 4600ms;
+  --dur-package-sheet: 600ms;
+  --dur-package-sheet-delay: 150ms;
+  --dur-package-fix: 400ms;
+  --dur-package-fix-stagger: 90ms;
+  --dur-package-fix-delay: 450ms;
+  --dur-package-tick-delay: 950ms;
+  --dur-package-rec: 450ms;
+  --dur-package-rec-delay: 1050ms;
+  --dur-package-wall: 620ms;
+  --dur-package-light: 180ms;
+  --dur-package-slide: 1050ms;
+  --dur-package-slide-settle: 120ms;
+  --dur-package-slide-short: 800ms;
+  --dur-package-breathe: 1600ms;
+  --dur-package-download-release: 1000ms;
+  --ease-js-package-draw: power2.out;
+  --ease-js-package-slide: power3.inOut;
+  --ease-js-package-breathe: sine.inOut;
+  --dur-revive-start: 500ms;
+  --dur-revive-record: 2400ms;
+  --dur-revive-match: 1800ms;
+  --dur-revive-result: 500ms;
+  --ease-js-revive-count: power1.inOut;
+  /* ---------- Motion: Seance ---------- */
+  /* soul */
+  --dur-soul-first-ask: 1500ms;
+  --dur-soul-idle-hello: 12000ms;
+  --dur-soul-hello-poll: 1000ms;
+  --dur-soul-hello-rest: 900ms;
+  --dur-soul-wander: 2400ms;
+  --dur-soul-book: 600ms;
+  --dur-soul-book-delay: 100ms;
+  --dur-soul-row: 350ms;
+  --dur-soul-row-stagger: 50ms;
+  --dur-soul-row-delay: 350ms;
+  --dur-soul-candle: 500ms;
+  --dur-soul-glide-base: 320ms;
+  --dur-soul-glide-max: 550ms;
+  --dur-soul-loop-out: 200ms;
+  --dur-soul-loop-back: 220ms;
+  --dur-soul-wobble: 70ms;
+  --dur-soul-pause: 200ms;
+  --dur-soul-pause-last: 100ms;
+  --ease-js-soul-candle: power2.out;
+  --ease-js-soul-loop: power1.inOut;
+  --ease-js-soul-glide: power2.inOut;
+  --ease-js-soul-yaw-out: sine.out;
+  --ease-js-soul-yaw-in: sine.in;
+  --ease-js-soul-wobble: sine.inOut;
+  /* ---------- Motion: Darkroom ---------- */
+  /* proof */
+  --dur-proof-shake: 450ms;
+  --dur-proof-face-in: 500ms;
+  --dur-proof-face-out: 900ms;
+  --dur-proof-face-hold: 350ms;
+  --dur-proof-start: 700ms;
+  --dur-proof-develop: 2200ms;
+  --dur-proof-develop-fail: 2600ms;
+  --dur-proof-ghost-out: 300ms;
+  --dur-proof-note: 600ms;
+  --dur-proof-note-delay: 250ms;
+  --ease-js-proof-in: power2.in;
+  --ease-js-proof-out: power2.out;
+  --ease-js-proof-note: steps(14);
 }

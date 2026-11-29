@@ -1,5 +1,4 @@
 import type { RouteName } from "../router";
-import { BeingBuilt } from "../shell/BeingBuilt";
 import { lazyScreen, type LazyScreen, type Screen } from "../shell/lazy";
 // The Landing is the first thing most visitors see, so it is in the main
 // chunk and never waits on a fetch.
@@ -21,9 +20,15 @@ const revival = lazyScreen(() => import("./revival").then((m) => m.Revival));
 const how = lazyScreen(() => import("./how").then((m) => m.How));
 const unknown = lazyScreen(() => import("./not-found").then((m) => m.NotFound));
 
-const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result, afterlife, revival, how, unknown];
+const pkg = lazyScreen(() => import("./package").then((m) => m.Package));
+// Revive and Live come from one folder, so they share a chunk.
+const revive = lazyScreen(() => import("./revive").then((m) => m.Revive));
+const live = lazyScreen(() => import("./revive").then((m) => m.Live));
+const soul = lazyScreen(() => import("./soul").then((m) => m.Soul));
+const proof = lazyScreen(() => import("./proof").then((m) => m.Proof));
+const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result, pkg, revive, live, soul, proof, afterlife, revival, how, unknown];
 
-/** The screen for each route name. The routes a later spec builds share the Being_Built_Screen. */
+/** The screen for each route name. Every route has its screen. */
 export const SCREENS: Readonly<Record<RouteName, Screen>> = {
   landing: Landing,
   "sign-in": signIn,
@@ -32,11 +37,11 @@ export const SCREENS: Readonly<Record<RouteName, Screen>> = {
   repos,
   scanning,
   result,
-  package: BeingBuilt,
-  revive: BeingBuilt,
-  live: BeingBuilt,
-  soul: BeingBuilt,
-  proof: BeingBuilt,
+  package: pkg,
+  revive,
+  live,
+  soul,
+  proof,
   afterlife,
   revival,
   how,

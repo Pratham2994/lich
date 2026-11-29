@@ -18,8 +18,8 @@ Port rules for every screen:
 |---|---|---|
 | `src/screens/afterlife/` | 2.1 | `index.ts` (`Afterlife`), `Afterlife.tsx`, `timeline.ts`, `afterlife.css` |
 | `src/screens/not-found/` | 2.2 | `index.ts` (`NotFound`), `NotFound.tsx`, `timeline.ts`, `not-found.css` |
-| `src/screens/revival/` | 3 | `index.ts` (`Revival`), `Revival.tsx`, `Plate.tsx`, `History.tsx`, `CopyBox.tsx`, `Diff.tsx`, `revival.css` |
-| `src/screens/how/` | 4 | `index.ts` (`How`), `How.tsx`, `Drawings.tsx`, `CopyBox.tsx`, `timeline.ts`, `how.css` |
+| `src/screens/revival/` | 3 | `index.ts` (`Revival`), `Revival.tsx`, `History.tsx`, `revival.css` |
+| `src/screens/how/` | 4 | `index.ts` (`How`), `How.tsx`, `Drawings.tsx`, `timeline.ts`, `how.css` |
 | shared | 1 | `lib/api.ts`, `lib/extras.ts`, `lib/view.ts`, `styles/tokens.css`, `.kiro/steering/design.md` |
 | shared | 5 | `screens/registry.ts`, `router.ts`, `e2e/flows/afterlife.spec.ts`, `tasks.md` |
 
@@ -53,15 +53,15 @@ ot-found.css). Each holds the prototype rules for that screen, with every value 
 
 Class names changed from the prototype, so that no rule reaches another screen:
 
-- Revival: `dr-*` becomes `rv-*` (`dr-hero` is `rv-hero`, `dr-sheet` is `rv-sheet`), `darkroom` is `rv-room`, `copybox*` and `diff*` and `dl*` get an `rv-` prefix, `ecg*` is `rv-plot*`, `text-link-ink` is `rv-text-link`.
-- How: `copybox*`, `display-1` and `text-link` get an `hw-` prefix.
+- Revival: `ecg*` is `rv-plot*` and `text-link-ink` is `rv-text-link`. The rest of the revival page keeps the proof screen's class names (`dr-*`, `darkroom`, `copybox`).
+- How: `display-1` and `text-link` get an `hw-` prefix. Its copy boxes use the shared `copybox` class.
 - Afterlife and not found: no change.
 
 The motion values for the four timelines are tokens too (`--dur-archive-*`, `--dur-revival-*`, `--dur-how-*`, `--dur-nf-*` and their `--ease-js-*` partners). Positions inside one timeline stay named constants in its `timeline.ts`, as `design.md` says.
 ## Decisions
 
-1. **Copies of `CopyBox`, `Diff`, `Sheet` and the count-up live in the screen folders that use them.** X shares them with the darkroom and morgue, which the revive-screens branch builds. A shared copy would clash with that branch. They are listed at the end for a later move to `ui/`.
-2. **Revival CSS renames X's `dr-*` classes to `rv-*`.** The revive-screens branch will define `dr-*`. The two stylesheets are loaded together, so shared names could drift apart.
+1. **`CopyBox`, `Diff`, `Sheet`, the count-up and the plate come from the package and proof screen folders.** The revive-screens branch merged before this one, so no local copies remain. Revival keeps `rv-*` classes only for its own layout, and uses the `dr-*`, `darkroom` and `copybox` classes of the shared parts.
+2. **The history strip keeps its own `rv-plot*` classes**, because the Heartbeat rules it copies live in the result screen's stylesheet, which is not loaded on this route.
 3. **An unknown revival name shows the not-found screen from inside the revival screen.** The alternative is a router check. This needs no router change and matches X.
 4. **The router rows and the registry are flipped in the last task, not per screen.** Only that task touches the two shared files.
 5. **Sample date and status stay as X has them**, including one retired and two not-alive revivals, so every status has a page.

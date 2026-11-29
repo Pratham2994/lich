@@ -20,40 +20,6 @@
   text-wrap: initial;
 }
 
-.hw-copybox {
-  position: relative;
-}
-
-.hw-copybox pre {
-  margin: 0 !important;
-  padding: var(--space-10) var(--space-66) var(--space-10) var(--space-13) !important;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: var(--radius-4);
-  font: 400 var(--text-12) / var(--leading-1-5) var(--f-mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.hw-copybox-btn {
-  position: absolute;
-  top: var(--space-7);
-  right: var(--space-7);
-  min-height: var(--space-30);
-  padding: 0 var(--space-11);
-  border: var(--space-1-5) solid var(--afterlife-rv-copybox-btn-border);
-  border-radius: var(--radius-4);
-  background: var(--afterlife-rv-copybox-btn-bg);
-  color: var(--white);
-  font: 700 var(--text-13) / var(--leading-1) var(--f-body);
-  cursor: pointer;
-}
-
-.hw-copybox-btn:hover {
-  border-color: var(--white);
-  background: var(--afterlife-rv-copybox-btn-bg-2);
-}
-
 .how {
   background: var(--wall);
   padding-bottom: var(--space-220);
@@ -313,7 +279,7 @@
   gap: var(--space-16);
 }
 
-.hw-cmds .hw-copybox pre {
+.hw-cmds .copybox pre {
   font-size: var(--text-14);
   border: var(--space-1) solid var(--bezel-hi);
 }

@@ -23,7 +23,7 @@ Every colour, type, space and motion value of the web app is a design token. Thi
 - A duration or wait in a script is `--dur-<what>` in milliseconds, such as `--dur-callback-move-on`. A GSAP ease is `--ease-js-<what>` and holds a GSAP ease name, such as `--ease-js-page-enter: expo.out`. A CSS easing is `--ease-<what>`.
 - Each role (Colour, Type, Space, Motion) has a Shared group and a group for each Room in this spec: Lobby (sign in with its callback, and install) and Radiology (landing, repos, scanning and result). A token is Shared when the shell or a shared part uses it, or when screens in two Rooms use it. A token that two screens of one Room use sits in that Room's first block. Every token is in exactly one group. The shell and the being-built screen use only Shared tokens.
 - The morgue, séance, darkroom and archive groups come with their own specs. The Shared group already holds the veil colours and the room lights for those Rooms, because the shell plays their light change.
-- The afterlife-screens spec adds an "Afterlife screens" block to each role and Room group, and the Archive group for the afterlife and revival screens. Its colours are named --<room>-<class>-<what>, from the prototype class that uses them. A value that two of its Rooms use sits in Shared as --afterlife-<class>-<what>.
+- The afterlife-screens spec adds an "Afterlife screens" block to each role and Room group, and the Archive group for the afterlife and revival screens. Its colours are named `--<room>-<class>-<what>`, from the prototype class that uses them. A value that two of its Rooms use sits in Shared as `--afterlife-<class>-<what>`.
 - Values that X uses only for screens outside this spec (the 404 wall, the prototype state picker and the morgue, séance, darkroom and archive stylesheets) are not tokens here.
 
 ## Colour
@@ -129,9 +129,6 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 | Token | Value | Use |
 |---|---|---|
 | `--afterlife-ar-tab-bg` | `rgba(226, 233, 236, 0.06)` | Ar-tab bg |
-| `--afterlife-rv-copybox-btn-border` | `rgba(223, 230, 233, 0.5)` | Rv-copybox-btn border |
-| `--afterlife-rv-copybox-btn-bg` | `#1a2730` | Rv-copybox-btn bg |
-| `--afterlife-rv-copybox-btn-bg-2` | `#24343f` | Rv-copybox-btn bg |
 
 ### Lobby
 
@@ -236,24 +233,102 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 |---|---|---|
 | `--archive-ar-intake-sheet-bg` | `#ebe1c8` | Ar-intake-sheet bg |
 | `--archive-mono-label-text` | `#6d5c3a` | Mono-label text |
-| `--archive-rv-dl-text` | `rgba(223, 230, 233, 0.55)` | Rv-dl text |
-| `--archive-rv-dl-del-bg` | `rgba(242, 76, 57, 0.17)` | Rv-dl-del bg |
-| `--archive-rv-dl-del-text` | `#ffc2b9` | Rv-dl-del text |
-| `--archive-rv-dl-del-text-2` | `#ff8a7a` | Rv-dl-del text |
-| `--archive-rv-dl-add-bg` | `rgba(223, 230, 233, 0.09)` | Rv-dl-add bg |
-| `--archive-rv-room-print` | `#e7dedb` | Rv-room print |
-| `--archive-rv-room-print-2` | `#d9cdca` | Rv-room print-2 |
-| `--archive-rv-room-bg` | `#0a0202` | Rv-room bg |
 | `--archive-rv-of-text` | `#d8b2aa` | Rv-of text |
-| `--archive-rv-num-text` | `#ffb4a8` | Rv-num text |
-| `--archive-hand-note-webkit-text-stroke` | `#120403` | Hand-note webkit-text-stroke |
-| `--archive-rv-pin-bg` | `#8a7f74` | Rv-pin bg |
-| `--archive-rv-pin-bg-2` | `#b9ada0` | Rv-pin bg |
-| `--archive-rv-nums-border` | `rgba(12, 20, 26, 0.2)` | Rv-nums border |
 | `--archive-rv-status-text` | `#dcc6c2` | Rv-status text |
 | `--archive-mono-label-text-2` | `#c08a80` | Mono-label text |
 | `--archive-rv-copybox-bg` | `#170605` | Rv-copybox bg |
 | `--archive-rv-copybox-border` | `rgba(232, 160, 150, 0.25)` | Rv-copybox border |
+
+### Morgue
+
+#### Morgue: package, revive and live
+
+| Token | Value | Use |
+|---|---|---|
+| `--morgue-morgue-bg` | `#050706` | Colour in `.morgue` |
+| `--morgue-mg-string-stroke` | `#c3cbc2` | Colour in `.mg-string path` |
+| `--morgue-tag-wrap-filter` | `rgba(0, 0, 0, 0.4)` | Colour in `.tag-wrap` |
+| `--morgue-tag-bg` | `rgba(12, 20, 26, 0.05)` | Colour in `.tag` |
+| `--morgue-tag-hole-border` | `#9ba5a8` | Colour in `.tag-hole` |
+| `--morgue-co-bg` | `rgba(255, 255, 255, 0.04)` | Colour in `.co` |
+| `--morgue-co-bg-2` | `#9aa4a6` | Colour in `.co` |
+| `--morgue-co-bg-3` | `#79838a` | Colour in `.co` |
+| `--morgue-co-bg-4` | `#6c767c` | Colour in `.co` |
+| `--morgue-co-hook-bg` | `#d7dddf` | Colour in `.co-hook` |
+| `--morgue-co-hook-bg-2` | `#6b7579` | Colour in `.co-hook` |
+| `--morgue-co-clip-plate-bg` | `#e3e8ea` | Colour in `.co-clip-plate` |
+| `--morgue-co-clip-plate-bg-2` | `#a3adb1` | Colour in `.co-clip-plate` |
+| `--morgue-co-clip-plate-bg-3` | `#828c91` | Colour in `.co-clip-plate` |
+| `--morgue-co-clip-wire-border` | `#b9c2c5` | Colour in `.co-clip-wire` |
+| `--morgue-co-rivet-bg` | `#f4f6f7` | Colour in `.co-rivet` |
+| `--morgue-co-rivet-bg-2` | `#7d878b` | Colour in `.co-rivet` |
+| `--morgue-fx-name-text` | `#26313a` | Colour in `.fx-name` |
+| `--morgue-co-others-border-top` | `rgba(12, 20, 26, 0.2)` | Colour in `.co-others` |
+| `--morgue-dl-text` | `rgba(223, 230, 233, 0.55)` | Colour in `.dl i` |
+| `--morgue-dl-del-bg` | `rgba(242, 76, 57, 0.17)` | Colour in `.dl-del` |
+| `--morgue-dl-del-text` | `#ffc2b9` | Colour in `.dl-del` |
+| `--morgue-dl-del-text-2` | `#ff8a7a` | Colour in `.dl-del i` |
+| `--morgue-dl-add-bg` | `rgba(223, 230, 233, 0.09)` | Colour in `.dl-add` |
+| `--morgue-copybox-btn-border` | `rgba(223, 230, 233, 0.5)` | Colour in `.copybox-btn` |
+| `--morgue-copybox-btn-bg` | `#1a2730` | Colour in `.copybox-btn` |
+| `--morgue-copybox-btn-bg-2` | `#24343f` | Colour in `.copybox-btn:hover` |
+| `--morgue-rv-steps-border-bottom` | `rgba(12, 20, 26, 0.25)` | Colour in `.rv-steps li` |
+| `--morgue-s-wait-border` | `rgba(12, 20, 26, 0.4)` | Colour in `.s-wait .lv-mark` |
+
+### Seance
+
+#### Seance: soul
+
+| Token | Value | Use |
+|---|---|---|
+| `--seance-seance-ledger` | `#e4dac4` | Colour in `.seance` |
+| `--seance-seance-ledger-2` | `#d6cab0` | Colour in `.seance` |
+| `--seance-seance-bg` | `#070504` | Colour in `.seance` |
+| `--seance-sc-slate-text` | `#b49a78` | Colour in `.sc-slate .mono-label` |
+| `--seance-sc-word-text-stroke` | `#0b0705` | Colour in `.sc-word .hand-note` |
+| `--seance-sc-said-text` | `#f4e6c8` | Colour in `.sc-said.hand-note` |
+| `--seance-sc-exact-bg` | `rgba(10, 7, 5, 0.82)` | Colour in `.sc-exact` |
+| `--seance-sc-exact-border` | `rgba(229, 164, 86, 0.28)` | Colour in `.sc-exact` |
+| `--seance-sc-exact-text` | `#e9dcc4` | Colour in `.sc-exact` |
+| `--seance-sc-exact-text-2` | `#ff8a78` | Colour in `.sc-exact .sc-throw` |
+| `--seance-sl-book-bg` | `rgba(60, 80, 100, 0.16)` | Colour in `.sl-book` |
+| `--seance-sl-book-scrollbar-color` | `rgba(12, 20, 26, 0.35)` | Colour in `.sl-book` |
+| `--seance-sl-margin-border-left` | `rgba(196, 45, 29, 0.55)` | Colour in `.sl-margin` |
+| `--seance-sl-flag-bg` | `rgba(12, 20, 26, 0.04)` | Colour in `.sl-flag` |
+| `--seance-sl-flag-bg-2` | `rgba(196, 45, 29, 0.06)` | Colour in `.sl-flag.is-red` |
+| `--seance-sl-flag-text` | `#5a1f16` | Colour in `.sl-flag.is-red p` |
+| `--seance-sl-blank-bg` | `#1a120c` | Colour in `.sl-blank .blank-film` |
+
+### Darkroom
+
+#### Darkroom: proof
+
+| Token | Value | Use |
+|---|---|---|
+| `--darkroom-darkroom-print` | `#e7dedb` | Colour in `.darkroom` |
+| `--darkroom-darkroom-print-2` | `#d9cdca` | Colour in `.darkroom` |
+| `--darkroom-darkroom-bg` | `#0a0202` | Colour in `.darkroom` |
+| `--darkroom-dr-of-text` | `#d8b2aa` | Colour in `.dr-of` |
+| `--darkroom-is-fail-text` | `#ffb4a8` | Colour in `.is-fail .dr-num` |
+| `--darkroom-dr-verdict-text` | `#dcc6c2` | Colour in `.dr-verdict` |
+| `--darkroom-dr-blank-bg` | `#170605` | Colour in `.dr-blank .blank-film` |
+| `--darkroom-dr-blank-text` | `#c08a80` | Colour in `.dr-blank .mono-label` |
+| `--darkroom-dr-mark-text-stroke` | `#120403` | Colour in `.dr-mark .hand-note` |
+| `--darkroom-dr-pin-bg` | `#8a7f74` | Colour in `.dr-pin` |
+| `--darkroom-dr-pin-bg-2` | `#b9ada0` | Colour in `.dr-pin` |
+| `--darkroom-dr-spec-bg` | `#f1ebe9` | Colour in `.dr-spec pre` |
+| `--darkroom-dr-none-bg` | `rgba(200, 50, 30, 0.12)` | Colour in `.dr-none` |
+| `--darkroom-dre-line-stroke` | `#6b3a33` | Colour in `.dre-line` |
+| `--darkroom-dre-peg-fill` | `#5a3424` | Colour in `.dre-peg` |
+| `--darkroom-dre-peg-stroke` | `#2a1410` | Colour in `.dre-peg` |
+| `--darkroom-dre-spring-stroke` | `#9a6a5e` | Colour in `.dre-spring` |
+| `--darkroom-dre-corner-fill` | `#160807` | Colour in `.dre-corner` |
+| `--darkroom-dre-corner-stroke` | `#4a1d17` | Colour in `.dre-corner` |
+| `--darkroom-dre-tray-fill` | `#1c0907` | Colour in `.dre-tray` |
+| `--darkroom-dre-tray-stroke` | `#4a1a14` | Colour in `.dre-tray` |
+| `--darkroom-dre-bath-fill` | `#2c0b08` | Colour in `.dre-bath` |
+| `--darkroom-dre-ripple-stroke` | `rgba(200, 50, 30, 0.35)` | Colour in `.dre-ripple` |
+| `--darkroom-dre-lip-fill` | `#120504` | Colour in `.dre-lip` |
 
 ## Type
 
@@ -310,6 +385,31 @@ None. The Lobby screens use the shared type tokens.
 ### Radiology
 
 None. The Radiology screens use the shared type tokens.
+
+### Morgue
+
+#### Morgue: package, revive and live
+
+| Token | Value | Use |
+|---|---|---|
+| `--text-27` | `27px` | Text size |
+| `--leading-1-08` | `1.08` | Line height |
+
+### Seance
+
+#### Seance: soul
+
+| Token | Value | Use |
+|---|---|---|
+| `--text-50` | `50px` | Text size |
+
+### Darkroom
+
+#### Darkroom: proof
+
+| Token | Value | Use |
+|---|---|---|
+| `--text-68` | `68px` | Text size |
 
 ## Space
 
@@ -430,8 +530,6 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--space-1300` | `1300px` | Length scale |
 | `--bp-tablet-w` | `641px` | Tablet: min-width, the other side of --bp-phone |
 | `--bp-laptop-w` | `1366px` | Laptop: max-width |
-| `--bp-taller` | `801px` | Taller than short screens: min-height, the other side of --bp-short |
-| `--bp-medium-h` | `920px` | Medium height: max-height |
 
 ### Lobby
 
@@ -534,10 +632,54 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--archive-ar-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.3)` | Ar-sheet shadow |
 | `--archive-ar-intake-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.25), 0 16px 26px rgba(0, 0, 0, 0.22)` | Ar-intake-sheet shadow |
 | `--archive-btn-primary-shadow` | `0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.25)` | Btn-primary shadow |
-| `--archive-rv-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6)` | Rv-sheet shadow |
-| `--archive-rv-pin-shadow` | `0 6px 10px rgba(0, 0, 0, 0.45)` | Rv-pin shadow |
-| `--archive-measure-rv-p` | `72ch` | Rv-p measure |
 | `--archive-measure-rv-of` | `24ch` | Rv-of measure |
+
+### Morgue
+
+#### Morgue: package, revive and live
+
+| Token | Value | Use |
+|---|---|---|
+| `--morgue-mg-stamp-text-shadow` | `0 1px 2px rgba(6, 10, 8, 0.85)` | Shadow of `.mg-stamp .stamp-sub` |
+| `--space-272` | `272px` | Length |
+| `--space-6-5` | `6.5px` | Length |
+| `--morgue-tag-hole-shadow` | `inset 0 1px 1px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.6)` | Shadow of `.tag-hole` |
+| `--space-452` | `452px` | Length |
+| `--morgue-co-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 3px 0 #2c3438, 0 26px 44px rgba(0, 0, 0, 0.6)` | Shadow of `.co` |
+| `--morgue-co-hook-shadow` | `0 3px 4px rgba(0, 0, 0, 0.6)` | Shadow of `.co-hook` |
+| `--space-168` | `168px` | Length |
+| `--radius-14` | `14px` | Corner radius |
+| `--morgue-co-clip-plate-shadow` | `inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 6px 10px rgba(0, 0, 0, 0.45)` | Shadow of `.co-clip-plate` |
+| `--morgue-co-clip-wire-shadow` | `0 -1px 0 rgba(0, 0, 0, 0.3)` | Shadow of `.co-clip-wire` |
+| `--morgue-co-rivet-shadow` | `0 1px 1px rgba(0, 0, 0, 0.5)` | Shadow of `.co-rivet` |
+| `--morgue-co-paper-shadow` | `0 1px 0 rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.18)` | Shadow of `.co-paper` |
+| `--morgue-dlg-v-order-shadow` | `0 -10px 14px -8px rgba(12, 20, 26, 0.18)` | Shadow of `.dlg-v-order .dlg-actions` |
+| `--space-330` | `330px` | Length |
+| `--space-350` | `350px` | Length |
+| `--space-1-6` | `1.6px` | Length |
+| `--space-2-5` | `2.5px` | Length |
+| `--space-580` | `580px` | Length |
+
+### Seance
+
+#### Seance: soul
+
+| Token | Value | Use |
+|---|---|---|
+| `--seance-sl-book-shadow` | `-6px 0 0 -2px #2a1a10, -10px 2px 0 -3px #1a100a, 0 2px 4px rgba(0, 0, 0, 0.5), 0 28px 50px rgba(0, 0, 0, 0.65)` | Shadow of `.sl-book` |
+| `--space-368` | `368px` | Length |
+
+### Darkroom
+
+#### Darkroom: proof
+
+| Token | Value | Use |
+|---|---|---|
+| `--space-360` | `360px` | Length |
+| `--darkroom-dr-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6)` | Shadow of `.dr-sheet` |
+| `--darkroom-dr-pin-shadow` | `0 6px 10px rgba(0, 0, 0, 0.45)` | Shadow of `.dr-pin` |
+| `--space-280` | `280px` | Length |
+| `--bp-height-920` | `920px` | Breakpoint of a media rule |
 
 ## Motion
 
@@ -842,13 +984,94 @@ Named constants in `src/screens/result/timeline.ts`: the panel at 0 s (slides 6%
 | `--dur-archive-films` | `500ms` | Afterlife: each film is clipped up onto the wall |
 | `--dur-archive-films-stagger` | `60ms` | Afterlife: gap between films |
 | `--dur-archive-films-delay` | `100ms` | Afterlife: delay before the first film |
-| `--dur-revival-start` | `700ms` | Revival: delay before the plate count starts |
-| `--dur-revival-count` | `2200ms` | Revival: the count runs up to the full number |
-| `--dur-revival-ghost-out` | `300ms` | Revival: the ghost exposure fades when the count ends |
-| `--dur-revival-mark` | `500ms` | Revival: the pencil ring draws in |
-| `--dur-revival-note` | `600ms` | Revival: the Healed note writes in |
-| `--dur-revival-note-delay` | `250ms` | Revival: delay before the note writes in |
-| `--ease-js-revival-count` | `steps(30)` | Revival: the count moves in 30 steps |
-| `--ease-js-revival-note` | `steps(14)` | Revival: the note writes in 14 steps |
-| `--ease-js-revival-ghost-out` | `power2.in` | Revival: the ghost fades |
+
+### Morgue
+
+#### Morgue: package, revive and live
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-0` | `0ms` | CSS duration |
+| `--dur-600` | `600ms` | CSS duration |
+| `--dur-1100` | `1100ms` | CSS duration |
+| `--dur-2300` | `2300ms` | CSS duration |
+| `--dur-900` | `900ms` | CSS duration |
+| `--dur-package-tag-swing` | `2600ms` | Package: the toe tag swings in |
+| `--ease-js-package-tag-swing` | `elastic.out(1, 0.22)` | Package: the toe tag swing |
+| `--dur-package-scroll-wait` | `1700ms` | Package, stacked layout: wait before the circled button scrolls into view |
+| `--dur-package-twitch-wait` | `4600ms` | Package: the sheet twitches once this long after the drawer opens |
+| `--dur-package-sheet` | `600ms` | Package and revive: the clipboard sheet drops in |
+| `--dur-package-sheet-delay` | `150ms` | Package and revive: delay before the clipboard drops in |
+| `--dur-package-fix` | `400ms` | Package: each fix row and its tick draw in |
+| `--dur-package-fix-stagger` | `90ms` | Package: gap between the fix rows |
+| `--dur-package-fix-delay` | `450ms` | Package: delay before the fix rows rise |
+| `--dur-package-tick-delay` | `950ms` | Package: delay before the pencil tick draws |
+| `--dur-package-rec` | `450ms` | Package: the recommended circle draws |
+| `--dur-package-rec-delay` | `1050ms` | Package: delay before the recommended circle draws |
+| `--dur-package-wall` | `620ms` | Package scene: the drawer wall slides away |
+| `--dur-package-light` | `180ms` | Package scene: the tube light comes on |
+| `--dur-package-slide` | `1050ms` | Package scene: the drawer slides out |
+| `--dur-package-slide-settle` | `120ms` | Package scene: the drawer settles at the end of its slide |
+| `--dur-package-slide-short` | `800ms` | Package scene: a drawer slide with no duration given |
+| `--dur-package-breathe` | `1600ms` | Package scene: the sheet breathes in or out |
+| `--dur-package-download-release` | `1000ms` | Package: the patch file link is released this long after the download |
+| `--ease-js-package-draw` | `power2.out` | Package, revive: strokes, counts and the tube light |
+| `--ease-js-package-slide` | `power3.inOut` | Package scene: the drawer slide |
+| `--ease-js-package-breathe` | `sine.inOut` | Package scene: the sheet breathes |
+| `--dur-revive-start` | `500ms` | Live: delay before the check counters start |
+| `--dur-revive-record` | `2400ms` | Live: the recorded-calls counter runs to 12,408 |
+| `--dur-revive-match` | `1800ms` | Live: the matching-calls counter runs to 12,408 |
+| `--dur-revive-result` | `500ms` | Live: the result sheet rises in |
+| `--ease-js-revive-count` | `power1.inOut` | Live: the recorded-calls counter |
+
+### Seance
+
+#### Seance: soul
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-soul-first-ask` | `1500ms` | Soul: wait before the first ledger line is asked |
+| `--dur-soul-idle-hello` | `12000ms` | Soul: idle time before the planchette spells HELLO |
+| `--dur-soul-hello-poll` | `1000ms` | Soul: how often the idle time is checked |
+| `--dur-soul-hello-rest` | `900ms` | Soul: wait after HELLO before the planchette returns to rest |
+| `--dur-soul-wander` | `2400ms` | Soul, touch: the idle planchette moves on its own this often |
+| `--dur-soul-book` | `600ms` | Soul: the ledger book slides in |
+| `--dur-soul-book-delay` | `100ms` | Soul: delay before the ledger book slides in |
+| `--dur-soul-row` | `350ms` | Soul: each ledger row slides in |
+| `--dur-soul-row-stagger` | `50ms` | Soul: gap between ledger rows |
+| `--dur-soul-row-delay` | `350ms` | Soul: delay before the ledger rows slide in |
+| `--dur-soul-candle` | `500ms` | Soul scene: each candle catches |
+| `--dur-soul-glide-base` | `320ms` | Soul scene: shortest glide of the planchette between letters |
+| `--dur-soul-glide-max` | `550ms` | Soul scene: longest extra time added to a glide, for the longest distance |
+| `--dur-soul-loop-out` | `200ms` | Soul scene: the planchette loops off a repeated letter |
+| `--dur-soul-loop-back` | `220ms` | Soul scene: the planchette loops back onto a repeated letter |
+| `--dur-soul-wobble` | `70ms` | Soul scene: the planchette wobbles as it settles on a letter |
+| `--dur-soul-pause` | `200ms` | Soul scene: pause on a letter before the next |
+| `--dur-soul-pause-last` | `100ms` | Soul scene: pause on the last letter |
+| `--ease-js-soul-candle` | `power2.out` | Soul scene: a candle catches, and the planchette loops back |
+| `--ease-js-soul-loop` | `power1.inOut` | Soul scene: the loop off a repeated letter |
+| `--ease-js-soul-glide` | `power2.inOut` | Soul scene: the glide between letters |
+| `--ease-js-soul-yaw-out` | `sine.out` | Soul scene: the planchette turns towards its target |
+| `--ease-js-soul-yaw-in` | `sine.in` | Soul scene: the planchette turns back |
+| `--ease-js-soul-wobble` | `sine.inOut` | Soul scene: the settle wobble |
+
+### Darkroom
+
+#### Darkroom: proof
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-proof-shake` | `450ms` | Proof scene: the plate shakes when a check fails |
+| `--dur-proof-face-in` | `500ms` | Proof scene: the face on the failed plate appears |
+| `--dur-proof-face-out` | `900ms` | Proof scene: the face on the failed plate fades |
+| `--dur-proof-face-hold` | `350ms` | Proof scene: the face stays this long |
+| `--dur-proof-start` | `700ms` | Proof: delay before the plate develops |
+| `--dur-proof-develop` | `2200ms` | Proof: the plate develops when every call matches |
+| `--dur-proof-develop-fail` | `2600ms` | Proof: the plate develops when one call differs |
+| `--dur-proof-ghost-out` | `300ms` | Proof: the ghost exposure fades |
+| `--dur-proof-note` | `600ms` | Proof: the pencil note writes in |
+| `--dur-proof-note-delay` | `250ms` | Proof: delay before the pencil note writes in |
+| `--ease-js-proof-in` | `power2.in` | Proof: the ghost and the face fade |
+| `--ease-js-proof-out` | `power2.out` | Proof: the face fades out |
+| `--ease-js-proof-note` | `steps(14)` | Proof: the pencil note writes in 14 steps |
 

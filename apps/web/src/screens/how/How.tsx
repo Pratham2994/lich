@@ -5,7 +5,7 @@ import type { HowFacts } from "../../lib/view";
 import { useApp, useGuide } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { ExtIcon, GithubMark } from "../../ui/icons";
-import { CopyBox } from "./CopyBox";
+import { CopyBox } from "../package/parts";
 import { ArtBoard, ArtDrawer, ArtPlate, ArtWall, ArtXray } from "./Drawings";
 import { playArrival } from "./timeline";
 import "./how.css";

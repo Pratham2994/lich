@@ -1,4 +1,4 @@
-﻿// The Data_Module. Screens and the Film_Engine read data only through these
+// The Data_Module. Screens and the Film_Engine read data only through these
 // functions, and only as View_Types. The Sample_Data is held here in the
 // @lich/core formats, so the backend that replaces it changes this file alone.
 // The functions are synchronous until that backend makes them async.
@@ -18,12 +18,19 @@ import {
   DEAD_EXTRAS,
   FIX_LABELS,
   HOW_EXTRAS,
+
+  KIRO_PROMPT,
+  LIVE_STEPS,
+  PACKAGE_SHEETS,
+  PROOF,
   REPLAY_ROWS,
   REPLAY_TOTAL_CALLS,
   REPO_EXTRAS,
   REVIVAL_DETAIL_EXTRAS,
   REVIVAL_EXTRAS,
   SKELETON,
+  SOUL,
+  SOUL_CALLS,
   TODAY,
   USER,
 } from "./extras";
@@ -33,6 +40,10 @@ import type {
   DeadView,
   FixKindView,
   HowFacts,
+
+  LiveStep,
+  PackageSheet,
+  ProofView,
   ReasonWord,
   RepoView,
   ReplayRow,
@@ -41,6 +52,7 @@ import type {
   ScanStep,
   ScanView,
   SkeletonTree,
+  SoulView,
   UserView,
 } from "./view";
 
@@ -603,4 +615,31 @@ export function howFacts(): HowFacts {
     projects: TOTALS.projects,
     aliveAt: ALIVE_AT,
   };
+}
+
+const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
+
+// What the package screen shows for one package, or null when the sample
+// holds nothing for it.
+export function packageSheet(id: string): PackageSheet | null {
+  return PACKAGE_SHEETS[id] ?? null;
+}
+
+export function liveSteps(): LiveStep[] {
+  return LIVE_STEPS;
+}
+
+// The prompt for the Kiro Power. Only url-regex has one in the sample.
+const KIRO_PROMPT_PACKAGE = "url-regex";
+
+export function kiroPrompt(pkg: string): string | null {
+  return pkg === KIRO_PROMPT_PACKAGE ? KIRO_PROMPT : null;
+}
+
+export function soulFor(pkg: string): SoulView | null {
+  return pkg === SOUL_VIEW.pkg ? SOUL_VIEW : null;
+}
+
+export function proofFor(pkg: string): ProofView | null {
+  return pkg === PROOF.pkg ? PROOF : null;
 }
