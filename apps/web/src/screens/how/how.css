@@ -157,6 +157,22 @@
   overflow: hidden;
 }
 
+.f-B2 {
+  --lamp: var(--room-morgue);
+}
+
+.f-B3 {
+  --lamp: var(--room-seance);
+}
+
+.f-B4 {
+  --lamp: var(--room-darkroom);
+}
+
+.f-B5 {
+  --lamp: var(--room-archive);
+}
+
 .hw-lamp {
   position: absolute;
   top: 0;

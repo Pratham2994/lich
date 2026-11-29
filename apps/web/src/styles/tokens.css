@@ -407,6 +407,7 @@
 
   /* Length scale */
   --space-0: 0px;
+  --space-0-6: 0.6px;
   --space-0-75: 0.75px;
   --space-1: 1px;
   --space-1-5: 1.5px;

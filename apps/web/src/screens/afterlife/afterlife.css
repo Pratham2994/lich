@@ -44,6 +44,13 @@
   max-width: var(--space-460);
 }
 
+/* The shared field ring, set here too so it never depends on which stylesheet loads first. */
+.ar-search:focus-within {
+  border-color: var(--bone-2);
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-3);
+}
+
 .ar-search input::-webkit-search-cancel-button {
   filter: grayscale(1) brightness(1.6);
 }
@@ -152,6 +159,23 @@
   box-shadow: var(--archive-ar-sheet-shadow);
 }
 
+.ar-sheet .tiny-film {
+  width: 100%;
+  height: var(--space-158);
+  padding: var(--space-26) 0 var(--space-30);
+  transition: filter var(--dur-200);
+}
+
+.ar-sheet .tf-edge,
+.ar-sheet .tf-base {
+  display: none;
+}
+
+.ar-link:hover .tiny-film,
+.ar-link:focus-visible .tiny-film {
+  filter: brightness(1.35);
+}
+
 .ar-edge {
   position: absolute;
   top: var(--space-10);
@@ -205,6 +229,10 @@
 .ar-stampmark.grey {
   border-color: var(--bone-2);
   color: var(--bone-2);
+}
+
+.s-not-alive .tiny-film {
+  filter: blur(var(--space-0-6)) contrast(0.75);
 }
 
 .ar-meta {
@@ -301,6 +329,16 @@
   border-color: var(--ink-a55);
 }
 
+html[data-screen='afterlife']:has(.ar-films li:nth-child(5)) .gd-note {
+  -webkit-text-stroke-color: var(--light);
+}
+
+@media (max-height: 800px) { /* --bp-short */
+  html[data-screen='afterlife']:has(.ar-none) .gd-note {
+    -webkit-text-stroke-color: var(--light);
+  }
+}
+
 @media (max-width: 1023px) { /* --bp-narrow */
   .archive {
     padding: var(--space-26) var(--space-24) var(--space-150);
@@ -363,7 +401,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-30) var(--space-14);
   }
-  .ar-film.is-blank .ar-blank {
+  .ar-sheet .tiny-film,
+.ar-film.is-blank .ar-blank {
     height: var(--space-120);
   }
   .ar-name.hand-note {
@@ -388,6 +427,9 @@
   }
   .ar-none-actions .btn {
     width: 100%;
+  }
+  html[data-screen='afterlife']:has(.ar-films li:nth-child(5)) .gd-note {
+    -webkit-text-stroke-color: var(--wall);
   }
 }
 
@@ -463,6 +505,12 @@
 
 .ar-intake-link:hover {
   color: var(--pencil-ink);
+}
+
+@media (min-width: 1024px) { /* --bp-wide */
+  html[data-screen='afterlife']:has(.ar-intake) .gd-note {
+    -webkit-text-stroke-color: var(--archive-ar-intake-sheet-bg);
+  }
 }
 
 @media (max-width: 1023px) { /* --bp-narrow */
