@@ -903,12 +903,12 @@
 
   /* Scanning */
   --ease-spin: linear;
-  --dur-scan: 4800ms;
+  --dur-scan: 1800ms;
   --dur-scan-jaw-open: 160ms;
   --dur-scan-jaw-hold: 350ms;
   --dur-scan-jaw-close: 500ms;
   --dur-scan-done-after: 100ms;
-  --dur-scan-done-wait: 1100ms;
+  --dur-scan-done-wait: 700ms;
   --dur-scan-done-wait-reduced: 1600ms;
   --dur-scan-left-toast: 2400ms;
   --dur-scan-rate-limit: 120000ms;

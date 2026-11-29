@@ -4,7 +4,8 @@ import { getJson } from "./http.js";
 import type { PackageState, ScanContext, SourceResult } from "./state.js";
 
 const GRAPHQL_URL = "https://api.github.com/graphql";
-const REPOS_PER_QUERY = 100;
+// Smaller queries answer sooner and run side by side: one query for 100 repos took about 4 s.
+const REPOS_PER_QUERY = 25;
 
 const REPO_FIELDS =
   "isArchived archivedAt pushedAt defaultBranchRef { target { ... on Commit { committedDate } } }";
