@@ -1,0 +1,34 @@
+{
+  "name": "lich-revive",
+  "description": "Investigate a dead package, then fix the revival copy until the Lich check passes, at most 3 rounds.",
+  "inputs": { "package": "string", "segment": "string" },
+  "nodes": [
+    {
+      "type": "step",
+      "id": "investigate",
+      "agent": "investigator",
+      "prompt": "Investigate {{package}}. Read .lich/souls/{{segment}}.soul.json and the advisory it names. Then call open_case with package \"{{package}}\" and attackInputs keyed by advisory ID. Reply with a short plan for the fix."
+    },
+    {
+      "type": "repeat",
+      "id": "fix-loop",
+      "maxIterations": 3,
+      "onMaxIterations": "pause",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".lich/cases/{{segment}}/check.json",
+          "jsonPath": "$.pass",
+          "value": true
+        }
+      },
+      "nodes": [
+        {
+          "type": "step",
+          "id": "fix",
+          "agent": "surgeon",
+          "prompt": "Fix {{package}} as described in .kiro/specs/revive-{{segment}}/. Edit only .lich/cases/{{segment}}/revival/. Then call check with package \"{{package}}\". The investigator's plan:\n\n{{investigate.output}}"
+        }
+      ]
+    }
+  ]
+}

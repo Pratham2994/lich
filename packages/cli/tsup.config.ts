@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { build, defineConfig } from "tsup";
 
@@ -23,8 +23,8 @@ export default defineConfig((options) => {
     target: "node22",
     outDir,
     clean: true,
-    // Users install one package, so the internal packages and commander go into the bundle.
-    noExternal: [/^@lich\//, "commander", "es-module-lexer"],
+    // Users install one package with no dependencies, so everything goes into the bundle.
+    noExternal: [/.*/],
     esbuildOptions(esbuild) {
       // Resolve @lich/* to their TypeScript source, so the build does not need their dist folders.
       esbuild.conditions = ["@lich/source"];
@@ -54,6 +54,10 @@ export default defineConfig((options) => {
         if (!existsSync(from)) throw new Error(`Missing build file ${rel}. Build @lich/recorder and @lich/checker first.`);
         copyFileSync(from, path.join(outDir, path.basename(from)));
       }
+      // `lich-cli init` copies these into a project, so they ship inside dist.
+      const templates = path.resolve("../lich-power/templates");
+      if (!existsSync(templates)) throw new Error("Missing ../lich-power/templates. The Power templates must exist to build lich-cli.");
+      cpSync(templates, path.join(outDir, "templates"), { recursive: true });
     },
   };
 });

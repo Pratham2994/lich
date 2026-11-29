@@ -18,7 +18,7 @@ lich/
 │  │                     mutation testing, safety checks
 │  ├─ forecast/          runs the trained Forecast model in TypeScript
 │  ├─ cli/               lich-cli: the commands, including mcp
-│  └─ power/             the Kiro Power and its MCP server
+│  └─ lich-power/        the Kiro Power: static files, no build
 ├─ apps/web/             Vite + React site, api/ serverless functions
 ├─ actions/lich-check/   the reusable GitHub Action that lich.yml calls
 ├─ ml/                   Python, offline
@@ -35,7 +35,7 @@ lich/
 - **`packages/checker`**: runs old and new versions side by side, replays the soul and generated variants, allows only the intended difference, and runs mutation testing and safety checks.
 - **`packages/forecast`**: runs the model trained in `ml/`.
 - **`packages/cli`**: `lich-cli`, the only published package. It bundles the internal packages and the MCP server.
-- **`packages/power`**: the Kiro Power: `plugin.json`, `mcp.json`, the MCP server (`src/mcp-server.ts`), skills, agents, hooks and workflow.
+- **`packages/lich-power`**: the Kiro Power, as static files with no build: `plugin.json`, `mcp.json`, skills, and the agent, hook and workflow templates that `lich-cli init` copies. The MCP server lives in `packages/cli/src/mcp/`.
 - **`apps/web`**: the website, and its serverless functions in `api/`.
 - **`actions/lich-check`**: the GitHub Action that each user's `lich.yml` calls.
 - **`ml/`**: Python code that trains Forecast. Offline only.
@@ -45,7 +45,7 @@ lich/
 
 - Everything depends on `core`. `core` depends on nothing internal.
 - `cli` glues together `scanner`, `recorder`, `soul-spec`, `checker` and `forecast`.
-- The MCP server in `packages/power/src/mcp-server.ts` calls the same internal functions as the CLI. It must not import `cli`, because `cli` imports it.
+- The MCP server in `packages/cli/src/mcp/` calls the same internal functions as the CLI commands. It must not import the command modules.
 - `lich-cli` bundles the MCP server and starts it with `npx lich-cli mcp`. The Power's `mcp.json` runs that command.
 - `actions/lich-check` only calls `lich-cli`. It does not import the internal packages.
 - `apps/web/api` uses only `scanner`, `forecast` and `core`. User code never runs on our servers, so the web backend never uses `recorder` or `checker`.
