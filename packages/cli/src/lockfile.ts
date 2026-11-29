@@ -6,6 +6,8 @@ import { EXIT } from "./exit-codes.js";
 
 export interface LockedOld {
   version: string;
+  // The lockfile's integrity value for the package itself; absent for linked or local installs.
+  integrity?: string;
   pins: DependencyPin[];
 }
 
@@ -20,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// Reads the version of the package and the pins of everything else from package-lock.json.
+// Reads the version and integrity of the package and the pins of everything else from package-lock.json.
 export function readLockfile(projectDir: string, pkg: string): LockedOld {
   const file = join(projectDir, "package-lock.json");
   if (!existsSync(file)) fail(`No package-lock.json in ${projectDir}`);
@@ -58,5 +60,10 @@ export function readLockfile(projectDir: string, pkg: string): LockedOld {
     pins.push({ name, version: pinVersion, integrity });
   }
 
-  return { version: own["version"], pins };
+  const ownIntegrity = own["integrity"];
+  return {
+    version: own["version"],
+    ...(typeof ownIntegrity === "string" ? { integrity: ownIntegrity } : {}),
+    pins,
+  };
 }
