@@ -90,7 +90,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Run the three package checks for apps/web
     - Commit, for example "Add the afterlife catalogue route", and push
 
-- [ ] 4. Signed-in scan route
+- [x] 4. Signed-in scan route
   - [x] 4.1 Write `api/scan.ts`
     - Owns apps/web/api/scan.ts
     - Exports `createScan(deps)` and the wired default export
@@ -105,7 +105,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Any other `GitHubError` or a `TypeError` gives 502 with `GITHUB_FAILED`. Any other error gives 500 with `SERVER_ERROR`
     - When `loaded.setCookie` is set, every answer after the session step appends it as `Set-Cookie`, as `repos.ts` does
     - _Requirements: 1.1, 1.3, 1.4, 1.7, 1.8, 2.1 to 2.12_
-  - [~] 4.2 Check and push
+  - [x] 4.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the signed-in scan route", and push
 
