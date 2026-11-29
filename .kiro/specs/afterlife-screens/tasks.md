@@ -28,8 +28,8 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
     - _Requirements: 5.1_
   - Commit and push.
 
-- [ ] 2. Build the afterlife and not-found screens
-  - [ ] 2.1 `src/screens/afterlife/`
+- [x] 2. Build the afterlife and not-found screens
+  - [x] 2.1 `src/screens/afterlife/`
     - Port `Archive.tsx` as `Afterlife`. Files: `index.ts`, `Afterlife.tsx`, `timeline.ts`, `afterlife.css`
     - Data from `revivals()` and `afterlifeTotals()`. The lede reads "{n} revivals protect {p} projects, checked against {souls} recorded calls", with the number formatted by `formatNumber`
     - States `loading` (six blank films, longer message after `useWait` gives "long") and `nomatch` (search "leftpad-ng"). The search is a real `type="search"` input. The status filter is a `radiogroup` of buttons
@@ -37,7 +37,7 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
     - Use `ui/TinyFilm`, `ui/Film` (`BlankFilm`), `SampleStamp` and `SearchIcon`
     - End with the checks
     - _Requirements: 1.1 to 1.5, 5.1 to 5.6_
-  - [ ] 2.2 `src/screens/not-found/`
+  - [x] 2.2 `src/screens/not-found/`
     - Port `NotFound.tsx` as `NotFound`. Files: `index.ts`, `NotFound.tsx`, `timeline.ts`, `not-found.css`
     - The button goes to `/repos` when `session.signedIn` is true, otherwise `/`. Guide note "Nobody by that name. Check the chart."
     - The torch path, positions and timings are X's, with every duration and ease from tokens. WHILE Reduced_Motion is on, set the found state at once
@@ -56,7 +56,7 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
   - End with the checks, then commit and push
   - _Requirements: 2.1 to 2.5, 5.1 to 5.6_
 
-- [ ] 4. Build the how it works screen
+- [x] 4. Build the how it works screen
   - Port `How.tsx` as `How` in `src/screens/how/`. Files: `index.ts`, `How.tsx`, `Drawings.tsx` (the five SVG drawings), `CopyBox.tsx`, `timeline.ts`, `how.css`
   - The five stops, their lines and links are X's. Numbers come from `howFacts()`, `afterlifeTotals()`, `replaySample()` and the `acme/linkboard` scan total through `api.ts`. None is typed into the screen
   - Floor display through `setFloor` from `useApp`, set from an `IntersectionObserver` and cleared on unmount. The arrival lamp sequence and the draw-in are in `timeline.ts`. A directory link scrolls with `behavior: "auto"` under Reduced_Motion, else `"smooth"`, and keeps its real `#id` href
