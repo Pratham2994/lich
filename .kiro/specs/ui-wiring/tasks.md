@@ -75,7 +75,7 @@ Each task ends with `npm run typecheck`, `npm run lint` and `npm run build` from
     - Add `apps/web/e2e/fixtures/me.json` and `repos.json`. Add `apps/web/e2e/flows/account.spec.ts`: use `page.route()` for `GET /api/auth/me` and `GET /api/repos`, open the Account_Menu and check the login, then open `/repos` and check the fixed repo.
     - _Requirements: 9.3, 9.4, 9.5_
 
-- [~] 6. Final checkpoint
+- [x] 6. Final checkpoint
   - Run typecheck, lint, build and `npm run test:e2e` from the repo root. Ensure the old and new flow tests pass, ask the user if questions arise.
 
 ## Notes
