@@ -64,6 +64,52 @@ export type RevivalView = {
   status: "alive" | "not alive" | "retired";
 };
 
+/** The skeleton bone the revival's plate shows. */
+export type PlateBone = "url-regex" | "request" | "left-pad";
+/** Everything the revival page shows about one revival. */
+export type RevivalDetail = {
+  pkg: string;
+  /** The published name, @lich-afterlife/<pkg>. */
+  name: string;
+  version: string;
+  /** The version of the original that this revival fixes. */
+  original: string;
+  status: RevivalView["status"];
+  projects: number;
+  /** Recorded calls in the whole pile, all projects together. */
+  calls: number;
+  revivedOn: string;
+  /** When the fixed original version was released, as month and year. */
+  releasedOn: string;
+  cause: string;
+  fix: string;
+  /** The Repo_Path of the revival's Kiro spec in the afterlife repo. */
+  spec: string;
+  plate: PlateBone;
+  /** Set when the original released its own fix. */
+  retiredBy: { version: string; note: string } | null;
+  diff: DiffFile[];
+  /** The quarter, 0 to 51 from 2014 Q1, where the original's activity stops. */
+  beatFrom: number;
+  /** The quarter where the revival's activity starts. */
+  beatRevival: number;
+  /** The proof report in a sample repo, for the one revival that has it. */
+  proofHref: string | null;
+};
+/** The numbers the how-it-works screen states. */
+export type HowFacts = {
+  packages: number;
+  osvQueries: number;
+  fractures: number;
+  calls: number;
+  tests: number;
+  inputs: number;
+  proofProjects: number;
+  credits: number;
+  revivals: number;
+  projects: number;
+  aliveAt: number;
+};
 export type SkeletonTree = {
   /** The skull: the project itself */
   root: string;

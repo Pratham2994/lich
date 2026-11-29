@@ -7,8 +7,12 @@
 import type {
   CallSite,
   DeadView,
-  DiffLine,
+  DiffFile,
   FixKindView,
+  HowFacts,
+  PlateBone,
+
+  DiffLine,
   LiveStep,
   PackageSheet,
   ProofView,
@@ -206,6 +210,161 @@ export const REPLAY_ROWS: ReplayRow[] = [
 ];
 
 export const REPLAY_TOTAL_CALLS = 12408;
+
+// What the revival page shows beyond the catalogue entry. Each cause, advisory
+// and release date of a real package is a fact checked against npm and the
+// OSV advisory. The revival dates, the fixes and the diffs are sample values.
+export type RevivalDetailExtra = {
+  /** The version of the original that the revival fixes. */
+  original: string;
+  cause: string;
+  fix: string;
+  /** Release date of that original version, as npm gives it. */
+  releasedOn: string;
+  /** The sample day the revival was published. */
+  revivedOn: string;
+  plate: PlateBone;
+  retiredBy?: { version: string; note: string };
+  diff: DiffFile[];
+};
+const URL_REGEX_DIFF: DiffFile[] = [
+  {
+    path: "revival/index.js",
+    note: "the only change to the package",
+    lines: [
+      [" ", "const ipRegex = require('ip-regex');"],
+      [" ", "const tlds = require('tlds');"],
+      [" ", ""],
+      [" ", "module.exports = options => {"],
+      [" ", "\toptions = {strict: true, ...options};"],
+      [" ", ""],
+      [" ", "\tconst protocol = `(?:(?:[a-z]+:)?//)${options.strict ? '' : '?'}`;"],
+      ["-", "\tconst auth = '(?:\\\\S+(?::\\\\S*)?@)?';"],
+      ["+", "\tconst auth = '(?:[^\\\\s:@/]{1,256}(?::[^\\\\s@/]{0,256})?@)?';"],
+      [" ", "\tconst ip = ipRegex.v4().source;"],
+      [
+        " ",
+        "\tconst host = '(?:(?:[a-z\\\\u00a1-\\\\uffff0-9][-_]*)*[a-z\\\\u00a1-\\\\uffff0-9]+)';",
+      ],
+    ],
+  },
+];
+export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>> = {
+  "url-regex": {
+    original: "5.0.0",
+    cause:
+      "ReDoS advisory GHSA-v4rh-8p82-6h5w (CVE-2020-7661). No fixed version. No release since April 2019.",
+    fix: "Bounds the user and password part of a URL to 256 characters each, so a long string with an @ can no longer backtrack.",
+    releasedOn: "2019-04-21",
+    revivedOn: "2026-11-02",
+    plate: "url-regex",
+    diff: URL_REGEX_DIFF,
+  },
+  trim: {
+    original: "0.0.1",
+    cause: "ReDoS advisory GHSA-w5p7-h5w8-2hfq (CVE-2020-7753). Deprecated on npm.",
+    fix: "Replaces the trailing whitespace regex with a loop from the end of the string.",
+    releasedOn: "2013-03-12",
+    revivedOn: "2026-11-09",
+    plate: "left-pad",
+    diff: [
+      {
+        path: "revival/index.js",
+        lines: [
+          [" ", "exports.right = function(str){"],
+          ["-", "  return str.replace(/\\s*$/, '');"],
+          ["+", "  let end = str.length;"],
+          ["+", "  while (end > 0 && /\\s/.test(str[end - 1])) end--;"],
+          ["+", "  return str.slice(0, end);"],
+          [" ", "};"],
+        ],
+      },
+    ],
+  },
+  "is-svg": {
+    original: "4.2.1",
+    cause: "ReDoS advisory GHSA-7r28-3m3f-r2pr (CVE-2021-28092) in 4.2.1, the version these projects pin.",
+    fix: "Strips comments with a bounded pattern before the SVG check, so a long run of comment openers stays linear.",
+    releasedOn: "2020-01-17",
+    revivedOn: "2026-11-13",
+    plate: "request",
+    diff: [
+      {
+        path: "revival/index.js",
+        lines: [
+          ["-", "const cleanEntities = svg => svg.replace(/<!--([\\s\\S]*?)-->/g, '');"],
+          ["+", "const cleanEntities = svg => svg.replace(/<!--(?:(?!-->)[\\s\\S]){0,65536}-->/g, '');"],
+        ],
+      },
+    ],
+  },
+  "ansi-html": {
+    original: "0.0.7",
+    cause: "ReDoS advisory GHSA-whgm-jr23-g3j9 (CVE-2021-23424) in 0.0.7, the version these projects pin.",
+    fix: "Matches one escape code at a time instead of a nested repeat, with the same colours out.",
+    releasedOn: "2017-01-02",
+    revivedOn: "2026-11-18",
+    plate: "url-regex",
+    diff: [
+      {
+        path: "revival/index.js",
+        lines: [
+          ["-", "var re = /(?:\\033\\[)(\\d+;)*\\d*m/g"],
+          ["+", "var re = /\\033\\[(?:\\d{1,3};){0,16}\\d{0,3}m/g"],
+        ],
+      },
+    ],
+  },
+  "semver-regex": {
+    original: "3.1.2",
+    cause: "ReDoS advisory GHSA-44c6-4v22-4mhx (CVE-2021-3795) in 3.1.2, the version these projects pin.",
+    fix: "Bounds the pre-release and build parts.",
+    releasedOn: "2020-12-25",
+    revivedOn: "2026-10-21",
+    plate: "left-pad",
+    retiredBy: {
+      version: "3.1.3",
+      note: "The original released its own fix in 3.1.3. Move to it and drop the override.",
+    },
+    diff: [
+      {
+        path: "revival/index.js",
+        lines: [
+          ["-", "\\b(?<=v)?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[\\da-z-]+(?:\\.[\\da-z-]+)*)?"],
+          ["+", "\\b(?<=v)?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[\\da-z-]{1,64}(?:\\.[\\da-z-]{1,64}){0,16})?"],
+        ],
+      },
+    ],
+  },
+  fstream: {
+    original: "1.0.12",
+    cause: "Deprecated on npm: \"This package is no longer supported.\" Repository archived.",
+    fix: "Replaces the removed graceful-fs 3 calls with fs.promises, with the same events in the same order.",
+    releasedOn: "2019-05-15",
+    revivedOn: "2026-11-25",
+    plate: "request",
+    diff: [
+      {
+        path: "revival/lib/writer.js",
+        lines: [
+          ["-", "var fs = require('graceful-fs')"],
+          ["+", "var fs = require('fs')"],
+        ],
+      },
+    ],
+  },
+};
+
+// Projects a revival needs passing souls from before it counts as alive. The
+// soul pile spec sets the real value.
+export const ALIVE_AT = 2;
+// The sample numbers of the acme/linkboard walkthrough that no other value holds.
+export const HOW_EXTRAS: Pick<HowFacts, "osvQueries" | "tests" | "inputs" | "credits"> = {
+  osvQueries: 1,
+  tests: 214,
+  inputs: 3117,
+  credits: 3.2,
+};
 
 // Values for the package, revive, live, soul and proof screens, taken from X.
 // The call sites, diffs and counts are sample values, as the Sample_Stamp says.

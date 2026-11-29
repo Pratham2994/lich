@@ -23,6 +23,7 @@ Every colour, type, space and motion value of the web app is a design token. Thi
 - A duration or wait in a script is `--dur-<what>` in milliseconds, such as `--dur-callback-move-on`. A GSAP ease is `--ease-js-<what>` and holds a GSAP ease name, such as `--ease-js-page-enter: expo.out`. A CSS easing is `--ease-<what>`.
 - Each role (Colour, Type, Space, Motion) has a Shared group and a group for each Room in this spec: Lobby (sign in with its callback, and install) and Radiology (landing, repos, scanning and result). A token is Shared when the shell or a shared part uses it, or when screens in two Rooms use it. A token that two screens of one Room use sits in that Room's first block. Every token is in exactly one group. The shell and the being-built screen use only Shared tokens.
 - The morgue, séance, darkroom and archive groups come with their own specs. The Shared group already holds the veil colours and the room lights for those Rooms, because the shell plays their light change.
+- The afterlife-screens spec adds an "Afterlife screens" block to each role and Room group, and the Archive group for the afterlife and revival screens. Its colours are named `--<room>-<class>-<what>`, from the prototype class that uses them. A value that two of its Rooms use sits in Shared as `--afterlife-<class>-<what>`.
 - Values that X uses only for screens outside this spec (the 404 wall, the prototype state picker and the morgue, séance, darkroom and archive stylesheets) are not tokens here.
 
 ## Colour
@@ -123,6 +124,12 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 | `--ink-a55` | `rgba(12, 20, 26, 0.55)` | Ghost button border on paper |
 | `--white-a018` | `rgba(255, 255, 255, 0.018)` | Sheen on the lift panel |
 
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--afterlife-ar-tab-bg` | `rgba(226, 233, 236, 0.06)` | Ar-tab bg |
+
 ### Lobby
 
 #### Sign in and its callback
@@ -132,6 +139,16 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 | `--lobby-printer-slot` | `#101518` | Callback printer slot and band holes |
 | `--lobby-band` | `#eef2f3` | Wristband |
 | `--lobby-band-snap` | `#cbd3d6` | Wristband snap |
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--lobby-hw-board-bg` | `#0b0e10` | Hw-board bg |
+| `--lobby-hw-board-bg-2` | `rgba(255, 255, 255, 0.025)` | Hw-board bg |
+| `--lobby-hw-board-border` | `rgba(226, 233, 236, 0.1)` | Hw-board border |
+| `--lobby-hw-facts-border` | `rgba(226, 233, 236, 0.22)` | Hw-facts border |
+| `--lobby-ln-line` | `rgba(226, 233, 236, 0.82)` | Ln line |
 
 ### Radiology
 
@@ -200,6 +217,27 @@ Tints are named after their base colour and alpha: `--bone-a07` is `--bone` at 7
 | `--radiology-ecg-major` | `rgba(226, 233, 236, 0.16)` | Major grid lines on the Heartbeat strip |
 | `--radiology-ecg-paper-grid` | `rgba(196, 45, 29, 0.12)` | Heartbeat grid on paper |
 | `--radiology-ecg-paper-major` | `rgba(196, 45, 29, 0.26)` | Heartbeat major grid on paper |
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--radiology-nf-bg` | `#050708` | Nf bg |
+| `--radiology-nf-dark-bg` | `rgba(2, 3, 4, 0.96)` | Nf-dark bg |
+
+### Archive
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--archive-ar-intake-sheet-bg` | `#ebe1c8` | Ar-intake-sheet bg |
+| `--archive-mono-label-text` | `#6d5c3a` | Mono-label text |
+| `--archive-rv-of-text` | `#d8b2aa` | Rv-of text |
+| `--archive-rv-status-text` | `#dcc6c2` | Rv-status text |
+| `--archive-mono-label-text-2` | `#c08a80` | Mono-label text |
+| `--archive-rv-copybox-bg` | `#170605` | Rv-copybox bg |
+| `--archive-rv-copybox-border` | `rgba(232, 160, 150, 0.25)` | Rv-copybox border |
 
 ### Morgue
 
@@ -327,6 +365,19 @@ Use the four family tokens with the weight and size tokens, for example `font: v
 
 `--tracking-minus-0-005` -0.005em, `--tracking-0-01` 0.01em, `--tracking-0-02` 0.02em, `--tracking-0-04` 0.04em, `--tracking-0-06` 0.06em, `--tracking-0-08` 0.08em, `--tracking-0-1` 0.1em, `--tracking-0-12` 0.12em, `--tracking-0-14` 0.14em, `--tracking-0-16` 0.16em, `--tracking-0-2` 0.2em, `--tracking-0-22` 0.22em, `--tracking-0-24` 0.24em.
 
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--text-92` | `92px` | Size scale |
+| `--text-58` | `58px` | Size scale |
+| `--text-52` | `52px` | Size scale |
+| `--text-17-5` | `17.5px` | Size scale |
+| `--text-76` | `76px` | Size scale |
+| `--tracking-0-03` | `0.03em` | Letter spacing |
+| `--leading-1-65` | `1.65` | Line heights |
+| `--weight-600` | `600` | Weights |
+
 ### Lobby
 
 None. The Lobby screens use the shared type tokens.
@@ -342,8 +393,6 @@ None. The Radiology screens use the shared type tokens.
 | Token | Value | Use |
 |---|---|---|
 | `--text-27` | `27px` | Text size |
-| `--text-17-5` | `17.5px` | Text size |
-| `--leading-1-65` | `1.65` | Line height |
 | `--leading-1-08` | `1.08` | Line height |
 
 ### Seance
@@ -361,9 +410,6 @@ None. The Radiology screens use the shared type tokens.
 | Token | Value | Use |
 |---|---|---|
 | `--text-68` | `68px` | Text size |
-| `--text-92` | `92px` | Text size |
-| `--weight-600` | `600` | Font weight |
-| `--text-58` | `58px` | Text size |
 
 ## Space
 
@@ -382,7 +428,7 @@ The length scale covers every pixel length outside a shadow: margins, padding, g
 
 #### Length scale
 
-`--space-0` 0px, `--space-0-75` 0.75px, `--space-1` 1px, `--space-1-5` 1.5px, `--space-2` 2px, `--space-3` 3px, `--space-4` 4px, `--space-5` 5px, `--space-6` 6px, `--space-7` 7px, `--space-8` 8px, `--space-9` 9px, `--space-10` 10px, `--space-11` 11px, `--space-12` 12px, `--space-13` 13px, `--space-14` 14px, `--space-15` 15px, `--space-16` 16px, `--space-17` 17px, `--space-18` 18px, `--space-20` 20px, `--space-21` 21px, `--space-22` 22px, `--space-24` 24px, `--space-25` 25px, `--space-26` 26px, `--space-28` 28px, `--space-30` 30px, `--space-31` 31px, `--space-32` 32px, `--space-34` 34px, `--space-36` 36px, `--space-38` 38px, `--space-40` 40px, `--space-42` 42px, `--space-44` 44px, `--space-46` 46px, `--space-48` 48px, `--space-50` 50px, `--space-52` 52px, `--space-54` 54px, `--space-55` 55px, `--space-56` 56px, `--space-58` 58px, `--space-60` 60px, `--space-62` 62px, `--space-64` 64px, `--space-66` 66px, `--space-68` 68px, `--space-70` 70px, `--space-72` 72px, `--space-74` 74px, `--space-76` 76px, `--space-78` 78px, `--space-80` 80px, `--space-82` 82px, `--space-84` 84px, `--space-86` 86px, `--space-88` 88px, `--space-90` 90px, `--space-92` 92px, `--space-96` 96px, `--space-98` 98px, `--space-100` 100px, `--space-102` 102px, `--space-104` 104px, `--space-108` 108px, `--space-110` 110px, `--space-112` 112px, `--space-118` 118px, `--space-120` 120px, `--space-124` 124px, `--space-130` 130px, `--space-140` 140px, `--space-150` 150px, `--space-160` 160px, `--space-170` 170px, `--space-176` 176px, `--space-180` 180px, `--space-190` 190px, `--space-196` 196px, `--space-200` 200px, `--space-210` 210px, `--space-220` 220px, `--space-238` 238px, `--space-240` 240px, `--space-260` 260px, `--space-270` 270px, `--space-290` 290px, `--space-300` 300px, `--space-376` 376px, `--space-386` 386px, `--space-394` 394px, `--space-400` 400px, `--space-408` 408px, `--space-418` 418px, `--space-420` 420px, `--space-426` 426px, `--space-432` 432px, `--space-440` 440px, `--space-460` 460px, `--space-470` 470px, `--space-480` 480px, `--space-484` 484px, `--space-492` 492px, `--space-500` 500px, `--space-508` 508px, `--space-520` 520px, `--space-560` 560px, `--space-600` 600px, `--space-620` 620px, `--space-640` 640px, `--space-680` 680px, `--space-720` 720px, `--space-780` 780px, `--space-800` 800px, `--space-820` 820px, `--space-900` 900px, `--space-999` 999px, `--space-1100` 1100px, `--space-1140` 1140px, `--space-1180` 1180px, `--space-1280` 1280px, `--space-1340` 1340px.
+`--space-0` 0px, `--space-0-6` 0.6px, `--space-0-75` 0.75px, `--space-1` 1px, `--space-1-5` 1.5px, `--space-2` 2px, `--space-3` 3px, `--space-4` 4px, `--space-5` 5px, `--space-6` 6px, `--space-7` 7px, `--space-8` 8px, `--space-9` 9px, `--space-10` 10px, `--space-11` 11px, `--space-12` 12px, `--space-13` 13px, `--space-14` 14px, `--space-15` 15px, `--space-16` 16px, `--space-17` 17px, `--space-18` 18px, `--space-20` 20px, `--space-21` 21px, `--space-22` 22px, `--space-24` 24px, `--space-25` 25px, `--space-26` 26px, `--space-28` 28px, `--space-30` 30px, `--space-31` 31px, `--space-32` 32px, `--space-34` 34px, `--space-36` 36px, `--space-38` 38px, `--space-40` 40px, `--space-42` 42px, `--space-44` 44px, `--space-46` 46px, `--space-48` 48px, `--space-50` 50px, `--space-52` 52px, `--space-54` 54px, `--space-55` 55px, `--space-56` 56px, `--space-58` 58px, `--space-60` 60px, `--space-62` 62px, `--space-64` 64px, `--space-66` 66px, `--space-68` 68px, `--space-70` 70px, `--space-72` 72px, `--space-74` 74px, `--space-76` 76px, `--space-78` 78px, `--space-80` 80px, `--space-82` 82px, `--space-84` 84px, `--space-86` 86px, `--space-88` 88px, `--space-90` 90px, `--space-92` 92px, `--space-96` 96px, `--space-98` 98px, `--space-100` 100px, `--space-102` 102px, `--space-104` 104px, `--space-108` 108px, `--space-110` 110px, `--space-112` 112px, `--space-118` 118px, `--space-120` 120px, `--space-124` 124px, `--space-130` 130px, `--space-140` 140px, `--space-150` 150px, `--space-160` 160px, `--space-170` 170px, `--space-176` 176px, `--space-180` 180px, `--space-190` 190px, `--space-196` 196px, `--space-200` 200px, `--space-210` 210px, `--space-220` 220px, `--space-238` 238px, `--space-240` 240px, `--space-260` 260px, `--space-270` 270px, `--space-290` 290px, `--space-300` 300px, `--space-376` 376px, `--space-386` 386px, `--space-394` 394px, `--space-400` 400px, `--space-408` 408px, `--space-418` 418px, `--space-420` 420px, `--space-426` 426px, `--space-432` 432px, `--space-440` 440px, `--space-460` 460px, `--space-470` 470px, `--space-480` 480px, `--space-484` 484px, `--space-492` 492px, `--space-500` 500px, `--space-508` 508px, `--space-520` 520px, `--space-560` 560px, `--space-600` 600px, `--space-620` 620px, `--space-640` 640px, `--space-680` 680px, `--space-720` 720px, `--space-780` 780px, `--space-800` 800px, `--space-820` 820px, `--space-900` 900px, `--space-999` 999px, `--space-1100` 1100px, `--space-1140` 1140px, `--space-1180` 1180px, `--space-1280` 1280px, `--space-1340` 1340px.
 
 #### Radii
 
@@ -472,6 +518,19 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--shadow-flow-nav` | `0 -12px 16px -14px rgba(12, 20, 26, 0.45)` | Way back row when it sticks |
 | `--shadow-scanbar` | `0 -18px 24px rgba(226, 233, 236, 0.06)` | Glow above the blank film scan line |
 
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--space-158` | `158px` | Length scale |
+| `--space-340` | `340px` | Length scale |
+| `--space-380` | `380px` | Length scale |
+| `--space-880` | `880px` | Length scale |
+| `--space-1000` | `1000px` | Length scale |
+| `--space-1300` | `1300px` | Length scale |
+| `--bp-tablet-w` | `641px` | Tablet: min-width, the other side of --bp-phone |
+| `--bp-laptop-w` | `1366px` | Laptop: max-width |
+
 ### Lobby
 
 #### Lobby: used by sign in and install
@@ -501,6 +560,13 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--measure-install-done` | `48ch` | Longest line of the filed slip text |
 | `--lobby-consent-shadow` | `0 2px 0 rgba(0, 0, 0, 0.25), 0 20px 40px rgba(0, 0, 0, 0.45)` | Consent form |
 | `--lobby-consent-on-shadow` | `0 0 0 3px var(--bone), 0 2px 0 rgba(0, 0, 0, 0.25), 0 30px 50px rgba(0, 0, 0, 0.55)` | Chosen consent form |
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--lobby-hw-board-shadow` | `inset 0 0 0 1px #000, inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 18px 40px rgba(0, 0, 0, 0.45)` | Hw-board shadow |
+| `--lobby-hb-lamp-shadow` | `0 1px 3px rgba(0, 0, 0, 0.6)` | Hb-lamp shadow |
 
 ### Radiology
 
@@ -554,6 +620,20 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--radiology-sheet-button-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 #000, 0 6px 14px rgba(12, 20, 26, 0.28)` | Ink button on the report sheet and the scan failure note |
 | `--radiology-thumb-shadow` | `0 0 0 5px var(--light), 0 0 0 6px rgba(12, 20, 26, 0.25), 0 8px 16px rgba(0, 0, 0, 0.3)` | Entry thumbnail |
 
+### Archive
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--archive-ar-filter-shadow` | `inset 0 1px 3px rgba(0, 0, 0, 0.5)` | Ar-filter shadow |
+| `--archive-on-shadow` | `0 2px 0 #8f9ca4` | On shadow |
+| `--archive-ar-clip-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.4)` | Ar-clip shadow |
+| `--archive-ar-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.3)` | Ar-sheet shadow |
+| `--archive-ar-intake-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.25), 0 16px 26px rgba(0, 0, 0, 0.22)` | Ar-intake-sheet shadow |
+| `--archive-btn-primary-shadow` | `0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.25)` | Btn-primary shadow |
+| `--archive-measure-rv-of` | `24ch` | Rv-of measure |
+
 ### Morgue
 
 #### Morgue: package, revive and live
@@ -564,7 +644,6 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | `--space-272` | `272px` | Length |
 | `--space-6-5` | `6.5px` | Length |
 | `--morgue-tag-hole-shadow` | `inset 0 1px 1px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.6)` | Shadow of `.tag-hole` |
-| `--space-380` | `380px` | Length |
 | `--space-452` | `452px` | Length |
 | `--morgue-co-shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 3px 0 #2c3438, 0 26px 44px rgba(0, 0, 0, 0.6)` | Shadow of `.co` |
 | `--morgue-co-hook-shadow` | `0 3px 4px rgba(0, 0, 0, 0.6)` | Shadow of `.co-hook` |
@@ -597,13 +676,10 @@ These are X's z-index values. The page layers 1 to 8 order the parts inside one 
 | Token | Value | Use |
 |---|---|---|
 | `--space-360` | `360px` | Length |
-| `--space-1000` | `1000px` | Length |
 | `--darkroom-dr-sheet-shadow` | `0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6)` | Shadow of `.dr-sheet` |
 | `--darkroom-dr-pin-shadow` | `0 6px 10px rgba(0, 0, 0, 0.45)` | Shadow of `.dr-pin` |
 | `--space-280` | `280px` | Length |
-| `--space-880` | `880px` | Length |
 | `--bp-height-920` | `920px` | Breakpoint of a media rule |
-| `--space-340` | `340px` | Length |
 
 ## Motion
 
@@ -779,6 +855,18 @@ Named constants in `src/screens/sign-in/timeline.ts`: the printed lines start at
 
 The forms rise 50 px and turn 3° each way, with `--ease-js-arrive`. The filed slip uses `--dur-lobby-paper` and `--ease-js-arrive`; the Filed stamp uses `--dur-lobby-stamp` and `--ease-js-stamp`.
 
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-how-lamps-delay` | `450ms` | How: wait before the floor lamps strike in turn |
+| `--dur-how-lamp` | `320ms` | How: one floor lamp strikes |
+| `--dur-how-floor` | `400ms` | How: the floor name lights up |
+| `--dur-how-draw` | `900ms` | How: a drawing draws in when its stop is first seen |
+| `--dur-how-draw-stagger` | `30ms` | How: gap between the lines of a drawing |
+| `--ease-js-how-lamp` | `none` | How: the lamp flickers at an even rate |
+| `--ease-js-how-draw` | `power2.out` | How: a line draws in |
+
 ### Radiology
 
 #### Radiology: used by two or more radiology screens
@@ -873,6 +961,29 @@ Named constants in `src/screens/scanning/timeline.ts`: the jaw opens 0.42 rad, u
 | `--dur-result-tip` | `2600ms` | Result touch: a bone name shows this long after a tap |
 
 Named constants in `src/screens/result/timeline.ts`: the panel at 0 s (slides 6% of its height, `--ease-js-arrive`), 22 scan steps of `--dur-radiology-scan-step` from 0.15 s, the sheet at 0.1 s (40 px, `--ease-js-arrive`), the entries at 0.35 s (30 px, `--ease-js-arrive`), the circles at 0.8 s (`--ease-js-pencil`), the letters at 0.95 s (`--ease-js-pop`), and the auto scan again at 1.0 s. The loading note changes after `--dur-wait-long`.
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-nf-lights-out` | `80ms` | Not found: the lights come back after the first dark |
+| `--dur-nf-flicker` | `50ms` | Not found: the lights dip |
+| `--dur-nf-flicker-back` | `60ms` | Not found: the lights return after the dip |
+| `--dur-nf-beam-hop` | `420ms` | Not found: the torch moves between stops |
+| `--dur-nf-beam-land` | `700ms` | Not found: the torch moves to the empty film |
+| `--dur-nf-beam-widen` | `300ms` | Not found: the beam widens on the empty film |
+| `--ease-js-nf-beam` | `sine.inOut` | Not found: the torch moves |
+| `--ease-js-nf-widen` | `power2.out` | Not found: the beam widens |
+
+### Archive
+
+#### Afterlife screens
+
+| Token | Value | Use |
+|---|---|---|
+| `--dur-archive-films` | `500ms` | Afterlife: each film is clipped up onto the wall |
+| `--dur-archive-films-stagger` | `60ms` | Afterlife: gap between films |
+| `--dur-archive-films-delay` | `100ms` | Afterlife: delay before the first film |
 
 ### Morgue
 
