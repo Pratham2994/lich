@@ -607,7 +607,6 @@
   --dur-page-enter-drawer: 500ms;
   --dur-page-enter-drawer-delay: 120ms;
   --dur-page-enter-fade: 300ms;
-  --dur-page-enter-fade-delay: 200ms;
   --dur-veil-blink-in: 140ms;
   --dur-veil-blink-dip: 50ms;
   --dur-veil-blink-back: 40ms;
@@ -618,7 +617,7 @@
   --dur-veil-out: 300ms;
   --dur-film-scan-cycle: 7500ms;
   --dur-film-scan-sweep: 3400ms;
-  --dur-film-skin-close: 5200ms;
+  --dur-film-skin-close: 1000ms;
 
   /* GSAP eases */
   --ease-js-page-leave: power3.in;
