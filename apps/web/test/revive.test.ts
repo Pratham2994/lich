@@ -1,0 +1,401 @@
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, test } from "vitest";
+import type { Deps } from "../api/_lib/env.js";
+import { cookieKey, SESSION_COOKIE, sealSession } from "../api/_lib/session.js";
+import { createRevive } from "../api/revive.js";
+
+const NOW = Date.parse("2026-11-28T00:00:00.000Z");
+const BASE = "https://lich.example";
+const API = "https://api.github.com";
+const USER_REPO = `${API}/repos/octocat/app`;
+const AFTERLIFE = `${API}/repos/lich-test/afterlife`;
+const PULLS_LOOKUP = `${USER_REPO}/pulls?state=open&head=octocat%3Alich%2Frevive-url-regex`;
+const PR_URL = "https://github.com/octocat/app/pull/7";
+
+const { privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: "pkcs1", format: "pem" },
+  privateKeyEncoding: { type: "pkcs1", format: "pem" },
+});
+
+const env = {
+  COOKIE_SECRET: "a-made-up-cookie-secret-of-40-chars-long",
+  PUBLIC_BASE_URL: BASE,
+  GITHUB_CLIENT_ID: "Iv1.madeupclientid",
+  GITHUB_CLIENT_SECRET: "made-up-client-secret",
+  GITHUB_WEBHOOK_SECRET: "made-up-webhook-secret",
+  GITHUB_APP_ID: "123456",
+  GITHUB_APP_SLUG: "lich-test",
+  GITHUB_APP_PRIVATE_KEY: privateKey.replace(/\n/g, "\\n"),
+  AFTERLIFE_REPO: "lich-test/afterlife",
+};
+
+const CATALOGUE_ENTRY = {
+  formatVersion: 1,
+  original: "url-regex",
+  revival: "@lich-afterlife/url-regex",
+  versions: [
+    {
+      version: "5.0.1",
+      fixes: "5.0.0",
+      proofReport: "revivals/url-regex/proof/5.0.1.json",
+    },
+  ],
+  deadReasons: [
+    {
+      kind: "advisory",
+      advisories: [
+        {
+          id: "GHSA-v4rh-8p82-6h5w",
+          aliases: ["CVE-2020-7661"],
+          severity: "high",
+          range: ">=0.0.0",
+          fixed: "none",
+        },
+      ],
+    },
+  ],
+  alive: true,
+  passingProjects: 1,
+  lastCheckedAt: "2026-11-27T00:00:00Z",
+};
+
+const PROOF_REPORT =
+  '{"formatVersion":1,"package":"url-regex","totals":{"recordedReplayed":12,"recordedMatched":12},"diff":{"ref":"revivals/url-regex/diff/5.0.1.patch"}}\n';
+
+const ATTACK_FILE =
+  '{"advisoryId":"GHSA-v4rh-8p82-6h5w","inputs":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}\n';
+
+const PACKAGE_JSON = [
+  "{",
+  '  "name": "app",',
+  '  "version": "1.0.0",',
+  '  "dependencies": {',
+  '    "url-regex": "5.0.0"',
+  "  }",
+  "}",
+  "",
+].join("\n");
+
+const EDITED_PACKAGE_JSON = [
+  "{",
+  '  "name": "app",',
+  '  "version": "1.0.0",',
+  '  "dependencies": {',
+  '    "url-regex": "npm:@lich-afterlife/url-regex@5.0.1"',
+  "  },",
+  '  "overrides": {',
+  '    "url-regex": "npm:@lich-afterlife/url-regex@5.0.1"',
+  "  }",
+  "}",
+  "",
+].join("\n");
+
+const LICH_YML = [
+  "name: lich",
+  "on:",
+  "  pull_request:",
+  "permissions:",
+  "  contents: write",
+  "  pull-requests: write",
+  "  statuses: write",
+  "jobs:",
+  "  check:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  "      - uses: actions/checkout@v5",
+  "        with:",
+  "          ref: ${{ github.head_ref }}",
+  "          fetch-depth: 0",
+  "      - id: node",
+  `        run: node -e "let s='';try{s=require('fs').readFileSync('.nvmrc','utf8').trim().replace(/^v/,'').split('.')[0]}catch{}const m=parseInt(s,10);const p=String(m)===s&&m>22?m:22;console.log('project='+p);console.log('other='+(p===22?24:22))" >> "$GITHUB_OUTPUT"`,
+  "      - uses: actions/setup-node@v5",
+  "        with:",
+  "          node-version: ${{ steps.node.outputs.other }}",
+  '      - run: echo "LICH_NEXT_NODE=$(node -p process.execPath)" >> "$GITHUB_ENV"',
+  "      - uses: actions/setup-node@v5",
+  "        with:",
+  "          node-version: ${{ steps.node.outputs.project }}",
+  "          cache: npm",
+  "      - uses: Pratham2994/lich/actions/lich-check@v1",
+  "        with:",
+  '          package: "url-regex"',
+  '          cli-version: "0.0.0"',
+  "        env:",
+  "          LICH_BASE_REF: ${{ github.base_ref }}",
+  "",
+].join("\n");
+
+const PR_BODY = [
+  "Lich revives `url-regex` with `@lich-afterlife/url-regex@5.0.1`.",
+  "Why it is dead: GHSA-v4rh-8p82-6h5w",
+  "",
+  "12 of 12 recorded calls match.",
+  "",
+  "The override in package.json points url-regex at @lich-afterlife/url-regex@5.0.1 everywhere in your dependency tree.",
+  "",
+  "- Spec: https://github.com/lich-test/afterlife/tree/main/revivals/url-regex/spec/",
+  "- Diff: https://github.com/lich-test/afterlife/blob/main/revivals/url-regex/diff/5.0.1.patch",
+  "- Proof report: `.lich/proof/url-regex.json`",
+  "",
+  "The `lich` check in this pull request records your soul on the base branch and replays it against the revival. Review the diff, then merge when the check passes. Lich never merges.",
+  "",
+].join("\n");
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status });
+}
+
+function text(body: string): Response {
+  return new Response(body, { status: 200 });
+}
+
+function notFound(): Response {
+  return new Response(null, { status: 404 });
+}
+
+interface Write {
+  method: string;
+  url: string;
+  body: unknown;
+}
+
+type Answer = (body: unknown) => Response;
+
+// One fake GitHub per case. It keeps the pull request it opens, so a second
+// call on the same fake sees the open pull request, as the real one would.
+function fakeGitHub(overrides: Record<string, Answer> = {}) {
+  const writes: Write[] = [];
+  const unknownRequests: string[] = [];
+  let openPull: { html_url: string; number: number } | undefined;
+  let blobs = 0;
+  const answers: Record<string, Answer> = {
+    [`GET ${USER_REPO}`]: () =>
+      json({ full_name: "octocat/app", default_branch: "main", permissions: { push: true } }),
+    [`GET ${AFTERLIFE}/installation`]: () => json({ id: 9 }),
+    [`POST ${API}/app/installations/9/access_tokens`]: () =>
+      json({ token: "ghs_afterlife" }),
+    [`GET ${AFTERLIFE}/contents/catalogue/entries/url-regex.json`]: () =>
+      text(JSON.stringify(CATALOGUE_ENTRY)),
+    [`GET ${AFTERLIFE}/contents/catalogue/entries/left-pad.json`]: notFound,
+    [`GET ${AFTERLIFE}/contents/revivals/url-regex/proof/5.0.1.json`]: () =>
+      text(PROOF_REPORT),
+    [`GET ${AFTERLIFE}/contents/revivals/url-regex/attacks/5.0.1.json`]: () =>
+      text(ATTACK_FILE),
+    [`GET ${USER_REPO}/installation`]: () =>
+      json({
+        id: 42,
+        permissions: {
+          contents: "write",
+          workflows: "write",
+          pull_requests: "write",
+        },
+      }),
+    [`POST ${API}/app/installations/42/access_tokens`]: () =>
+      json({ token: "ghs_repo" }),
+    [`GET ${PULLS_LOOKUP}`]: () => json(openPull === undefined ? [] : [openPull]),
+    [`GET ${USER_REPO}/git/ref/heads/main`]: () =>
+      json({ object: { sha: "base0001" } }),
+    [`GET ${USER_REPO}/git/ref/heads/lich/revive-url-regex`]: notFound,
+    [`GET ${USER_REPO}/contents/package.json?ref=base0001`]: () =>
+      text(PACKAGE_JSON),
+    [`POST ${USER_REPO}/git/blobs`]: () => {
+      blobs += 1;
+      return json({ sha: `blob000${blobs}` }, 201);
+    },
+    [`POST ${USER_REPO}/git/trees`]: () => json({ sha: "tree0001" }, 201),
+    [`POST ${USER_REPO}/git/commits`]: () => json({ sha: "commit0001" }, 201),
+    [`POST ${USER_REPO}/git/refs`]: () =>
+      json({ ref: "refs/heads/lich/revive-url-regex" }, 201),
+    [`POST ${USER_REPO}/pulls`]: () => {
+      openPull = { html_url: PR_URL, number: 7 };
+      return json(openPull, 201);
+    },
+    ...overrides,
+  };
+  const fetch: typeof globalThis.fetch = (input, init) => {
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+    const method = (init?.method ?? "GET").toUpperCase();
+    const raw = typeof init?.body === "string" ? init.body : undefined;
+    const body: unknown = raw === undefined ? undefined : JSON.parse(raw);
+    const key = `${method} ${url}`;
+    if (method === "POST" || method === "PATCH") {
+      writes.push({ method, url, body });
+    }
+    const answer = answers[key];
+    if (answer === undefined) {
+      unknownRequests.push(key);
+      return Promise.reject(new Error(`no answer for ${key}`));
+    }
+    return Promise.resolve(answer(body));
+  };
+  const deps: Deps = { fetch, now: () => NOW, env };
+  // Token requests are POSTs too, but only calls to the user's repo change it.
+  const repoWrites = () =>
+    writes.filter((write) => write.url.startsWith(`${USER_REPO}/`));
+  return { deps, repoWrites, unknownRequests };
+}
+
+function sessionCookie(): string {
+  const value = sealSession(
+    {
+      token: "ghu_test",
+      login: "octocat",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    },
+    cookieKey(env.COOKIE_SECRET),
+  );
+  return `${SESSION_COOKIE}=${value}`;
+}
+
+function revive(pkg: string): Request {
+  return new Request(`${BASE}/api/revive`, {
+    method: "POST",
+    headers: {
+      Origin: BASE,
+      "Content-Type": "application/json",
+      Cookie: sessionCookie(),
+    },
+    body: JSON.stringify({ owner: "octocat", repo: "app", package: pkg }),
+  });
+}
+
+describe("revive route", () => {
+  test("opens one pull request with every file, then finds it again on a second call", async () => {
+    const github = fakeGitHub();
+    const route = createRevive(github.deps);
+
+    const first = await route.fetch(revive("url-regex"));
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({
+      url: PR_URL,
+      number: 7,
+      created: true,
+    });
+
+    const writes = github.repoWrites();
+    expect(writes.map((write) => `${write.method} ${write.url}`)).toEqual([
+      `POST ${USER_REPO}/git/blobs`,
+      `POST ${USER_REPO}/git/blobs`,
+      `POST ${USER_REPO}/git/blobs`,
+      `POST ${USER_REPO}/git/blobs`,
+      `POST ${USER_REPO}/git/trees`,
+      `POST ${USER_REPO}/git/commits`,
+      `POST ${USER_REPO}/git/refs`,
+      `POST ${USER_REPO}/pulls`,
+    ]);
+    expect(writes.slice(0, 4).map((write) => write.body)).toEqual([
+      { content: EDITED_PACKAGE_JSON, encoding: "utf-8" },
+      { content: LICH_YML, encoding: "utf-8" },
+      { content: PROOF_REPORT, encoding: "utf-8" },
+      { content: ATTACK_FILE, encoding: "utf-8" },
+    ]);
+    expect(writes[4]?.body).toEqual({
+      base_tree: "base0001",
+      tree: [
+        { path: "package.json", mode: "100644", type: "blob", sha: "blob0001" },
+        {
+          path: ".github/workflows/lich.yml",
+          mode: "100644",
+          type: "blob",
+          sha: "blob0002",
+        },
+        {
+          path: ".lich/proof/url-regex.json",
+          mode: "100644",
+          type: "blob",
+          sha: "blob0003",
+        },
+        {
+          path: ".lich/attacks/url-regex.json",
+          mode: "100644",
+          type: "blob",
+          sha: "blob0004",
+        },
+      ],
+    });
+    expect(writes[5]?.body).toEqual({
+      message: "Revive url-regex with @lich-afterlife/url-regex@5.0.1",
+      tree: "tree0001",
+      parents: ["base0001"],
+    });
+    expect(writes[6]?.body).toEqual({
+      ref: "refs/heads/lich/revive-url-regex",
+      sha: "commit0001",
+    });
+    expect(writes[7]?.body).toEqual({
+      title: "Revive url-regex with @lich-afterlife/url-regex@5.0.1",
+      head: "lich/revive-url-regex",
+      base: "main",
+      body: PR_BODY,
+    });
+    const prBody = (writes[7]?.body as { body: string }).body;
+    expect(prBody.split("\n")).toContain("Why it is dead: GHSA-v4rh-8p82-6h5w");
+
+    const second = await route.fetch(revive("url-regex"));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual({
+      url: PR_URL,
+      number: 7,
+      created: false,
+    });
+    expect(github.repoWrites()).toHaveLength(8);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 404 for a package with no revival", async () => {
+    const github = fakeGitHub();
+    const response = await createRevive(github.deps).fetch(revive("left-pad"));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: "No revival yet: revive it with the Lich Power in Kiro",
+      nextStep:
+        "Open the project in Kiro and revive the package with the Lich Power.",
+    });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 403 when the signed-in user cannot push to the repo", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}`]: () =>
+        json({ full_name: "octocat/app", default_branch: "main", permissions: { pull: true, push: false } }),
+    });
+    const response = await createRevive(github.deps).fetch(revive("url-regex"));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "You cannot push to this repo, so Lich will not open a pull request on it.",
+      nextStep: "Ask someone with write access to the repo to open it, or scan a repo you can push to.",
+    });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 403 naming workflows when the app cannot write workflows", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}/installation`]: () =>
+        json({
+          id: 42,
+          permissions: {
+            contents: "write",
+            workflows: "read",
+            pull_requests: "write",
+          },
+        }),
+    });
+    const response = await createRevive(github.deps).fetch(revive("url-regex"));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "The Lich GitHub App cannot write to this repo.",
+      nextStep:
+        "Give the Lich GitHub App write access to workflows at https://github.com/apps/lich-test/installations/new",
+    });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+});

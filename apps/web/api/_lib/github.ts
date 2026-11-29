@@ -60,6 +60,31 @@ export async function githubGet<T>(
   return body as T;
 }
 
+export async function githubSend<T>(
+  deps: Deps,
+  method: "POST" | "PATCH",
+  path: string,
+  token: string,
+  body: unknown,
+): Promise<T> {
+  const headers = githubHeaders(token);
+  headers.set("Content-Type", "application/json");
+  const response = await deps.fetch(`${API_ORIGIN}${path}`, {
+    method,
+    headers,
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new GitHubError(response.status);
+  }
+  try {
+    return (await response.json()) as T;
+  } catch {
+    // A 2xx with a body that is not JSON is still a GitHub failure to the caller.
+    throw new GitHubError(response.status);
+  }
+}
+
 /** Returns the file text, `undefined` when GitHub has no such file, and throws on any other status. */
 export async function githubGetRaw(
   deps: Deps,

@@ -1,0 +1,92 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add the `_lib` helpers and the `lich.yml` template": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319089
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970330044
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970625361
+      }
+    ],
+    "2. Add the `POST /api/revive` route": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319162
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970631866
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970855206
+      }
+    ],
+    "3. Add the `actions/lich-check` composite action": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319213
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970330566
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970625934
+      }
+    ],
+    "4. Write the revive end-to-end test": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319273
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970861408
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795971283776
+      }
+    ],
+    "5. Write the action end-to-end test": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319320
+      },
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970861943
+      }
+    ],
+    "6. Final check": [
+      {
+        "executionId": "25b2ef1c-1764-4500-92ea-35a1b68225c6",
+        "chatSessionId": "sess_a557d2b4-70c3-4926-896e-fac87f4f474a",
+        "timestamp": 1795970319381
+      }
+    ]
+  }
+}
