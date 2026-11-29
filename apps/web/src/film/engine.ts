@@ -44,11 +44,12 @@ const SNAP_SPEED = 3.5;
 const SNAP_CUBE = 2.4;
 const SNAP_SQUARE = 1.4;
 // Skin films: the first pass opens the whole body behind the line; once the
-// line has gone, the skin closes back from the head down at this rate in UV
-// per second. Later passes only glance through the skin.
+// line has gone, the skin closes back from the head down. The close time is
+// --dur-film-skin-close; the rate in UV per second comes from it, so the
+// beam's whole length and its tail margin have run out when the time is up.
+// Later passes only glance through the skin.
 const FIRST_BEAM = 1;
 const FIRST_BEAM_LENGTH = 1.2;
-const SKIN_CLOSE_RATE = 0.25;
 const LATER_BEAM = 0.5;
 const LATER_BEAM_LENGTH = 0.16;
 // The beam's wake runs this far past the film's foot before the line turns off.
@@ -135,6 +136,8 @@ export class Engine {
   private readonly scanCycle: number;
   private readonly scanSweep: number;
   private readonly skinClose: number;
+  /** UV per second at which the skin closes after the first sweep. */
+  private readonly skinCloseRate: number;
   private frame = 0;
 
   private constructor(renderer: THREE.WebGLRenderer) {
@@ -172,6 +175,7 @@ export class Engine {
     this.scanCycle = sec("--dur-film-scan-cycle");
     this.scanSweep = sec("--dur-film-scan-sweep");
     this.skinClose = sec("--dur-film-skin-close");
+    this.skinCloseRate = (FIRST_BEAM_LENGTH + TAIL_MARGIN) / this.skinClose;
     document.addEventListener("visibilitychange", this.onVisibility);
   }
 
@@ -301,7 +305,7 @@ export class Engine {
         st.beam = FIRST_BEAM;
         st.beamLength = FIRST_BEAM_LENGTH;
         if (t > this.scanSweep) {
-          st.scan = -(t - this.scanSweep) * SKIN_CLOSE_RATE;
+          st.scan = -(t - this.scanSweep) * this.skinCloseRate;
           st.scanOn = st.scan > -st.beamLength - TAIL_MARGIN ? 1 : 0;
           return;
         }

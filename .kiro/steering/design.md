@@ -534,7 +534,7 @@ Which CSS motion uses which tokens:
 | `--dur-veil-out` | `300ms` | Veil: the new light comes up (every Room but the morgue) |
 | `--dur-film-scan-cycle` | `7500ms` | Film_Engine: one auto scan cycle |
 | `--dur-film-scan-sweep` | `3400ms` | Film_Engine: the scan line sweeps the film |
-| `--dur-film-skin-close` | `5200ms` | Film_Engine: after the first sweep the skin closes over the bones |
+| `--dur-film-skin-close` | `1000ms` | Film_Engine: after the first sweep the skin closes over the bones |
 
 Named constants in the shell files:
 

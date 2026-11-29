@@ -618,7 +618,7 @@
   --dur-veil-out: 300ms;
   --dur-film-scan-cycle: 7500ms;
   --dur-film-scan-sweep: 3400ms;
-  --dur-film-skin-close: 5200ms;
+  --dur-film-skin-close: 1000ms;
 
   /* GSAP eases */
   --ease-js-page-leave: power3.in;
