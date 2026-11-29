@@ -2,10 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "cd ../.. && npm ci",
+  "buildCommand": "cd ../.. && npm run build --workspace @lich/core && npm run build --workspace @lich/scanner && npm run build --workspace @lich/web",
   "functions": {
     "api/**/*.ts": {
       "installCommand": "cd ../.. && npm ci"
-    }
+    },
+    "api/scan.ts": { "maxDuration": 300 },
+    "api/scan-public.ts": { "maxDuration": 300 }
   },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }

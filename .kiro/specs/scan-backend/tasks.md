@@ -20,14 +20,14 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
 
 ## Tasks
 
-- [ ] 1. Config, deployment and GitHub helpers
-  - [ ] 1.1 Read the two new variables
+- [x] 1. Config, deployment and GitHub helpers
+  - [x] 1.1 Read the two new variables
     - Owns apps/web/api/_lib/env.ts and apps/web/.env.example
     - Add to `Env`: `afterlifeRepo?: string` (from `AFTERLIFE_REPO`, "owner/repo") and `scanToken?: string` (from `GITHUB_SCAN_TOKEN`)
     - `readEnv` sets each field only when the variable is a non-empty string, and never throws for them, so sign-in keeps working without them. It does not check the owner/repo shape
     - `.env.example` gains `AFTERLIFE_REPO=` and `GITHUB_SCAN_TOKEN=`, each under a one-line comment (for example "The afterlife repo as owner/repo." and "Optional token for public scans to read GitHub repo data.")
     - _Requirements: 1.2_
-  - [ ] 1.2 Add the scanner dependency and Vercel settings
+  - [x] 1.2 Add the scanner dependency and Vercel settings
     - Owns apps/web/package.json, apps/web/vercel.json and the root package-lock.json
     - package.json: add only `"@lich/scanner": "0.0.0"` to `dependencies`, in alphabetical order after `@lich/core`. Change no script
     - Run `npm install` from the repo root so the lockfile records the dependency
@@ -35,26 +35,26 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Under `functions`, keep the `api/**/*.ts` key as it is and add `"api/scan.ts": { "maxDuration": 300 }` and `"api/scan-public.ts": { "maxDuration": 300 }`
     - Leave `framework`, `installCommand` and `rewrites` unchanged
     - _Requirements: 6.1, 6.2, 6.3_
-  - [ ] 1.3 Add `githubGetRaw`
+  - [x] 1.3 Add `githubGetRaw`
     - Owns apps/web/api/_lib/github.ts
     - `export async function githubGetRaw(deps: Deps, path: string, token: string): Promise<string | undefined>`
     - Sends `GET https://api.github.com${path}` with `githubHeaders(token)`, then sets `Accept` to `application/vnd.github.raw+json`
     - Returns the body text on 2xx, `undefined` on 404, and throws `GitHubError(status)` on any other status. A thrown fetch error passes up unchanged
     - Existing exports stay as they are
     - _Requirements: 2.8_
-  - [ ] 1.4 Add `repoInstallationToken`
+  - [x] 1.4 Add `repoInstallationToken`
     - Owns apps/web/api/_lib/github-app.ts
     - `export async function repoInstallationToken(deps: Deps, env: Env, owner: string, repo: string): Promise<string>`
     - Step 1: `githubGet(deps, "/repos/{owner}/{repo}/installation", appJwt(env, deps.now()))`, with both names through `encodeURIComponent`. The answer must have a positive safe integer `id`, or it throws `GitHubError(200)`. A 404 reaches the caller as `GitHubError(404)`
     - Step 2: return `installationToken(deps, env, id)`
     - Uses only the existing `githubGet`, `appJwt` and `installationToken`, so it does not wait for 1.3. Existing exports stay as they are
     - _Requirements: 2.7, 4.1_
-  - [ ] 1.5 Check and push
+  - [x] 1.5 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add scan config and GitHub raw file helpers", and push
 
 - [ ] 2. Shared afterlife reader and scan runner
-  - [ ] 2.1 Write the afterlife reader
+  - [~] 2.1 Write the afterlife reader
     - Owns apps/web/api/_lib/afterlife.ts
     - `afterlifeRepo(env)` returns `{ owner, repo }` from `env.afterlifeRepo`. A missing value or one that is not exactly two non-empty parts split by `/` throws `ConfigError("AFTERLIFE_REPO must be owner/repo")`
     - `export class CatalogueError extends Error` with name `"CatalogueError"`
@@ -62,7 +62,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - `revivalLookup(deps, env): Promise<RevivalLookup>` (type from `@lich/scanner`): reads `catalogueIndexPath()` from `@lich/core` once and checks it with `validateCatalogueIndex`. Builds a `Map` from `original` to `revival` for items with `alive: true`. Answers `{ exists: true, name: revival }` for names in the map and `{ exists: false }` otherwise
     - Any failure in `revivalLookup` (missing `AFTERLIFE_REPO`, GitHub error, thrown fetch, missing index, failed check, bad JSON) gives a lookup that always answers `{ exists: false }`. It never throws
     - _Requirements: 4.1, 5.1, 5.2_
-  - [ ] 2.2 Write the scan runner
+  - [~] 2.2 Write the scan runner
     - Owns apps/web/api/_lib/scan-run.ts
     - Exports `LOCKFILE_NEXT_STEP = "commit a package-lock.json; yarn and pnpm lockfiles are not supported yet"`
     - Exports `SERVER_ERROR` (`"The server is not set up correctly."`, `"Try again later."`), `GITHUB_FAILED` (`"GitHub did not answer as expected."`, `"Try again in a few minutes."`), and the name rules: `OWNER_RULE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/`, `REPO_RULE = /^[A-Za-z0-9._-]{1,100}$/` and `validRepoName(owner, repo)`, which also rejects a repo of `.` or `..`
@@ -70,12 +70,12 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Success: 200 with the scan result as JSON and `Cache-Control: no-store`, in a mutable `Headers` so the caller can append `Set-Cookie`
     - A thrown `Error` whose message starts with `"lockfile "` or `"package.json "` gives 422 with `{ error: message, nextStep: "Fix the file in the repo, then scan again." }`. Any other error is thrown again for the route's outer catch (500). A failed `validate: true` check therefore gives 500
     - _Requirements: 1.5, 1.6, 1.8, 2.11, 3.9, 5.1_
-  - [ ] 2.3 Check and push
+  - [~] 2.3 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add afterlife reader and shared scan runner", and push
 
 - [ ] 3. Catalogue route
-  - [ ] 3.1 Write `api/catalogue.ts`
+  - [~] 3.1 Write `api/catalogue.ts`
     - Owns apps/web/api/catalogue.ts
     - Exports `createCatalogue(deps)` and the wired default export. Never reads a session
     - Any method other than GET gives `methodNotAllowed("GET")`
@@ -86,12 +86,12 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Success: 200 with the JSON and `Cache-Control: public, s-maxage=300`
     - Any other error gives 500 with `SERVER_ERROR`
     - _Requirements: 1.1, 1.3, 1.7, 1.8, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
-  - [ ] 3.2 Check and push
+  - [~] 3.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the afterlife catalogue route", and push
 
 - [ ] 4. Signed-in scan route
-  - [ ] 4.1 Write `api/scan.ts`
+  - [~] 4.1 Write `api/scan.ts`
     - Owns apps/web/api/scan.ts
     - Exports `createScan(deps)` and the wired default export
     - Any method other than POST gives `methodNotAllowed("POST")`
@@ -105,12 +105,12 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Any other `GitHubError` or a `TypeError` gives 502 with `GITHUB_FAILED`. Any other error gives 500 with `SERVER_ERROR`
     - When `loaded.setCookie` is set, every answer after the session step appends it as `Set-Cookie`, as `repos.ts` does
     - _Requirements: 1.1, 1.3, 1.4, 1.7, 1.8, 2.1 to 2.12_
-  - [ ] 4.2 Check and push
+  - [~] 4.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the signed-in scan route", and push
 
 - [ ] 5. Public scan route
-  - [ ] 5.1 Write `api/scan-public.ts`
+  - [~] 5.1 Write `api/scan-public.ts`
     - Owns apps/web/api/scan-public.ts
     - Exports `createScanPublic(deps)` and the wired default export. The factory holds `const seen = new Map<string, number[]>()`
     - Any method other than POST gives `methodNotAllowed("POST")`
@@ -123,12 +123,12 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - `GET https://raw.githubusercontent.com/{owner}/{repo}/HEAD/package.json` the same way. 404 means no package.json text. Other failures give 502
     - `runScan` with `githubToken: env.scanToken` only when it is set. Any other error gives 500 with `SERVER_ERROR`
     - _Requirements: 1.1, 1.3, 1.4, 1.7, 1.8, 3.1 to 3.10_
-  - [ ] 5.2 Check and push
+  - [~] 5.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the public scan route with limits", and push
 
 - [ ] 6. End-to-end test and full checks
-  - [ ] 6.1 Write the end-to-end test
+  - [~] 6.1 Write the end-to-end test
     - Owns apps/web/test/scan-backend.test.ts. The root vitest config already includes it
     - Style of `apps/web/test/sign-in.test.ts`: real `Request` objects passed to each factory's `fetch`, with no network
     - `NOW = Date.parse("2026-11-28T00:00:00.000Z")`, the `now` in `packages/scanner/test/fixtures/responses.json`. Every factory gets `now: () => NOW`
@@ -144,7 +144,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Cases: catalogue gives 200, `Cache-Control: public, s-maxage=300` and a body equal to `INDEX`; with the index answering 404 it gives 200 and `{ formatVersion: 1, items: [] }`
     - Expected values are plain fixed values written in the test with `expect(...).toEqual(...)` or `toBe`. Never use Node comparison functions such as `util.isDeepStrictEqual`
     - _Requirements: 7.1 to 7.8_
-  - [ ] 6.2 Run the full checks and push
+  - [~] 6.2 Run the full checks and push
     - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root, once each
     - If a check fails, fix the route or test code (never the scanner fixtures or packages), then run the root checks a second and last time
     - Commit, for example "Add end-to-end test for the scan routes", and push
