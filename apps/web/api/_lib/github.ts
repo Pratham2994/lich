@@ -60,6 +60,27 @@ export async function githubGet<T>(
   return body as T;
 }
 
+/** Returns the file text, `undefined` when GitHub has no such file, and throws on any other status. */
+export async function githubGetRaw(
+  deps: Deps,
+  path: string,
+  token: string,
+): Promise<string | undefined> {
+  const headers = githubHeaders(token);
+  headers.set("Accept", "application/vnd.github.raw+json");
+  const response = await deps.fetch(`${API_ORIGIN}${path}`, {
+    method: "GET",
+    headers,
+  });
+  if (response.status === 404) {
+    return undefined;
+  }
+  if (!response.ok) {
+    throw new GitHubError(response.status);
+  }
+  return response.text();
+}
+
 function nextLink(link: string | null): string | undefined {
   if (link === null) {
     return undefined;

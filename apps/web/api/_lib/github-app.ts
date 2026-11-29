@@ -1,6 +1,6 @@
 import { createPrivateKey, createSign, type KeyObject } from "node:crypto";
 import { ConfigError, type Deps, type Env } from "./env.js";
-import { GitHubError, githubHeaders } from "./github.js";
+import { GitHubError, githubGet, githubHeaders } from "./github.js";
 
 const API_ORIGIN = "https://api.github.com";
 // GitHub rejects an app JWT whose expiry is more than 10 minutes after iat.
@@ -74,4 +74,26 @@ export async function installationToken(
     throw new GitHubError(response.status);
   }
   return token;
+}
+
+/** Finds the app installation on one repo and returns a token for it. A repo without the app gives GitHubError(404). */
+export async function repoInstallationToken(
+  deps: Deps,
+  env: Env,
+  owner: string,
+  repo: string,
+): Promise<string> {
+  const installation = await githubGet<unknown>(
+    deps,
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/installation`,
+    appJwt(env, deps.now()),
+  );
+  const id =
+    typeof installation === "object" && installation !== null
+      ? (installation as Record<string, unknown>).id
+      : undefined;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+    throw new GitHubError(200);
+  }
+  return installationToken(deps, env, id);
 }
