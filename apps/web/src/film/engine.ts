@@ -47,11 +47,8 @@ const SNAP_SQUARE = 1.4;
 // line has gone, the skin closes back from the head down. The close time is
 // --dur-film-skin-close; the rate in UV per second comes from it, so the
 // beam's whole length and its tail margin have run out when the time is up.
-// Later passes only glance through the skin.
 const FIRST_BEAM = 1;
 const FIRST_BEAM_LENGTH = 1.2;
-const LATER_BEAM = 0.5;
-const LATER_BEAM_LENGTH = 0.16;
 // The beam's wake runs this far past the film's foot before the line turns off.
 const TAIL_MARGIN = 0.02;
 
@@ -311,11 +308,11 @@ export class Engine {
         }
         p = t / this.scanSweep;
       } else {
-        const later = t - first;
-        st.pass = 1 + Math.floor(later / this.scanCycle);
-        st.beam = LATER_BEAM;
-        st.beamLength = LATER_BEAM_LENGTH;
-        p = (later % this.scanCycle) / this.scanSweep;
+        // One pass only: a beam that keeps sweeping reads as a loading screen and keeps the
+        // film drawing every frame. The Landing then rests on its annotated frame.
+        st.pass = 1;
+        st.scanOn = 0;
+        return;
       }
     } else {
       const t = sinceStart / 1000;

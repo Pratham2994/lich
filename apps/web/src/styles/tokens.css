@@ -876,6 +876,9 @@
   --dur-landing-tour-start: 900ms;
   --dur-landing-tour-step: 2600ms;
   --dur-landing-tour-settle: 700ms;
+  --dur-landing-turn-settle-after: 9000ms;
+  --dur-landing-turn-settle: 3500ms;
+  --dur-landing-rest-in: 1100ms;
   --dur-landing-tap-hold: 4200ms;
   --dur-landing-treat-circle: 400ms;
   --dur-landing-treat-kind: 400ms;

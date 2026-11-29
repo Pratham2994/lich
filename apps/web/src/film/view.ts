@@ -72,6 +72,13 @@ export type FilmOptions = {
   pose?: Partial<Pose>;
   turn?: { base: number; amp: number; speed: number };
   autoScan?: boolean;
+  /**
+   * Opt in to drawing only while something moves: the turn, a scan pass, a screen that says it
+   * is busy, or an invalidate. Without it a film draws every frame while on screen.
+   */
+  keepAlive?: () => boolean;
+  /** The turn eases to a stop: it starts settling `after` ms and is still `over` ms later. */
+  settleTurn?: { after: number; over: number };
   /** Each drawn frame: the fractures and the skull in CSS pixels, and the canvas size */
   onFrame?: (points: Record<string, ScreenPoint>, w: number, h: number) => void;
 };
@@ -299,13 +306,29 @@ export class FilmView implements Drawable {
       this.dirty--;
       return true;
     }
+    let moving = false;
     const turn = this.opts.turn;
     if (turn && this.state.turn) {
-      const t = (now - this.startedAt) / 1000;
-      this.pose.rotY = turn.base + turn.amp * Math.sin(t * turn.speed);
+      const age = now - this.startedAt;
+      const settle = this.opts.settleTurn;
+      // The amplitude fades to nothing, so the turn slows and stops at its base angle.
+      const left = settle ? Math.min(1, Math.max(0, 1 - (age - settle.after) / settle.over)) : 1;
+      this.pose.rotY = turn.base + turn.amp * left * Math.sin((age / 1000) * turn.speed);
+      if (left === 0) this.state.turn = false;
+      moving = true;
     }
-    if (this.state.scanAuto) this.engine.advanceScan(this, now - this.startedAt, now);
-    return true;
+    if (this.state.scanAuto) {
+      this.engine.advanceScan(this, now - this.startedAt, now);
+      // A skin film scans once; a bone film keeps cycling.
+      moving ||= this.opts.skin ? this.state.scanOn > 0 || !this.state.beamFrom : true;
+    }
+    if (!this.opts.keepAlive) return true;
+    if (moving || this.opts.keepAlive()) return true;
+    if (this.dirty > 0) {
+      this.dirty--;
+      return true;
+    }
+    return false;
   }
 
   /** The follow box in UV, or null when it is off the film. */

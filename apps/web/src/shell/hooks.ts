@@ -113,9 +113,18 @@ export function useWait(active: boolean): Wait {
  * when `screenState` changes. preventScroll keeps the Page_Stage in charge of
  * scrolling. Give the returned ref to the `h1`, which needs tabIndex={-1}.
  */
+// The first screen of a visit keeps focus at the top of the document, so the first Tab reaches
+// "Skip to the screen" and the side panel. Each later screen moves focus to its heading, so a
+// screen reader announces where the move went.
+let firstScreen = true;
+
 export function useScreenHeading(screenState?: unknown): RefObject<HTMLHeadingElement | null> {
   const heading = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
+    if (firstScreen) {
+      firstScreen = false;
+      return;
+    }
     heading.current?.focus({ preventScroll: true });
   }, [screenState]);
   return heading;

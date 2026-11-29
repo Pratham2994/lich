@@ -20,8 +20,9 @@ import "./hero.css";
 
 // X's framing by the film's own size.
 const FRAME_LANDSCAPE: Frame = { cx: 0.8, cy: 0.53, h: 1.0, wMax: 0.4 };
-const FRAME_PHONE_SHORT: Frame = { cx: 0.5, cy: 0.24, h: 0.42, wMax: 0.9 };
-const FRAME_PHONE: Frame = { cx: 0.5, cy: 0.26, h: 0.46, wMax: 0.9 };
+// On a phone the canvas is only the band above the copy, so the Skeleton fills it.
+const FRAME_PHONE_SHORT: Frame = { cx: 0.5, cy: 0.52, h: 0.9, wMax: 0.9 };
+const FRAME_PHONE: Frame = { cx: 0.5, cy: 0.52, h: 0.92, wMax: 0.9 };
 const FRAME_TALL: Frame = { cx: 0.5, cy: 0.3, h: 0.52, wMax: 0.9 };
 const FRAME_WIDE: Frame = { cx: 0.71, cy: 0.53, h: 1.04, wMax: 0.56 };
 const LANDSCAPE_MAX_H = 500;
@@ -105,6 +106,11 @@ function place(map: Record<string, HTMLElement | null>, points: Record<string, S
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+/** When the touch tour's one round of stops ends. */
+function tourEnd(t: { start: number }, stops: number): number {
+  return t.start === 0 ? Infinity : t.start + stops * ms("--dur-landing-tour-step") + ms("--dur-landing-tour-settle");
+}
+
 export function Hero({ scanHref }: { scanHref: string }) {
   const reduced = useReducedMotion();
   // With no mouse, the lens tours the fractures and the skull on its own.
@@ -125,7 +131,11 @@ export function Hero({ scanHref }: { scanHref: string }) {
   const lens = useRef({ x: OFF, y: OFF, on: 0, yaw: 0, pitch: 0, blinked: false });
   const tour = useRef({ start: 0, step: -1, manualUntil: 0, tx: 0, ty: 0 });
   // The first pass drops the jaw once; a touch on the film ends the idle look.
-  const opening = useRef({ gasped: false, touched: false });
+  const opening = useRef({ gasped: false, touched: false, rested: false });
+  // performance.now() until which the film keeps drawing; anything easing pushes it on.
+  const alive = useRef(0);
+  // After its one scan the film rests on the annotated frame: bones through the skin, circles on.
+  const [rested, setRested] = useState(false);
 
   const findings = deadPackages();
   const tourStops = [...findings.map((f) => f.id), "skull"];
@@ -144,7 +154,9 @@ export function Hero({ scanHref }: { scanHref: string }) {
       skin: true,
       frame,
       turn: TURN,
+      settleTurn: { after: ms("--dur-landing-turn-settle-after"), over: ms("--dur-landing-turn-settle") },
       autoScan: true,
+      keepAlive: () => performance.now() < alive.current,
       onFrame: (points, w, h) => {
         place(marks.current, points);
         const v = viewRef.current;
@@ -164,8 +176,9 @@ export function Hero({ scanHref }: { scanHref: string }) {
           const T = tour.current;
           if (!T.start) T.start = now + ms("--dur-landing-tour-start");
           if (now > T.manualUntil && now > T.start) {
-            const step = Math.floor((now - T.start) / ms("--dur-landing-tour-step"));
-            const id = tourStops[step % tourStops.length] ?? "skull";
+            // One round of the stops, then it stays on the last one, so a phone stops drawing.
+            const step = Math.min(Math.floor((now - T.start) / ms("--dur-landing-tour-step")), tourStops.length - 1);
+            const id = tourStops[step] ?? "skull";
             const p = points[id];
             if (p) {
               if (step !== T.step) {
@@ -277,6 +290,25 @@ export function Hero({ scanHref }: { scanHref: string }) {
         const hn = hint.current;
         const a = points["url-regex"];
         if (hn && a) hn.style.transform = `translate3d(${(a.x + HINT_DX).toFixed(1)}px, ${(a.y + HINT_DY).toFixed(1)}px, 0)`;
+
+        // The scan done, the film rests on its annotated frame.
+        const passDone = st.beamFrom > 0 && now - st.beamFrom > ms("--dur-film-scan-sweep") + ms("--dur-film-skin-close");
+        if (passDone && !O.rested) {
+          O.rested = true;
+          setRested(true);
+          run(() => void gsap.to(st, { boneUnderSkin: 1, duration: ms("--dur-landing-rest-in") / 1000, ease: "power2.out" }));
+          alive.current = Math.max(alive.current, now + ms("--dur-landing-rest-in") + 200);
+        }
+        // Keep drawing while anything still eases, while the opening and its idle look run, and
+        // during one tour round on touch.
+        const easing =
+          Math.abs(P.x - L.x) + Math.abs(P.y - L.y) > 0.5 ||
+          Math.abs(wantOn - L.on) > 0.01 ||
+          Math.abs(yaw - L.yaw) > 0.002 ||
+          Math.abs(pitch - L.pitch) > 0.002;
+        const looking = st.beamFrom === 0 || now - st.beamFrom < ms("--dur-landing-look-until") + ms("--dur-landing-idle-blink");
+        const touring = touch && now < tourEnd(tour.current, tourStops.length);
+        if (easing || looking || touring || now - P.moved < 600) alive.current = Math.max(alive.current, now + 120);
       },
     }),
     [reduced, touch],
@@ -316,10 +348,14 @@ export function Hero({ scanHref }: { scanHref: string }) {
     T.start = T.manualUntil;
     T.step = -1;
     ptr.current.moved = now;
+    alive.current = Math.max(alive.current, T.manualUntil + 600);
+    viewRef.current?.invalidate();
   };
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "touch" || touch || !film.current) return;
+    alive.current = Math.max(alive.current, performance.now() + 600);
+    viewRef.current?.invalidate();
     const r = film.current.getBoundingClientRect();
     const z = rootZoom();
     const P = ptr.current;
@@ -335,7 +371,9 @@ export function Hero({ scanHref }: { scanHref: string }) {
     if (!touch) ptr.current.over = false;
   };
 
-  const filmClass = ["film", "hero-film", reduced && "is-still", touch && "is-touch"].filter(Boolean).join(" ");
+  const filmClass = ["film", "hero-film", reduced && "is-still", rested && !reduced && "is-rested", touch && "is-touch"]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <section className="hero" ref={root} aria-labelledby="hero-h">
@@ -397,14 +435,17 @@ export function Hero({ scanHref }: { scanHref: string }) {
                 Remove it, replace it, or revive it and prove the fixed copy answers every call your code makes.
               </span>
             </p>
-            <div className="hero-actions">
-              <a className="btn btn-primary btn-big" href={scanHref}>
-                <GithubMark />
-                Scan a repo with GitHub
-              </a>
-            </div>
             <PublicScan />
-            <p className="hero-note">Nothing in your repo changes until you merge the pull request.</p>
+            <p className="hero-way">No account. Public repos only. Lich shows what to change.</p>
+            <div className="hero-actions">
+              <a className="btn btn-ghost" href={scanHref}>
+                <GithubMark />
+                Sign in with GitHub
+              </a>
+              <p className="hero-way">
+                Private repos too. Lich opens each fix as a pull request; nothing changes until you merge it.
+              </p>
+            </div>
           </div>
         </div>
       </div>

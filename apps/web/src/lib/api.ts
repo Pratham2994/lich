@@ -807,8 +807,9 @@ export function evictSession(): void {
 
 // The functions the screens call.
 
+// The real date everywhere, except on the sample site, which keeps the sample's own day.
 export function today(): string {
-  return TODAY;
+  return isSampleSite ? TODAY : todayText();
 }
 
 /** True on a build made with VITE_SAMPLE_SITE=1, which has no API behind it. */
