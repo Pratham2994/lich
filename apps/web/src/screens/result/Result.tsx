@@ -19,6 +19,8 @@ import { Lightbox } from "./Lightbox";
 import { playArrival } from "./timeline";
 import "./result.css";
 
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
 // 3.6 Scan result: the lightbox board. The film on the left, slowly turning
 // with each fracture circled and lettered; the radiologist's report clipped
 // beside it on the right, one entry per dead package.
@@ -83,7 +85,8 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
 
-  // X's copy names one or three fractures; the sample has no repo with two.
+  // The count in words up to ten, as X writes it, and in digits above that.
+  const count = n <= 10 ? COUNT_WORDS[n] ?? formatNumber(n) : formatNumber(n);
   useGuide(
     loading
       ? wait === "long" && repo.packages > 0
@@ -91,7 +94,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         : "Developing the film."
       : first === undefined
         ? "Clean film. Nothing to set."
-        : `${formatNumber(repo.packages)} bones. ${n === 1 ? "One" : "Three"} broken. Start with ${first.letter}.`,
+        : `${formatNumber(repo.packages)} bones. ${count} broken. Start with ${first.letter}.`,
     loading ? "loading" : first === undefined ? "success" : "idle",
     "bl",
   );
@@ -188,7 +191,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                   ? "Clean film."
                   : n === 1
                     ? "One fracture."
-                    : "Three fractures."}
+                    : `${count} fractures.`}
             </h1>
           </div>
           <div className="sheet-scan">

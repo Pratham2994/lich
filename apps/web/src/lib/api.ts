@@ -693,13 +693,55 @@ function evict(key: string): void {
 
 export const scanKey = (owner: string, name: string): string => `scan:${owner}/${name}`;
 
+// A real scan takes about 10 s and counts against the public scan limit, so the
+// result is kept in sessionStorage for this tab. A reload, or a link opened in
+// the same tab, then reuses it instead of scanning again.
+const KEPT_SCAN_MS = 30 * 60 * 1000;
+const keptKey = (owner: string, name: string): string => `lich:${scanKey(owner, name)}`;
+
+function keptScan(owner: string, name: string): ScanResult | undefined {
+  try {
+    const raw = sessionStorage.getItem(keptKey(owner, name));
+    if (raw === null) return undefined;
+    const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
+    if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
+    return kept.result;
+  } catch {
+    return undefined;
+  }
+}
+
+function keepScan(owner: string, name: string, result: ScanResult): void {
+  try {
+    sessionStorage.setItem(keptKey(owner, name), JSON.stringify({ savedAt: Date.now(), result }));
+  } catch {
+    // Storage full or blocked: the scan still works, it is just not kept.
+  }
+}
+
+function dropKeptScans(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("lich:scan:")) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Nothing kept to drop.
+  }
+}
+
 /** Drops one scan, so a scan started on purpose asks the server again. */
 export function evictScan(owner: string, name: string): void {
+  try {
+    sessionStorage.removeItem(keptKey(owner, name));
+  } catch {
+    // Nothing kept to drop.
+  }
   evict(scanKey(owner, name));
 }
 
 /** Drops the user, the repos and every scan. */
 export function evictSession(): void {
+  dropKeptScans();
   for (const key of [...promises.keys()]) {
     if (key === "user" || key === "repos" || key.startsWith("scan:")) evict(key);
   }
@@ -977,13 +1019,16 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
   return cached(scanKey(owner, name), async () => {
     const user = await currentUser();
     try {
+      const kept = keptScan(owner, name);
       const result =
-        user && !user.sample
+        kept ??
+        (user && !user.sample
           ? await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }))
           : await call<ScanResult>(
               "/api/scan-public",
               jsonPost({ url: `https://github.com/${owner}/${name}` }),
-            );
+            ));
+      if (kept === undefined) keepScan(owner, name, result);
       // A catalogue that cannot be read leaves the revival fields null.
       const details = result.dead.some((d) => d.revival?.exists)
         ? await catalogue().then(
