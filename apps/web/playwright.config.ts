@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: "e2e/flows",
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // Each flow walks several screens with WebGL scenes on a shared CI runner, which runs past the default 30 s.
+  timeout: 60_000,
   // The films render on software WebGL, and parallel workers slow the scan past its wait.
   workers: 1,
   reporter: "list",
