@@ -39,6 +39,12 @@ export type Skeleton = {
   /** Meshes tagged with `userData.pkg`, for hover and picking */
   tagged: THREE.Mesh[];
   arms: THREE.Object3D[];
+  /** The bones a real scan's findings are placed on, by what each finding is */
+  spine: THREE.Object3D[];
+  ribs: THREE.Object3D[];
+  legs: THREE.Object3D[];
+  /** Ids placed by `placeFindings`, so the next scan can take them off */
+  placed: string[];
   /** Bounds without the forearms and hands, which every framing rule uses */
   box: THREE.Box3;
   /** The skull's resting tilt, which a pose adds to */
@@ -356,7 +362,7 @@ function buildShoulders(mats: Materials, arms: THREE.Object3D[]) {
   return shoulders;
 }
 
-function buildPelvis(pelvisY: number, mats: Materials) {
+function buildPelvis(pelvisY: number, mats: Materials, thighs: THREE.Object3D[]) {
   const pelvis = new THREE.Group();
   for (const side of [-1, 1]) {
     const wing = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mats.flat);
@@ -368,6 +374,7 @@ function buildPelvis(pelvisY: number, mats: Materials) {
     socket.rotation.y = side * 0.4;
     const thigh = longBone(v3(side * 1.2, pelvisY - 0.75, 0.15), v3(side * 1.45, pelvisY - 2.6, 0.25), 0.13, 0.26, mats.long);
     pelvis.add(wing, socket, thigh);
+    thighs.push(thigh);
   }
   const sacrum = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 18, 1, true), mats.vertebra);
   sacrum.rotation.x = Math.PI;
@@ -430,6 +437,9 @@ export function buildSkeleton(
   const fractureAt: Record<string, number> = {};
   const tagged: THREE.Mesh[] = [];
   const arms: THREE.Object3D[] = [];
+  const spine: THREE.Object3D[] = [];
+  const ribs: THREE.Object3D[] = [];
+  const legs: THREE.Object3D[] = [];
 
   const skullBaseX = 0.08;
   const { skull, jaw } = buildSkull(layout.skullY, mats, skullBaseX);
@@ -443,6 +453,7 @@ export function buildSkeleton(
     group.add(g);
     tag(g, name, tagged);
     order.splice(1, 0, g);
+    spine.push(g);
   });
 
   const shoulders = buildShoulders(mats, arms);
@@ -469,6 +480,7 @@ export function buildSkeleton(
         group.add(g);
         tag(g, pkg.name, tagged);
         order.push(g);
+        spine.push(g);
       }
     }
     for (const child of pkg.children) {
@@ -478,6 +490,7 @@ export function buildSkeleton(
       const { g, fracture } = rib(ribCurve(ribSlot, side), ribSlot >= 10 ? 0.05 : 0.058, mats, child, broken);
       group.add(g);
       tag(g, child, tagged);
+      ribs.push(g);
       if (fracture) {
         fractures[child] = fracture;
         fractureAt[child] = order.length;
@@ -502,9 +515,10 @@ export function buildSkeleton(
     group.add(g);
     tag(g, name, tagged);
     order.push(g);
+    spine.push(g);
   });
 
-  const pelvis = buildPelvis(layout.pelvisY, mats);
+  const pelvis = buildPelvis(layout.pelvisY, mats, legs);
   group.add(pelvis);
   order.push(pelvis);
 
@@ -529,7 +543,71 @@ export function buildSkeleton(
     fractureAt,
     tagged,
     arms,
+    spine,
+    ribs,
+    legs,
+    placed: [],
     box,
     skullBaseX,
   };
+}
+
+/** Where a real finding sits on the film, by what it is to the project. */
+export type FindingPlace = { id: string; place: "spine" | "rib" | "arm" | "leg" };
+
+const POOL: Record<FindingPlace["place"], keyof Pick<Skeleton, "spine" | "ribs" | "arms" | "legs">> = {
+  spine: "spine",
+  rib: "ribs",
+  arm: "arms",
+  leg: "legs",
+};
+
+/**
+ * Anchors each finding of a real scan on a bone of its kind, so its pencil ring lands on the
+ * film: direct dependencies on the spine, their children on the ribs, development-only packages
+ * on the arms, deeper packages on the legs. A finding the sample already breaks keeps its break.
+ * Several findings on one bone spread along it. The last scan's anchors come off first, since
+ * the Skeleton is shared by every screen.
+ */
+export function placeFindings(s: Skeleton, findings: readonly FindingPlace[]): void {
+  for (const id of s.placed) {
+    const f = s.fractures[id];
+    f?.anchor.parent?.remove(f.anchor);
+    delete s.fractures[id];
+    delete s.fractureAt[id];
+  }
+  s.placed = [];
+  s.group.updateMatrixWorld(true);
+
+  const byBone = new Map<THREE.Object3D, string[]>();
+  const used: Record<FindingPlace["place"], number> = { spine: 0, rib: 0, arm: 0, leg: 0 };
+  for (const f of findings) {
+    if (s.fractures[f.id]) continue;
+    const pool = s[POOL[f.place]];
+    if (pool.length === 0) continue;
+    // Spread through the pool: every other bone first, so neighbours do not stack up.
+    const n = used[f.place]++;
+    const step = pool.length > 4 ? 2 : 1;
+    const bone = pool[(n * step + Math.floor((n * step) / pool.length)) % pool.length];
+    if (!bone) continue;
+    byBone.set(bone, [...(byBone.get(bone) ?? []), f.id]);
+  }
+
+  const box = new THREE.Box3();
+  const point = new THREE.Vector3();
+  for (const [bone, ids] of byBone) {
+    box.setFromObject(bone);
+    ids.forEach((id, k) => {
+      // Down the bone's length, top to bottom, for each finding on it.
+      const t = (k + 1) / (ids.length + 1);
+      point.set((box.min.x + box.max.x) / 2, box.max.y - t * (box.max.y - box.min.y), box.max.z);
+      const anchor = new THREE.Object3D();
+      anchor.position.copy(bone.worldToLocal(point.clone()));
+      bone.add(anchor);
+      s.fractures[id] = { id, anchor, apply: () => undefined };
+      const at = s.order.indexOf(bone);
+      s.fractureAt[id] = at >= 0 ? at : s.order.length - 1;
+      s.placed.push(id);
+    });
+  }
 }

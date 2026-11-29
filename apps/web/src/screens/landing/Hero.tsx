@@ -417,7 +417,7 @@ export function Hero({ scanHref }: { scanHref: string }) {
             R
           </span>
           <span className="edge edge-side" aria-hidden="true">
-            Skull: project. Spine: direct deps. Ribs: their children.
+            Skull: project. Spine: direct deps. Ribs: their children. Legs: deeper. Arms: dev only.
           </span>
           <div className="hero-copy">
             <h1 className="headline" id="hero-h" tabIndex={-1} ref={heading}>
