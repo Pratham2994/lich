@@ -695,10 +695,9 @@ Which CSS motion uses which tokens:
 | `--dur-page-enter-drawer` | `500ms` | Morgue: the drawer wall slides in |
 | `--dur-page-enter-drawer-delay` | `120ms` | Morgue: delay before the drawer wall enters when the last page was a film |
 | `--dur-page-enter-fade` | `300ms` | Room change: the new page fades in |
-| `--dur-page-enter-fade-delay` | `200ms` | Room change: delay before the new page fades in |
-| `--dur-veil-blink-in` | `140ms` | Veil, radiology, lobby and archive: lights go out |
-| `--dur-veil-blink-dip` | `50ms` | Veil, radiology, lobby and archive: first blink |
-| `--dur-veil-blink-back` | `40ms` | Veil, radiology, lobby and archive: second blink |
+| `--dur-veil-blink-in` | `140ms` | Veil, into radiology, lobby or archive from the morgue, darkroom or séance: lights go out |
+| `--dur-veil-blink-dip` | `50ms` | Veil, into radiology, lobby or archive from the morgue, darkroom or séance: first blink |
+| `--dur-veil-blink-back` | `40ms` | Veil, into radiology, lobby or archive from the morgue, darkroom or séance: second blink |
 | `--dur-veil-strike-in` | `100ms` | Veil, morgue: lights go out before the tube strikes |
 | `--dur-veil-strike-out` | `240ms` | Veil, morgue: the tube comes on |
 | `--dur-veil-dark-in` | `120ms` | Veil, darkroom and séance: lights go out |
@@ -706,14 +705,14 @@ Which CSS motion uses which tokens:
 | `--dur-veil-out` | `300ms` | Veil: the new light comes up (every Room but the morgue) |
 | `--dur-film-scan-cycle` | `7500ms` | Film_Engine: one auto scan cycle |
 | `--dur-film-scan-sweep` | `3400ms` | Film_Engine: the scan line sweeps the film |
-| `--dur-film-skin-close` | `5200ms` | Film_Engine: after the first sweep the skin closes over the bones |
+| `--dur-film-skin-close` | `1000ms` | Film_Engine: after the first sweep the skin closes over the bones |
 
 Named constants in the shell files:
 
 - `src/shell/Guide.tsx`: the note and the hand start writing at 0.18 s, while the hand is still rising. The writing time is `min(--dur-guide-write-max, --dur-guide-write-base + characters × --dur-guide-write-per-char)`. The step count is `max(8, round(0.9 × characters))`, built as `steps(n)`; 8 and 0.9 are named constants. The hand rises 26 px and bobs 3 px; the loading tap moves 5 px and turns 3°.
 - `src/shell/LiftPanel.tsx`: each step lasts `min(--dur-lift-step-max, --dur-lift-tick-total / steps)`.
 - `src/shell/PageStage.tsx`: the leaving film dips 14 px, then drops by 0.9 of the window height; into the morgue the leaving page moves left by 0.35 of the window width; a new film rises from `min(220 px, 0.24 × window height)`; the morgue drawer wall comes from `min(140 px, 0.1 × window width)`. Every transition ends within 700 ms.
-- `src/shell/veil.ts`: radiology, lobby and archive blink at 0.24 s and 0.3 s and the light comes up at 0.36 s. The morgue tube flickers at 0.17 s, 0.22 s, 0.3 s and 0.34 s and comes on at 0.4 s. The darkroom safelight starts at 0.16 s and comes up at 0.36 s. The séance match strikes at 0.2 s, the candles catch at 0.26 s and 0.31 s, and the light comes up at 0.36 s. Tweens with no ease token (the blink dip and back) use GSAP's default.
+- `src/shell/veil.ts`: no veil plays between radiology, lobby and archive, which share one light; `lightChanges(from, to)` decides. Every other Room change plays its veil, scaled so the darkest step is 0.6 opacity, never a blackout. On a Room change the new page fades in from 0 ms while the old page holds, then fades over the end of that fade, so a page is always on screen. Coming back into radiology, lobby or archive, the lights blink at 0.24 s and 0.3 s and the light comes up at 0.36 s. The morgue tube flickers at 0.17 s, 0.22 s, 0.3 s and 0.34 s and comes on at 0.4 s. The darkroom safelight starts at 0.16 s and comes up at 0.36 s. The séance match strikes at 0.2 s, the candles catch at 0.26 s and 0.31 s, and the light comes up at 0.36 s. Tweens with no ease token (the blink dip and back) use GSAP's default.
 - `src/film/engine.ts`: the skin film's first sweep starts when the landing sets the beam; the skin then closes for `--dur-film-skin-close`; later passes run every `--dur-film-scan-cycle` and sweep for `--dur-film-scan-sweep` in 30 snapped steps. Lens and turn speeds are scene data, not tokens.
 
 #### GSAP eases

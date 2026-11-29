@@ -44,6 +44,19 @@ const CANDLES: readonly (readonly [number, number])[] = [
 /** The new Room's light comes up from here, in every Room but the morgue. */
 const LIGHT_UP_AT = 0.36;
 
+/** The veil is a light change, not a blackout: it never gets darker than this. */
+const VEIL_MAX = 0.6;
+/** Scales X's opacities so that the darkest step, DARK, becomes VEIL_MAX. */
+const level = (x: number): number => (x * VEIL_MAX) / DARK;
+
+/** These Rooms share one light, so a change between them plays no veil. */
+const SHARED_LIGHT: readonly Room[] = ["radiology", "lobby", "archive"];
+
+/** True when the light differs between the two Rooms, so the veil should play. */
+export function lightChanges(from: Room, to: Room): boolean {
+  return !(SHARED_LIGHT.includes(from) && SHARED_LIGHT.includes(to));
+}
+
 // GSAP cannot tween towards var(--x), so the two colours the veil changes to
 // are read from their tokens when the light plays.
 function token(name: string): string {
@@ -62,29 +75,29 @@ export function roomLight(veil: HTMLElement, room: Room): gsap.core.Timeline {
   tl.set(veil, { display: "block", opacity: 0, pointerEvents: "none", clearProps: "backgroundColor" });
 
   if (room === "morgue") {
-    tl.to(veil, { opacity: DARK, duration: sec("--dur-veil-strike-in"), ease: ease("--ease-js-veil-in") });
-    for (const [at, opacity] of TUBE_FLICKERS) tl.set(veil, { opacity }, at);
+    tl.to(veil, { opacity: level(DARK), duration: sec("--dur-veil-strike-in"), ease: ease("--ease-js-veil-in") });
+    for (const [at, opacity] of TUBE_FLICKERS) tl.set(veil, { opacity: level(opacity) }, at);
     tl.to(veil, { opacity: 0, duration: sec("--dur-veil-strike-out"), ease: ease("--ease-js-veil-out") }, TUBE_ON_AT);
   } else if (room === "darkroom") {
     const safelight = sec("--dur-veil-safelight");
-    tl.to(veil, { opacity: DARK, duration: sec("--dur-veil-dark-in"), ease: ease("--ease-js-veil-in") })
+    tl.to(veil, { opacity: level(DARK), duration: sec("--dur-veil-dark-in"), ease: ease("--ease-js-veil-in") })
       .to(
         veil,
         { backgroundColor: token("--veil-darkroom-safelight"), duration: safelight, ease: ease("--ease-js-veil-safelight") },
         SAFELIGHT_AT,
       )
-      .to(veil, { opacity: SAFELIGHT, duration: safelight, ease: ease("--ease-js-veil-settle") }, SAFELIGHT_AT)
+      .to(veil, { opacity: level(SAFELIGHT), duration: safelight, ease: ease("--ease-js-veil-settle") }, SAFELIGHT_AT)
       .to(veil, { opacity: 0, duration: sec("--dur-veil-out"), ease: ease("--ease-js-veil-out") }, LIGHT_UP_AT);
   } else if (room === "seance") {
-    tl.to(veil, { opacity: DARK, duration: sec("--dur-veil-dark-in"), ease: ease("--ease-js-veil-in") });
+    tl.to(veil, { opacity: level(DARK), duration: sec("--dur-veil-dark-in"), ease: ease("--ease-js-veil-in") });
     tl.set(veil, { backgroundColor: token("--veil-seance-candle") }, MATCH_AT);
-    for (const [at, opacity] of CANDLES) tl.set(veil, { opacity }, at);
+    for (const [at, opacity] of CANDLES) tl.set(veil, { opacity: level(opacity) }, at);
     tl.to(veil, { opacity: 0, duration: sec("--dur-veil-out"), ease: ease("--ease-js-veil-out") }, LIGHT_UP_AT);
   } else {
     // The two blinks have no ease token: X leaves them on GSAP's default.
-    tl.to(veil, { opacity: BLINK_DARK, duration: sec("--dur-veil-blink-in"), ease: ease("--ease-js-veil-in") })
-      .to(veil, { opacity: BLINK_DIP, duration: sec("--dur-veil-blink-dip") }, BLINK_DIP_AT)
-      .to(veil, { opacity: BLINK_BACK, duration: sec("--dur-veil-blink-back") }, BLINK_BACK_AT)
+    tl.to(veil, { opacity: level(BLINK_DARK), duration: sec("--dur-veil-blink-in"), ease: ease("--ease-js-veil-in") })
+      .to(veil, { opacity: level(BLINK_DIP), duration: sec("--dur-veil-blink-dip") }, BLINK_DIP_AT)
+      .to(veil, { opacity: level(BLINK_BACK), duration: sec("--dur-veil-blink-back") }, BLINK_BACK_AT)
       .to(veil, { opacity: 0, duration: sec("--dur-veil-out"), ease: ease("--ease-js-veil-out") }, LIGHT_UP_AT);
   }
   return tl;

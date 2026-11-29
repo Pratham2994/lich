@@ -5,13 +5,14 @@ import { useRoute, type Room, type Route } from "../router";
 import { SCREENS } from "../screens/registry";
 import { useApp } from "./app-state";
 import { useReducedMotion } from "./hooks";
-import { hideVeil, roomLight } from "./veil";
+import { hideVeil, lightChanges, roomLight } from "./veil";
 
 // Page transitions. The new screen mounts at once and takes input at once;
 // the old one is frozen where it stood and leaves on top of it. Inside a Room
 // the lightbox clip pulls the film down and the next one slides up; inside
-// the morgue the screens slide along like drawers; between Rooms the lights
-// go out and come back in the new Room's light on the veil. Durations and
+// the morgue the screens slide along like drawers; between Rooms the
+// pages cross-fade, and a change to or from the morgue, darkroom or séance
+// also plays that Room's light on the veil. Durations and
 // eases are motion tokens; the distances are X's, named here. The longest
 // transition ends at 0.66 s, inside the 0.7 s limit.
 
@@ -37,7 +38,7 @@ type Box = { top: number; left: number; width: number };
 // The id, not the route key, keys each page, so Back to the screen that is
 // leaving mounts a fresh page instead of taking over the frozen one.
 type Entry = { id: number; route: Route; leaving?: Box };
-type Transition = { kind: Kind; to: Room; outId: number; inId: number };
+type Transition = { kind: Kind; from: Room; to: Room; outId: number; inId: number };
 type Stage = { entries: readonly Entry[]; transition: Transition | null };
 
 // The large-monitor zoom sets --z on the root. A measured box is in zoomed
@@ -89,14 +90,21 @@ function leave(tl: gsap.core.Timeline, el: HTMLElement, kind: Kind): void {
       ease: ease("--ease-js-page-leave"),
     });
   } else {
-    tl.to(el, { opacity: 0, duration: sec("--dur-page-leave-fade"), ease: ease("--ease-js-page-fade-out") }, 0);
+    // The new page is already fading in. The old one holds, then fades, so
+    // both end together and a frame is on screen the whole time.
+    const hold = sec("--dur-page-enter-fade") - sec("--dur-page-leave-fade");
+    tl.to(
+      el,
+      { opacity: 0, duration: sec("--dur-page-leave-fade"), ease: ease("--ease-js-page-fade-out") },
+      Math.max(0, hold),
+    );
   }
 }
 
 function enter(tl: gsap.core.Timeline, el: HTMLElement, kind: Kind, to: Room): void {
   if (to === "morgue") {
     // The drawer wall slides in on its runners, whether from a film or from another Room.
-    const at = kind === "drawer" ? sec("--dur-page-enter-drawer-delay") : sec("--dur-page-enter-delay");
+    const at = kind === "room" ? 0 : kind === "drawer" ? sec("--dur-page-enter-drawer-delay") : sec("--dur-page-enter-delay");
     tl.fromTo(
       el,
       { x: Math.min(DRAWER_IN_MAX_PX, window.innerWidth * DRAWER_IN_SHARE), opacity: 0 },
@@ -132,7 +140,7 @@ function enter(tl: gsap.core.Timeline, el: HTMLElement, kind: Kind, to: Room): v
         ease: ease("--ease-js-page-fade-in"),
         clearProps: "opacity",
       },
-      sec("--dur-page-enter-fade-delay"),
+      0,
     );
   }
 }
@@ -180,7 +188,7 @@ export function PageStage() {
         { ...current, leaving: box },
         { id, route },
       ],
-      transition: { kind: kindOf(current.route.room, route.room), to: route.room, outId: current.id, inId: id },
+      transition: { kind: kindOf(current.route.room, route.room), from: current.route.room, to: route.room, outId: current.id, inId: id },
     });
     // Only a route change starts or ends a transition. The stage and the
     // motion setting are read as they stand at that change.
@@ -202,7 +210,7 @@ export function PageStage() {
       tl.call(() => setStage((s) => ({ ...s, entries: s.entries.filter((e) => !e.leaving) })), undefined, tl.duration());
     }
     if (inEl) enter(tl, inEl, transition.kind, transition.to);
-    if (veilEl && transition.kind === "room") tl.add(roomLight(veilEl, transition.to), 0);
+    if (veilEl && transition.kind === "room" && lightChanges(transition.from, transition.to)) tl.add(roomLight(veilEl, transition.to), 0);
     return () => {
       tl.kill();
       if (veilEl) hideVeil(veilEl);
