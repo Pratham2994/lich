@@ -1,11 +1,11 @@
 // End-to-end test for `lich-cli check`: runs the built dist/bin.js as a child process on the
 // checker's saved fixtures. The tarball cache means no network.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { prepare, repoRoot } from "./prepare.js";
+import { prepare, recorderFixture, repoRoot } from "./prepare.js";
 
 const checkerFixtures = path.join(repoRoot, "fixtures", "checker");
 const soulFile = path.join(checkerFixtures, "souls", `url-regex@5.0.0.node${process.versions.node.split(".")[0] ?? ""}.json`);
@@ -102,6 +102,82 @@ describe("lich-cli check", () => {
       rmSync(work, { recursive: true, force: true });
     }
   }, 300_000);
+
+  // A soul recorded from a real test run holds a call that takes a callback (String#replace with a
+  // function) and the callback records it made. The advisory must not time those copies out on
+  // both sides, and the entry in the attack file must still catch the unchanged old package,
+  // whose `{ strict: false }` pattern hangs on the attack input while the soul never builds it.
+  describe.skipIf(needsNextNode)("the advisory on a soul recorded from a real test run", () => {
+    let work = "";
+    let recordedSoul = "";
+
+    function checkRecorded(revival: string) {
+      const projectDir = mkdtempSync(path.join(work, "project-"));
+      copyFileSync(path.join(checkerFixtures, "package-lock.json"), path.join(projectDir, "package-lock.json"));
+      const result = run(
+        "check", "url-regex",
+        "--new", path.join(checkerFixtures, "revivals", revival),
+        "--soul", recordedSoul,
+        "--pins", path.join(checkerFixtures, "pins", "url-regex@5.0.0.json"),
+        "--attack", path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"),
+        "--tarball-cache", cache,
+        "--next-node", nextNode,
+        "--cwd", projectDir,
+      );
+      const report = JSON.parse(readFileSync(path.join(projectDir, ".lich", "reports", "url-regex.json"), "utf8")) as {
+        verdict: string;
+        advisories: { status: string; attackTimings?: { newMs: number }[] }[];
+      };
+      return { ...result, report };
+    }
+
+    beforeAll(() => {
+      if (nextNode === "") throw new Error("LICH_NEXT_NODE must be the path of a Node binary of the other major version");
+      work = mkdtempSync(path.join(tmpdir(), "lich-recorded-e2e-"));
+      const copy = path.join(work, "fixture");
+      cpSync(recorderFixture, copy, { recursive: true, filter: (src) => path.basename(src) !== ".lich" });
+      const recorded = run("record", "url-regex", "--cwd", copy);
+      expect(recorded.status, `${recorded.stdout}\n${recorded.stderr}`).toBe(0);
+      recordedSoul = path.join(copy, ".lich", "souls", "url-regex.soul.json");
+    }, 300_000);
+
+    afterAll(() => {
+      if (work !== "") rmSync(work, { recursive: true, force: true });
+    });
+
+    // The two test files run in parallel, so the call order varies: counts, not positions.
+    test("the recorded soul holds one replace call with a function and its two callbacks", () => {
+      const soul = JSON.parse(readFileSync(recordedSoul, "utf8")) as {
+        calls: { kind: string; member?: string; args: { t: string }[]; duringCall?: number }[];
+      };
+      expect(soul.calls).toHaveLength(10);
+      const replaces = soul.calls
+        .map((call, position) => ({ call, position }))
+        .filter(({ call }) => call.member === "Symbol.replace" && call.args.some((a) => a.t === "function"));
+      expect(replaces).toHaveLength(1);
+      const callbacks = soul.calls.filter((call) => call.kind === "callback");
+      expect(callbacks).toHaveLength(2);
+      for (const callback of callbacks) expect(callback.duringCall).toBe(replaces[0]?.position);
+    });
+
+    test("a good revival passes the advisory and every check", () => {
+      const { status, stdout, report } = checkRecorded("url-regex-good");
+      expect(status, stdout).toBe(0);
+      expect(stdout).toContain("10 of 10 calls match. Verdict: pass");
+      expect(report.verdict).toBe("pass");
+      expect(report.advisories[0]?.status).toBe("pass");
+      expect(report.advisories[0]?.attackTimings?.[0]?.newMs).toBeLessThan(100);
+    }, 300_000);
+
+    test("the unchanged old package fails the advisory and the exit code is 1", () => {
+      const { status, stdout, report } = checkRecorded("url-regex-old");
+      expect(status, stdout).toBe(1);
+      expect(report.verdict).toBe("fail");
+      expect(report.advisories[0]?.status).toBe("fail");
+      // The `{ strict: false }` entry is what fails it: well over the 100 ms bound on any machine.
+      expect(report.advisories[0]?.attackTimings?.[0]?.newMs).toBeGreaterThanOrEqual(100);
+    }, 300_000);
+  });
 
   test("a missing --new is a usage error", () => {
     const { status, stderr } = run("check", "url-regex", "--cwd", project);

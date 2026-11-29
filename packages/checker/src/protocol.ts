@@ -108,7 +108,7 @@ export interface LoadMessage {
   readonly packageName: string;
   readonly soul: SoulDocument;
   readonly perCallMs: number; // bounds the Worker's own wait for settlements
-  // True on the New_Side of a replay that asks for the RegExps the package builds.
+  // True on both sides of a replay that asks for the RegExps the package builds.
   readonly collectRegExps?: boolean;
 }
 
@@ -255,7 +255,8 @@ export interface SoulReplay {
   readonly soul: SoulDocument;
   readonly calls: readonly ReplayedCall[]; // one per Call_Position
   readonly addedNotProvable: readonly NotProvableEntry[]; // for calls on objects never made
-  // The RegExps the New_Side built, when the replay asked for them.
+  // The RegExps each side built, when the replay asked for them.
+  readonly oldRegExps?: readonly RegExpSource[];
   readonly newRegExps?: readonly RegExpSource[];
 }
 
@@ -316,7 +317,7 @@ export interface ExtensionReplayOptions {
   readonly limits?: Partial<Limits>; // for example a longer Per_Call_Limit for timing
   readonly nodePath?: string; // replay on another Node
   readonly newSide?: SideFolder; // for example a mutant from prepareNewSide
-  readonly collectRegExps?: boolean; // fills SoulReplay.newRegExps from the New_Side
+  readonly collectRegExps?: boolean; // fills SoulReplay.oldRegExps and newRegExps from both sides
 }
 
 export interface ExtensionResult {

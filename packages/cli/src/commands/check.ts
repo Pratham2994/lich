@@ -166,7 +166,11 @@ const command: CommandModule = {
     writeFileSync(reportPath, `${JSON.stringify(result.report, null, 2)}\n`, "utf8");
 
     const { recordedMatched, recordedReplayed } = result.report.totals;
-    const good = recordedReplayed > 0 && recordedMatched === recordedReplayed;
+    // A safety check or an advisory that failed makes the run fail, so CI that reads only the exit
+    // code never passes an unsafe revival. A check that could not run does not.
+    const failedCheck =
+      result.report.safety.some((c) => c.status === "fail") || result.report.advisories.some((a) => a.status === "fail");
+    const good = recordedReplayed > 0 && recordedMatched === recordedReplayed && !failedCheck;
     const verdict = result.report.verdict;
     const notRun = result.report.safety.filter((c) => c.status === "not run").map((c) => c.name);
     const note = notRun.length > 0 ? ` (not run: ${notRun.join(", ")})` : "";
