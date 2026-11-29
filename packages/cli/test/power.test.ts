@@ -1,0 +1,196 @@
+// End-to-end tests for the Kiro Power: the MCP server, the guard hook, init and doctor, revive and
+// the Power files. Each runs the built dist/bin.js or a hook script as a child process on a temp
+// copy of a fixture. The tarball cache and a saved soul mean no network and no recording.
+import { spawnSync } from "node:child_process";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { prepare, recorderFixture, repoRoot } from "./prepare.js";
+
+const checkerFixtures = path.join(repoRoot, "fixtures", "checker");
+const major = process.versions.node.split(".")[0] ?? "";
+const soulFixture = path.join(checkerFixtures, "souls", `url-regex@5.0.0.node${major}.json`);
+const cache = path.join(checkerFixtures, "cache");
+const goodRevival = path.join(checkerFixtures, "revivals", "url-regex-good");
+const powerDir = path.join(repoRoot, "packages", "lich-power");
+const guardScript = path.join(powerDir, "templates", "hooks", "guard.mjs");
+
+// Without a Next_Node the verdict cannot be pass. CI must set LICH_NEXT_NODE; a local run without
+// it skips the two tests that need it, as the check tests do.
+const nextNode = process.env["LICH_NEXT_NODE"] ?? "";
+const needsNextNode = nextNode === "" && process.env["CI"] === undefined;
+if (needsNextNode) console.warn("LICH_NEXT_NODE is not set: skipping the MCP and revive tests.");
+
+let binPath = "";
+const temps: string[] = [];
+
+function tempDir(prefix: string): string {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  temps.push(dir);
+  return dir;
+}
+
+// A copy of the recorder fixture with the saved soul in place, so open_case skips recording.
+function fixtureProject(): string {
+  const dir = tempDir("lich-power-e2e-");
+  // The recorder tests write .lich into the fixture itself while they run, so it is left out.
+  const skip = path.join(recorderFixture, ".lich");
+  cpSync(recorderFixture, dir, { recursive: true, filter: (src) => src !== skip && !src.startsWith(skip + path.sep) });
+  mkdirSync(path.join(dir, ".lich", "souls"), { recursive: true });
+  copyFileSync(soulFixture, path.join(dir, ".lich", "souls", "url-regex.soul.json"));
+  return dir;
+}
+
+// The spawned CLI gets the Next_Node path explicitly, so no test depends on the lookup.
+function cliEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined && key !== "KIRO_API_KEY" && key !== "LICH_KIRO_BIN") env[key] = value;
+  }
+  if (nextNode === "") throw new Error("LICH_NEXT_NODE must be the path of a Node binary of the other major version");
+  env["LICH_NEXT_NODE"] = nextNode;
+  env["LICH_TARBALL_CACHE"] = cache;
+  return env;
+}
+
+function runCli(args: string[], env?: NodeJS.ProcessEnv) {
+  const result = spawnSync(process.execPath, [binPath, ...args], { encoding: "utf8", shell: false, env: env ?? process.env, maxBuffer: 64 * 1024 * 1024 });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+function textOf(result: unknown): string {
+  const content = (result as { content: { type: string; text?: string }[] }).content;
+  return content.map((c) => c.text ?? "").join("\n");
+}
+
+beforeAll(() => {
+  binPath = prepare();
+}, 600_000);
+
+afterAll(() => {
+  for (const dir of temps) rmSync(dir, { recursive: true, force: true });
+});
+
+describe("the Lich Power", () => {
+  test.skipIf(needsNextNode)("the MCP server opens a case and passes a good revival", async () => {
+    const project = fixtureProject();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [binPath, "mcp", "--cwd", project],
+      env: cliEnv(),
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "lich-power-test", version: "0.0.0" });
+    await client.connect(transport);
+    try {
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name).sort()).toEqual(["check", "open_case", "record", "report"]);
+
+      const attackInputs = JSON.parse(readFileSync(path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"), "utf8")) as Record<string, string[]>;
+      const opened = await client.callTool({ name: "open_case", arguments: { package: "url-regex", attackInputs } });
+      expect(opened.isError, textOf(opened)).not.toBe(true);
+      const caseDir = path.join(project, ".lich", "cases", "url-regex");
+      expect(existsSync(path.join(caseDir, "revival", "package.json"))).toBe(true);
+      expect(existsSync(path.join(caseDir, "pins.json"))).toBe(true);
+      expect(existsSync(path.join(caseDir, "attacks.json"))).toBe(true);
+      expect(existsSync(path.join(project, ".kiro", "specs", "revive-url-regex"))).toBe(true);
+
+      cpSync(goodRevival, path.join(caseDir, "revival"), { recursive: true });
+      const checked = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
+      const text = textOf(checked);
+      expect(text).toContain("Verdict: pass");
+      expect(text).toContain("15 of 15 calls match");
+    } finally {
+      await client.close();
+    }
+  }, 300_000);
+
+  test("the guard blocks a soul write only while a case is open", () => {
+    const project = tempDir("lich-guard-e2e-");
+    const marker = path.join(project, ".lich", "cases", "url-regex", "open");
+    mkdirSync(path.dirname(marker), { recursive: true });
+    const guard = (target: string) => {
+      const event = { cwd: project, tool_name: "fs_write", tool_input: { path: target } };
+      const result = spawnSync(process.execPath, [guardScript], { input: JSON.stringify(event), encoding: "utf8", shell: false });
+      return { status: result.status, stderr: result.stderr };
+    };
+    const soul = ".lich/souls/url-regex.soul.json";
+
+    writeFileSync(marker, "");
+    const blocked = guard(soul);
+    expect(blocked.status).toBe(2);
+    expect(blocked.stderr).toContain(soul);
+    expect(blocked.stderr).toContain(".lich/cases/url-regex/open");
+
+    rmSync(marker);
+    expect(guard(soul).status).toBe(0);
+
+    writeFileSync(marker, "");
+    expect(guard(".lich/cases/url-regex/revival/index.js").status).toBe(0);
+  });
+
+  test("init copies six files, a second init changes nothing, and doctor prints a next node line", () => {
+    const project = tempDir("lich-init-e2e-");
+    const files = [
+      ".kiro/agents/investigator.json",
+      ".kiro/agents/surgeon.json",
+      ".kiro/hooks/audit.mjs",
+      ".kiro/hooks/guard.mjs",
+      ".kiro/hooks/lich.json",
+      ".kiro/workflows/revive.workflow.json",
+    ];
+    const first = runCli(["init", "--cwd", project]);
+    expect(first.status).toBe(0);
+    expect(first.stdout.split("\n").filter((l) => l.startsWith("created ")).sort()).toEqual(files.map((f) => `created ${f}`));
+    const bytes = files.map((f) => readFileSync(path.join(project, f), "utf8"));
+
+    const second = runCli(["init", "--cwd", project]);
+    expect(second.status).toBe(0);
+    expect(second.stdout.split("\n").filter((l) => l.startsWith("unchanged ")).sort()).toEqual(files.map((f) => `unchanged ${f}`));
+    expect(files.map((f) => readFileSync(path.join(project, f), "utf8"))).toEqual(bytes);
+
+    // The exit code depends on this machine (git, gh), so only the next node line is checked.
+    const doctor = runCli(["doctor", "--cwd", project]);
+    const lines = doctor.stdout.split("\n").filter((l) => /^(ok|warn) /.test(l) && l.includes("next node"));
+    expect(lines.length).toBe(1);
+  });
+
+  test.skipIf(needsNextNode)("revive runs a fake Kiro that writes the good revival, and the check passes", () => {
+    const project = fixtureProject();
+    const fakeKiro = path.join(tempDir("lich-fake-kiro-"), "fake-kiro.mjs");
+    // Stands in for the surgeon: copies the known good fix into the revival folder of its cwd.
+    writeFileSync(
+      fakeKiro,
+      [
+        'import { cpSync } from "node:fs";',
+        `cpSync(${JSON.stringify(goodRevival)}, ".lich/cases/url-regex/revival", { recursive: true });`,
+        "",
+      ].join("\n"),
+    );
+    const result = runCli(["revive", "url-regex", "--cwd", project], { ...cliEnv(), LICH_KIRO_BIN: fakeKiro });
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(result.stdout).toContain("Verdict: pass");
+  }, 300_000);
+
+  test("the Power files parse and the agent templates pass Kiro's validator", () => {
+    const plugin = JSON.parse(readFileSync(path.join(powerDir, "plugin.json"), "utf8")) as { $schema: string };
+    const mcp = JSON.parse(readFileSync(path.join(powerDir, "mcp.json"), "utf8")) as { $schema: string };
+    expect(plugin.$schema).toBe("https://agent-plugins.org/schemas/1.0.0/plugin.schema.json");
+    expect(mcp.$schema).toBe("https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
+
+    // `shell: true` so kiro-cli starts on Windows too. The command is a fixed string.
+    const hasKiro = spawnSync("kiro-cli --version", { shell: true, encoding: "utf8" }).status === 0;
+    if (!hasKiro) {
+      console.warn("kiro-cli is not on the path: skipping agent validation.");
+      return;
+    }
+    for (const name of ["investigator", "surgeon"]) {
+      const file = path.join(powerDir, "templates", "agents", `${name}.json`);
+      const result = spawnSync(`kiro-cli agent validate --path "${file}"`, { shell: true, encoding: "utf8" });
+      expect(result.status, `${name}: ${result.stdout}\n${result.stderr}`).toBe(0);
+    }
+  }, 60_000);
+});
