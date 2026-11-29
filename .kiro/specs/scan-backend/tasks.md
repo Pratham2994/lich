@@ -74,8 +74,8 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Run the three package checks for apps/web
     - Commit, for example "Add afterlife reader and shared scan runner", and push
 
-- [ ] 3. Catalogue route
-  - [~] 3.1 Write `api/catalogue.ts`
+- [x] 3. Catalogue route
+  - [x] 3.1 Write `api/catalogue.ts`
     - Owns apps/web/api/catalogue.ts
     - Exports `createCatalogue(deps)` and the wired default export. Never reads a session
     - Any method other than GET gives `methodNotAllowed("GET")`
@@ -86,12 +86,12 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Success: 200 with the JSON and `Cache-Control: public, s-maxage=300`
     - Any other error gives 500 with `SERVER_ERROR`
     - _Requirements: 1.1, 1.3, 1.7, 1.8, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
-  - [~] 3.2 Check and push
+  - [x] 3.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the afterlife catalogue route", and push
 
 - [ ] 4. Signed-in scan route
-  - [~] 4.1 Write `api/scan.ts`
+  - [x] 4.1 Write `api/scan.ts`
     - Owns apps/web/api/scan.ts
     - Exports `createScan(deps)` and the wired default export
     - Any method other than POST gives `methodNotAllowed("POST")`
@@ -110,7 +110,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Commit, for example "Add the signed-in scan route", and push
 
 - [ ] 5. Public scan route
-  - [~] 5.1 Write `api/scan-public.ts`
+  - [x] 5.1 Write `api/scan-public.ts`
     - Owns apps/web/api/scan-public.ts
     - Exports `createScanPublic(deps)` and the wired default export. The factory holds `const seen = new Map<string, number[]>()`
     - Any method other than POST gives `methodNotAllowed("POST")`
