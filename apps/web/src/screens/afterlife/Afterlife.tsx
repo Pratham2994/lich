@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { afterlifeTotals, aliveAt, revivals } from "../../lib/api";
+import { aliveAt, catalogue } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalView } from "../../lib/view";
 import { navigate, type Route } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import { useFailToast, useSkippedToast } from "../../shell/data";
+import { useAsync, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { classes } from "../../ui/classes";
 import { BlankFilm } from "../../ui/Film";
@@ -31,6 +32,7 @@ const TILT = [-1.2, 0.9, -0.5, 1.4, -0.8, 0.4];
 const DROP = [0, 18, 6, 22, 4, 14];
 // The loading wall holds one blank film for each hanging slot.
 const BLANK_SLOTS = TILT.map((_, i) => i);
+const NO_REVIVALS: RevivalView[] = [];
 
 // The no-match state shows a name that is not in the afterlife.
 const NO_MATCH_SEARCH = "leftpad-ng";
@@ -61,7 +63,10 @@ export function Afterlife({ route }: { route: Route }) {
   const root = useRef<HTMLElement>(null);
   const heading = useScreenHeading();
   const st = route.state;
-  const loading = st === "loading";
+  const read = useAsync("catalogue", catalogue);
+  useFailToast(read);
+  useSkippedToast(read.status === "ready");
+  const loading = st === "loading" || read.status === "loading";
   const long = useWait(loading) === "long";
 
   // A new Screen_State that forces a search sets it during render, so the
@@ -76,19 +81,25 @@ export function Afterlife({ route }: { route: Route }) {
   const sp = route.query.get("status");
   const status: Filter = FILTERS.find((f) => f.id === sp)?.id ?? "all";
 
-  const all = revivals();
-  const totals = afterlifeTotals();
-  const souls = all.reduce((n, r) => n + r.souls, 0);
+  const all = read.status === "ready" ? read.value.views : NO_REVIVALS;
+  const totals = read.status === "ready" ? read.value.totals : { revivals: 0, projects: 0 };
+  // The real catalogue has no entry yet: no search, no filters, one note.
+  const bare = read.status === "ready" && all.length === 0;
+  const sample = all.some((r) => r.sample);
+  const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
   const needle = q.trim().toLowerCase().replace(PREFIX, "");
   const shown = all.filter((r) => (status === "all" || r.status === status) && (needle === "" || r.pkg.includes(needle)));
-  const none = !loading && shown.length === 0;
+  const none = !loading && !bare && shown.length === 0;
 
   let note = "Every film here has a pulse.";
   let mood: Mood = "idle";
   if (loading) {
-    note = long ? `Pulling ${formatNumber(totals.revivals)} films from the shelves.` : "Fetching the films.";
+    note = long ? "Pulling the films from the shelves." : "Fetching the films.";
     mood = "loading";
+  } else if (bare) {
+    note = "Nothing on the wall yet.";
+    mood = "empty";
   } else if (none) {
     note = "Not on file. Check the spelling.";
     mood = "empty";
@@ -114,13 +125,17 @@ export function Afterlife({ route }: { route: Route }) {
           </h1>
           <p className="ar-lede">
             Every revival Lich has proven, published as <code>@lich-afterlife/&lt;name&gt;</code>.{" "}
-            {formatNumber(totals.revivals)} revivals protect {formatNumber(totals.projects)} projects, checked against{" "}
-            {formatNumber(souls)} recorded calls.
+            {bare
+              ? "None yet."
+              : `${formatNumber(totals.revivals)} revivals protect ${formatNumber(totals.projects)} projects${
+                  souls > 0 ? `, checked against ${formatNumber(souls)} recorded calls` : ""
+                }.`}
           </p>
         </div>
-        <SampleStamp className="ar-stamp" tilt={-4} />
+        {sample && <SampleStamp className="ar-stamp" tilt={-4} />}
       </header>
 
+      {!bare && (
       <div className="ar-tools">
         <label className="field ar-search">
           <SearchIcon />
@@ -153,8 +168,24 @@ export function Afterlife({ route }: { route: Route }) {
         </div>
       </div>
 
+      )}
       <div className="panel ar-wall">
-        {loading ? (
+        {bare ? (
+          <div className="ar-none" role="status">
+            <div className="film ar-none-film" aria-hidden="true">
+              <span className="ar-none-x hand-note">?</span>
+            </div>
+            <div>
+              <h2 className="ar-none-h">No revivals yet.</h2>
+              <p>A film goes on this wall once a revival passes its proof.</p>
+              <div className="ar-none-actions">
+                <a className="btn btn-primary" href="/how-it-works">
+                  How it works
+                </a>
+              </div>
+            </div>
+          </div>
+        ) : loading ? (
           <ul className="ar-films" aria-busy="true" aria-label="Fetching the films">
             {BLANK_SLOTS.map((i) => (
               <li key={i} className="ar-film is-blank" style={slotStyle(i)}>
@@ -213,7 +244,7 @@ export function Afterlife({ route }: { route: Route }) {
                         Protects <b>{formatNumber(r.projects)}</b> {r.projects === 1 ? "project" : "projects"}
                       </span>
                       <span>
-                        <b>{formatNumber(r.souls)}</b> calls in its souls
+                        {r.souls === null ? "Calls not provable yet" : (<><b>{formatNumber(r.souls)}</b> calls in its souls</>)}
                       </span>
                       <span className={classes("ar-status", slug)}>{r.status}</span>
                     </span>

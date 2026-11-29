@@ -35,7 +35,8 @@ function f(n: number): string {
 }
 
 function trace(beat: readonly number[]): { d: string; flat: string } {
-  const step = W / beat.length;
+  // A real scan can have no activity trace. It then draws the flatline alone.
+  const step = beat.length === 0 ? 0 : W / beat.length;
   let last = -1;
   beat.forEach((v, i) => {
     if (v > QUIET) last = i;

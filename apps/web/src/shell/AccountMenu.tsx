@@ -1,8 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { currentUser } from "../lib/api";
+import { ApiError, currentUser, signOutRemote } from "../lib/api";
 import { navigate } from "../router";
 import { ExtIcon } from "../ui/icons";
 import { useApp } from "./app-state";
+import { useAsync } from "./hooks";
 
 // The small paper menu that the lift panel's "Account" button opens. The
 // panel owns the open flag, so a route change closes the menu there; this
@@ -19,7 +20,8 @@ type Props = {
 export function AccountMenu({ button, onClose }: Props) {
   const { signOut, toast } = useApp();
   const menu = useRef<HTMLDivElement | null>(null);
-  const user = currentUser();
+  const who = useAsync("user", currentUser);
+  const user = who.status === "ready" ? who.value : null;
 
   useEffect(() => {
     // Opening from the keyboard puts the visitor straight on the first choice.
@@ -45,30 +47,36 @@ export function AccountMenu({ button, onClose }: Props) {
     };
   }, [button, onClose]);
 
-  const onSignOut = () => {
+  const onSignOut = async () => {
     onClose();
+    try {
+      await signOutRemote();
+    } catch (error) {
+      // Still signed in: the server did not end the session.
+      toast({ text: error instanceof ApiError ? error.error : "Could not sign you out." });
+      return;
+    }
     signOut();
     // Replace, as X does, so Back from the Landing does not reopen a screen
     // that needs the Session just ended.
     navigate("/", { replace: true });
     toast({ text: "Discharged." });
   };
-
   return (
     <div className="account-menu" id={ACCOUNT_MENU_ID} ref={menu} role="group" aria-label="Account">
       <div className="am-who">
         <span className="am-avatar" aria-hidden="true">
-          {user.initials}
+          {user?.initials ?? ""}
         </span>
         <p>
           <span className="mono-label">Signed in as</span>
-          <b>{user.login}</b>
+          <b>{user?.login ?? ""}</b>
         </p>
       </div>
       <a className="am-item" href="https://github.com/settings/installations" target="_blank" rel="noreferrer">
         Manage repos on GitHub <ExtIcon />
       </a>
-      <button type="button" className="am-item" onClick={onSignOut}>
+      <button type="button" className="am-item" onClick={() => void onSignOut()}>
         Sign out
       </button>
     </div>

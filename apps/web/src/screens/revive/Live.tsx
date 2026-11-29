@@ -9,10 +9,12 @@ import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { doorsFor, queryWith } from "../package/doors";
 import { Board, useSampleLink } from "../package/parts";
+import { NoProof } from "../proof/NoProof";
 import { useMorgue } from "../package/useMorgue";
-import { SAMPLE_PKG, findPatient, planOf, useSlabFrame, type Patient } from "./shared";
+import { SAMPLE_PKG, planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { CLOCK, playBoard, playCheck, playResult, type StepState } from "./timeline";
 import "./revive.css";
 
@@ -65,8 +67,12 @@ function guideFor(r: Result | null, projects: number): [string, Mood] {
 }
 
 export function Live({ route }: ScreenProps) {
-  const patient = findPatient(route);
-  if (patient === null) return null;
+  const read = usePatient(route);
+  if (read.status === "loading") return null;
+  const patient = read.status === "ready" ? read.value : null;
+  if (patient === null) return <NotFound />;
+  // A real package has no recorded run to show, so it shows the no-proof state.
+  if (!patient.f.sample) return <NoProof repo={patient.scan.repo} f={patient.f} />;
   const asked = route.query.get("state");
   const result = RESULTS.find((r) => r === asked) ?? null;
   return <Check key={`${route.key}:${result ?? "run"}`} route={route} patient={patient} fixed={result} />;
@@ -213,7 +219,7 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
         <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
       </div>
       <p className="sr-only">{`The morgue. ${f.id} lies under a sheet on the steel slab while the check runs.`}</p>
-      <SampleStamp className="mg-stamp" tilt={-5} />
+      {scan.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Observation chart">

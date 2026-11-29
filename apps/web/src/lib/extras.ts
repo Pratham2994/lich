@@ -130,6 +130,7 @@ export const USER: UserView = {
   login: "acme-dev",
   name: "Sam Okafor",
   initials: "SO",
+  sample: true,
 };
 
 // Core's catalogue has only alive or not alive, and no souls count.

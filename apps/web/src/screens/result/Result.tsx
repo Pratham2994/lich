@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
-import { deadPackages, scanFor } from "../../lib/api";
+import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
-import { TOUCH, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import { TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { BlankFilm } from "../../ui/Film";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
+import { emptyScan, failureOf, ScanFailed } from "../scanning/ScanFailed";
 import { Entry } from "./Entry";
 import { Lightbox } from "./Lightbox";
 import { playArrival } from "./timeline";
 import "./result.css";
+
+const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
 // 3.6 Scan result: the lightbox board. The film on the left, slowly turning
 // with each fracture circled and lettered; the radiologist's report clipped
@@ -35,7 +39,8 @@ const BLANK_ENTRIES = 3;
 export function Result({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
-  const scan = scanFor(owner, name);
+  const result = useAsync(scanKey(owner, name), () => scanFor(owner, name));
+  const scan = result.status === "ready" ? result.value : null;
   const failed = scan !== null && scan.repo.failed !== null;
 
   // A repo whose last scan failed has no film to show, so its Scanning_Screen
@@ -45,9 +50,22 @@ export function Result({ route }: ScreenProps) {
     if (failed) navigate(`${repoPath(owner, name)}/scanning`, { replace: true });
   }, [failed, owner, name]);
 
-  // The router sends a repo the Sample_Data does not hold to the unknown route.
-  if (scan === null || failed) return null;
-  return <Board key={route.key} scan={scan} loading={route.state === "loading"} />;
+  if (result.status === "error") {
+    const failure = failureOf(null, null, result.error) ?? "error";
+    return (
+      <ScanFailed
+        key={`${route.key}:${failure}`}
+        scan={emptyScan(owner, name)}
+        failure={failure}
+        error={result.error}
+      />
+    );
+  }
+  if (result.status === "ready" && result.value === null) return <NotFound />;
+  if (failed) return null;
+  // While the scan loads, the board shows its own loading state.
+  const loading = result.status === "loading" || route.state === "loading";
+  return <Board key={route.key} scan={scan ?? emptyScan(owner, name)} loading={loading} />;
 }
 
 function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
@@ -67,15 +85,16 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
 
-  // X's copy names one or three fractures; the sample has no repo with two.
+  // The count in words up to ten, as X writes it, and in digits above that.
+  const count = n <= 10 ? COUNT_WORDS[n] ?? formatNumber(n) : formatNumber(n);
   useGuide(
     loading
-      ? wait === "long"
+      ? wait === "long" && repo.packages > 0
         ? `Reading ${formatNumber(repo.packages)} packages.`
         : "Developing the film."
       : first === undefined
         ? "Clean film. Nothing to set."
-        : `${formatNumber(repo.packages)} bones. ${n === 1 ? "One" : "Three"} broken. Start with ${first.letter}.`,
+        : `${formatNumber(repo.packages)} bones. ${count} broken. Start with ${first.letter}.`,
     loading ? "loading" : first === undefined ? "success" : "idle",
     "bl",
   );
@@ -138,6 +157,8 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     // A modified click opens a new tab as usual.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    // A scan started on purpose asks the server again.
+    evictScan(repo.owner, repo.name);
     navigate(`${resultPath}/scanning`, { replace: true });
   };
 
@@ -149,6 +170,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         view={view}
         dead={dead}
         patient={repo.slug}
+        sample={scan.sample}
         packagePath={packagePath}
         active={active}
         setActive={setActive}
@@ -169,7 +191,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                   ? "Clean film."
                   : n === 1
                     ? "One fracture."
-                    : "Three fractures."}
+                    : `${count} fractures.`}
             </h1>
           </div>
           <div className="sheet-scan">

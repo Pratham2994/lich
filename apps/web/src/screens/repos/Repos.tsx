@@ -5,7 +5,7 @@ import type { RepoView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath, type Route } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { useAsync, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { classes } from "../../ui/classes";
@@ -126,17 +126,22 @@ export function Repos({ route }: { route: Route }) {
     setFirstLoad(false);
   }, [st, reduced, firstLoad]);
 
-  const loading = st === "loading" || (firstLoad && !reduced);
-  const empty = st === "empty";
-  const all = listRepos();
+  const fetched = useAsync("repos", listRepos);
+  const failed = fetched.status === "error" ? fetched.error : null;
+  const loading = st === "loading" || (firstLoad && !reduced) || fetched.status === "loading";
+  const all = fetched.status === "ready" ? fetched.value : [];
+  const empty = st === "empty" || (fetched.status === "ready" && all.length === 0);
   const repos = empty ? [] : all;
   const q = query.trim().toLowerCase();
   const shown = repos.filter((r) => r.slug.includes(q));
-  const noMatch = !empty && !loading && q !== "" && shown.length === 0;
+  const noMatch = failed === null && !empty && !loading && q !== "" && shown.length === 0;
 
   let note = "Four patients. One needs surgery.";
   let mood: Mood = "idle";
-  if (loading) {
+  if (failed !== null) {
+    note = "The cabinet would not open.";
+    mood = "error";
+  } else if (loading) {
     note = "Pulling the files.";
     mood = "loading";
   } else if (empty) {
@@ -197,7 +202,12 @@ export function Repos({ route }: { route: Route }) {
           <span className="drawer-pull" />
         </div>
         <div className="drawer-inside">
-          {loading ? (
+          {failed !== null ? (
+            <div className="cabinet-empty" role="alert">
+              <p className="ce-title">{failed.error}</p>
+              <p className="ce-body">{failed.nextStep}</p>
+            </div>
+          ) : loading ? (
             <BlankJackets />
           ) : empty ? (
             <div className="cabinet-empty">
@@ -233,7 +243,7 @@ export function Repos({ route }: { route: Route }) {
             </ul>
           )}
         </div>
-        {!empty && <SampleStamp className="repos-stamp" tilt={-5} />}
+        {!empty && failed === null && all.some((r) => r.sample) && <SampleStamp className="repos-stamp" tilt={-5} />}
       </div>
     </main>
   );
