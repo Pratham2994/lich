@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { afterlifeTotals, aliveAt, revivals } from "../../lib/api";
+import { aliveAt, sampleAfterlifeTotals, sampleRevivals } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalView } from "../../lib/view";
 import { navigate, type Route } from "../../router";
@@ -76,8 +76,8 @@ export function Afterlife({ route }: { route: Route }) {
   const sp = route.query.get("status");
   const status: Filter = FILTERS.find((f) => f.id === sp)?.id ?? "all";
 
-  const all = revivals();
-  const totals = afterlifeTotals();
+  const all = sampleRevivals();
+  const totals = sampleAfterlifeTotals();
   const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
   const needle = q.trim().toLowerCase().replace(PREFIX, "");

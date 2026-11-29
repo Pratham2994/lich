@@ -28,13 +28,13 @@ Each task ends with `npm run typecheck`, `npm run lint` and `npm run build` from
     - Map each dead entry as in the design. Fields the scan does not give are `null`; never read sample tables for a real scan.
     - _Requirements: 1.4, 3.2, 3.3, 8.1, 8.2_
 
-- [ ] 3. Wire the catalogue and revivals in the Data_Module
-  - [~] 3.1 Wire `revivals`, `revivalFor` and `afterlifeTotals`
+- [x] 3. Wire the catalogue and revivals in the Data_Module
+  - [x] 3.1 Wire `revivals`, `revivalFor` and `afterlifeTotals`
     - Read the index, then every entry in parallel, and cache the result under `catalogue`.
     - Fill the fields as in the design. Derive the totals from the entries. On a Sample_Site (`VITE_SAMPLE_SITE === "1"`) return the sample tables with `sample: true` and make no request.
     - _Requirements: 5.1, 5.2, 5.3, 5.5, 8.1, 8.2_
 
-  - [~] 3.2 Fill the revival fields of a DeadView from the catalogue
+  - [x] 3.2 Fill the revival fields of a DeadView from the catalogue
     - In the real DeadView mapping, look up `revival.name` in the catalogue and set name, version and passing project count. Use `null` when it is not there.
     - _Requirements: 5.6_
 

@@ -6,6 +6,7 @@
 import type {
   Advisory,
   CatalogueEntry,
+  CatalogueIndex,
   DeadEntry,
   DeadReason,
   FixKind,
@@ -43,6 +44,7 @@ import type {
 
   LiveStep,
   PackageSheet,
+  PlateBone,
   ProofView,
   ReasonWord,
   RepoView,
@@ -821,13 +823,21 @@ function realBeat(heartbeat: Heartbeat | undefined): number[] {
   return top === 0 ? [] : quarters.map((c) => c / top);
 }
 
-function realDeadView(entry: DeadEntry, index: number): DeadView {
+function realDeadView(
+  entry: DeadEntry,
+  index: number,
+  details: ReadonlyMap<string, RevivalDetail>,
+): DeadView {
   const advised = FIX_VIEW[entry.recommended.fix];
   const line = (kind: FixKindView) => ({
     label: FIX_LABELS[kind],
     detail: kind === advised ? entry.recommended.reason : null,
   });
   const stale = entry.reasons.find((r) => r.kind === "stale");
+  const named = entry.revival?.exists ? entry.revival.name : undefined;
+  const found = named
+    ? [...details.values()].find((d) => d.name === named)
+    : undefined;
   return {
     id: entry.name,
     letter: String.fromCharCode(65 + (index % 26)),
@@ -845,7 +855,9 @@ function realDeadView(entry: DeadEntry, index: number): DeadView {
     parent: entry.direct ? null : (entry.path?.[entry.path.length - 2] ?? null),
     advised,
     fixes: { remove: line("remove"), replace: line("replace"), revive: line("revive") },
-    revival: null,
+    revival: found
+      ? { name: found.name, version: found.version, projects: found.projects }
+      : null,
     beat: realBeat(entry.heartbeat),
     sample: false,
   };
@@ -893,9 +905,14 @@ function realSteps(scan: ScanResult): ScanStep[] {
   ];
 }
 
-function realScanView(owner: string, name: string, scan: ScanResult): ScanView {
+function realScanView(
+  owner: string,
+  name: string,
+  scan: ScanResult,
+  details: ReadonlyMap<string, RevivalDetail>,
+): ScanView {
   const listed = peek<RepoView[]>("repos")?.find((r) => r.owner === owner && r.name === name);
-  const dead = scan.dead.map(realDeadView);
+  const dead = scan.dead.map((d, i) => realDeadView(d, i, details));
   const repo: RepoView = {
     owner,
     name,
@@ -932,7 +949,14 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
               "/api/scan-public",
               jsonPost({ url: `https://github.com/${owner}/${name}` }),
             );
-      const view = realScanView(owner, name, result);
+      // A catalogue that cannot be read leaves the revival fields null.
+      const details = result.dead.some((d) => d.revival?.exists)
+        ? await catalogue().then(
+            (c) => c.details,
+            () => new Map<string, RevivalDetail>(),
+          )
+        : new Map<string, RevivalDetail>();
+      const view = realScanView(owner, name, result, details);
       evict("repos");
       return view;
     } catch (error) {
@@ -962,11 +986,12 @@ export function skeletonTree(): SkeletonTree {
   return SKELETON;
 }
 
-export function revivals(): RevivalView[] {
+// The sample tables, for screens that are not async yet.
+export function sampleRevivals(): RevivalView[] {
   return REVIVAL_VIEWS;
 }
 
-export function afterlifeTotals(): { revivals: number; projects: number } {
+export function sampleAfterlifeTotals(): { revivals: number; projects: number } {
   return TOTALS;
 }
 
@@ -974,9 +999,115 @@ export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
   return REPLAY;
 }
 
-/** The page of one revival, or null when the afterlife has none by that name. */
-export function revivalFor(pkg: string): RevivalDetail | null {
+/** The sample page of one revival, or null. For screens that are not async yet. */
+export function sampleRevivalFor(pkg: string): RevivalDetail | null {
   return REVIVAL_DETAILS.get(pkg) ?? null;
+}
+
+// The catalogue as the screens read it: built once from the index and every
+// entry, then cached under "catalogue".
+type Catalogue = {
+  views: RevivalView[];
+  details: ReadonlyMap<string, RevivalDetail>;
+  totals: { revivals: number; projects: number };
+  /** Packages whose entry could not be read, left out of the lists. */
+  skipped: string[];
+};
+
+const SAMPLE_CATALOGUE: Catalogue = {
+  views: REVIVAL_VIEWS,
+  details: REVIVAL_DETAILS,
+  totals: TOTALS,
+  skipped: [],
+};
+
+// The bone of the plate is a drawing choice, so a real revival gets its own
+// bone when there is one and the request bone otherwise.
+const PLATE_BONES: readonly PlateBone[] = ["url-regex", "request", "left-pad"];
+
+function realRevival(entry: RevivalRecord): { view: RevivalView; detail: RevivalDetail } {
+  const version = latestVersion(entry);
+  const status: RevivalView["status"] = entry.alive ? "alive" : "not alive";
+  const view: RevivalView = {
+    pkg: entry.original,
+    version,
+    projects: entry.passingProjects,
+    souls: null,
+    sample: false,
+    status,
+  };
+  const stale = entry.deadReasons.find((r) => r.kind === "stale");
+  const detail: RevivalDetail = {
+    pkg: entry.original,
+    name: entry.revival,
+    version,
+    original: entry.versions[entry.versions.length - 1]?.fixes ?? "",
+    status,
+    projects: entry.passingProjects,
+    calls: null,
+    revivedOn: null,
+    releasedOn: null,
+    cause: entry.deadReasons.map(reasonSentence).join(" "),
+    fix: null,
+    spec: `revivals/${entry.original}/spec/`,
+    plate: PLATE_BONES.find((b) => b === entry.original) ?? "request",
+    retiredBy: null,
+    diff: [],
+    sample: false,
+    beatFrom: stale?.kind === "stale" ? quarterOf(stale.lastRelease.slice(0, 10)) : 51,
+    beatRevival: 51,
+    proofHref: null,
+  };
+  return { view, detail };
+}
+
+async function loadCatalogue(): Promise<Catalogue> {
+  if (isSampleSite) return SAMPLE_CATALOGUE;
+  const index = await call<CatalogueIndex>("/api/catalogue");
+  const answers = await Promise.allSettled(
+    index.items.map((item) =>
+      call<RevivalRecord>(`/api/catalogue?package=${encodeURIComponent(item.original)}`),
+    ),
+  );
+  const views: RevivalView[] = [];
+  const details = new Map<string, RevivalDetail>();
+  const skipped: string[] = [];
+  let projects = 0;
+  answers.forEach((answer, i) => {
+    if (answer.status === "rejected") {
+      skipped.push(index.items[i]?.original ?? "");
+      return;
+    }
+    const { view, detail } = realRevival(answer.value);
+    views.push(view);
+    details.set(view.pkg, detail);
+    projects += view.projects;
+  });
+  return { views, details, totals: { revivals: views.length, projects }, skipped };
+}
+
+function catalogue(): Promise<Catalogue> {
+  return cached("catalogue", loadCatalogue);
+}
+
+/** Every revival in the afterlife. */
+export async function revivals(): Promise<RevivalView[]> {
+  return (await catalogue()).views;
+}
+
+/** The page of one revival, or null when the catalogue has none by that name. */
+export async function revivalFor(pkg: string): Promise<RevivalDetail | null> {
+  return (await catalogue()).details.get(pkg) ?? null;
+}
+
+/** The revival and project counts, derived from the entries that were read. */
+export async function afterlifeTotals(): Promise<{ revivals: number; projects: number }> {
+  return (await catalogue()).totals;
+}
+
+/** Packages whose catalogue entry failed to load, for one Toast. */
+export async function catalogueSkipped(): Promise<string[]> {
+  return (await catalogue()).skipped;
 }
 /** How many projects must pass a revival's souls before it counts as alive. */
 export function aliveAt(): number {

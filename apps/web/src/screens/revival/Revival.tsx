@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { aliveAt, revivalFor } from "../../lib/api";
+import { aliveAt, sampleRevivalFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalDetail } from "../../lib/view";
 import type { Route } from "../../router";
@@ -28,7 +28,7 @@ const GUIDE: Record<RevivalDetail["status"], readonly [string, Mood]> = {
 };
 
 export function Revival({ route }: { route: Route }) {
-  const detail = revivalFor(route.params.pkg ?? "");
+  const detail = sampleRevivalFor(route.params.pkg ?? "");
   if (detail === null) return <NotFound />;
   return <Page key={detail.pkg} detail={detail} />;
 }

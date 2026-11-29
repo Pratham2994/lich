@@ -1,4 +1,4 @@
-import { afterlifeTotals, deadPackages, sampleRepo, sampleRepos, today } from "../lib/api";
+import { sampleAfterlifeTotals, deadPackages, sampleRepo, sampleRepos, today } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { repoPath, useRoute, type Route } from "../router";
 import { useApp, type Session } from "./app-state";
@@ -122,7 +122,7 @@ export function items(route: Route, session: Session): EdgeItem[] {
     case "afterlife":
       return [
         { label: "Lich film archive", current: true },
-        { label: `${afterlifeTotals().revivals} revivals` },
+        { label: `${sampleAfterlifeTotals().revivals} revivals` },
         { label: date },
       ];
     case "revival":

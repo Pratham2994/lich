@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { afterlifeTotals, revivals } from "../../lib/api";
+import { sampleAfterlifeTotals, sampleRevivals } from "../../lib/api";
 import { TinyFilm } from "../../ui/TinyFilm";
 import "./afterlife.css";
 
@@ -10,8 +10,8 @@ import "./afterlife.css";
 const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.9, 0.5];
 
 export function Afterlife() {
-  const list = revivals();
-  const totals = afterlifeTotals();
+  const list = sampleRevivals();
+  const totals = sampleAfterlifeTotals();
   return (
     <section className="after" aria-labelledby="after-h">
       <header className="sec-head after-head">
