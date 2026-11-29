@@ -154,7 +154,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npx vitest run apps/web/test/revive.test.ts`, then `npm run typecheck` and `npm run lint`.
   - _Requirements: 9.1, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.8, 3.1_
 
-- [-] 5. Write the action end-to-end test
+- [x] 5. Write the action end-to-end test
   - File owned: `actions/lich-check/test/run.test.ts` (new). Do not edit fixtures, the checker or its tests.
   - Build the CLI with `buildCli()` from `packages/cli/test/build-cli.ts` and set `LICH_CLI` to its `binPath`.
   - Setup per case: copy `fixtures/recorder/cjs node-test é` to a temp folder, and `fixtures/checker/revivals/url-regex-good` (or `url-regex-old`) to a second temp folder. Make a bare git repo as `origin`. In the project copy run `git init`, commit everything as the base on `main` and push. On a new branch commit a `package.json` whose `overrides["url-regex"]` and `dependencies["url-regex"]` are `file:<revival copy>`, and `.lich/proof/url-regex.json` holding `{ "package": "url-regex" }` plus any other fields. Set a local git user name and email for the commits.
@@ -167,7 +167,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npx vitest run actions/lich-check/test/run.test.ts`, then `npm run typecheck` and `npm run lint`.
   - _Requirements: 9.2, 9.3, 9.4, 9.5, 6.1, 6.2, 7.2, 7.5, 7.6, 8.1, 8.4_
 
-- [~] 6. Final check
+- [x] 6. Final check
   - Files owned: `.kiro/specs/delivery/tasks.md` (ticks only). Fix any failure in the file that caused it.
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root. All pass.
   - Read the full diff against `main`. Remove anything the tasks did not ask for. Check it for tokens, secrets and local paths.
