@@ -1,18 +1,16 @@
 import { expect, test } from "./console.js";
 
-test("revive flow: result to package to revive to proof, and browser Back from proof", async ({ page }) => {
+test("revive flow: result, package, plan popup, live, proof, then Back and Forward", async ({ page }) => {
   await page.goto("/repo/acme/linkboard");
   await expect(page.getByRole("heading", { name: "Three fractures." })).toBeVisible();
   const fixes = page.getByRole("group", { name: "Fixes for url-regex" });
   await fixes.getByRole("link", { name: "Revive url-regex" }).click();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?pick=revive");
 
-  // The package screen: Revive is one of the three fixes and leads to the revive screen.
-  await page.getByRole("link", { name: "Revive url-regex" }).first().click();
-  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/revive");
-  await expect(page.getByRole("heading", { name: "No revival yet." })).toBeVisible();
-
-  await page.getByRole("link", { name: "Watch the check" }).click();
+  // url-regex already has a revival, so Revive opens the plan popup, as in X.
+  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
+  await page.getByRole("button", { name: "Open the pull request" }).click();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/live");
 
   await page.getByRole("link", { name: "Read the proof report" }).click();
@@ -24,4 +22,10 @@ test("revive flow: result to package to revive to proof, and browser Back from p
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/live");
   await page.goForward();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/proof");
+
+  // The revive screen is for packages with no revival. This one has one, so
+  // its address leads to the popup instead of saying "No revival yet".
+  await page.goto("/repo/acme/linkboard/url-regex/revive");
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
+  await expect(page.getByText("No revival yet.")).toHaveCount(0);
 });

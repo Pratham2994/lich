@@ -286,12 +286,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           {`See pull request #${plan?.pr.number ?? 0}`}
           <Arrow />
         </button>
-      ) : f.advised === "revive" ? (
-        <a className="btn btn-primary btn-big flow-next" href={`${base}/revive`}>
-          {`${KIND_LABEL[f.advised]} ${f.id}`}
-          <Arrow />
-        </a>
       ) : (
+
         <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => setFix(f.advised)}>
           {`${KIND_LABEL[f.advised]} ${f.id}`}
           <Arrow />
@@ -390,7 +386,6 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                 {...(plan ? { openedPr: plan.pr.number } : {})}
                 onOpenedPr={() => sample(`Pull request #${plan?.pr.number ?? 0}`)}
                 picked={picked}
-                reviveHref={`${base}/revive`}
               />
               <div className={`co-after ${revival ? "yes" : "no"}`}>
                 <span className={`badge-after ${revival ? "yes" : "no"}`}>{revival ? "Revival exists" : "No revival yet"}</span>

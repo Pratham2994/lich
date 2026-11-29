@@ -56,7 +56,7 @@ Query state (`?pick=`, `?path=`, `?via=`, `?state=`) is read with the router's q
 
 ## Testing
 
-One Flow_Test, `e2e/flows/revive.spec.ts`, replaces the current file. It uses `console.ts`, so any console error or warning fails it. Steps: open `/repo/acme/linkboard`, follow the Revive link of `url-regex` to the package screen, choose Revive, reach the revive screen, follow the links on to the proof screen, check its URL and heading, then `page.goBack()` and check the previous screen. Expected values are fixed strings and numbers (for example "12,408"). Reduced motion is already on in `playwright.config.ts`.
+One Flow_Test, `e2e/flows/revive.spec.ts`, replaces the current file. It uses `console.ts`, so any console error or warning fails it. Steps: open `/repo/acme/linkboard`, follow the Revive link of `url-regex` to the package screen, press Revive, open the pull request from the plan popup, reach live, follow the link to the proof screen, check its URL and heading, then go Back and Forward. Expected values are fixed strings and numbers (for example "12,408"). Reduced motion is already on in `playwright.config.ts`.
 
 ## Decisions
 
@@ -70,3 +70,4 @@ One Flow_Test, `e2e/flows/revive.spec.ts`, replaces the current file. It uses `c
 - **No `NotFound` port.** The router already sends unknown repos and packages to the unknown route, as the result screen relies on.
 - **The existing revive Flow_Test is replaced, not added to.** It checks the Being Built heading, which no longer exists. One Flow_Test per feature keeps the suite small.
 - **No screenshot or lag check.** `testing.md` puts those outside the spec.
+- **Revive follows X.** A package with a revival opens the plan popup and goes on to live. A package without one gets the choose popup and the revive screen. The revive address of a package with a revival leads to the popup, so the screen never says No revival yet for it.

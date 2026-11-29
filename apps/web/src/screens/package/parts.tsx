@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 import { ms } from "../../motion/tokens";
 import { formatNumber } from "../../lib/format";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
-import { navigate } from "../../router";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
@@ -192,7 +191,6 @@ export function FixRows({
   openedPr,
   onOpenedPr,
   picked = null,
-  reviveHref,
 }: {
   f: DeadView;
   onPick: (k: FixKindView) => void;
@@ -201,15 +199,10 @@ export function FixRows({
   onOpenedPr?: () => void;
   /** The fix picked on the result screen: its button is circled and primary. */
   picked?: FixKindView | null;
-  /** Where Revive leads. With it, the Revive row is a link, not a button. */
-  reviveHref?: string;
 }) {
   // The buttons are wider on a phone, so the ring is too.
   const wide = useMedia(PHONE);
-  const choose = (k: FixKindView) => {
-    if (k === "revive" && reviveHref !== undefined) navigate(reviveHref);
-    else onPick(k);
-  };
+  const choose = onPick;
   return (
     <ol className="fx-list">
       {KINDS.map((k, i) => {
@@ -261,15 +254,9 @@ export function FixRows({
               </button>
             ) : (
               <span className="fx-act">
-                {k === "revive" && reviveHref !== undefined ? (
-                  <a className={cls} href={reviveHref} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
-                    {KIND_LABEL[k]}
-                  </a>
-                ) : (
-                  <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
-                    {KIND_LABEL[k]}
-                  </button>
-                )}
+                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
+                  {KIND_LABEL[k]}
+                </button>
                 {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
               </span>
             )}

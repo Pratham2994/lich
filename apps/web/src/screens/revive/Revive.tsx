@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { kiroPrompt } from "../../lib/api";
 import type { DeadView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
@@ -38,7 +38,16 @@ function promptFor(f: DeadView): string {
 
 export function Revive({ route }: ScreenProps) {
   const patient = findPatient(route);
-  if (patient === null) return null;
+  // A package that already has a revival is not "no revival yet". Its Revive
+  // is the plan popup on the package screen, so this address sends it there.
+  const revived = patient?.f.revival != null;
+  const popup = patient
+    ? `${repoPath(patient.scan.repo.owner, patient.scan.repo.name)}/${encodeURIComponent(patient.f.id)}?fix=revive`
+    : "";
+  useEffect(() => {
+    if (revived) navigate(popup, { replace: true });
+  }, [revived, popup]);
+  if (patient === null || revived) return null;
   return <Slab key={route.key} route={route} patient={patient} />;
 }
 
