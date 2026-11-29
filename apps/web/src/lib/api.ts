@@ -1020,14 +1020,9 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
     const user = await currentUser();
     try {
       const kept = keptScan(owner, name);
-      const result =
-        kept ??
-        (user && !user.sample
-          ? await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }))
-          : await call<ScanResult>(
-              "/api/scan-public",
-              jsonPost({ url: `https://github.com/${owner}/${name}` }),
-            ));
+      const publicScan = () =>
+        call<ScanResult>("/api/scan-public", jsonPost({ url: `https://github.com/${owner}/${name}` }));
+      const result = kept ?? (user && !user.sample ? await signedInScan(owner, name, publicScan) : await publicScan());
       if (kept === undefined) keepScan(owner, name, result);
       // A catalogue that cannot be read leaves the revival fields null.
       const details = result.dead.some((d) => d.revival?.exists)
@@ -1047,6 +1042,26 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
       throw error;
     }
   });
+}
+
+// A signed-in scan reads through the app, so a public repo without the app
+// answers 404. The public scan can still read it; if that fails too, the
+// first error stands, since it carries the install link.
+async function signedInScan(
+  owner: string,
+  name: string,
+  publicScan: () => Promise<ScanResult>,
+): Promise<ScanResult> {
+  try {
+    return await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    try {
+      return await publicScan();
+    } catch {
+      throw error;
+    }
+  }
 }
 
 function jsonPost(body: unknown): RequestInit {
