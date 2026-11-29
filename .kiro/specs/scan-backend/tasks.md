@@ -109,7 +109,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Run the three package checks for apps/web
     - Commit, for example "Add the signed-in scan route", and push
 
-- [ ] 5. Public scan route
+- [x] 5. Public scan route
   - [x] 5.1 Write `api/scan-public.ts`
     - Owns apps/web/api/scan-public.ts
     - Exports `createScanPublic(deps)` and the wired default export. The factory holds `const seen = new Map<string, number[]>()`
@@ -123,7 +123,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - `GET https://raw.githubusercontent.com/{owner}/{repo}/HEAD/package.json` the same way. 404 means no package.json text. Other failures give 502
     - `runScan` with `githubToken: env.scanToken` only when it is set. Any other error gives 500 with `SERVER_ERROR`
     - _Requirements: 1.1, 1.3, 1.4, 1.7, 1.8, 3.1 to 3.10_
-  - [~] 5.2 Check and push
+  - [x] 5.2 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add the public scan route with limits", and push
 
