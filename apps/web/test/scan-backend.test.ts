@@ -188,7 +188,7 @@ describe("scan backend", () => {
     expect(validateScanResult(body).valid).toBe(true);
     const entry = body.dead.find((d) => d.name === "url-regex");
     expect(entry?.versions).toEqual(["5.0.0"]);
-    expect(entry?.recommended.fix).toBe("revive");
+    expect(entry?.recommended.fix).toBe("use-revival");
     expect(entry?.revival).toEqual({
       exists: true,
       name: "@lich-afterlife/url-regex",

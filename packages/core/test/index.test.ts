@@ -53,8 +53,17 @@ test("NameTooLongError is an InvalidNameError", () => {
   expect(core.NameTooLongError.prototype).toBeInstanceOf(core.InvalidNameError);
 });
 
-test.each(formatVersions)("exports %s as 1", (name) => {
-  expect(core[name]).toBe(1);
+// The scan format is at 2 since the verdict groups and the wider step list (30 Nov).
+const FORMAT_VERSION_VALUES: Record<(typeof formatVersions)[number], number> = {
+  SOUL_FORMAT_VERSION: 1,
+  PROOF_REPORT_FORMAT_VERSION: 1,
+  SCAN_RESULT_FORMAT_VERSION: 2,
+  CATALOGUE_ENTRY_FORMAT_VERSION: 1,
+  CATALOGUE_INDEX_FORMAT_VERSION: 1,
+};
+
+test.each(formatVersions)("exports %s at its current version", (name) => {
+  expect(core[name]).toBe(FORMAT_VERSION_VALUES[name]);
 });
 
 test("exports DEPTH_LIMIT and PROJECT_ID_PATTERN", () => {

@@ -16,7 +16,7 @@ const ROOT = new URL("../../../", import.meta.url);
 const V3 = fileURLToPath(new URL("fixtures/scan-project/v3", ROOT));
 const V1 = fileURLToPath(new URL("fixtures/scan-project/v1", ROOT));
 const URL_REGEX_LINE =
-  "url-regex@5.0.0  direct  advisory GHSA-v4rh-8p82-6h5w, no fix; no release since 2019-04-21  fix: revive  Pulse 60";
+  "url-regex@5.0.0  direct  advisory GHSA-v4rh-8p82-6h5w, no fix; no release since 2019-04-21  dead: revive  Pulse 55";
 
 const SAVED = JSON.parse(
   readFileSync(new URL("../../scanner/test/fixtures/responses.json", import.meta.url), "utf8"),

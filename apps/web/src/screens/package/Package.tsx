@@ -296,10 +296,17 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
         </button>
       ) : (
 
-        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => setFix(f.advised)}>
-          {`${KIND_LABEL[f.advised]} ${f.id}`}
-          <Arrow />
-        </button>
+        f.advised === null ? (
+          <a className="btn btn-primary btn-big flow-next" href={resultPath}>
+            Back to the film
+            <Arrow />
+          </a>
+        ) : (
+          <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
+            {`${f.fixes[f.advised].label} ${f.id}`}
+            <Arrow />
+          </button>
+        )
       )}
     </>
   );

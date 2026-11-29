@@ -1346,13 +1346,15 @@ function entryPlanArb(reasons: fc.Arbitrary<DeadReason[]>): fc.Arbitrary<DeadEnt
       pulse: fc.double({ min: 0, max: 100, noNaN: true }),
       heartbeat: fc.option(fc.array(fc.record({ date: isoDateArb, count: fc.nat({ max: 100 }) }), { maxLength: 4 }), { nil: undefined }),
       forecast: fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: undefined }),
-      fix: fc.constantFrom<DeadEntry["recommended"]["fix"]>("remove", "replace", "revive"),
+      fix: fc.constantFrom<DeadEntry["recommended"]["fix"]>("update", "upgrade", "update-parent", "override", "remove", "replace", "revive", "use-revival", "watch", "fine"),
+      tier: fc.constantFrom<DeadEntry["tier"]>("dead", "fix-now", "plan", "fine"),
       revival: fc.option(fc.boolean(), { nil: undefined }),
     })
     .map((d) => ({
       versions: d.versions,
       direct: d.direct,
       reasons: d.reasons,
+      tier: d.tier,
       pulse: d.pulse,
       ...(d.heartbeat === undefined ? {} : { heartbeat: { points: d.heartbeat } }),
       ...(d.forecast === undefined ? {} : { forecast: { probability: d.forecast, modelVersion: "forecast-1" } }),

@@ -3,6 +3,25 @@
 
 export type FixKindView = "remove" | "replace" | "revive";
 
+/** What the scan advises for one package. Wider than the three doors. */
+export type StepView =
+  | "update"
+  | "upgrade"
+  | "update-parent"
+  | "override"
+  | "replace"
+  | "remove"
+  | "revive"
+  | "use-revival"
+  | "watch"
+  | "fine";
+
+/** The group a finding sits in on the result screen. */
+export type TierView = "dead" | "fix-now" | "plan" | "fine";
+
+/** One line of the Pulse breakdown: points off the health score and the evidence. */
+export type PulseLine = { points: number; label: string; source: string | null };
+
 export type ReasonWord = "advisory" | "deprecated" | "archived" | "stale";
 
 export type UserView = { login: string; name: string; initials: string; sample: boolean };
@@ -26,7 +45,20 @@ export type DeadView = {
   id: string;
   letter: string;
   version: string;
+  /** Health from 0 to 100, 100 healthy */
   pulse: number;
+  /** Every point taken off the health score, with its source */
+  breakdown: PulseLine[];
+  tier: TierView;
+  step: StepView;
+  /** The verb for the advised step: "Update", "Upgrade", "Update simple-git", "Override" */
+  stepLabel: string;
+  /** What to run or change, when one line says it */
+  command: string | null;
+  /** Why this step, in one or two sentences */
+  advice: string;
+  /** Installed only for development */
+  dev: boolean;
   reasons: ReasonWord[];
   reasonText: string;
   /** null when the API gives no note */
@@ -39,9 +71,12 @@ export type DeadView = {
   callSites: number | null;
   direct: boolean;
   parent: string | null;
+  /** The chain from a direct package down to this one, empty when direct */
+  path: string[];
   /** The replacements the scan names. Empty on a sample and when it names none. */
   replacements: string[];
-  advised: FixKindView;
+  /** The door that holds the advised step, or null when nothing needs doing */
+  advised: FixKindView | null;
   /** The advised line is always set. The other two are null on a real scan. */
   fixes: Record<FixKindView, { label: string; detail: string | null }>;
   revival: { name: string; version: string; projects: number } | null;
@@ -161,6 +196,8 @@ export type RedirectSheet = {
   title: string;
   line: string;
   why: string[];
+  /** What to run or change, shown with a copy button */
+  command?: string;
   /** The fix the popup offers instead. Left out where the sheet only informs. */
   instead?: FixKindView;
   insteadLabel?: string;

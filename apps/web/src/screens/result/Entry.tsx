@@ -3,9 +3,9 @@ import { Heartbeat } from "./Heartbeat";
 import { StepWedge } from "./StepWedge";
 import { ThumbFilm } from "./ThumbFilm";
 
-// One dead package on the report: its close-up, what is wrong with it, how
-// dead it is, and the three fixes with the recommended one as the plain
-// button.
+// One finding on the report: its close-up, what is wrong with it, how healthy
+// it is, and the advised step. The three doors stay as the other ways in,
+// except for a package that needs nothing.
 
 const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
 
@@ -26,7 +26,7 @@ type Props = {
 };
 
 export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: Props) {
-  const advised = d.fixes[d.advised];
+  const quiet = d.advised === null;
   return (
     <li
       className={active ? "entry is-active" : "entry"}
@@ -50,6 +50,7 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             <li key={r}>{r}</li>
           ))}
           <li className="tag-plain">{d.direct || d.parent === null ? "direct" : `via ${d.parent}`}</li>
+          {d.dev && <li className="tag-plain">development only</li>}
           <li className="tag-plain">
             {d.callSites === null
               ? "call sites not provable yet"
@@ -62,6 +63,7 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             <dt>Pulse</dt>
             <dd>
               <b>{d.pulse}</b>
+              <span className="ef-of">of 100</span>
               <StepWedge value={d.pulse} />
             </dd>
           </div>
@@ -87,6 +89,7 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             </div>
           )}
         </dl>
+        {!quiet && (
         <div className="entry-fixes" role="group" aria-label={`Fixes for ${d.id}`}>
           {KINDS.map((k) => {
             const own = FIX_TEXT[d.id]?.[k];
@@ -105,8 +108,9 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             );
           })}
         </div>
+        )}
         <p className="entry-advice">
-          <span className="hand-note">Recommended: {advised.label}.</span> {advised.detail}
+          <span className="hand-note">{quiet ? `${d.stepLabel}.` : `Recommended: ${d.stepLabel}.`}</span> {d.advice}
           {d.revival && (
             <>
               {" "}
@@ -114,6 +118,7 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             </>
           )}
         </p>
+        {d.command !== null && <code className="entry-cmd">{d.command}</code>}
       </div>
     </li>
   );

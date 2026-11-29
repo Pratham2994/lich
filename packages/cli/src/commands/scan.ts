@@ -49,26 +49,35 @@ function reasonText(reason: DeadReason): string[] {
   }
 }
 
-function entryLine(entry: DeadEntry): string {
-  return [
+const TIER_WORD: Record<DeadEntry["tier"], string> = { dead: "dead", "fix-now": "fix now", plan: "plan", fine: "fine" };
+const TIER_ORDER: Record<DeadEntry["tier"], number> = { dead: 0, "fix-now": 1, plan: 2, fine: 3 };
+
+// One line per finding, then the command on its own indented line when the step has one.
+function entryLines(entry: DeadEntry): string[] {
+  const line = [
     `${entry.name}@${entry.versions.join(",")}`,
     entry.direct ? "direct" : "indirect",
     entry.reasons.flatMap(reasonText).join("; "),
-    `fix: ${entry.recommended.fix}`,
+    `${TIER_WORD[entry.tier]}: ${entry.recommended.fix}`,
     `Pulse ${entry.pulse}`,
   ].join("  ");
+  return entry.recommended.command === undefined ? [line] : [line, `    ${entry.recommended.command}`];
 }
 
 export function formatReport(result: ScanResult, hasToken: boolean): string {
+  // Dead first, fine last; within a group the least healthy first.
   const sorted = [...result.dead].sort(
-    (a, b) => b.pulse - a.pulse || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    (a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.pulse - b.pulse || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
   );
-  const lines = sorted.map(entryLine);
-  const n = result.dead.length;
+  const lines = sorted.flatMap(entryLines);
+  const count = (t: DeadEntry["tier"]) => result.dead.filter((d) => d.tier === t).length;
+  const groups = (Object.keys(TIER_WORD) as DeadEntry["tier"][])
+    .filter((t) => count(t) > 0)
+    .map((t) => `${count(t)} ${TIER_WORD[t]}`);
   lines.push(
-    n === 1
-      ? `1 dead package out of ${result.totalPackages}`
-      : `${n} dead packages out of ${result.totalPackages}`,
+    groups.length === 0
+      ? `Nothing to fix out of ${result.totalPackages} packages`
+      : `${groups.join(", ")}, out of ${result.totalPackages} packages`,
   );
   if (!hasToken) {
     lines.push("No GitHub token, so repos were not checked: set GITHUB_TOKEN or run gh auth login.");
@@ -94,7 +103,7 @@ export function createScanCommand(deps: ScanDeps): CommandModule {
   return {
     name: "scan",
     description: "Find dead packages in this project and show their Pulse.",
-    options: [{ flags: "--fail-on-dead", description: "Exit with code 1 when any dead package is found" }],
+    options: [{ flags: "--fail-on-dead", description: "Exit with code 1 when any package is dead or needs fixing now" }],
     async run({ globals, options, output }: CommandContext): Promise<ExitCode> {
       const lockfileText = await readOptional(path.join(globals.cwd, "package-lock.json"));
       if (lockfileText === undefined) {
@@ -122,7 +131,7 @@ export function createScanCommand(deps: ScanDeps): CommandModule {
         throw err;
       }
 
-      const fail = options["failOnDead"] === true && result.dead.length > 0;
+      const fail = options["failOnDead"] === true && result.dead.some((d) => d.tier === "dead" || d.tier === "fix-now");
       output.result({
         command: "scan",
         status: fail ? "failed" : "ok",

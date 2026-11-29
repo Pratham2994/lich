@@ -752,3 +752,95 @@
     width: 100%;
   }
 }
+
+/* ---------- verdict groups, the plan and the advised command ---------- */
+
+.tier {
+  margin-top: var(--space-30);
+}
+
+.tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-10);
+  margin: 0 0 var(--space-6);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--space-1-5) solid var(--ink-a18);
+  font: var(--weight-800) var(--text-26) / var(--leading-1) var(--f-display);
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.tier-dead .tier-head,
+.tier-fix-now .tier-head {
+  border-bottom-color: var(--pencil-deep);
+}
+
+.tier-count {
+  font: var(--weight-500) var(--text-13) / var(--leading-1-1) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.tier-note {
+  flex-basis: 100%;
+  font: var(--weight-400) var(--text-14-5) / var(--leading-1-4) var(--f-body);
+  text-transform: none;
+  color: var(--ink-2);
+}
+
+details.tier > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.tier > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.tier > summary .tier-title::after {
+  content: " +";
+  color: var(--ink-2);
+}
+
+details.tier[open] > summary .tier-title::after {
+  content: " −";
+}
+
+.plan {
+  margin-top: var(--space-18);
+  padding: var(--space-12) var(--space-14);
+  border: var(--space-1-5) dashed var(--ink-a30);
+  border-radius: var(--radius-3);
+  max-width: var(--radiology-measure-report);
+}
+
+.plan ol {
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-18);
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.plan b {
+  color: var(--ink);
+}
+
+.ef-of {
+  margin-left: var(--space-4);
+  font: var(--weight-500) var(--text-11) / var(--leading-1-1) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.entry-cmd {
+  display: block;
+  margin-top: var(--space-8);
+  padding: var(--space-6) var(--space-10);
+  max-width: var(--radiology-measure-report);
+  overflow-x: auto;
+  white-space: pre;
+  font: var(--weight-500) var(--text-13) / var(--leading-1-4) var(--f-mono);
+  color: var(--ink);
+  background: var(--ink-a06);
+  border-radius: var(--radius-3);
+}

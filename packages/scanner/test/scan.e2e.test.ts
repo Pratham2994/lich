@@ -54,136 +54,209 @@ async function run(file: string, failNpm = false, packageJsonText?: string): Pro
   return result;
 }
 
+// Sorted by group, then by Pulse: dead first, fine last.
 const EXPECTED_DEAD: ScanResult["dead"] = [
   {
-    name: "devtools-detect",
-    versions: ["4.0.2"],
-    direct: true,
-    reasons: [
-      {
-        kind: "archived",
-        repoUrl: "https://github.com/sindresorhus/devtools-detect",
-        archivedAt: "2026-05-12T14:33:11Z",
-      },
-      {
-        kind: "stale",
-        lastRelease: "2024-04-23T14:56:34.568Z",
-        lastCommit: "2024-04-23T14:50:38Z",
-      },
+    "name": "url-regex",
+    "versions": [
+      "5.0.0"
     ],
-    pulse: 40,
-    recommended: {
-      fix: "revive",
-      reason: "source repo https://github.com/sindresorhus/devtools-detect is archived",
+    "direct": true,
+    "reasons": [
+      {
+        "kind": "advisory",
+        "advisories": [
+          {
+            "id": "GHSA-v4rh-8p82-6h5w",
+            "aliases": [
+              "CVE-2020-7661"
+            ],
+            "severity": "HIGH",
+            "range": ">=0 <=5.0.0",
+            "fixed": "none"
+          }
+        ]
+      },
+      {
+        "kind": "stale",
+        "lastRelease": "2019-04-21T13:40:03.628Z",
+        "lastCommit": "2019-04-21T13:38:27Z"
+      }
+    ],
+    "tier": "dead",
+    "pulse": 55,
+    "pulseBreakdown": [
+      {
+        "points": 30,
+        "label": "High advisory GHSA-v4rh-8p82-6h5w, no fix released",
+        "source": "https://osv.dev/vulnerability/GHSA-v4rh-8p82-6h5w"
+      },
+      {
+        "points": 15,
+        "label": "No release since Apr 2019",
+        "source": "https://www.npmjs.com/package/url-regex"
+      }
+    ],
+    "recommended": {
+      "fix": "revive",
+      "reason": "Advisory GHSA-v4rh-8p82-6h5w has no fix and nobody maintains it. Lich can revive it and prove the fix on your calls."
     },
-    revival: {
-      exists: false,
-    },
+    "revival": {
+      "exists": false
+    }
   },
   {
-    name: "is-number",
-    versions: ["7.0.0"],
-    direct: true,
-    reasons: [
-      {
-        kind: "stale",
-        lastRelease: "2018-07-04T15:08:58.238Z",
-        lastCommit: "2018-07-04T15:08:51Z",
-      },
-      {
-        kind: "replaceable",
-        replacements: ["snippet::is-number"],
-        source: "replacements",
-      },
+    "name": "uuid",
+    "versions": [
+      "3.4.0"
     ],
-    pulse: 25,
-    recommended: {
-      fix: "remove",
-      reason: "use snippet::is-number instead",
+    "direct": true,
+    "reasons": [
+      {
+        "kind": "advisory",
+        "advisories": [
+          {
+            "id": "GHSA-w5hq-g745-h8pq",
+            "aliases": [
+              "CVE-2026-41907",
+              "CVE-2026-41988"
+            ],
+            "severity": "MODERATE",
+            "range": ">=0 <11.1.1",
+            "fixed": "11.1.1"
+          }
+        ]
+      },
+      {
+        "kind": "deprecated",
+        "versions": [
+          {
+            "version": "3.4.0",
+            "message": "uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028)."
+          }
+        ]
+      },
+      {
+        "kind": "replaceable",
+        "replacements": [
+          "crypto.randomUUID"
+        ],
+        "source": "replacements"
+      }
+    ],
+    "tier": "plan",
+    "pulse": 70,
+    "pulseBreakdown": [
+      {
+        "points": 10,
+        "label": "Moderate advisory GHSA-w5hq-g745-h8pq, fixed in 11.1.1",
+        "source": "https://osv.dev/vulnerability/GHSA-w5hq-g745-h8pq"
+      },
+      {
+        "points": 15,
+        "label": "Version 3.4.0 is deprecated on npm",
+        "source": "https://www.npmjs.com/package/uuid"
+      },
+      {
+        "points": 5,
+        "label": "crypto.randomUUID can do the same job"
+      }
+    ],
+    "recommended": {
+      "fix": "remove",
+      "reason": "Advisory GHSA-w5hq-g745-h8pq is fixed only in 11.1.1, a new major version. crypto.randomUUID does the same job, so the package can go instead."
     },
-    revival: {
-      exists: false,
-    },
+    "revival": {
+      "exists": false
+    }
   },
   {
-    name: "url-regex",
-    versions: ["5.0.0"],
-    direct: true,
-    reasons: [
-      {
-        kind: "advisory",
-        advisories: [
-          {
-            id: "GHSA-v4rh-8p82-6h5w",
-            aliases: ["CVE-2020-7661"],
-            severity: "HIGH",
-            range: ">=0 <=5.0.0",
-            fixed: "none",
-          },
-        ],
-      },
-      {
-        kind: "stale",
-        lastRelease: "2019-04-21T13:40:03.628Z",
-        lastCommit: "2019-04-21T13:38:27Z",
-      },
+    "name": "is-number",
+    "versions": [
+      "7.0.0"
     ],
-    pulse: 60,
-    recommended: {
-      fix: "revive",
-      reason: "advisory GHSA-v4rh-8p82-6h5w has no fixed version",
+    "direct": true,
+    "reasons": [
+      {
+        "kind": "stale",
+        "lastRelease": "2018-07-04T15:08:58.238Z",
+        "lastCommit": "2018-07-04T15:08:51Z"
+      },
+      {
+        "kind": "replaceable",
+        "replacements": [
+          "snippet::is-number"
+        ],
+        "source": "replacements"
+      }
+    ],
+    "tier": "plan",
+    "pulse": 80,
+    "pulseBreakdown": [
+      {
+        "points": 15,
+        "label": "No release since Jul 2018",
+        "source": "https://www.npmjs.com/package/is-number"
+      },
+      {
+        "points": 5,
+        "label": "a one-line snippet can do the same job"
+      }
+    ],
+    "recommended": {
+      "fix": "remove",
+      "reason": "No release since Jul 2018. Use a one-line snippet instead, so the package can go."
     },
-    revival: {
-      exists: false,
-    },
+    "revival": {
+      "exists": false
+    }
   },
   {
-    name: "uuid",
-    versions: ["3.4.0"],
-    direct: true,
-    reasons: [
-      {
-        kind: "advisory",
-        advisories: [
-          {
-            id: "GHSA-w5hq-g745-h8pq",
-            aliases: ["CVE-2026-41907", "CVE-2026-41988"],
-            severity: "MODERATE",
-            range: ">=0 <11.1.1",
-            fixed: "11.1.1",
-          },
-        ],
-      },
-      {
-        kind: "deprecated",
-        versions: [
-          {
-            version: "3.4.0",
-            message: "uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).",
-          },
-        ],
-      },
-      {
-        kind: "replaceable",
-        replacements: ["crypto.randomUUID"],
-        source: "replacements",
-      },
+    "name": "devtools-detect",
+    "versions": [
+      "4.0.2"
     ],
-    pulse: 75,
-    recommended: {
-      fix: "replace",
-      reason: "upgrade to 11.1.1",
+    "direct": true,
+    "reasons": [
+      {
+        "kind": "archived",
+        "repoUrl": "https://github.com/sindresorhus/devtools-detect",
+        "archivedAt": "2026-05-12T14:33:11Z"
+      },
+      {
+        "kind": "stale",
+        "lastRelease": "2024-04-23T14:56:34.568Z",
+        "lastCommit": "2024-04-23T14:50:38Z"
+      }
+    ],
+    "tier": "fine",
+    "pulse": 65,
+    "pulseBreakdown": [
+      {
+        "points": 25,
+        "label": "Source repo archived",
+        "source": "https://github.com/sindresorhus/devtools-detect"
+      },
+      {
+        "points": 10,
+        "label": "No release since Apr 2024",
+        "source": "https://www.npmjs.com/package/devtools-detect"
+      }
+    ],
+    "recommended": {
+      "fix": "watch",
+      "reason": "The source repo is archived, so no more fixes will come. It works today; Lich can revive it if it breaks."
     },
-    revival: {
-      exists: false,
-    },
-  },
+    "revival": {
+      "exists": false
+    }
+  }
 ];
 
 const FETCHED_AT = "2026-11-28T00:00:00.000Z";
 
 const expected = (lockfileVersion: string): ScanResult => ({
-  formatVersion: 1,
+  formatVersion: 2,
   scannedAt: FETCHED_AT,
   lockfile: { type: "package-lock", version: lockfileVersion },
   totalPackages: 7,
@@ -199,10 +272,10 @@ const expected = (lockfileVersion: string): ScanResult => ({
 
 // The direct flags matter here: version 1 files have no root manifest (Decision 17).
 const EXPECTED_SHAPE = [
-  { name: "devtools-detect", versions: ["4.0.2"], direct: true },
-  { name: "is-number", versions: ["7.0.0"], direct: true },
   { name: "url-regex", versions: ["5.0.0"], direct: true },
   { name: "uuid", versions: ["3.4.0"], direct: true },
+  { name: "is-number", versions: ["7.0.0"], direct: true },
+  { name: "devtools-detect", versions: ["4.0.2"], direct: true },
 ];
 
 describe("scan end to end", () => {
@@ -227,10 +300,10 @@ describe("scan end to end", () => {
     const result = await run(V1, false, readLockfile(PACKAGE_JSON));
 
     expect(result.dead.map(({ name, direct }) => ({ name, direct }))).toEqual([
-      { name: "devtools-detect", direct: true },
-      { name: "is-number", direct: true },
       { name: "url-regex", direct: true },
       { name: "uuid", direct: true },
+      { name: "is-number", direct: true },
+      { name: "devtools-detect", direct: true },
     ]);
     expect(result).toEqual(expected("1"));
     await expect(scan(readLockfile(V1), { packageJsonText: "{" })).rejects.toThrow("package.json is not valid JSON");

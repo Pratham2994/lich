@@ -38,11 +38,15 @@ describe("validator walk", () => {
     expect(result.errors[0]?.pointer).toBe("/formatVersion");
     expect(result.errors[0]?.message).toMatch(/7/);
     expect(result.errors[0]?.message).toMatch(/supported versions: 1/);
-    for (const validate of [validateProofReport, validateScanResult, validateCatalogueEntry, validateCatalogueIndex]) {
+    for (const validate of [validateProofReport, validateCatalogueEntry, validateCatalogueIndex]) {
       const other = validate({ formatVersion: 2 });
       expect(other.errors).toHaveLength(1);
       expect(other.errors[0]?.message).toMatch(/format version 2 is not supported \(supported versions: 1\)/);
     }
+    // The scan format moved to 2 with the verdict groups, so 1 is now the unsupported one.
+    const scanResult = validateScanResult({ formatVersion: 1 });
+    expect(scanResult.errors).toHaveLength(1);
+    expect(scanResult.errors[0]?.message).toMatch(/format version 1 is not supported \(supported versions: 2\)/);
   });
 
   test("returns every error with its JSON Pointer and the rule broken", () => {
@@ -193,7 +197,7 @@ describe("Proof_Report rules", () => {
 
 describe("Scan_Result rules", () => {
   const scan = (dead: unknown[], answered: Partial<Record<string, boolean>> = {}): Record<string, unknown> => ({
-    formatVersion: 1,
+    formatVersion: 2,
     scannedAt: "2025-01-01T00:00:00.000Z",
     lockfile: { type: "package-lock", version: "3" },
     totalPackages: 10,
@@ -210,6 +214,7 @@ describe("Scan_Result rules", () => {
     versions: ["1.3.0"],
     direct: true,
     reasons: [{ kind: "node-incompatible", node: "24.1.0", detail: "uses process.binding" }],
+    tier: "dead",
     pulse: 40,
     recommended: { fix: "revive", reason: "no maintained replacement" },
     ...extra,

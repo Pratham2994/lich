@@ -11,6 +11,7 @@ function entry(extra: Doc = {}): Doc {
     versions: ["1.3.0"],
     direct: true,
     reasons: [{ kind: "deprecated", versions: [{ version: "1.3.0", message: "use String.prototype.padStart" }] }],
+    tier: "plan",
     pulse: 0.8,
     recommended: { fix: "replace", reason: "String.prototype.padStart does the same job" },
     ...extra,
@@ -20,7 +21,7 @@ function entry(extra: Doc = {}): Doc {
 // `replaceable` reason and a Not_Checked_Entry names it (21.15, 21.16).
 function scan(extra: Doc = {}): Doc {
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     scannedAt: AT,
     lockfile: { type: "npm", version: "3" },
     totalPackages: 412,
