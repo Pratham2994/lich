@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "tsup";
+import { build, defineConfig } from "tsup";
 
 // Self-contained files the bundled recorder and checker load at run time. They sit next to dist/bin.js.
 // register.cjs, worker.cjs and guard.cjs require only "./hooks.js" (built above) and "./guard.cjs".
@@ -29,14 +29,31 @@ export default defineConfig((options) => {
       // Resolve @lich/* to their TypeScript source, so the build does not need their dist folders.
       esbuild.conditions = ["@lich/source"];
     },
-    onSuccess() {
+    async onSuccess() {
       mkdirSync(outDir, { recursive: true });
+      // The Worker loads core.cjs, so an npm install needs no @lich/core or TypeBox folder.
+      await build({
+        // Without this the nested build loads this file again and calls itself for ever.
+        config: false,
+        entry: { core: "../core/src/index.ts" },
+        format: ["cjs"],
+        outExtension: () => ({ js: ".cjs" }),
+        platform: "node",
+        target: "node22",
+        outDir,
+        clean: false,
+        splitting: false,
+        dts: false,
+        noExternal: [/.*/],
+        esbuildOptions(esbuild) {
+          esbuild.conditions = ["@lich/source"];
+        },
+      });
       for (const rel of RUNTIME_FILES) {
         const from = path.resolve(rel);
         if (!existsSync(from)) throw new Error(`Missing build file ${rel}. Build @lich/recorder and @lich/checker first.`);
         copyFileSync(from, path.join(outDir, path.basename(from)));
       }
-      return Promise.resolve();
     },
   };
 });

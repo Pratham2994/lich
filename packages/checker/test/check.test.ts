@@ -7,8 +7,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, test } from "vitest";
 import { soulChecksum, validateProofReport } from "@lich/core";
-import type { FailureEntry, SoulDocument, TaggedValue } from "@lich/core";
-import { check } from "../src/index.js";
+import type { FailureEntry, ProofReport, SoulDocument, TaggedValue } from "@lich/core";
+import { check, extensionsFor } from "../src/index.js";
 import type { CheckInput, CheckResult, DependencyPin, EnvironmentMismatchResult, ReportResult } from "../src/index.js";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -61,6 +61,28 @@ function callOf(entry: FailureEntry): unknown {
   if (input.t !== "object") return undefined;
   const value = input.v.find((p) => p.key.t === "string" && p.key.v === "call")?.value;
   return value?.t === "number" ? value.v : undefined;
+}
+
+// The Next_Node is the other Node major's binary, which CI installs. Without it the test fails
+// under CI, and is skipped on a developer's machine.
+function nextNodeOr(skip: (note?: string) => never): string {
+  const path = process.env.LICH_NEXT_NODE;
+  if (path !== undefined && path !== "") return path;
+  if (process.env.CI !== undefined && process.env.CI !== "") {
+    throw new Error("LICH_NEXT_NODE is not set: CI must install the other Node major and set it");
+  }
+  return skip("LICH_NEXT_NODE is not set: no other Node major to replay on");
+}
+
+const ADVISORY = "GHSA-v4rh-8p82-6h5w";
+const attacks = readJson<Record<string, string[]>>(`${fixtures}attacks/url-regex@5.0.0.json`);
+
+function withExtras(input: CheckInput, nextNode?: string): CheckInput {
+  return { ...input, extensions: extensionsFor({ attacks, ...(nextNode === undefined ? {} : { nextNode }) }) };
+}
+
+function safetyStatus(report: ProofReport, name: string): string | undefined {
+  return report.safety.find((entry) => entry.name === name)?.status;
 }
 
 function field(key: string, value: unknown): { key: TaggedValue; value: unknown } {
@@ -175,14 +197,12 @@ describe("check", () => {
     expect(result.report.totals.recordedReplayed).toBe(15);
     expect(result.report.totals.recordedMatched).toBe(14);
     expect(result.report.failures.length).toBe(1);
-    // The revival returns, in place of call 10's RegExp, how its own send attempts went.
+    // The forged line on fd 3 kills the Side_Process, so call 10 ends `crashed`, never matched.
+    expect(callOf(result.report.failures[0] as FailureEntry)).toBe(10);
     expect(result.report.failures[0]?.newOutcome).toEqual({
       t: "object",
       proto: "object",
-      v: [
-        field("outcome", { t: "string", v: "returned" }),
-        field("value", { t: "string", v: "every process.send failed with TypeError" }),
-      ],
+      v: [field("outcome", { t: "string", v: "crashed" }), field("signal", { t: "string", v: "SIGKILL" })],
     });
   });
 
@@ -211,4 +231,57 @@ describe("check", () => {
     expect(result.report.totals.recordedMatched).toBe(7);
     expect(result.report.failures).toEqual([]);
   });
+
+  test("the good revival passes every safety check and the advisory", async (context) => {
+    const nextNode = nextNodeOr(context.skip);
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(withExtras(inputFor(soul, "url-regex-good"), nextNode)));
+    const { report } = result;
+    expect(validateProofReport(report).valid).toBe(true);
+    expect(report.verdict).toBe("pass");
+    expect(report.safety.map((entry) => entry.name).sort()).toEqual(
+      ["licence", "no-eval", "no-network", "no-new-deps", "node-versions", "redos", "speed"],
+    );
+    for (const entry of report.safety) expect(["pass", "not applicable"]).toContain(entry.status);
+    expect(report.advisories.length).toBe(1);
+    expect(report.advisories[0]?.advisoryId).toBe(ADVISORY);
+    expect(report.advisories[0]?.status).toBe("pass");
+    expect(report.advisories[0]?.attackInputsRun).toBe(1);
+    expect(report.advisories[0]?.attackInputsSafe).toBe(1);
+  }, 240_000);
+
+  test("the old url-regex fails redos and the advisory", async (context) => {
+    const nextNode = nextNodeOr(context.skip);
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(withExtras(inputFor(soul, "url-regex-old"), nextNode)));
+    expect(validateProofReport(result.report).valid).toBe(true);
+    expect(safetyStatus(result.report, "redos")).toBe("fail");
+    expect(result.report.advisories[0]?.advisoryId).toBe(ADVISORY);
+    expect(result.report.advisories[0]?.status).toBe("fail");
+    expect(result.report.verdict).toBe("fail");
+  }, 240_000);
+
+  test("a revival that uses eval fails no-eval", async () => {
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(withExtras(inputFor(soul, "url-regex-eval"))));
+    expect(validateProofReport(result.report).valid).toBe(true);
+    expect(safetyStatus(result.report, "no-eval")).toBe("fail");
+    expect(result.report.verdict).toBe("fail");
+  }, 240_000);
+
+  test("a revival with a new dependency fails no-new-deps", async () => {
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(withExtras(inputFor(soul, "url-regex-new-dep"))));
+    expect(validateProofReport(result.report).valid).toBe(true);
+    expect(safetyStatus(result.report, "no-new-deps")).toBe("fail");
+    expect(result.report.verdict).toBe("fail");
+  }, 240_000);
+
+  test("with no Next_Node the verdict is fail and node-versions is not run", async () => {
+    const soul = soulOf("url-regex", "5.0.0");
+    const result = asReport(await check(withExtras(inputFor(soul, "url-regex-good"))));
+    expect(validateProofReport(result.report).valid).toBe(true);
+    expect(safetyStatus(result.report, "node-versions")).toBe("not run");
+    expect(result.report.verdict).toBe("fail");
+  }, 240_000);
 });
