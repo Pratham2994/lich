@@ -2,18 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
 import { useFilm } from "../../film/useFilm";
-import { scanFor } from "../../lib/api";
+import { scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath, useRoute, type Route } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { useAsync, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
+import { NotFound } from "../not-found";
 import { Machine, MACHINE_TURN, machineFrame, plainFor } from "./Machine";
-import { failureOf, ScanFailed } from "./ScanFailed";
+import { emptyScan, failureOf, ScanFailed } from "./ScanFailed";
 import { StepLog } from "./StepLog";
 import { playScan, showFinished } from "./timeline";
 import "./scanning.css";
@@ -23,13 +24,47 @@ import "./scanning.css";
 // film is ready it is carried to the lightbox, the Result_Screen.
 
 export function Scanning({ route }: ScreenProps) {
-  const scan = scanFor(route.params.owner ?? "", route.params.name ?? "");
-  // The router sends a repo the Sample_Data does not hold to the unknown route.
-  if (scan === null) return null;
+  const owner = route.params.owner ?? "";
+  const name = route.params.name ?? "";
+  const result = useAsync(scanKey(owner, name), () => scanFor(owner, name));
+
+  if (result.status === "error") {
+    // With an error in hand, failureOf always answers.
+    const failure = failureOf(route.state, null, result.error) ?? "error";
+    return (
+      <ScanFailed
+        key={`${route.key}:${failure}`}
+        scan={emptyScan(owner, name)}
+        failure={failure}
+        error={result.error}
+      />
+    );
+  }
+  if (result.status === "loading") return <Reading slug={`${owner}/${name}`} />;
+  const scan = result.value;
+  if (scan === null) return <NotFound />;
   const failure = failureOf(route.state, scan.repo.failed);
   // A new failure, or none, is a new exposure, as X keys it.
   if (failure !== null) return <ScanFailed key={`${route.key}:${failure}`} scan={scan} failure={failure} />;
   return <ScanRoom key={route.key} route={route} scan={scan} />;
+}
+
+// The wait for the scan to answer, before the exposure can start.
+function Reading({ slug }: { slug: string }) {
+  const heading = useScreenHeading();
+  useGuide("Breathe in. Hold it.", "loading");
+  return (
+    <main className="scanning" id="main" tabIndex={-1} aria-busy="true">
+      <section className="scan-side" aria-live="polite">
+        <StepLine step={1} dark />
+        <h1 className="scan-patient" tabIndex={-1} ref={heading}>
+          {slug}
+        </h1>
+        <p className="mono-label">Reading the lockfile.</p>
+        <WayBack href="/repos" label="Your repos" className="scan-back" />
+      </section>
+    </main>
+  );
 }
 
 function isHere(route: Route): boolean {
@@ -200,6 +235,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
         canvasRef={canvasRef}
         markRef={markRef}
         patient={repo.slug}
+        sample={scan.sample}
         dead={scan.dead}
         found={found}
         lit={!done}

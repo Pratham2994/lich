@@ -9,6 +9,7 @@ import { TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell
 import { Clips } from "../../ui/Film";
 import { GithubMark } from "../../ui/icons";
 import { PencilArrow, PencilCircle } from "../../ui/Pencil";
+import { PublicScan } from "./PublicScan";
 import { blink, dropJaw, playOpening } from "./timeline";
 import "./hero.css";
 
@@ -406,6 +407,7 @@ export function Hero({ scanHref }: { scanHref: string }) {
                 Try the sample
               </a>
             </div>
+            <PublicScan />
             <p className="hero-note">Nothing in your repo changes until you merge the pull request.</p>
           </div>
           <SampleStamp className="hero-stamp" tilt={-8} />

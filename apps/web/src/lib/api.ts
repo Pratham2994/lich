@@ -6,6 +6,7 @@
 import type {
   Advisory,
   CatalogueEntry,
+  CatalogueIndex,
   DeadEntry,
   DeadReason,
   FixKind,
@@ -39,10 +40,12 @@ import { formatNumber } from "./format";
 import type {
   DeadView,
   FixKindView,
+  FixSheet,
   HowFacts,
 
   LiveStep,
   PackageSheet,
+  PlateBone,
   ProofView,
   ReasonWord,
   RepoView,
@@ -389,6 +392,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     parent: entry.direct
       ? null
       : (entry.path?.[entry.path.length - 2] ?? null),
+    replacements: [],
     advised,
     fixes: {
       remove: fixLine(entry, "remove"),
@@ -403,6 +407,7 @@ function toDeadView(entry: DeadEntry): DeadView {
         }
       : null,
     beat: (entry.heartbeat?.points ?? []).map((p) => p.count / 100),
+    sample: true,
   };
 }
 
@@ -418,6 +423,7 @@ function toRepoView(more: RepoExtra): RepoView {
     packages: scan ? scan.totalPackages : (more.packagesWithoutResult ?? 0),
     dead: scan ? scan.dead.map((d) => d.name) : null,
     failed: more.failed,
+    sample: true,
   };
 }
 
@@ -480,6 +486,7 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
         total: repo.packages,
         dead: dead.map(toDeadView),
         steps: scanSteps(repo.packages, dead),
+        sample: true,
       },
     ];
   }),
@@ -495,6 +502,7 @@ const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
     version: latestVersion(r),
     projects: r.passingProjects,
     souls: more.souls,
+    sample: true,
     status: more.retired ? "retired" : r.alive ? "alive" : "not alive",
   };
 });
@@ -535,6 +543,7 @@ const REVIVAL_DETAILS: ReadonlyMap<string, RevivalDetail> = new Map(
         plate: more.plate,
         retiredBy: more.retiredBy ?? null,
         diff: more.diff,
+        sample: true,
         beatFrom: quarterOf(more.releasedOn),
         beatRevival: quarterOf(more.revivedOn),
         proofHref:
@@ -550,28 +559,517 @@ const TOTALS = {
 
 const REPLAY = { rows: REPLAY_ROWS, totalCalls: REPLAY_TOTAL_CALLS };
 
+// The request helper and the cache.
+
+/** A failed request. `status` is 0 when there was no response at all. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly error: string;
+  readonly nextStep: string;
+  /** Seconds from the Retry-After header, or null. */
+  readonly retryAfter: number | null;
+
+  constructor(status: number, error: string, nextStep: string, retryAfter: number | null = null) {
+    super(error);
+    this.name = "ApiError";
+    this.status = status;
+    this.error = error;
+    this.nextStep = nextStep;
+    this.retryAfter = retryAfter;
+  }
+}
+
+const NO_REPLY = "Lich could not reach the server.";
+const NO_REPLY_STEP = "Check your connection, then try again.";
+const FALLBACK = "Lich could not finish that request.";
+const FALLBACK_STEP = "Try again in a moment.";
+
+// Retry-After is whole seconds. Anything else is treated as absent.
+function retrySeconds(header: string | null): number | null {
+  if (header === null || !/^\d+$/.test(header.trim())) return null;
+  return Number(header.trim());
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  let error = FALLBACK;
+  let nextStep = FALLBACK_STEP;
+  try {
+    const body: unknown = await res.json();
+    if (typeof body === "object" && body !== null) {
+      const b = body as { error?: unknown; nextStep?: unknown };
+      if (typeof b.error === "string" && b.error !== "") error = b.error;
+      if (typeof b.nextStep === "string" && b.nextStep !== "") nextStep = b.nextStep;
+    }
+  } catch {
+    // The body was not JSON, so the fixed text stays.
+  }
+  return new ApiError(res.status, error, nextStep, retrySeconds(res.headers.get("Retry-After")));
+}
+
+/** Calls the API. A 204 resolves to undefined. Any failure rejects with an ApiError. */
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { credentials: "same-origin", ...init });
+  } catch {
+    throw new ApiError(0, NO_REPLY, NO_REPLY_STEP);
+  }
+  if (!res.ok) throw await errorFrom(res);
+  if (res.status === 204) return undefined as T;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(res.status, FALLBACK, FALLBACK_STEP);
+  }
+}
+
+// One page load. `values` holds what has settled, so a screen can start ready.
+const promises = new Map<string, Promise<unknown>>();
+const values = new Map<string, unknown>();
+
+/** The stored promise for the key, or the result of starting `load`. A rejection is not kept. */
+export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const held = promises.get(key);
+  if (held) return held as Promise<T>;
+  const started = load().then(
+    (value) => {
+      if (promises.get(key) === started) {
+        values.set(key, value);
+        changed();
+      }
+      return value;
+    },
+    (reason: unknown) => {
+      if (promises.get(key) === started) promises.delete(key);
+      throw reason;
+    },
+  );
+  promises.set(key, started);
+  return started;
+}
+
+// The sample answers are held in memory, so a screen can start ready on them
+// and a Back to a sample screen never shows a wait.
+function sampleValue(key: string): unknown {
+  if (key === "catalogue") return isSampleSite ? SAMPLE_CATALOGUE : undefined;
+  if (key.startsWith("scan:")) {
+    const slug = key.slice("scan:".length);
+    if (isSampleSite || slug === SAMPLE_PATIENT) return SCAN_VIEWS.get(slug);
+  }
+  return undefined;
+}
+
+/** The settled value for the key, or undefined while it is missing or loading. */
+export function peek<T>(key: string): T | undefined {
+  if (!values.has(key)) {
+    const sample = sampleValue(key);
+    if (sample !== undefined) {
+      values.set(key, sample);
+      promises.set(key, Promise.resolve(sample));
+    }
+  }
+  return values.get(key) as T | undefined;
+}
+
+// Screens that only read what another screen loaded, such as the edge strip,
+// are told when a value settles or is dropped.
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever a cached value settles or is dropped. Returns the way to stop. */
+export function subscribeCache(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function changed(): void {
+  for (const listener of [...listeners]) listener();
+}
+
+function evict(key: string): void {
+  promises.delete(key);
+  values.delete(key);
+  changed();
+}
+
+export const scanKey = (owner: string, name: string): string => `scan:${owner}/${name}`;
+
+// A real scan takes about 10 s and counts against the public scan limit, so the
+// result is kept in sessionStorage for this tab. A reload, or a link opened in
+// the same tab, then reuses it instead of scanning again.
+const KEPT_SCAN_MS = 30 * 60 * 1000;
+const keptKey = (owner: string, name: string): string => `lich:${scanKey(owner, name)}`;
+
+function keptScan(owner: string, name: string): ScanResult | undefined {
+  try {
+    const raw = sessionStorage.getItem(keptKey(owner, name));
+    if (raw === null) return undefined;
+    const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
+    if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
+    return kept.result;
+  } catch {
+    return undefined;
+  }
+}
+
+function keepScan(owner: string, name: string, result: ScanResult): void {
+  try {
+    sessionStorage.setItem(keptKey(owner, name), JSON.stringify({ savedAt: Date.now(), result }));
+  } catch {
+    // Storage full or blocked: the scan still works, it is just not kept.
+  }
+}
+
+function dropKeptScans(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("lich:scan:")) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Nothing kept to drop.
+  }
+}
+
+/** Drops one scan, so a scan started on purpose asks the server again. */
+export function evictScan(owner: string, name: string): void {
+  try {
+    sessionStorage.removeItem(keptKey(owner, name));
+  } catch {
+    // Nothing kept to drop.
+  }
+  evict(scanKey(owner, name));
+}
+
+/** Drops the user, the repos and every scan. */
+export function evictSession(): void {
+  dropKeptScans();
+  for (const key of [...promises.keys()]) {
+    if (key === "user" || key === "repos" || key.startsWith("scan:")) evict(key);
+  }
+}
+
 // The functions the screens call.
 
 export function today(): string {
   return TODAY;
 }
 
-export function currentUser(): UserView {
-  return USER;
+/** True on a build made with VITE_SAMPLE_SITE=1, which has no API behind it. */
+export const isSampleSite = import.meta.env.VITE_SAMPLE_SITE === "1";
+
+// Repos whose scan answered 422 in this page load. The scan wiring fills it.
+const noLockfile = new Set<string>();
+
+/** Records that a scan of the repo found no lockfile. */
+export function markNoLockfile(owner: string, name: string): void {
+  noLockfile.add(`${owner}/${name}`);
 }
 
-export function listRepos(): RepoView[] {
-  return REPO_VIEWS;
+/** The signed-in user, or null when signed out. */
+export function currentUser(): Promise<UserView | null> {
+  return cached("user", async () => {
+    try {
+      const me = await call<{ login: string }>("/api/auth/me");
+      return {
+        login: me.login,
+        name: me.login,
+        initials: me.login.slice(0, 2).toUpperCase(),
+        sample: false,
+      };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return null;
+      // A Sample_Site has no API, so an unanswered request leaves the sample user.
+      if (isSampleSite) return USER;
+      throw error;
+    }
+  });
 }
 
-export function findRepo(owner: string, name: string): RepoView | null {
-  return REPO_VIEWS.find((r) => r.owner === owner && r.name === name) ?? null;
+type ApiRepo = { owner: string; name: string; private: boolean };
+
+function todayText(): string {
+  const d = new Date();
+  return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
 }
 
-// A repo whose scan failed still gets its steps, so the Scanning_Screen can
-// show which step failed. Only a repo missing from the sample gives null.
-export function scanFor(owner: string, name: string): ScanView | null {
-  return SCAN_VIEWS.get(`${owner}/${name}`) ?? null;
+// A repo is scanned only if a scan was made in this page load. Until then it
+// has no scan date, no dead list and no package count.
+function realRepoView(r: ApiRepo): RepoView {
+  const slug = `${r.owner}/${r.name}`;
+  const scan = peek<ScanView>(scanKey(r.owner, r.name));
+  return {
+    owner: r.owner,
+    name: r.name,
+    slug,
+    visibility: r.private ? "private" : "public",
+    lastScan: scan ? todayText() : null,
+    packages: scan ? scan.total : 0,
+    dead: scan ? scan.dead.map((d) => d.id) : null,
+    failed: noLockfile.has(slug) ? "no-lockfile" : null,
+    sample: false,
+  };
+}
+
+/** The repos the user can scan. A real user sees only real repos. */
+export function listRepos(): Promise<RepoView[]> {
+  return cached("repos", async () => {
+    try {
+      const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
+      return answer.repos.map(realRepoView);
+    } catch (error) {
+      // A Sample_Site has no API, so an unanswered request leaves the sample repos.
+      if (isSampleSite) return REPO_VIEWS;
+      throw error;
+    }
+  });
+}
+
+/** One repo from the list, or null when it is not there or the visitor is signed out. */
+export async function findRepo(owner: string, name: string): Promise<RepoView | null> {
+  try {
+    const repos = await listRepos();
+    return repos.find((r) => r.owner === owner && r.name === name) ?? null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+/** Ends the session. A sample user sends nothing. */
+export async function signOutRemote(): Promise<void> {
+  if (!isSampleSite) await call<void>("/api/auth/logout", { method: "POST" });
+  evictSession();
+  noLockfile.clear();
+}
+
+const SAMPLE_PATIENT = "acme/linkboard";
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function monthYear(iso: string): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${MONTH_NAMES[d.getUTCMonth()] ?? ""} ${d.getUTCFullYear()}`;
+}
+
+// The text of one reason, built only from the evidence the scan holds.
+function reasonSentence(reason: DeadReason): string {
+  switch (reason.kind) {
+    case "advisory": {
+      const ids = reason.advisories.map((a) => a.id).join(", ");
+      const unfixed = reason.advisories.some((a) => a.fixed === "none");
+      return `Advisory ${ids}.${unfixed ? " No fixed version." : ""}`;
+    }
+    case "deprecated":
+      return `Deprecated: ${reason.versions[0]?.message ?? "no message given"}`;
+    case "archived":
+      return `Source repo archived${monthYear(reason.archivedAt) ? ` ${monthYear(reason.archivedAt)}` : ""}.`;
+    case "stale": {
+      const when = monthYear(reason.lastRelease);
+      return when ? `No release since ${when}.` : "No recent release.";
+    }
+    case "node-incompatible":
+      return reason.detail;
+    case "replaceable":
+      return `Replacements known: ${reason.replacements.join(", ")}.`;
+  }
+}
+
+// One count per quarter from 2014 Q1, the busiest quarter set to 1. A trace
+// with no activity stays empty.
+function realBeat(heartbeat: Heartbeat | undefined): number[] {
+  if (!heartbeat) return [];
+  const quarters = new Array<number>(52).fill(0);
+  for (const p of heartbeat.points) {
+    const q = quarterOf(p.date);
+    quarters[q] = Math.max(quarters[q] ?? 0, p.count);
+  }
+  const top = Math.max(...quarters);
+  return top === 0 ? [] : quarters.map((c) => c / top);
+}
+
+function realDeadView(
+  entry: DeadEntry,
+  index: number,
+  details: ReadonlyMap<string, RevivalDetail>,
+): DeadView {
+  const advised = FIX_VIEW[entry.recommended.fix];
+  const replacements = entry.reasons.flatMap((r) => (r.kind === "replaceable" ? r.replacements : []));
+  const line = (kind: FixKindView) => ({
+    label: FIX_LABELS[kind],
+    detail:
+      kind === advised
+        ? entry.recommended.reason
+        : kind === "replace"
+          ? replacements.length > 0
+            ? `Replacement from the scan: ${replacements.join(", ")}.`
+            : "The scan names no replacement."
+          : null,
+  });
+  const stale = entry.reasons.find((r) => r.kind === "stale");
+  const named = entry.revival?.exists ? entry.revival.name : undefined;
+  const found = named
+    ? [...details.values()].find((d) => d.name === named)
+    : undefined;
+  return {
+    id: entry.name,
+    letter: String.fromCharCode(65 + (index % 26)),
+    version: entry.versions[0] ?? "",
+    pulse: entry.pulse,
+    reasons: reasonWords(entry.reasons),
+    reasonText: entry.reasons.map(reasonSentence).join(" "),
+    note: null,
+    forecast: entry.forecast
+      ? `Forecast puts the chance of no further fix at ${Math.round(entry.forecast.probability * 100)}%.`
+      : null,
+    lastRelease: stale?.kind === "stale" ? monthYear(stale.lastRelease) : null,
+    callSites: null,
+    direct: entry.direct,
+    parent: entry.direct ? null : (entry.path?.[entry.path.length - 2] ?? null),
+    replacements,
+    advised,
+    fixes: { remove: line("remove"), replace: line("replace"), revive: line("revive") },
+    revival: found
+      ? { name: found.name, version: found.version, projects: found.projects }
+      : null,
+    beat: realBeat(entry.heartbeat),
+    sample: false,
+  };
+}
+
+// The five steps with the exact numbers of this scan. A source that did not
+// answer says so instead of showing a count.
+function realSteps(scan: ScanResult): ScanStep[] {
+  const answered = (source: ScanResult["sources"][number]["source"]) =>
+    scan.sources.find((s) => s.source === source)?.answered === true;
+  const withReason = (kind: DeadReason["kind"]) =>
+    scan.dead.filter((d) => d.reasons.some((r) => r.kind === kind)).length;
+  const silent = "Did not answer.";
+  const archived = withReason("archived");
+  return [
+    {
+      id: "lock",
+      label: "Lockfile read",
+      detail: `${scan.lockfile.type}, ${formatNumber(scan.totalPackages)} packages`,
+    },
+    {
+      id: "osv",
+      label: "OSV",
+      detail: answered("advisories")
+        ? `${plural(withReason("advisory"), "advisory", "advisories")}.`
+        : silent,
+    },
+    {
+      id: "npm",
+      label: "npm registry",
+      detail: answered("npm") ? `${formatNumber(withReason("deprecated"))} deprecated.` : silent,
+    },
+    {
+      id: "gh",
+      label: "GitHub",
+      detail: answered("repo-host") ? `${archived ? formatNumber(archived) : "None"} archived.` : silent,
+    },
+    {
+      id: "e18e",
+      label: "e18e lists",
+      detail: answered("replacements")
+        ? `${plural(withReason("replaceable"), "replacement", "replacements")} known.`
+        : silent,
+    },
+  ];
+}
+
+function realScanView(
+  owner: string,
+  name: string,
+  scan: ScanResult,
+  details: ReadonlyMap<string, RevivalDetail>,
+): ScanView {
+  const listed = peek<RepoView[]>("repos")?.find((r) => r.owner === owner && r.name === name);
+  const dead = scan.dead.map((d, i) => realDeadView(d, i, details));
+  const repo: RepoView = {
+    owner,
+    name,
+    slug: `${owner}/${name}`,
+    visibility: listed?.visibility ?? "public",
+    lastScan: todayText(),
+    packages: scan.totalPackages,
+    dead: dead.map((d) => d.id),
+    failed: null,
+    sample: false,
+  };
+  return { repo, total: scan.totalPackages, dead, steps: realSteps(scan), sample: false };
+}
+
+/**
+ * The scan of one repo. The Sample_Patient, and every repo on a Sample_Site,
+ * is answered from memory. Any other repo is scanned through the API: for a
+ * signed-in user by owner and name, otherwise by public URL. A 422 marks the
+ * repo as having no lockfile. A finished scan drops the repos cache, so the
+ * list shows the new numbers.
+ */
+export function scanFor(owner: string, name: string): Promise<ScanView | null> {
+  const slug = `${owner}/${name}`;
+  // A repo the sample does not hold goes to the API even on a Sample_Site.
+  const sample = SCAN_VIEWS.get(slug);
+  if (sample && (isSampleSite || slug === SAMPLE_PATIENT)) {
+    return Promise.resolve(sample);
+  }
+  return cached(scanKey(owner, name), async () => {
+    const user = await currentUser();
+    try {
+      const kept = keptScan(owner, name);
+      const publicScan = () =>
+        call<ScanResult>("/api/scan-public", jsonPost({ url: `https://github.com/${owner}/${name}` }));
+      const result = kept ?? (user && !user.sample ? await signedInScan(owner, name, publicScan) : await publicScan());
+      if (kept === undefined) keepScan(owner, name, result);
+      // A catalogue that cannot be read leaves the revival fields null.
+      const details = result.dead.some((d) => d.revival?.exists)
+        ? await catalogue().then(
+            (c) => c.details,
+            () => new Map<string, RevivalDetail>(),
+          )
+        : new Map<string, RevivalDetail>();
+      const view = realScanView(owner, name, result, details);
+      evict("repos");
+      return view;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        markNoLockfile(owner, name);
+        evict("repos");
+      }
+      throw error;
+    }
+  });
+}
+
+// A signed-in scan reads through the app, so a public repo without the app
+// answers 404. The public scan can still read it; if that fails too, the
+// first error stands, since it carries the install link.
+async function signedInScan(
+  owner: string,
+  name: string,
+  publicScan: () => Promise<ScanResult>,
+): Promise<ScanResult> {
+  try {
+    return await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    try {
+      return await publicScan();
+    } catch {
+      throw error;
+    }
+  }
+}
+
+function jsonPost(body: unknown): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
 }
 
 // The three dead packages of acme/linkboard, for the Landing.
@@ -583,21 +1081,114 @@ export function skeletonTree(): SkeletonTree {
   return SKELETON;
 }
 
-export function revivals(): RevivalView[] {
-  return REVIVAL_VIEWS;
-}
-
-export function afterlifeTotals(): { revivals: number; projects: number } {
-  return TOTALS;
-}
-
 export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
   return REPLAY;
 }
 
-/** The page of one revival, or null when the afterlife has none by that name. */
-export function revivalFor(pkg: string): RevivalDetail | null {
-  return REVIVAL_DETAILS.get(pkg) ?? null;
+// The catalogue as the screens read it: built once from the index and every
+// entry, then cached under "catalogue".
+export type Catalogue = {
+  views: RevivalView[];
+  details: ReadonlyMap<string, RevivalDetail>;
+  totals: { revivals: number; projects: number };
+  /** Packages whose entry could not be read, left out of the lists. */
+  skipped: string[];
+};
+
+const SAMPLE_CATALOGUE: Catalogue = {
+  views: REVIVAL_VIEWS,
+  details: REVIVAL_DETAILS,
+  totals: TOTALS,
+  skipped: [],
+};
+
+// The bone of the plate is a drawing choice, so a real revival gets its own
+// bone when there is one and the request bone otherwise.
+const PLATE_BONES: readonly PlateBone[] = ["url-regex", "request", "left-pad"];
+
+function realRevival(entry: RevivalRecord): { view: RevivalView; detail: RevivalDetail } {
+  const version = latestVersion(entry);
+  const status: RevivalView["status"] = entry.alive ? "alive" : "not alive";
+  const view: RevivalView = {
+    pkg: entry.original,
+    version,
+    projects: entry.passingProjects,
+    souls: null,
+    sample: false,
+    status,
+  };
+  const stale = entry.deadReasons.find((r) => r.kind === "stale");
+  const detail: RevivalDetail = {
+    pkg: entry.original,
+    name: entry.revival,
+    version,
+    original: entry.versions[entry.versions.length - 1]?.fixes ?? "",
+    status,
+    projects: entry.passingProjects,
+    calls: null,
+    revivedOn: null,
+    releasedOn: null,
+    cause: entry.deadReasons.map(reasonSentence).join(" "),
+    fix: null,
+    spec: `revivals/${entry.original}/spec/`,
+    plate: PLATE_BONES.find((b) => b === entry.original) ?? "request",
+    retiredBy: null,
+    diff: [],
+    sample: false,
+    beatFrom: stale?.kind === "stale" ? quarterOf(stale.lastRelease.slice(0, 10)) : 51,
+    beatRevival: 51,
+    proofHref: null,
+  };
+  return { view, detail };
+}
+
+async function loadCatalogue(): Promise<Catalogue> {
+  if (isSampleSite) return SAMPLE_CATALOGUE;
+  const index = await call<CatalogueIndex>("/api/catalogue");
+  const answers = await Promise.allSettled(
+    index.items.map((item) =>
+      call<RevivalRecord>(`/api/catalogue?package=${encodeURIComponent(item.original)}`),
+    ),
+  );
+  const views: RevivalView[] = [];
+  const details = new Map<string, RevivalDetail>();
+  const skipped: string[] = [];
+  let projects = 0;
+  answers.forEach((answer, i) => {
+    if (answer.status === "rejected") {
+      skipped.push(index.items[i]?.original ?? "");
+      return;
+    }
+    const { view, detail } = realRevival(answer.value);
+    views.push(view);
+    details.set(view.pkg, detail);
+    projects += view.projects;
+  });
+  return { views, details, totals: { revivals: views.length, projects }, skipped };
+}
+
+export function catalogue(): Promise<Catalogue> {
+  return cached("catalogue", loadCatalogue);
+}
+
+/** Every revival in the afterlife. */
+export async function revivals(): Promise<RevivalView[]> {
+  return (await catalogue()).views;
+}
+
+/** The page of one revival, or null when the catalogue has none by that name. */
+export async function revivalFor(pkg: string): Promise<RevivalDetail | null> {
+  return (await catalogue()).details.get(pkg) ?? null;
+}
+
+/** The revival and project counts, derived from the entries that were read. */
+export async function afterlifeTotals(): Promise<{ revivals: number; projects: number }> {
+  return (await catalogue()).totals;
+}
+
+/** Packages whose catalogue entry failed to load, for one Toast. */
+export async function catalogueSkipped(): Promise<string[]> {
+  return (await catalogue()).skipped;
 }
 /** How many projects must pass a revival's souls before it counts as alive. */
 export function aliveAt(): number {
@@ -619,10 +1210,63 @@ export function howFacts(): HowFacts {
 
 const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
 
-// What the package screen shows for one package, or null when the sample
-// holds nothing for it.
-export function packageSheet(id: string): PackageSheet | null {
-  return PACKAGE_SHEETS[id] ?? null;
+// Drawers 1 to 12 of the morgue, without 8, which an empty drawer opens.
+const REAL_DRAWERS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12];
+
+const NOT_YET = "Lich does not open a pull request for this fix from the web yet.";
+
+function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
+  const detail = f.fixes[kind].detail;
+  return {
+    kind: "redirect",
+    title: `${FIX_LABELS[kind]} ${f.id}`,
+    line: detail ?? NOT_YET,
+    why: detail ? [...why, NOT_YET] : why,
+  };
+}
+
+// A sheet for a dead package of a real scan. It holds only what the scan
+// gave: no call sites, no pull request, no diff.
+function realSheet(f: DeadView, drawer: number): PackageSheet {
+  const text = f.reasonText;
+  const found = f.direct
+    ? "Direct, in package.json"
+    : f.parent
+      ? `Indirect, through ${f.parent}`
+      : "Indirect";
+  const revived = f.revival
+    ? [`${f.revival.name} ${f.revival.version}, protecting ${formatNumber(f.revival.projects)} projects.`]
+    : [];
+  return {
+    drawer,
+    cause: text,
+    causeShort: text.endsWith(".") ? text.slice(0, -1) : text,
+    died: f.lastRelease,
+    found,
+    sites: [],
+    sheets: {
+      remove: infoSheet("remove", f, []),
+      replace: infoSheet("replace", f, []),
+      revive: f.revival ? infoSheet("revive", f, revived) : { kind: "choose" },
+    },
+  };
+}
+
+const REAL_SHEETS = new WeakMap<DeadView, PackageSheet>();
+
+/**
+ * What the package screen shows for one dead package of a scan, or null when
+ * the sample holds nothing for a sample package.
+ */
+export function sheetFor(scan: ScanView, f: DeadView): PackageSheet | null {
+  if (f.sample) return PACKAGE_SHEETS[f.id] ?? null;
+  let sheet = REAL_SHEETS.get(f);
+  if (!sheet) {
+    const at = Math.max(0, scan.dead.indexOf(f));
+    sheet = realSheet(f, REAL_DRAWERS[at % REAL_DRAWERS.length] ?? 1);
+    REAL_SHEETS.set(f, sheet);
+  }
+  return sheet;
 }
 
 export function liveSteps(): LiveStep[] {
@@ -634,6 +1278,14 @@ const KIRO_PROMPT_PACKAGE = "url-regex";
 
 export function kiroPrompt(pkg: string): string | null {
   return pkg === KIRO_PROMPT_PACKAGE ? KIRO_PROMPT : null;
+}
+
+/** The prompt for Kiro. The sample one is for a sample package only. */
+export function promptFor(f: DeadView): string {
+  return (
+    (f.sample ? kiroPrompt(f.id) : null) ??
+    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
+  );
 }
 
 export function soulFor(pkg: string): SoulView | null {

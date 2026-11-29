@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { currentUser } from "../lib/api";
 import { ms } from "../motion/tokens";
 
 // App-wide state: the visitor's sample Session, the Guide's one note, the
@@ -163,6 +164,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(() => {
     setSession((s) => (s.signedIn ? s : { ...s, signedIn: true }));
   }, []);
+
+  // A real session cookie means signed in, even on a fresh tab. A sample user is not one.
+  useEffect(() => {
+    currentUser().then(
+      (user) => {
+        if (user !== null && !user.sample) signIn();
+      },
+      () => {
+        // The Session stays as it is when the check fails.
+      },
+    );
+  }, [signIn]);
 
   const setInstalled = useCallback((installed: boolean) => {
     setSession((s) => (s.installed === installed ? s : { ...s, installed }));

@@ -40,6 +40,8 @@ type Props = {
   /** Called with each ring's element, so the film can move it onto its bone. */
   markRef: (id: string, el: HTMLDivElement | null) => void;
   patient: string;
+  /** True for the Sample_Patient, which carries the Sample_Stamp. */
+  sample: boolean;
   dead: readonly DeadView[];
   /** The dead packages whose bones have shown so far. */
   found: readonly string[];
@@ -49,7 +51,7 @@ type Props = {
   status: string;
 };
 
-export function Machine({ canvasRef, markRef, patient, dead, found, lit, status }: Props) {
+export function Machine({ canvasRef, markRef, patient, sample, dead, found, lit, status }: Props) {
   return (
     <section className="machine" aria-label="X-ray machine">
       <div className="machine-top" aria-hidden="true">
@@ -83,7 +85,7 @@ export function Machine({ canvasRef, markRef, patient, dead, found, lit, status 
           <span className="lead lead-r" aria-hidden="true">
             R
           </span>
-          <SampleStamp className="scan-stamp" tilt={-6} />
+          {sample && <SampleStamp className="scan-stamp" tilt={-6} />}
         </div>
       </div>
     </section>

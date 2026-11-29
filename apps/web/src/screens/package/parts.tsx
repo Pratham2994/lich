@@ -126,14 +126,17 @@ export function ToeTag({
             <dt>Cause of death</dt>
             <dd className="tag-cause">{body.cause}</dd>
           </div>
-          <div>
-            <dt>Time of death</dt>
-            <dd>Last release {body.died}</dd>
-          </div>
+          {body.died !== null && (
+            <div>
+              <dt>Time of death</dt>
+              <dd>Last release {body.died}</dd>
+            </div>
+          )}
           <div>
             <dt>Found</dt>
             <dd>{body.found}</dd>
           </div>
+          {body.sites.length > 0 && (
           <div>
             <dt>
               Called from {body.sites.length} {body.sites.length === 1 ? "place" : "places"}
@@ -170,6 +173,7 @@ export function ToeTag({
               )}
             </dd>
           </div>
+          )}
         </dl>
         {released !== null && (
           <p className="tag-released" role="note">
@@ -240,7 +244,7 @@ export function FixRows({
                   </span>
                 )}
               </h3>
-              <p className="fx-line">{f.fixes[k].detail}</p>
+              {f.fixes[k].detail && <p className="fx-line">{f.fixes[k].detail}</p>}
               {opened === k && <p className="fx-opened">Pull request open</p>}
             </div>
             {opened === k ? (
@@ -464,7 +468,7 @@ export function FixDialog({
   } else if (kind && sheet?.kind === "redirect") {
     const r = sheet;
     title = r.title;
-    ref = `Coroner's order · ${drawer} · not recommended`;
+    ref = `Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
     content = (
       <>
         <p className="ord-line ord-warn">{r.line}</p>
@@ -478,9 +482,11 @@ export function FixDialog({
     );
     actions = (
       <>
-        <button type="button" className="btn btn-primary" onClick={() => onSwitch(r.instead)}>
-          {r.insteadLabel}
-        </button>
+        {r.instead && (
+          <button type="button" className="btn btn-primary" onClick={() => r.instead && onSwitch(r.instead)}>
+            {r.insteadLabel}
+          </button>
+        )}
         <button type="button" className="btn btn-ghost" onClick={onClose}>
           Close
         </button>

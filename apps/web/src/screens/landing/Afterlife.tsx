@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
-import { afterlifeTotals, revivals } from "../../lib/api";
+import { catalogue } from "../../lib/api";
+import { useFailToast } from "../../shell/data";
+import { useAsync } from "../../shell/hooks";
 import { TinyFilm } from "../../ui/TinyFilm";
 import "./afterlife.css";
 
@@ -10,8 +12,10 @@ import "./afterlife.css";
 const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.9, 0.5];
 
 export function Afterlife() {
-  const list = revivals();
-  const totals = afterlifeTotals();
+  const read = useAsync("catalogue", catalogue);
+  useFailToast(read);
+  const list = read.status === "ready" ? read.value.views : [];
+  const totals = read.status === "ready" ? read.value.totals : { revivals: 0, projects: 0 };
   return (
     <section className="after" aria-labelledby="after-h">
       <header className="sec-head after-head">
@@ -43,12 +47,25 @@ export function Afterlife() {
           })}
         </ul>
         <div className="after-sum">
-          <p>
-            <b>{totals.revivals} revivals.</b> {totals.projects} projects protected.
-          </p>
-          <a className="text-link" href="/afterlife">
-            See every revival
-          </a>
+          {read.status === "ready" && list.length === 0 ? (
+            <>
+              <p>
+                <b>No revivals yet.</b>
+              </p>
+              <a className="text-link" href="/how-it-works">
+                How it works
+              </a>
+            </>
+          ) : (
+            <>
+              <p>
+                <b>{totals.revivals} revivals.</b> {totals.projects} projects protected.
+              </p>
+              <a className="text-link" href="/afterlife">
+                See every revival
+              </a>
+            </>
+          )}
         </div>
       </div>
     </section>
