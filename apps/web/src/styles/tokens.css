@@ -91,11 +91,24 @@
   --ink-a55: rgba(12, 20, 26, 0.55);
   --white-a018: rgba(255, 255, 255, 0.018);
 
+  /* Afterlife screens */
+  --afterlife-ar-tab-bg: rgba(226, 233, 236, 0.06);
+  --afterlife-rv-copybox-btn-border: rgba(223, 230, 233, 0.5);
+  --afterlife-rv-copybox-btn-bg: #1a2730;
+  --afterlife-rv-copybox-btn-bg-2: #24343f;
+
   /* ---------- Colour: Lobby ---------- */
   /* Sign in and its callback */
   --lobby-printer-slot: #101518;
   --lobby-band: #eef2f3;
   --lobby-band-snap: #cbd3d6;
+
+  /* Afterlife screens */
+  --lobby-hw-board-bg: #0b0e10;
+  --lobby-hw-board-bg-2: rgba(255, 255, 255, 0.025);
+  --lobby-hw-board-border: rgba(226, 233, 236, 0.1);
+  --lobby-hw-facts-border: rgba(226, 233, 236, 0.22);
+  --lobby-ln-line: rgba(226, 233, 236, 0.82);
 
   /* ---------- Colour: Radiology ---------- */
   /* Radiology: used by two or more radiology screens */
@@ -148,6 +161,33 @@
   --radiology-ecg-major: rgba(226, 233, 236, 0.16);
   --radiology-ecg-paper-grid: rgba(196, 45, 29, 0.12);
   --radiology-ecg-paper-major: rgba(196, 45, 29, 0.26);
+
+  /* Afterlife screens */
+  --radiology-nf-bg: #050708;
+  --radiology-nf-dark-bg: rgba(2, 3, 4, 0.96);
+
+  /* ---------- Colour: Archive ---------- */
+  /* Afterlife catalogue and revival */
+  --archive-ar-intake-sheet-bg: #ebe1c8;
+  --archive-mono-label-text: #6d5c3a;
+  --archive-rv-dl-text: rgba(223, 230, 233, 0.55);
+  --archive-rv-dl-del-bg: rgba(242, 76, 57, 0.17);
+  --archive-rv-dl-del-text: #ffc2b9;
+  --archive-rv-dl-del-text-2: #ff8a7a;
+  --archive-rv-dl-add-bg: rgba(223, 230, 233, 0.09);
+  --archive-rv-room-print: #e7dedb;
+  --archive-rv-room-print-2: #d9cdca;
+  --archive-rv-room-bg: #0a0202;
+  --archive-rv-of-text: #d8b2aa;
+  --archive-rv-num-text: #ffb4a8;
+  --archive-hand-note-webkit-text-stroke: #120403;
+  --archive-rv-pin-bg: #8a7f74;
+  --archive-rv-pin-bg-2: #b9ada0;
+  --archive-rv-nums-border: rgba(12, 20, 26, 0.2);
+  --archive-rv-status-text: #dcc6c2;
+  --archive-mono-label-text-2: #c08a80;
+  --archive-rv-copybox-bg: #170605;
+  --archive-rv-copybox-border: rgba(232, 160, 150, 0.25);
 
   /* ==================== Type ==================== */
 
@@ -268,6 +308,16 @@
   --tracking-0-2: 0.2em;
   --tracking-0-22: 0.22em;
   --tracking-0-24: 0.24em;
+
+  /* Afterlife screens */
+  --text-92: 92px;
+  --text-58: 58px;
+  --text-52: 52px;
+  --text-17-5: 17.5px;
+  --text-76: 76px;
+  --tracking-0-03: 0.03em;
+  --leading-1-65: 1.65;
+  --weight-600: 600;
 
   /* ---------- Type: Lobby ---------- */
   /* None: the Lobby screens use the shared type tokens. */
@@ -489,6 +539,18 @@
   --shadow-flow-nav: 0 -12px 16px -14px rgba(12, 20, 26, 0.45);
   --shadow-scanbar: 0 -18px 24px rgba(226, 233, 236, 0.06);
 
+  /* Afterlife screens */
+  --space-158: 158px;
+  --space-340: 340px;
+  --space-380: 380px;
+  --space-880: 880px;
+  --space-1000: 1000px;
+  --space-1300: 1300px;
+  --bp-tablet-w: 641px;
+  --bp-laptop-w: 1366px;
+  --bp-taller: 801px;
+  --bp-medium-h: 920px;
+
   /* ---------- Space: Lobby ---------- */
   /* Lobby: used by sign in and install */
   --lobby-card-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 28px 56px rgba(0, 0, 0, 0.55);
@@ -508,6 +570,10 @@
   --measure-install-done: 48ch;
   --lobby-consent-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 20px 40px rgba(0, 0, 0, 0.45);
   --lobby-consent-on-shadow: 0 0 0 3px var(--bone), 0 2px 0 rgba(0, 0, 0, 0.25), 0 30px 50px rgba(0, 0, 0, 0.55);
+
+  /* Afterlife screens */
+  --lobby-hw-board-shadow: inset 0 0 0 1px #000, inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --lobby-hb-lamp-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 
   /* ---------- Space: Radiology ---------- */
   /* Landing */
@@ -547,6 +613,19 @@
   --radiology-sheet-clip-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.35);
   --radiology-sheet-button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 #000, 0 6px 14px rgba(12, 20, 26, 0.28);
   --radiology-thumb-shadow: 0 0 0 5px var(--light), 0 0 0 6px rgba(12, 20, 26, 0.25), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+  /* ---------- Space: Archive ---------- */
+  /* Afterlife catalogue and revival */
+  --archive-ar-filter-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  --archive-on-shadow: 0 2px 0 #8f9ca4;
+  --archive-ar-clip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 4px 7px rgba(0, 0, 0, 0.4);
+  --archive-ar-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.3);
+  --archive-ar-intake-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), 0 16px 26px rgba(0, 0, 0, 0.22);
+  --archive-btn-primary-shadow: 0 2px 0 #000, 0 8px 18px rgba(12, 20, 26, 0.25);
+  --archive-rv-sheet-shadow: 0 2px 3px rgba(0, 0, 0, 0.5), 0 26px 50px rgba(0, 0, 0, 0.6);
+  --archive-rv-pin-shadow: 0 6px 10px rgba(0, 0, 0, 0.45);
+  --archive-measure-rv-p: 72ch;
+  --archive-measure-rv-of: 24ch;
 
   /* ==================== Motion ==================== */
 
@@ -666,6 +745,15 @@
   --dur-install-continue-reduced: 200ms;
   --ease-js-install-sign: steps(12);
 
+  /* Afterlife screens */
+  --dur-how-lamps-delay: 450ms;
+  --dur-how-lamp: 320ms;
+  --dur-how-floor: 400ms;
+  --dur-how-draw: 900ms;
+  --dur-how-draw-stagger: 30ms;
+  --ease-js-how-lamp: none;
+  --ease-js-how-draw: power2.out;
+
   /* ---------- Motion: Radiology ---------- */
   /* Radiology: used by two or more radiology screens */
   --dur-radiology-scan-step: 30ms;
@@ -736,4 +824,29 @@
   --dur-result-entry: 500ms;
   --dur-result-entry-stagger: 120ms;
   --dur-result-tip: 2600ms;
+  /* Afterlife screens */
+  --dur-nf-lights-out: 80ms;
+  --dur-nf-flicker: 50ms;
+  --dur-nf-flicker-back: 60ms;
+  --dur-nf-beam-hop: 420ms;
+  --dur-nf-beam-land: 700ms;
+  --dur-nf-beam-widen: 300ms;
+  --ease-js-nf-beam: sine.inOut;
+  --ease-js-nf-widen: power2.out;
+
+  /* ---------- Motion: Archive ---------- */
+  /* Afterlife catalogue and revival */
+  --dur-archive-films: 500ms;
+  --dur-archive-films-stagger: 60ms;
+  --dur-archive-films-delay: 100ms;
+  --dur-revival-start: 700ms;
+  --dur-revival-count: 2200ms;
+  --dur-revival-ghost-out: 300ms;
+  --dur-revival-mark: 500ms;
+  --dur-revival-note: 600ms;
+  --dur-revival-note-delay: 250ms;
+  --ease-js-revival-count: steps(30);
+  --ease-js-revival-note: steps(14);
+  --ease-js-revival-ghost-out: power2.in;
+
 }

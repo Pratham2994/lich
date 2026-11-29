@@ -1,0 +1,440 @@
+.hw-text-link {
+  color: var(--bone);
+  font-weight: var(--weight-700);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+  text-underline-offset: 0.24em;
+}
+
+.hw-text-link:hover {
+  color: var(--white);
+}
+
+.hw-display-1 {
+  margin: 0;
+  font: 800 clamp(var(--text-56), calc(7.6vw / var(--z)), var(--text-120)) / 0.84 var(--f-display);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-minus-0-005);
+  color: var(--bone);
+  text-wrap: initial;
+}
+
+.hw-copybox {
+  position: relative;
+}
+
+.hw-copybox pre {
+  margin: 0 !important;
+  padding: var(--space-10) var(--space-66) var(--space-10) var(--space-13) !important;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius-4);
+  font: 400 var(--text-12) / var(--leading-1-5) var(--f-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hw-copybox-btn {
+  position: absolute;
+  top: var(--space-7);
+  right: var(--space-7);
+  min-height: var(--space-30);
+  padding: 0 var(--space-11);
+  border: var(--space-1-5) solid var(--afterlife-rv-copybox-btn-border);
+  border-radius: var(--radius-4);
+  background: var(--afterlife-rv-copybox-btn-bg);
+  color: var(--white);
+  font: 700 var(--text-13) / var(--leading-1) var(--f-body);
+  cursor: pointer;
+}
+
+.hw-copybox-btn:hover {
+  border-color: var(--white);
+  background: var(--afterlife-rv-copybox-btn-bg-2);
+}
+
+.how {
+  background: var(--wall);
+  padding-bottom: var(--space-220);
+}
+
+.hw-lobby {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(var(--space-32), calc(6vh / var(--z)), var(--space-64));
+  padding: clamp(var(--space-32), calc(7vh / var(--z)), var(--space-72)) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) clamp(var(--space-48), calc(8vh / var(--z)), var(--space-88));
+}
+
+.hw-red {
+  color: var(--pencil);
+}
+
+.hw-lede {
+  margin: var(--space-26) 0 0;
+  max-width: var(--radiology-measure-section);
+  font-size: var(--text-19);
+  color: var(--bone-2);
+}
+
+.hw-lede b {
+  color: var(--bone);
+}
+
+.hw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: var(--space-32);
+}
+
+.hw-board {
+  padding: var(--space-16) var(--space-18) var(--space-18);
+  background: var(--lobby-hw-board-bg);
+  border: var(--space-8) solid var(--bezel);
+  border-radius: var(--radius-6);
+  box-shadow: var(--lobby-hw-board-shadow);
+  background-image: repeating-linear-gradient(180deg, transparent 0 var(--space-7), var(--lobby-hw-board-bg-2) var(--space-7) var(--space-8));
+}
+
+.hw-board-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-6) var(--space-18);
+  margin: 0 0 var(--space-12);
+  padding: 0 var(--space-6);
+  font: 800 var(--text-20) / var(--leading-1) var(--f-display);
+  letter-spacing: var(--tracking-0-08);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.hw-board-h span {
+  font: 500 var(--text-10) / var(--leading-1-4) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  color: var(--bone-3);
+}
+
+.hw-board ol {
+  --lamp: var(--room-radiology);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hw-board li + li {
+  border-left: var(--space-1) solid var(--lobby-hw-board-border);
+}
+
+.hw-board a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'lamp lamp'
+    'floor room'
+    'floor verb';
+  align-items: baseline;
+  gap: var(--space-4) var(--space-14);
+  padding: var(--space-12) var(--space-16) var(--space-10);
+  color: var(--bone);
+  text-decoration: none;
+  border-radius: var(--radius-3);
+}
+
+.hw-board a:hover {
+  background: var(--afterlife-ar-tab-bg);
+}
+
+.hb-lamp {
+  grid-area: lamp;
+  width: var(--space-10);
+  height: var(--space-10);
+  margin-bottom: var(--space-6);
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: var(--lobby-hb-lamp-shadow);
+  opacity: 0.85;
+}
+
+.hb-floor {
+  grid-area: floor;
+  font: 800 var(--text-44) / var(--leading-0-9) var(--f-display);
+  color: var(--pencil);
+}
+
+.hb-room {
+  grid-area: room;
+  font: 500 var(--text-12-5) / var(--leading-1-2) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+  text-transform: uppercase;
+}
+
+.hb-verb {
+  grid-area: verb;
+  font-size: var(--text-15);
+  color: var(--bone-2);
+}
+
+.hw-stop {
+  --lamp: var(--room-radiology);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(var(--space-32), calc(5vw / var(--z)), var(--space-80));
+  min-height: calc(86svh / var(--z));
+  padding: var(--space-90) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) var(--space-70);
+  border-top: var(--space-1) solid var(--bone-a07);
+  overflow: hidden;
+}
+
+.hw-lamp {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--space-180);
+  height: var(--space-8);
+  margin-left: calc(-1 * var(--space-90));
+  border-radius: 0 0 var(--radius-6) var(--radius-6);
+  background: var(--lamp);
+  box-shadow: 0 var(--space-46) var(--space-70) calc(-1 * var(--space-6)) color-mix(in srgb, var(--lamp) 20%, transparent);
+}
+
+.hw-copy {
+  position: relative;
+  max-width: var(--space-560);
+}
+
+.hw-floor {
+  margin: 0 0 var(--space-8);
+  font: 800 var(--text-104) / var(--leading-0-8) var(--f-display);
+  color: color-mix(in srgb, var(--lamp) 55%, var(--wall));
+  pointer-events: none;
+}
+
+.hw-copy .mono-label {
+  margin: 0 0 var(--space-12);
+}
+
+.hw-p {
+  margin: var(--space-14) 0 0;
+  max-width: var(--radiology-measure-reason);
+  color: var(--bone-2);
+}
+
+.hw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  list-style: none;
+  margin: var(--space-20) 0 var(--space-22);
+  padding: 0;
+}
+
+.hw-facts li {
+  padding: var(--space-6) var(--space-10);
+  border: var(--space-1) solid var(--lobby-hw-facts-border);
+  border-radius: var(--radius-3);
+  font: 500 var(--text-12) / var(--leading-1-2) var(--f-mono);
+  color: var(--bone);
+}
+
+.hw-art svg {
+  display: block;
+  width: 100%;
+  max-width: var(--space-560);
+  height: auto;
+  margin-left: auto;
+}
+
+.hw-art .fb {
+  fill: var(--film);
+  stroke: color-mix(in srgb, var(--lamp) 40%, transparent);
+  stroke-width: 2;
+}
+
+.hw-art .ln {
+  fill: none;
+  stroke: var(--lobby-ln-line);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.hw-art .ln.red {
+  stroke: var(--pencil);
+  stroke-width: 3.6;
+  filter: url(#grease);
+}
+
+.hw-art .ln.ghost {
+  stroke: color-mix(in srgb, var(--lamp) 70%, transparent);
+  stroke-width: 5;
+}
+
+.hw-mark {
+  font: 400 var(--text-30) / var(--leading-1) var(--f-hand);
+  fill: var(--pencil);
+}
+
+.hw-letter {
+  font: 800 var(--text-30) / var(--leading-1) var(--f-display);
+  fill: var(--radiology-tiny-head-line);
+  text-anchor: middle;
+}
+
+.hw-letter.big {
+  font-size: var(--text-40);
+  text-anchor: start;
+}
+
+.hw-cli {
+  max-width: var(--space-900);
+  margin: 0 auto;
+  padding: var(--space-100) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) 0;
+}
+
+.hw-cmds {
+  list-style: none;
+  display: grid;
+  gap: var(--space-14);
+  margin: var(--space-26) 0 0;
+  padding: 0;
+}
+
+.hw-cmds li {
+  display: grid;
+  grid-template-columns: var(--space-110) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.hw-cmds .hw-copybox pre {
+  font-size: var(--text-14);
+  border: var(--space-1) solid var(--bezel-hi);
+}
+
+.hw-power {
+  margin: var(--space-28) 0 0;
+}
+
+.hw-power .hw-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+@media (max-height: 800px) { /* --bp-short */
+  .hw-lede {
+    font-size: var(--text-17-5);
+  }
+  .hw-lede,
+.hw-actions {
+    margin-top: var(--space-20);
+  }
+  .hw-lobby {
+    gap: var(--space-28);
+    padding-top: var(--space-24);
+  }
+}
+
+@media (max-width: 1023px) { /* --bp-narrow */
+  .how {
+    padding-bottom: var(--space-150);
+  }
+  .hw-lobby {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: var(--space-40) var(--space-28) var(--space-60);
+  }
+  .hw-board a {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'lamp' 'floor' 'room' 'verb';
+    gap: var(--space-6);
+    padding: var(--space-10) var(--space-12) var(--space-8);
+  }
+  .hb-floor {
+    font-size: var(--text-34);
+  }
+  .hw-stop {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: var(--space-34);
+    padding: var(--space-80) var(--space-28) var(--space-60);
+  }
+  .hw-art svg {
+    margin: 0 auto;
+  }
+  .hw-cli {
+    padding: var(--space-80) var(--space-28) 0;
+  }
+}
+
+@media (max-width: 640px) { /* --bp-phone */
+  .how {
+    padding-bottom: var(--space-60);
+  }
+  .hw-lobby {
+    gap: var(--space-30);
+    padding: var(--space-28) var(--space-16) var(--space-44);
+  }
+  .hw-lobby .display-2,
+.hw-lobby h1 {
+    font-size: var(--text-48);
+  }
+  .hw-actions .btn {
+    width: 100%;
+  }
+  .hw-board {
+    padding-left: var(--space-14);
+    padding-right: var(--space-14);
+  }
+  .hw-board ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hw-board li + li {
+    border-left: 0;
+    border-top: var(--space-1) solid var(--lobby-hw-board-border);
+  }
+  .hw-board a {
+    grid-template-columns: var(--space-44) minmax(0, 1fr) auto;
+    grid-template-areas: 'floor room lamp' 'floor verb lamp';
+    gap: var(--space-4) var(--space-12);
+    align-items: center;
+    min-height: var(--space-56);
+    padding: var(--space-8) var(--space-6);
+  }
+  .hb-lamp {
+    margin: 0;
+  }
+  .hw-stop {
+    gap: var(--space-26);
+    padding: var(--space-64) var(--space-16) var(--space-44);
+  }
+  .hw-floor {
+    font-size: var(--text-76);
+  }
+  .hw-cli {
+    padding: var(--space-64) var(--space-16) 0;
+  }
+  .hw-cmds li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) { /* --bp-wide */
+  .hw-lobby {
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+    padding-top: clamp(var(--space-24), calc(5vh / var(--z)), var(--space-56));
+    padding-bottom: clamp(var(--space-104), calc(21vh / var(--z)), var(--space-196));
+    gap: clamp(var(--space-24), calc(4vh / var(--z)), var(--space-48));
+  }
+  .hw-intro {
+    margin-block: auto;
+  }
+}

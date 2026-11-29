@@ -46,6 +46,18 @@ Task 1 writes every token the four screens need into `tokens.css` and `design.md
 - **How.** The floor display uses `setFloor` from app-state, fed by an `IntersectionObserver`. The drawings are SVG with `pathLength={1}` so the draw-in is one dash tween.
 - **Not found.** The torch is three CSS custom properties (`--bx`, `--by`, `--dark`, `--br`) set by one GSAP timeline.
 
+## Screen CSS
+
+Task 1 also wrote a first stylesheet for each screen folder (fterlife.css, evival.css, how.css, 
+ot-found.css). Each holds the prototype rules for that screen, with every value already replaced by its token. The screen tasks read that file first, keep its class names in the markup, and change a rule only when the screen needs it. A value that has no token is added by the main agent, not by the screen task.
+
+Class names changed from the prototype, so that no rule reaches another screen:
+
+- Revival: `dr-*` becomes `rv-*` (`dr-hero` is `rv-hero`, `dr-sheet` is `rv-sheet`), `darkroom` is `rv-room`, `copybox*` and `diff*` and `dl*` get an `rv-` prefix, `ecg*` is `rv-plot*`, `text-link-ink` is `rv-text-link`.
+- How: `copybox*`, `display-1` and `text-link` get an `hw-` prefix.
+- Afterlife and not found: no change.
+
+The motion values for the four timelines are tokens too (`--dur-archive-*`, `--dur-revival-*`, `--dur-how-*`, `--dur-nf-*` and their `--ease-js-*` partners). Positions inside one timeline stay named constants in its `timeline.ts`, as `design.md` says.
 ## Decisions
 
 1. **Copies of `CopyBox`, `Diff`, `Sheet` and the count-up live in the screen folders that use them.** X shares them with the darkroom and morgue, which the revive-screens branch builds. A shared copy would clash with that branch. They are listed at the end for a later move to `ui/`.

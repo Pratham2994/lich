@@ -1,4 +1,4 @@
-// The Data_Module. Screens and the Film_Engine read data only through these
+﻿// The Data_Module. Screens and the Film_Engine read data only through these
 // functions, and only as View_Types. The Sample_Data is held here in the
 // @lich/core formats, so the backend that replaces it changes this file alone.
 // The functions are synchronous until that backend makes them async.
@@ -6,7 +6,6 @@
 import type {
   Advisory,
   CatalogueEntry,
-  CatalogueSummary,
   DeadEntry,
   DeadReason,
   FixKind,
@@ -15,11 +14,14 @@ import type {
   ScanResult,
 } from "@lich/core";
 import {
+  ALIVE_AT,
   DEAD_EXTRAS,
   FIX_LABELS,
+  HOW_EXTRAS,
   REPLAY_ROWS,
   REPLAY_TOTAL_CALLS,
   REPO_EXTRAS,
+  REVIVAL_DETAIL_EXTRAS,
   REVIVAL_EXTRAS,
   SKELETON,
   TODAY,
@@ -30,9 +32,11 @@ import { formatNumber } from "./format";
 import type {
   DeadView,
   FixKindView,
+  HowFacts,
   ReasonWord,
   RepoView,
   ReplayRow,
+  RevivalDetail,
   RevivalView,
   ScanStep,
   ScanView,
@@ -40,12 +44,8 @@ import type {
   UserView,
 } from "./view";
 
-// The Landing reads only these catalogue fields, so the sample holds no more.
-type RevivalRecord = Pick<
-  CatalogueSummary,
-  "original" | "revival" | "latestVersion" | "alive"
-> &
-  Pick<CatalogueEntry, "passingProjects">;
+// The catalogue entry format of core, without its format version.
+type RevivalRecord = Omit<CatalogueEntry, "formatVersion">;
 
 // Sample_Data in the core formats. The repos are synthetic, but the dead
 // packages are real, so each advisory, release date and deprecation message
@@ -196,51 +196,116 @@ const SCANS: Readonly<Record<string, ScanResult>> = {
   "acme/old-admin": sampleScan("2026-11-27T09:30:00.000Z", 903, [REQUEST]),
 };
 
+const CHECKED_AT = "2026-11-27T00:00:00.000Z";
+// An advisory as OSV gives it for the original version that was revived.
+function advisoryReason(
+  id: string,
+  cve: string,
+  range: string,
+  fixed: string,
+): DeadReason {
+  return {
+    kind: "advisory",
+    advisories: [{ id, aliases: [cve], severity: "high", range, fixed }],
+  };
+}
+function revivalEntry(
+  original: string,
+  version: string,
+  fixes: string,
+  deadReasons: DeadReason[],
+  alive: boolean,
+  passingProjects: number,
+): RevivalRecord {
+  return {
+    original,
+    revival: `@lich-afterlife/${original}`,
+    versions: [
+      { version, fixes, proofReport: `revivals/${original}/proof/${version}.json` },
+    ],
+    deadReasons,
+    alive,
+    passingProjects,
+    lastCheckedAt: CHECKED_AT,
+  };
+}
 const REVIVALS: RevivalRecord[] = [
-  {
-    original: "url-regex",
-    revival: "@lich-afterlife/url-regex",
-    latestVersion: "1.0.0",
-    alive: true,
-    passingProjects: 14,
-  },
-  {
-    original: "trim",
-    revival: "@lich-afterlife/trim",
-    latestVersion: "1.0.1",
-    alive: true,
-    passingProjects: 9,
-  },
-  {
-    original: "is-svg",
-    revival: "@lich-afterlife/is-svg",
-    latestVersion: "1.0.0",
-    alive: true,
-    passingProjects: 6,
-  },
-  {
-    original: "ansi-html",
-    revival: "@lich-afterlife/ansi-html",
-    latestVersion: "1.0.0",
-    alive: true,
-    passingProjects: 5,
-  },
-  {
-    original: "semver-regex",
-    revival: "@lich-afterlife/semver-regex",
-    latestVersion: "1.0.2",
-    alive: false,
-    passingProjects: 3,
-  },
-  {
-    original: "fstream",
-    revival: "@lich-afterlife/fstream",
-    latestVersion: "1.0.0",
-    alive: false,
-    passingProjects: 1,
-  },
+  revivalEntry(
+    "url-regex",
+    "1.0.0",
+    "5.0.0",
+    [
+      {
+        kind: "advisory",
+        advisories: [URL_REGEX_ADVISORY],
+      },
+      {
+        kind: "stale",
+        lastRelease: "2019-04-21T13:40:03.628Z",
+        lastCommit: "2019-04-21T13:38:27Z",
+      },
+    ],
+    true,
+    14,
+  ),
+  revivalEntry(
+    "trim",
+    "1.0.1",
+    "0.0.1",
+    [
+      advisoryReason("GHSA-w5p7-h5w8-2hfq", "CVE-2020-7753", "<0.0.3", "0.0.3"),
+      {
+        kind: "deprecated",
+        versions: [
+          { version: "0.0.1", message: "Use String.prototype.trim() instead" },
+        ],
+      },
+    ],
+    true,
+    9,
+  ),
+  revivalEntry(
+    "is-svg",
+    "1.0.0",
+    "4.2.1",
+    [advisoryReason("GHSA-7r28-3m3f-r2pr", "CVE-2021-28092", ">=2.1.0 <4.2.2", "4.2.2")],
+    true,
+    6,
+  ),
+  revivalEntry(
+    "ansi-html",
+    "1.0.0",
+    "0.0.7",
+    [advisoryReason("GHSA-whgm-jr23-g3j9", "CVE-2021-23424", "<0.0.8", "0.0.8")],
+    true,
+    5,
+  ),
+  revivalEntry(
+    "semver-regex",
+    "1.0.2",
+    "3.1.2",
+    [advisoryReason("GHSA-44c6-4v22-4mhx", "CVE-2021-3795", "<3.1.3", "3.1.3")],
+    false,
+    3,
+  ),
+  revivalEntry(
+    "fstream",
+    "1.0.0",
+    "1.0.12",
+    [
+      {
+        kind: "deprecated",
+        versions: [
+          { version: "1.0.12", message: "This package is no longer supported." },
+        ],
+      },
+    ],
+    false,
+    1,
+  ),
 ];
-
+const latestVersion = (r: RevivalRecord): string =>
+  r.versions[r.versions.length - 1]?.version ?? "";
 // Mapping from the core values to the View_Types.
 
 // A missing extra is a mistake in the sample, so it fails loudly at start.
@@ -321,7 +386,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     revival: revival
       ? {
           name: revival.revival,
-          version: revival.latestVersion,
+          version: latestVersion(revival),
           projects: revival.passingProjects,
         }
       : null,
@@ -415,13 +480,57 @@ const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
   const more = extra(REVIVAL_EXTRAS, r.original);
   return {
     pkg: r.original,
-    version: r.latestVersion,
+    version: latestVersion(r),
     projects: r.passingProjects,
     souls: more.souls,
     status: more.retired ? "retired" : r.alive ? "alive" : "not alive",
   };
 });
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "2026-11-02" as "2 Nov 2026", or as "Nov 2026" when `short` is set.
+function dateText(iso: string, short: boolean): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const m = MONTHS[(month ?? 1) - 1];
+  return short ? `${m} ${year}` : `${day} ${m} ${year}`;
+}
+// The quarter of a date, counted from 2014 Q1 and held to the 52 of a Heartbeat.
+function quarterOf(iso: string): number {
+  const [year, month] = iso.split("-").map(Number);
+  const q = ((year ?? 2014) - 2014) * 4 + Math.floor(((month ?? 1) - 1) / 3);
+  return Math.min(51, Math.max(0, q));
+}
+const REVIVAL_DETAILS: ReadonlyMap<string, RevivalDetail> = new Map(
+  REVIVALS.map((r, i) => {
+    const view = REVIVAL_VIEWS[i];
+    const more = extra(REVIVAL_DETAIL_EXTRAS, r.original);
+    if (!view) throw new Error(`No revival view for ${r.original}`);
+    return [
+      r.original,
+      {
+        pkg: r.original,
+        name: r.revival,
+        version: view.version,
+        original: more.original,
+        status: view.status,
+        projects: view.projects,
+        calls: view.souls,
+        revivedOn: dateText(more.revivedOn, false),
+        releasedOn: dateText(more.releasedOn, true),
+        cause: more.cause,
+        fix: more.fix,
+        spec: `revivals/${r.original}/spec/`,
+        plate: more.plate,
+        retiredBy: more.retiredBy ?? null,
+        diff: more.diff,
+        beatFrom: quarterOf(more.releasedOn),
+        beatRevival: quarterOf(more.revivedOn),
+        proofHref:
+          r.original === "url-regex" ? "/repo/acme/linkboard/url-regex/proof" : null,
+      },
+    ];
+  }),
+);
 const TOTALS = {
   revivals: REVIVALS.length,
   projects: REVIVALS.reduce((sum, r) => sum + r.passingProjects, 0),
@@ -472,4 +581,26 @@ export function afterlifeTotals(): { revivals: number; projects: number } {
 
 export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
   return REPLAY;
+}
+
+/** The page of one revival, or null when the afterlife has none by that name. */
+export function revivalFor(pkg: string): RevivalDetail | null {
+  return REVIVAL_DETAILS.get(pkg) ?? null;
+}
+/** How many projects must pass a revival's souls before it counts as alive. */
+export function aliveAt(): number {
+  return ALIVE_AT;
+}
+export function howFacts(): HowFacts {
+  const linkboard = SCAN_VIEWS.get("acme/linkboard");
+  return {
+    ...HOW_EXTRAS,
+    packages: linkboard?.total ?? 0,
+    fractures: linkboard?.dead.length ?? 0,
+    calls: REPLAY.totalCalls,
+    proofProjects: REVIVAL_DETAILS.get("url-regex")?.projects ?? 0,
+    revivals: TOTALS.revivals,
+    projects: TOTALS.projects,
+    aliveAt: ALIVE_AT,
+  };
 }

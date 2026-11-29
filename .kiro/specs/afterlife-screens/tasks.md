@@ -10,8 +10,8 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
 
 ## Tasks
 
-- [ ] 1. Add the sample data and every token
-  - [ ] 1.1 Data in `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/api.ts`
+- [x] 1. Add the sample data and every token
+  - [x] 1.1 Data in `src/lib/view.ts`, `src/lib/extras.ts` and `src/lib/api.ts`
     - Add `DiffFile` and `RevivalDetail` to `view.ts`
     - Widen the six sample revivals to full `CatalogueEntry` values and add `revivalFor`, `aliveAt` and `howFacts`, as design.md "Data" says. Take the text, numbers and diffs from X's `src/darkroom/data.ts` and `src/data.ts`. The six revivals and their order stay as they are
     - Check each cause, advisory id and release date of a real package against npm or the advisory. Leave out what cannot be checked
@@ -19,7 +19,7 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
     - Import `@lich/core` with `import type` in `api.ts` only. Landing and the other screens must be unchanged
     - End with the checks
     - _Requirements: 5.7, 2.1, 2.2, 2.3, 3.1_
-  - [ ] 1.2 Tokens in `src/styles/tokens.css` and `.kiro/steering/design.md`
+  - [x] 1.2 Tokens in `src/styles/tokens.css` and `.kiro/steering/design.md`
     - Read X's `archive.css`, `how.css`, the revival and not-found rules (they sit in `darkroom.css`, `shell.css` and `scan.css`; search for `ar-`, `rv-`, `hw-` and `nf-`) and the rules of the `dr-*` classes the revival screen uses
     - Add every distinct value as a custom property, in a new "Archive" group (afterlife and revival), a "Lobby" block (how it works) and a "Radiology" block (not found), each with a comment heading. Reuse an existing token where the value already exists
     - Every duration, wait and ease the four timelines use becomes a `--dur-*`, `--ease-*` or `--ease-js-*` token, with a Reduced_Motion value where X has one. Add the breakpoint uses as `--bp-*` tokens already there
