@@ -9,6 +9,7 @@
     { "path": "./packages/soul-spec" },
     { "path": "./packages/cli" },
     { "path": "./apps/web" },
-    { "path": "./apps/web/tsconfig.src.json" }
+    { "path": "./apps/web/tsconfig.src.json" },
+    { "path": "./actions/lich-check" }
   ]
 }

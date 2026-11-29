@@ -1,4 +1,8 @@
-import { catalogueIndexPath, validateCatalogueIndex } from "@lich/core";
+import {
+  catalogueIndexPath,
+  revivalDir,
+  validateCatalogueIndex,
+} from "@lich/core";
 import type { RevivalLookup } from "@lich/scanner";
 import { ConfigError, type Deps, type Env } from "./env.js";
 import { githubGetRaw } from "./github.js";
@@ -39,6 +43,27 @@ export async function readCatalogueFile(
   } catch {
     throw new CatalogueError("The catalogue file is not valid JSON");
   }
+}
+
+/** Reads one file from the afterlife repo as text. A missing file gives undefined. */
+export async function readAfterlifeText(
+  deps: Deps,
+  env: Env,
+  path: string,
+): Promise<string | undefined> {
+  const { owner, repo } = afterlifeRepo(env);
+  const token = await repoInstallationToken(deps, env, owner, repo);
+  const filePath = path.split("/").map(encodeURIComponent).join("/");
+  return githubGetRaw(
+    deps,
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}`,
+    token,
+  );
+}
+
+/** The attack file sits beside the proof report for the same version, so the path rules stay in core. */
+export function attackPath(pkg: string, version: string): string {
+  return `${revivalDir(pkg)}attacks/${version}.json`;
 }
 
 const NO_REVIVAL: RevivalLookup = () => ({ exists: false });
