@@ -52,7 +52,7 @@ Query state (`?pick=`, `?path=`, `?via=`, `?state=`) is read with the router's q
 
 ## Registry and router
 
-`registry.ts` adds `package`, `revive`, `live`, `soul` and `proof` as `lazyScreen` imports and adds them to `LAZY`. The `built: false` flags and `beingBuilt` text for these routes in `router.ts` are read only by the Being Built screen, so they stay as they are.
+`registry.ts` adds `package`, `revive`, `live`, `soul` and `proof` as `lazyScreen` imports and adds them to `LAZY`. Task 6 also sets `built: true` for these five routes in `router.ts`, so the route table matches what ships.
 
 ## Testing
 

@@ -15,6 +15,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
 - A screen task writes only inside its Screen_Folder. A needed change anywhere else is listed in the reply.
 - Follow the result screen's shape: `index.ts` with named exports, `{ route }: ScreenProps`, `null` when the data is `null`, `useScreenHeading`, `useGuide`, `StepLine`, `WayBack`.
 - Every task ends with `npm run typecheck`, `npm run lint` and `npm run build` from the repo root, each exiting 0. No tests until task 6.
+- The screen-builder agent has only read and write tools. In tasks 2 to 5 it writes the screen files. The main agent then runs the three root checks, fixes what fails, commits and pushes.
 
 ## Tasks
 
@@ -47,7 +48,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - Show Remove, Replace and Revive as X does. Revive leads to `/repo/:owner/:name/:pkg/revive`. `?pick=revive` opens with Revive chosen. A plan or redirect sheet opens in the shell `Dialog`
   - Export from `parts.tsx` what the revive and proof folders import: `Board`, `CopyBox`, `Diff`, `FixRows`, `ToeTag`, `KIND_LABEL`, `useSampleLink`, `useCopy`
   - Way back: to the repo's result screen. Step line: step 2
-  - End with typecheck, lint and build, commit and push
+  - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 1.1 to 1.6, 7.1 to 7.5_
 
 - [ ] 3. Revive and live screens
@@ -56,7 +57,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - Import `Board`, `CopyBox`, `useSampleLink` from `../package/parts` and `doorsFor`, `queryWith` from `../package/doors`. Do not edit the package folder
   - Data: `packageSheet`, `liveSteps`, `kiroPrompt`, `scanFor`. The path choice (`?path=`) and `?via=` are kept in the address as X does, and `replace` is used where X replaces
   - Revive: step 3. Live: step 4, ending with links to the soul and to the proof report
-  - End with typecheck, lint and build, commit and push
+  - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 2.1 to 2.4, 7.1 to 7.5_
 
 - [ ] 4. Soul screen
@@ -65,7 +66,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - Files: `index.ts`, `Soul.tsx`, `scene.ts`, `soul.css`, `timeline.ts` where X has one. Mount through `film/room/useStage`
   - Every ledger line is a native button. Enter or Space gives the same result as a click. The idle hello waits `IDLE_HELLO_MS` (a token) and follows X under reduced motion
   - Step line: step 5. Return `null` when `soulFor` is `null`
-  - End with typecheck, lint and build, commit and push
+  - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 3.1 to 3.4, 7.1 to 7.5_
 
 - [ ] 5. Proof screen
@@ -74,20 +75,20 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - Files: `index.ts`, `Proof.tsx`, `parts.tsx`, `scene.ts`, `proof.css`, `NoProof.tsx` for X's no-proof state, `timeline.ts` where X has one
   - Import `Diff` and `useSampleLink` from `../package/parts`. Do not edit the package folder
   - Write numbers with `formatNumber`. Show "not provable yet" as X does. Step line: step 5. Return `null` when the package is not in the repo's scan
-  - End with typecheck, lint and build, commit and push
+  - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 4.1 to 4.4, 7.1 to 7.5_
 
 - [ ] 6. Registry, flow test and done check
-  - Owns: `apps/web/src/screens/registry.ts`, `apps/web/e2e/flows/revive.spec.ts`, and this file's tick boxes. Do not use the screen-builder agent
-  - In `registry.ts` add `lazyScreen` imports for `package`, `revive`, `live`, `soul` and `proof` (the two revive-folder exports come from one import, as sign-in does), add them to `LAZY`, and put them in `SCREENS` in place of `BeingBuilt`. Leave `afterlife`, `revival`, `how` and `unknown` on `BeingBuilt`. Remove the `BeingBuilt` import only if nothing else uses it
+  - Owns: `apps/web/src/screens/registry.ts`, `apps/web/src/router.ts` (the five `built` flags only), `apps/web/e2e/flows/revive.spec.ts`, and this file's tick boxes. Do not use the screen-builder agent
+  - In `registry.ts` add `lazyScreen` imports for `package`, `revive`, `live`, `soul` and `proof` (the two revive-folder exports come from one import, as sign-in does), add them to `LAZY`, and put them in `SCREENS` in place of `BeingBuilt`. Leave `afterlife`, `revival`, `how` and `unknown` on `BeingBuilt`. In `router.ts` set `built: true` for `package`, `revive`, `live`, `soul` and `proof` (and drop their `beingBuilt` text if the type needs it), so the route table matches what ships Remove the `BeingBuilt` import only if nothing else uses it
   - Replace `e2e/flows/revive.spec.ts` with one test, using `./console.js`: open `/repo/acme/linkboard`, follow the `url-regex` Revive link to the package screen (`?pick=revive`), take the Revive path to `/repo/acme/linkboard/url-regex/revive`, follow the links on to `/repo/acme/linkboard/url-regex/proof`, check the heading and the number 12,408, then `page.goBack()` and check the URL of the screen before. Use fixed strings and URLs, found in the ported screens
   - Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e` from the repo root, each exiting 0. The scan and Back flow tests must still pass
   - Walk the five screens by keyboard once and note it in the pull request. Merge `origin/main` into the branch, then open the pull request
   - _Requirements: 8.1 to 8.3, 9.1 to 9.3_
 
-## Needs a decision from outside this branch
+## Decided at review
 
-- `src/lib/api.ts`, `view.ts` and `extras.ts` may also change on `p2/scan-backend`. Task 1 adds only new exports, but a merge conflict is possible.
-- `styles/tokens.css` and `.kiro/steering/design.md` get new blocks. Another UI spec that appends the same way (for example the afterlife screens) will conflict at the end of each group.
-- `film/room/` is new code beside the film engine. The engine itself stays unchanged, unless task 1 finds a missing method.
-- `router.ts` keeps `built: false` for the five routes. Flipping them is optional and only changes what the Being Built screen reads.
+- `api.ts`, `view.ts` and `extras.ts`: new exports only. Whichever branch merges second resolves any conflict.
+- `tokens.css` and steering `design.md`: append in own blocks, same rule.
+- `film/room/`: new files are fine.
+- `router.ts`: the five `built` flags are flipped in task 6.
