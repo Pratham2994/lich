@@ -66,6 +66,11 @@ const BAD_PACKAGE_JSON = {
 
 const REQUIRED_PERMISSIONS = ["contents", "workflows", "pull_requests"] as const;
 
+const NO_PUSH = {
+  error: "You cannot push to this repo, so Lich will not open a pull request on it.",
+  nextStep: "Ask someone with write access to the repo to open it, or scan a repo you can push to.",
+};
+
 function cannotSee(env: Env): { error: string; nextStep: string } {
   return {
     error: "Lich cannot see this repo.",
@@ -580,6 +585,12 @@ export function createRevive(deps: Deps): {
           defaultBranch = isRecord(repoInfo)
             ? repoInfo.default_branch
             : undefined;
+          // Seeing a public repo is not enough: the pull request comes from the app, so only a
+          // user who could push the change themselves may ask for it.
+          const userPermissions = isRecord(repoInfo) ? repoInfo.permissions : undefined;
+          if (!isRecord(userPermissions) || userPermissions.push !== true) {
+            return withCookie(errorResponse(403, NO_PUSH));
+          }
         } catch (error) {
           if (error instanceof GitHubError && error.status === 404) {
             return withCookie(errorResponse(404, cannotSee(env)));

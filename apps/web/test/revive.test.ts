@@ -171,7 +171,7 @@ function fakeGitHub(overrides: Record<string, Answer> = {}) {
   let blobs = 0;
   const answers: Record<string, Answer> = {
     [`GET ${USER_REPO}`]: () =>
-      json({ full_name: "octocat/app", default_branch: "main" }),
+      json({ full_name: "octocat/app", default_branch: "main", permissions: { push: true } }),
     [`GET ${AFTERLIFE}/installation`]: () => json({ id: 9 }),
     [`POST ${API}/app/installations/9/access_tokens`]: () =>
       json({ token: "ghs_afterlife" }),
@@ -356,6 +356,21 @@ describe("revive route", () => {
       error: "No revival yet: revive it with the Lich Power in Kiro",
       nextStep:
         "Open the project in Kiro and revive the package with the Lich Power.",
+    });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 403 when the signed-in user cannot push to the repo", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}`]: () =>
+        json({ full_name: "octocat/app", default_branch: "main", permissions: { pull: true, push: false } }),
+    });
+    const response = await createRevive(github.deps).fetch(revive("url-regex"));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "You cannot push to this repo, so Lich will not open a pull request on it.",
+      nextStep: "Ask someone with write access to the repo to open it, or scan a repo you can push to.",
     });
     expect(github.repoWrites()).toEqual([]);
     expect(github.unknownRequests).toEqual([]);
