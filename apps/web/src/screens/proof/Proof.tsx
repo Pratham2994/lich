@@ -1,15 +1,17 @@
 import { useRef } from "react";
-import { packageSheet, proofFor, sampleScanFor } from "../../lib/api";
+import { packageSheet, proofFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, ProofView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
+import { useFailToast, useScan } from "../../shell/data";
 import { useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { BlankFilm } from "../../ui/Film";
 import { Diff, useSampleLink } from "../package/parts";
 import { NoProof } from "./NoProof";
@@ -24,12 +26,13 @@ import { AttackBars, Count, PlateMarks, Sheet, SpecExcerpt, usePlate, usePlateFr
 type State = "fail" | "loading" | null;
 
 export function Proof({ route }: ScreenProps) {
-  const owner = route.params.owner ?? "";
-  const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = sampleScanFor(owner, name);
+  const read = useScan(route);
+  useFailToast(read);
+  if (read.status === "loading") return null;
+  const scan = read.status === "ready" ? read.value : null;
   const f = scan?.dead.find((d) => d.id === pkg);
-  if (!scan || !f) return null;
+  if (!scan || !f) return <NotFound />;
   const q = route.state;
   const state: State = q === "fail" || q === "loading" ? q : null;
   const proof = proofFor(pkg);
@@ -87,7 +90,7 @@ function Plate({ repo, f, proof, state }: { repo: RepoView; f: DeadView; proof: 
           A brass plate frame under a red safelight holds two X-ray films of {f.id}, the old one and the fixed one, laid on top of each other.{" "}
           {fail ? "They do not line up: one call disagrees." : "As the replay count runs they lock into line."}
         </p>
-        <SampleStamp className="dr-stamp" tilt={-5} />
+        {repo.sample && <SampleStamp className="dr-stamp" tilt={-5} />}
       </div>
 
       <div className="dr-report">

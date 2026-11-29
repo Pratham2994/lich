@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { deadPackages, packageSheet, sampleScanFor } from "../../lib/api";
+import { deadPackages, packageSheet } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
+import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
 import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, revivalLine, useSampleLink } from "./parts";
 import type { DoorInfo, MorguePoints } from "./scene";
@@ -40,17 +42,18 @@ function rootZoom(): number {
 }
 
 export function Package({ route }: ScreenProps) {
-  const owner = route.params.owner ?? "";
-  const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = sampleScanFor(owner, name);
-  if (scan === null) return null;
+  const read = useScan(route);
+  useFailToast(read);
+  if (read.status === "loading") return null;
+  const scan = read.status === "ready" ? read.value : null;
+  if (scan === null) return <NotFound />;
   const dead = scan.dead.find((d) => d.id === pkg) ?? null;
   const body = dead ? packageSheet(pkg) : null;
   // A package with a pulse in this repo, or one the sample skeleton knows,
   // opens its drawer. Anything else has no drawer here.
   const known = dead !== null || ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg);
-  if (!known || (dead !== null && body === null)) return null;
+  if (!known || (dead !== null && body === null)) return <NotFound />;
   const found = dead !== null && body !== null ? { f: dead, body } : null;
   return <Drawer key={route.key} route={route} scan={scan} found={found} pkg={pkg} />;
 }
@@ -330,7 +333,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           ? `A wall of steel drawers. Drawer ${target} is open, with ${f.id} under a sheet.`
           : `A wall of steel drawers. Drawer ${target} is open and empty.`}
       </p>
-      <SampleStamp className="mg-stamp" tilt={-5} />
+      {repo.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
       {f && body && !loading && (
         <>
@@ -375,7 +378,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                   {f.id} <span className="co-ver">{f.version}</span>
                 </h1>
                 <p className="co-cause">
-                  {body.causeShort}. Pulse {f.pulse}. {f.callSites} {f.callSites === 1 ? "call site" : "call sites"}.
+                  {body.causeShort}. Pulse {f.pulse}.
+                  {f.callSites !== null && ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`}
                 </p>
               </header>
               <h2 className="co-sub">Treatment</h2>

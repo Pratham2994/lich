@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import { ApiError, cached, peek } from "../lib/api";
+import { ApiError, cached, peek, subscribeCache } from "../lib/api";
 import { ms } from "../motion/tokens";
 
 // A custom property cannot be read inside a media query, so the CSS writes
@@ -119,4 +119,9 @@ export function useScreenHeading(screenState?: unknown): RefObject<HTMLHeadingEl
     heading.current?.focus({ preventScroll: true });
   }, [screenState]);
   return heading;
+}
+
+/** The cached value for a key, if one has settled. It never starts a request. */
+export function usePeeked<T>(key: string): T | undefined {
+  return useSyncExternalStore(subscribeCache, () => peek<T>(key));
 }

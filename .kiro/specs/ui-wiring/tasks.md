@@ -38,28 +38,28 @@ Each task ends with `npm run typecheck`, `npm run lint` and `npm run build` from
     - In the real DeadView mapping, look up `revival.name` in the catalogue and set name, version and passing project count. Use `null` when it is not there.
     - _Requirements: 5.6_
 
-- [ ] 4. Wire the screens, sign-in, public scan box and stamp rule
-  - [~] 4.1 Wire Scanning, Result and the 429 copy
+- [x] 4. Wire the screens, sign-in, public scan box and stamp rule
+  - [x] 4.1 Wire Scanning, Result and the 429 copy
     - Read the scan with `useAsync`. Map the status with `failureOf` as in the design. Show the Error_Body text and the existing Loading_State. Send a `null` scan to the unknown route. Evict the scan key when a scan starts on purpose.
     - In `ScanFailed.tsx`, replace "GitHub needs a rest." with "Too many scans from this address." and "Try again in N s.", with the countdown starting at `retryAfter` and the label "You can scan again in". Use the Error_Body `nextStep` when `retryAfter` is `null`. The sample `?state=rate-limited` uses N = 120.
       - _Requirements: 3.3, 4.3, 6.2, 6.3, 7.1, 8.1_
 
-  - [~] 4.2 Wire Repos with its load-failure state
+  - [x] 4.2 Wire Repos with its load-failure state
     - Read the repos with `useAsync`. Add the smallest failure state, with existing tokens and classes, showing `error` and `nextStep`.
     - _Requirements: 3.1, 6.4, 7.1_
 
-  - [~] 4.3 Wire sign-in, sign-out and the account menu
+  - [x] 4.3 Wire sign-in, sign-out and the account menu
     - In `SignIn.tsx` point the button at `/api/auth/login`, and at `/auth/callback` when `VITE_SAMPLE_SITE === "1"`.
     - In `app-state.tsx` call `signIn()` once when `currentUser()` resolves to a real user. In `AccountMenu.tsx` read the user with `useAsync`, await `signOutRemote()`, then call `signOut()`, replace the route with `/` and show the Toast. On an `ApiError` show a Toast and stay signed in.
     - In `apps/web/playwright.config.ts` run `npm run build` then `npm run preview` with `VITE_SAMPLE_SITE=1` in the `webServer` env, so the existing flow tests keep their sample paths.
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 9.1_
 
-  - [~] 4.4 Add the public scan box on the landing page
+  - [x] 4.4 Add the public scan box on the landing page
     - Add `apps/web/src/screens/landing/PublicScan.tsx` with one text field and one button, "Scan a public repo", in the prototype's style. Place it in the hero below the existing buttons, which stay as they are.
     - Reject text that is not a `https://github.com/owner/repo` address with a short inline note and no request. Otherwise go to `/repo/<owner>/<repo>/scanning`.
     - _Requirements: 4.1, 4.2, 4.4_
 
-  - [~] 4.5 Wire the other screens, the router and the stamp rule
+  - [x] 4.5 Wire the other screens, the router and the stamp rule
     - Read revivals, revival detail, repo and user with `useAsync` in Afterlife, Landing, Revival, Package, Revive, Proof, Soul, EdgeStrip and LiftPanel. Show a Toast on failure.
     - Remove the synchronous `findRepo` check from `router.ts`. A screen sends a `null` repo or revival to the unknown route.
     - Render `SampleStamp` only when the data shown is sample, as in the design. Landing keeps its stamps.

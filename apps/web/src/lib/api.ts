@@ -631,7 +631,10 @@ export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   if (held) return held as Promise<T>;
   const started = load().then(
     (value) => {
-      if (promises.get(key) === started) values.set(key, value);
+      if (promises.get(key) === started) {
+        values.set(key, value);
+        changed();
+      }
       return value;
     },
     (reason: unknown) => {
@@ -643,14 +646,47 @@ export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return started;
 }
 
+// The sample answers are held in memory, so a screen can start ready on them
+// and a Back to a sample screen never shows a wait.
+function sampleValue(key: string): unknown {
+  if (key === "catalogue") return isSampleSite ? SAMPLE_CATALOGUE : undefined;
+  if (key.startsWith("scan:")) {
+    const slug = key.slice("scan:".length);
+    if (isSampleSite || slug === SAMPLE_PATIENT) return SCAN_VIEWS.get(slug);
+  }
+  return undefined;
+}
+
 /** The settled value for the key, or undefined while it is missing or loading. */
 export function peek<T>(key: string): T | undefined {
+  if (!values.has(key)) {
+    const sample = sampleValue(key);
+    if (sample !== undefined) {
+      values.set(key, sample);
+      promises.set(key, Promise.resolve(sample));
+    }
+  }
   return values.get(key) as T | undefined;
+}
+
+// Screens that only read what another screen loaded, such as the edge strip,
+// are told when a value settles or is dropped.
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever a cached value settles or is dropped. Returns the way to stop. */
+export function subscribeCache(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function changed(): void {
+  for (const listener of [...listeners]) listener();
 }
 
 function evict(key: string): void {
   promises.delete(key);
   values.delete(key);
+  changed();
 }
 
 export const scanKey = (owner: string, name: string): string => `scan:${owner}/${name}`;
@@ -753,26 +789,6 @@ export async function signOutRemote(): Promise<void> {
   if (!isSampleSite) await call<void>("/api/auth/logout", { method: "POST" });
   evictSession();
   noLockfile.clear();
-}
-
-// The sample lookups the shell and screens use until they read the async
-// functions above. They answer for the Sample_Patient list only.
-export function sampleUser(): UserView {
-  return USER;
-}
-
-export function sampleRepos(): RepoView[] {
-  return REPO_VIEWS;
-}
-
-export function sampleRepo(owner: string, name: string): RepoView | null {
-  return REPO_VIEWS.find((r) => r.owner === owner && r.name === name) ?? null;
-}
-
-// A repo whose scan failed still gets its steps, so the Scanning_Screen can
-// show which step failed. Only a repo missing from the sample gives null.
-export function sampleScanFor(owner: string, name: string): ScanView | null {
-  return SCAN_VIEWS.get(`${owner}/${name}`) ?? null;
 }
 
 const SAMPLE_PATIENT = "acme/linkboard";
@@ -986,27 +1002,13 @@ export function skeletonTree(): SkeletonTree {
   return SKELETON;
 }
 
-// The sample tables, for screens that are not async yet.
-export function sampleRevivals(): RevivalView[] {
-  return REVIVAL_VIEWS;
-}
-
-export function sampleAfterlifeTotals(): { revivals: number; projects: number } {
-  return TOTALS;
-}
-
 export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
   return REPLAY;
 }
 
-/** The sample page of one revival, or null. For screens that are not async yet. */
-export function sampleRevivalFor(pkg: string): RevivalDetail | null {
-  return REVIVAL_DETAILS.get(pkg) ?? null;
-}
-
 // The catalogue as the screens read it: built once from the index and every
 // entry, then cached under "catalogue".
-type Catalogue = {
+export type Catalogue = {
   views: RevivalView[];
   details: ReadonlyMap<string, RevivalDetail>;
   totals: { revivals: number; projects: number };
@@ -1086,7 +1088,7 @@ async function loadCatalogue(): Promise<Catalogue> {
   return { views, details, totals: { revivals: views.length, projects }, skipped };
 }
 
-function catalogue(): Promise<Catalogue> {
+export function catalogue(): Promise<Catalogue> {
   return cached("catalogue", loadCatalogue);
 }
 

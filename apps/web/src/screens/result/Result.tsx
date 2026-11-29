@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
-import { deadPackages, sampleScanFor } from "../../lib/api";
+import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
-import { TOUCH, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import { TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { BlankFilm } from "../../ui/Film";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
+import { emptyScan, failureOf, ScanFailed } from "../scanning/ScanFailed";
 import { Entry } from "./Entry";
 import { Lightbox } from "./Lightbox";
 import { playArrival } from "./timeline";
@@ -35,7 +37,8 @@ const BLANK_ENTRIES = 3;
 export function Result({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
-  const scan = sampleScanFor(owner, name);
+  const result = useAsync(scanKey(owner, name), () => scanFor(owner, name));
+  const scan = result.status === "ready" ? result.value : null;
   const failed = scan !== null && scan.repo.failed !== null;
 
   // A repo whose last scan failed has no film to show, so its Scanning_Screen
@@ -45,9 +48,22 @@ export function Result({ route }: ScreenProps) {
     if (failed) navigate(`${repoPath(owner, name)}/scanning`, { replace: true });
   }, [failed, owner, name]);
 
-  // The router sends a repo the Sample_Data does not hold to the unknown route.
-  if (scan === null || failed) return null;
-  return <Board key={route.key} scan={scan} loading={route.state === "loading"} />;
+  if (result.status === "error") {
+    const failure = failureOf(null, null, result.error) ?? "error";
+    return (
+      <ScanFailed
+        key={`${route.key}:${failure}`}
+        scan={emptyScan(owner, name)}
+        failure={failure}
+        error={result.error}
+      />
+    );
+  }
+  if (result.status === "ready" && result.value === null) return <NotFound />;
+  if (failed) return null;
+  // While the scan loads, the board shows its own loading state.
+  const loading = result.status === "loading" || route.state === "loading";
+  return <Board key={route.key} scan={scan ?? emptyScan(owner, name)} loading={loading} />;
 }
 
 function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
@@ -70,7 +86,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   // X's copy names one or three fractures; the sample has no repo with two.
   useGuide(
     loading
-      ? wait === "long"
+      ? wait === "long" && repo.packages > 0
         ? `Reading ${formatNumber(repo.packages)} packages.`
         : "Developing the film."
       : first === undefined
@@ -138,6 +154,8 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     // A modified click opens a new tab as usual.
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
+    // A scan started on purpose asks the server again.
+    evictScan(repo.owner, repo.name);
     navigate(`${resultPath}/scanning`, { replace: true });
   };
 
@@ -149,6 +167,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         view={view}
         dead={dead}
         patient={repo.slug}
+        sample={scan.sample}
         packagePath={packagePath}
         active={active}
         setActive={setActive}

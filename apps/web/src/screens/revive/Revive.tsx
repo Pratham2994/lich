@@ -9,10 +9,11 @@ import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow, ExtIcon } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { doorsFor, queryWith } from "../package/doors";
 import { Board, CopyBox, useSampleLink } from "../package/parts";
 import { useMorgue } from "../package/useMorgue";
-import { findPatient, planOf, useSlabFrame, type Patient } from "./shared";
+import { planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { playBoard } from "./timeline";
 import "./revive.css";
 
@@ -37,7 +38,8 @@ function promptFor(f: DeadView): string {
 }
 
 export function Revive({ route }: ScreenProps) {
-  const patient = findPatient(route);
+  const read = usePatient(route);
+  const patient = read.status === "ready" ? read.value : null;
   // A package that already has a revival is not "no revival yet". Its Revive
   // is the plan popup on the package screen, so this address sends it there.
   const revived = patient?.f.revival != null;
@@ -47,7 +49,8 @@ export function Revive({ route }: ScreenProps) {
   useEffect(() => {
     if (revived) navigate(popup, { replace: true });
   }, [revived, popup]);
-  if (patient === null || revived) return null;
+  if (read.status === "loading" || revived) return null;
+  if (patient === null) return <NotFound />;
   return <Slab key={route.key} route={route} patient={patient} />;
 }
 
@@ -119,7 +122,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
         <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
       </div>
       <p className="sr-only">{`The morgue. ${f.id} lies under a sheet on the steel slab in front of the drawers.`}</p>
-      <SampleStamp className="mg-stamp" tilt={-5} />
+      {scan.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Revival order">

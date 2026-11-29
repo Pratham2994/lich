@@ -1,7 +1,9 @@
-import { sampleAfterlifeTotals, deadPackages, sampleRepo, sampleRepos, today } from "../lib/api";
+import { deadPackages, scanKey, today, type Catalogue } from "../lib/api";
 import { formatNumber } from "../lib/format";
+import type { RepoView, ScanView } from "../lib/view";
 import { repoPath, useRoute, type Route } from "../router";
 import { useApp, type Session } from "./app-state";
+import { usePeeked } from "./hooks";
 
 // The print along the top edge of an X-ray film. It is also the breadcrumb:
 // each part that names a place links back up to it.
@@ -13,12 +15,15 @@ export type EdgeItem = { label: string; href?: string; current?: boolean };
 // "Exposure stopped" over a film that is still exposing.
 const SCAN_FAILURES: ReadonlySet<string> = new Set(["no-lockfile", "access-lost", "rate-limited", "error"]);
 
+/** What other screens have already loaded. The strip never starts a request. */
+export type Loaded = { scan?: ScanView; repos?: RepoView[]; catalogue?: Catalogue };
+
 /** The strip's items for a route, in order, with X's labels. */
-export function items(route: Route, session: Session): EdgeItem[] {
+export function items(route: Route, session: Session, loaded: Loaded = {}): EdgeItem[] {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const repo = route.params.owner !== undefined ? sampleRepo(owner, name) : null;
+  const repo = loaded.scan?.repo ?? loaded.repos?.find((r) => r.owner === owner && r.name === name) ?? null;
   const date = today();
 
   const radiology: EdgeItem = { label: "Lich radiology", href: session.signedIn ? "/repos" : "/" };
@@ -62,7 +67,7 @@ export function items(route: Route, session: Session): EdgeItem[] {
       return [
         radiology,
         { label: "Film cabinet", current: true },
-        { label: `${sampleRepos().length} patients` },
+        ...(loaded.repos ? [{ label: `${loaded.repos.length} patients` }] : []),
         { label: date },
       ];
     case "scanning": {
@@ -122,7 +127,7 @@ export function items(route: Route, session: Session): EdgeItem[] {
     case "afterlife":
       return [
         { label: "Lich film archive", current: true },
-        { label: `${sampleAfterlifeTotals().revivals} revivals` },
+        ...(loaded.catalogue ? [{ label: `${loaded.catalogue.totals.revivals} revivals` }] : []),
         { label: date },
       ];
     case "revival":
@@ -137,7 +142,10 @@ export function items(route: Route, session: Session): EdgeItem[] {
 export function EdgeStrip() {
   const route = useRoute();
   const { session } = useApp();
-  const list = items(route, session);
+  const scan = usePeeked<ScanView>(scanKey(route.params.owner ?? "", route.params.name ?? ""));
+  const repos = usePeeked<RepoView[]>("repos");
+  const catalogue = usePeeked<Catalogue>("catalogue");
+  const list = items(route, session, { scan, repos, catalogue });
   return (
     <header className="edge-strip">
       <nav aria-label="Where you are" className="es-nav">

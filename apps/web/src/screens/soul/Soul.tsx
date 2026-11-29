@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStage } from "../../film/room/useStage";
-import { sampleScanFor, soulFor } from "../../lib/api";
+import { soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, RepoView, SoulCall, SoulView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
+import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { Seance, type Stop } from "./scene";
 import { playLedger } from "./timeline";
 import "./soul.css";
@@ -42,14 +44,15 @@ const WANDER_X = { from: 0.2, span: 0.6 };
 const WANDER_Y = { from: 0.35, span: 0.5 };
 
 export function Soul({ route }: ScreenProps) {
-  const owner = route.params.owner ?? "";
-  const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = sampleScanFor(owner, name);
+  const read = useScan(route);
+  useFailToast(read);
+  if (read.status === "loading") return null;
+  const scan = read.status === "ready" ? read.value : null;
   const soul = soulFor(pkg);
   const dead = scan?.dead.find((d) => d.id === pkg);
-  // The router sends a repo the Sample_Data does not hold to the unknown route.
-  if (scan === null || soul === null || dead === undefined) return null;
+  // A repo, package or soul the sample does not hold has no table to show.
+  if (scan === null || soul === null || dead === undefined) return <NotFound />;
   const q = route.state;
   const state: State = q === "loading" || q === "empty" || q === "mocked" || q === "ai-tests" ? q : null;
   return <Table key={route.key + (state ?? "")} repo={scan.repo} dead={dead} soul={soul} state={state} />;
@@ -277,7 +280,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
           ? "A dark table with a talking board and three unlit candles. The planchette rests in the middle."
           : "A table lit by three candles, with a talking board and a planchette that spells each recorded call and its answer."}
       </p>
-      <SampleStamp className="sc-stamp" tilt={4} />
+      {repo.sample && <SampleStamp className="sc-stamp" tilt={4} />}
 
       {!empty && !loading && (
         <div className="sc-slate" style={{ left: "var(--sc-fx, 64%)" }} aria-live="polite">

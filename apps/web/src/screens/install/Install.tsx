@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { sampleRepos, sampleUser, today } from "../../lib/api";
+import { currentUser, listRepos, today } from "../../lib/api";
 import { ms } from "../../motion/tokens";
 import { navigate, withState, type Route } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { useAsync, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow, GithubMark } from "../../ui/icons";
@@ -86,7 +86,8 @@ function Forms({ route, heading, mode, setMode }: FormsProps) {
   const root = useRef<HTMLElement>(null);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<number | null>(null);
-  const user = sampleUser();
+  const who = useAsync("user", currentUser);
+  const user = who.status === "ready" ? who.value : null;
 
   useLayoutEffect(() => {
     if (reduced || !root.current) return;
@@ -184,7 +185,7 @@ function Forms({ route, heading, mode, setMode }: FormsProps) {
             <span className="sig" aria-hidden="true">
               <span className="sig-line">Signed</span>
               {mode === f.id ? (
-                <span className="sig-name">{user.name}</span>
+                <span className="sig-name">{user?.name ?? ""}</span>
               ) : (
                 <span className="sig-hint">Sign this one instead</span>
               )}
@@ -210,7 +211,8 @@ function Forms({ route, heading, mode, setMode }: FormsProps) {
 function Filed({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
   const reduced = useReducedMotion();
   const root = useRef<HTMLElement>(null);
-  const repos = sampleRepos();
+  const found = useAsync("repos", listRepos);
+  const repos = found.status === "ready" ? found.value : [];
 
   useLayoutEffect(() => {
     if (reduced || !root.current) return;

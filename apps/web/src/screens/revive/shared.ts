@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { packageSheet, sampleScanFor } from "../../lib/api";
+import { packageSheet } from "../../lib/api";
 import type { DeadView, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import type { Route } from "../../router";
-import { NARROW } from "../../shell/hooks";
+import { useFailToast, useScan } from "../../shell/data";
+import { NARROW, type Async } from "../../shell/hooks";
 import type { Frame } from "../package/scene";
 
 /** The sample package that has a soul and a proof report. */
@@ -10,13 +11,19 @@ export const SAMPLE_PKG = "url-regex";
 
 export type Patient = { scan: ScanView; f: DeadView; body: PackageSheet };
 
-/** The repo, the dead package in its scan and the package sheet, or null if any is missing. */
-export function findPatient(route: Route): Patient | null {
-  const scan = sampleScanFor(route.params.owner ?? "", route.params.name ?? "");
+/**
+ * The repo, the dead package in its scan and the package sheet. It is `null`
+ * when any is missing, and a failed read shows one Toast.
+ */
+export function usePatient(route: Route): Async<Patient | null> {
+  const read = useScan(route);
+  useFailToast(read);
+  if (read.status !== "ready") return read;
+  const scan = read.value;
   const f = scan?.dead.find((d) => d.id === route.params.pkg) ?? null;
   const body = f ? packageSheet(f.id) : null;
-  if (!scan || !f || !body) return null;
-  return { scan, f, body };
+  if (!scan || !f || !body) return { status: "ready", value: null };
+  return { status: "ready", value: { scan, f, body } };
 }
 
 /** The pull request the fix opens, as the package sheet holds it. */
