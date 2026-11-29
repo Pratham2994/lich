@@ -73,6 +73,14 @@ async function fetchAll(
 function applyDeprecated(state: PackageState, doc: Json): void {
   const versions = own(doc, "versions");
   if (!isObject(versions)) return;
+  const distTags = own(doc, "dist-tags");
+  const latest = isObject(distTags) ? own(distTags, "latest") : undefined;
+  if (typeof latest === "string") {
+    state.latest = latest;
+    const manifest = own(versions, latest);
+    const message = isObject(manifest) ? own(manifest, "deprecated") : undefined;
+    state.latestDeprecated = typeof message === "string" && message !== "";
+  }
   const deprecated: DeprecatedVersion[] = [];
   for (const version of state.versions) {
     const manifest = own(versions, version);
@@ -105,6 +113,30 @@ function applyFull(state: PackageState, doc: Json): void {
 
 // Full pass over the names the caller chose. Its failures are per name only, so the source's
 // answered status comes from the abbreviated pass.
+// Every published version of one package with the ranges it asks for, oldest first, from the
+// abbreviated document. Undefined when npm does not answer.
+export async function npmVersionRanges(
+  name: string,
+  ctx: ScanContext,
+): Promise<{ version: string; ranges: Record<string, string> }[] | undefined> {
+  const res = await getJson(ctx.fetch, registryUrl(name), { headers: { Accept: ABBREVIATED } }, ctx.timeoutMs);
+  if (!res.ok || !isObject(res.data)) return undefined;
+  const versions = own(res.data, "versions");
+  if (!isObject(versions)) return undefined;
+  const out: { version: string; ranges: Record<string, string> }[] = [];
+  for (const [version, manifest] of Object.entries(versions)) {
+    if (!isObject(manifest)) continue;
+    const ranges: Record<string, string> = {};
+    for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+      const deps = own(manifest, field);
+      if (!isObject(deps)) continue;
+      for (const [dep, range] of Object.entries(deps)) if (typeof range === "string" && !(dep in ranges)) ranges[dep] = range;
+    }
+    out.push({ version, ranges });
+  }
+  return out;
+}
+
 export async function npmFull(states: PackageState[], ctx: ScanContext): Promise<SourceResult> {
   const { notChecked } = await fetchAll(states, ctx, FULL, applyFull);
   return { answered: true, notChecked };

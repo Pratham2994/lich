@@ -213,13 +213,16 @@ function rangeFor(
   version: string,
 ): { range: string; fixed: string } {
   const entries = Array.isArray(record.affected) ? record.affected.filter(isObject) : [];
-  const entry = entries.find((a) => {
+  // One advisory often has one `affected` block per release line (undici: 4 to 6.29.1, 7 to
+  // 7.30.1, 8 to 8.12.2), so every block for the package counts, not only the first.
+  const mine = entries.filter((a) => {
     const pkg = a.package;
     return isObject(pkg) && pkg.ecosystem === "npm" && pkg.name === name;
   });
-  if (!entry) return { range: "", fixed: "none" };
+  if (mine.length === 0) return { range: "", fixed: "none" };
 
-  const ranges = (Array.isArray(entry.ranges) ? entry.ranges.filter(isObject) : [])
+  const ranges = mine
+    .flatMap((entry) => (Array.isArray(entry.ranges) ? entry.ranges.filter(isObject) : []))
     .filter((r) => r.type === "SEMVER" || r.type === "ECOSYSTEM")
     .map(eventsOf);
 
@@ -228,9 +231,9 @@ function rangeFor(
     if (hit) return { range: rangeText(hit), fixed: lowestFixedAbove(events, version) };
   }
 
-  const listed = Array.isArray(entry.versions)
-    ? entry.versions.filter((v): v is string => typeof v === "string")
-    : [];
+  const listed = mine.flatMap((entry) =>
+    Array.isArray(entry.versions) ? entry.versions.filter((v): v is string => typeof v === "string") : [],
+  );
   const allEvents = ranges.flat();
   const fixed = lowestFixedAbove(allEvents, version);
   if (listed.length > 0 && (ranges.length === 0 || listed.includes(version))) {

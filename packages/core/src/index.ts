@@ -94,7 +94,10 @@ export type {
   Forecast,
   Heartbeat,
   NotCheckedEntry,
+  PulsePoint,
   ScanResult,
+  ScanStep,
+  ScanTier,
 } from "./scan.js";
 
 export type {

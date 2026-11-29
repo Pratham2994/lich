@@ -9,7 +9,6 @@ import type {
   CatalogueIndex,
   DeadEntry,
   DeadReason,
-  FixKind,
   Forecast,
   Heartbeat,
   ScanResult,
@@ -108,7 +107,8 @@ const URL_REGEX: DeadEntry = {
       lastCommit: "2019-04-21T13:38:27Z",
     },
   ],
-  pulse: 91,
+  tier: "dead",
+  pulse: 9,
   heartbeat: quarterly([
     0, 0, 48, 33, 43, 50, 37, 39, 95, 79, 65, 93, 86, 55, 89, 91, 59, 83, 40,
     29, 32, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -139,7 +139,8 @@ const REQUEST: DeadEntry = {
       ],
     },
   ],
-  pulse: 74,
+  tier: "plan",
+  pulse: 26,
   heartbeat: quarterly([
     55, 92, 97, 65, 86, 100, 75, 77, 100, 83, 68, 98, 63, 41, 66, 67, 44, 61,
     69, 50, 28, 35, 28, 25, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -166,7 +167,8 @@ const LEFT_PAD: DeadEntry = {
       ],
     },
   ],
-  pulse: 38,
+  tier: "plan",
+  pulse: 62,
   heartbeat: quarterly([
     33, 55, 58, 39, 51, 60, 45, 46, 60, 83, 17, 24, 23, 14, 23, 24, 16, 22, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -186,7 +188,7 @@ function sampleScan(
   dead: DeadEntry[],
 ): ScanResult {
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     scannedAt,
     lockfile: { type: "package-lock", version: "3" },
     totalPackages,
@@ -330,11 +332,53 @@ function extra<T>(table: Readonly<Record<string, T>>, key: string): T {
   return value;
 }
 
-const FIX_VIEW: Record<FixKind, FixKindView> = {
-  remove: "remove",
+// The door that holds each step. A version change (update, upgrade, a parent or an override)
+// sits behind the middle door, since it replaces the installed copy with a fixed one; a package
+// that needs nothing has no door.
+const STEP_DOOR: Record<DeadEntry["recommended"]["fix"], FixKindView | null> = {
+  update: "replace",
+  upgrade: "replace",
+  "update-parent": "replace",
+  override: "replace",
   replace: "replace",
+  remove: "remove",
   revive: "revive",
+  "use-revival": "revive",
+  watch: null,
+  fine: null,
 };
+
+const VERSION_CHANGE: ReadonlySet<DeadEntry["recommended"]["fix"]> = new Set(["update", "upgrade", "update-parent", "override"]);
+
+function stepLabel(entry: DeadEntry): string {
+  const r = entry.recommended;
+  switch (r.fix) {
+    case "update":
+      return "Update";
+    case "upgrade":
+      return "Upgrade";
+    case "update-parent":
+      return r.target ? `Update ${r.target.name}` : "Update the parent";
+    case "override":
+      return "Override";
+    case "replace":
+      return r.target ? `Replace with ${r.target.name}` : "Replace";
+    case "remove":
+      return "Remove";
+    case "revive":
+      return "Revive";
+    case "use-revival":
+      return "Use the revival";
+    case "watch":
+      return "Watch";
+    case "fine":
+      return "Nothing to do";
+  }
+}
+
+function breakdownOf(entry: DeadEntry): DeadView["breakdown"] {
+  return (entry.pulseBreakdown ?? []).map((l) => ({ points: l.points, label: l.label, source: l.source ?? null }));
+}
 
 // A Record over every core kind, so a kind core adds later fails the typecheck
 // here until it is given a word or none. The Sample_Data holds no
@@ -359,7 +403,7 @@ function fixLine(
   kind: FixKindView,
 ): { label: string; detail: string } {
   const detail =
-    kind === FIX_VIEW[entry.recommended.fix]
+    kind === STEP_DOOR[entry.recommended.fix]
       ? entry.recommended.reason
       : extra(DEAD_EXTRAS, entry.name).fixes[kind];
   if (detail === undefined) {
@@ -370,7 +414,7 @@ function fixLine(
 
 function toDeadView(entry: DeadEntry): DeadView {
   const more = extra(DEAD_EXTRAS, entry.name);
-  const advised = FIX_VIEW[entry.recommended.fix];
+  const advised = STEP_DOOR[entry.recommended.fix];
   const revival = entry.revival?.exists
     ? REVIVALS.find((r) => r.revival === entry.revival?.name)
     : undefined;
@@ -382,6 +426,14 @@ function toDeadView(entry: DeadEntry): DeadView {
     letter: more.letter,
     version: entry.versions[0] ?? "",
     pulse: entry.pulse,
+    breakdown: breakdownOf(entry),
+    tier: entry.tier,
+    step: entry.recommended.fix,
+    stepLabel: stepLabel(entry),
+    command: entry.recommended.command ?? null,
+    advice: entry.recommended.reason,
+    dev: entry.dev === true,
+    path: entry.path ?? [],
     reasons: reasonWords(entry.reasons),
     reasonText: more.reasonText,
     note: more.note,
@@ -699,12 +751,18 @@ export const scanKey = (owner: string, name: string): string => `scan:${owner}/$
 const KEPT_SCAN_MS = 30 * 60 * 1000;
 const keptKey = (owner: string, name: string): string => `lich:${scanKey(owner, name)}`;
 
+// Typed by core, so a format bump there fails the typecheck here. The web app imports only
+// types from core, never its runtime.
+const SCAN_FORMAT: ScanResult["formatVersion"] = 2;
+
 function keptScan(owner: string, name: string): ScanResult | undefined {
   try {
     const raw = sessionStorage.getItem(keptKey(owner, name));
     if (raw === null) return undefined;
     const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
+    // A scan kept before a format change has none of the newer fields.
+    if ((kept.result as { formatVersion?: unknown }).formatVersion !== SCAN_FORMAT) return undefined;
     return kept.result;
   } catch {
     return undefined;
@@ -857,12 +915,16 @@ function monthYear(iso: string): string | null {
 function reasonSentence(reason: DeadReason): string {
   switch (reason.kind) {
     case "advisory": {
-      const ids = reason.advisories.map((a) => a.id).join(", ");
-      const unfixed = reason.advisories.some((a) => a.fixed === "none");
-      return `Advisory ${ids}.${unfixed ? " No fixed version." : ""}`;
+      const list = reason.advisories;
+      const unfixed = list.some((a) => a.fixed === "none");
+      const head = list.length === 1 ? `Security advisory ${list[0]?.id ?? ""}` : `${list.length} security advisories`;
+      return `${head}.${unfixed ? " No fixed version." : ""}`;
     }
-    case "deprecated":
-      return `Deprecated: ${reason.versions[0]?.message ?? "no message given"}`;
+    case "deprecated": {
+      // npm's own words, quoted, with the sentence closed so the next reason reads apart.
+      const message = (reason.versions[0]?.message ?? "").trim();
+      return message === "" ? "Deprecated on npm." : `Deprecated on npm: “${message.replace(/[.\s]+$/, "")}.”`;
+    }
     case "archived":
       return `Source repo archived${monthYear(reason.archivedAt) ? ` ${monthYear(reason.archivedAt)}` : ""}.`;
     case "stale": {
@@ -872,7 +934,7 @@ function reasonSentence(reason: DeadReason): string {
     case "node-incompatible":
       return reason.detail;
     case "replaceable":
-      return `Replacements known: ${reason.replacements.join(", ")}.`;
+      return `Known replacements: ${reason.replacements.map((r) => (r.startsWith("snippet::") ? "a one-line snippet" : r)).join(", ")}.`;
   }
 }
 
@@ -889,15 +951,27 @@ function realBeat(heartbeat: Heartbeat | undefined): number[] {
   return top === 0 ? [] : quarters.map((c) => c / top);
 }
 
+// A, B, ... Z, then AA, AB, so a long list never repeats a letter (E1.3).
+export function letterFor(index: number): string {
+  let n = index;
+  let out = "";
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}
+
 function realDeadView(
   entry: DeadEntry,
   index: number,
   details: ReadonlyMap<string, RevivalDetail>,
 ): DeadView {
-  const advised = FIX_VIEW[entry.recommended.fix];
+  const advised = STEP_DOOR[entry.recommended.fix];
   const replacements = entry.reasons.flatMap((r) => (r.kind === "replaceable" ? r.replacements : []));
   const line = (kind: FixKindView) => ({
-    label: FIX_LABELS[kind],
+    // The middle door says what the version change is ("Update", "Override"), not "Replace".
+    label: kind === advised && VERSION_CHANGE.has(entry.recommended.fix) ? stepLabel(entry) : FIX_LABELS[kind],
     detail:
       kind === advised
         ? entry.recommended.reason
@@ -914,9 +988,17 @@ function realDeadView(
     : undefined;
   return {
     id: entry.name,
-    letter: String.fromCharCode(65 + (index % 26)),
+    letter: letterFor(index),
     version: entry.versions[0] ?? "",
     pulse: entry.pulse,
+    breakdown: breakdownOf(entry),
+    tier: entry.tier,
+    step: entry.recommended.fix,
+    stepLabel: stepLabel(entry),
+    command: entry.recommended.command ?? null,
+    advice: entry.recommended.reason,
+    dev: entry.dev === true,
+    path: entry.path ?? [],
     reasons: reasonWords(entry.reasons),
     reasonText: entry.reasons.map(reasonSentence).join(" "),
     note: null,
@@ -1217,9 +1299,13 @@ const NOT_YET = "Lich does not open a pull request for this fix from the web yet
 
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
   const detail = f.fixes[kind].detail;
+  // The advised step with a command is complete as it is: the command is the change.
+  if (kind === f.advised && f.command !== null) {
+    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why, command: f.command };
+  }
   return {
     kind: "redirect",
-    title: `${FIX_LABELS[kind]} ${f.id}`,
+    title: `${f.fixes[kind].label} ${f.id}`,
     line: detail ?? NOT_YET,
     why: detail ? [...why, NOT_YET] : why,
   };

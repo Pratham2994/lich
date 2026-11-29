@@ -5,8 +5,13 @@ export interface PackageState {
   versions: string[];
   direct: boolean;
   path?: string[];
+  dev: boolean; // npm marks every installed copy as development only
+  requiredBy: { name: string; version: string; range: string }[]; // parents and the range each asks for
+  rootRange?: string; // the range the project's own package.json asks for, for a direct name
   reasons: DeadReason[];
   lastRelease?: string; // ISO 8601, from the full npm document
+  latest?: string; // npm's `latest` tag
+  latestDeprecated?: boolean; // the `latest` version is deprecated too, so no upgrade escapes it
   repo?: { owner: string; name: string; url: string; directory?: string };
   lastCommit?: string; // ISO 8601, from GitHub
   repoHostFailed?: boolean; // per-repo error, blocks stale and archived

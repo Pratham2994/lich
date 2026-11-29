@@ -3,7 +3,7 @@ import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
 import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
-import type { ScanView } from "../../lib/view";
+import type { DeadView, ScanView, TierView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
 import { TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
@@ -20,6 +20,43 @@ import { playArrival } from "./timeline";
 import "./result.css";
 
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+// The groups in the order they show, each with what it asks of the reader.
+const TIERS: readonly { tier: TierView; title: string; note: string }[] = [
+  { tier: "dead", title: "Dead", note: "No fix exists and nobody maintains it. Revive it or replace it." },
+  { tier: "fix-now", title: "Fix now", note: "Malware, or a serious advisory in code that ships." },
+  { tier: "plan", title: "Plan", note: "A fix or a replacement exists. Schedule it." },
+  { tier: "fine", title: "Fine", note: "Quiet but working. Nothing to do." },
+];
+
+// Only a package that goes away takes the packages under it along. A revival keeps them.
+const BREAKING: ReadonlySet<DeadView["step"]> = new Set(["replace", "remove"]);
+
+// One change that clears several findings: replacing a package also clears the findings
+// it pulls in, and one parent update can clear several of its children.
+type PlanItem = { label: string; clears: string[] };
+
+function planOf(list: readonly DeadView[]): PlanItem[] {
+  const items: PlanItem[] = [];
+  const taken = new Set<string>();
+  for (const d of list) {
+    if (!BREAKING.has(d.step)) continue;
+    const under = list.filter((o) => o.id !== d.id && o.path.includes(d.id)).map((o) => o.id);
+    if (under.length === 0) continue;
+    items.push({ label: `${d.stepLabel} (${d.id})`, clears: [d.id, ...under] });
+    for (const id of [d.id, ...under]) taken.add(id);
+  }
+  const byCommand = new Map<string, DeadView[]>();
+  for (const d of list) {
+    if (taken.has(d.id) || d.step !== "update-parent" || d.command === null) continue;
+    byCommand.set(d.command, [...(byCommand.get(d.command) ?? []), d]);
+  }
+  for (const group of byCommand.values()) {
+    const head = group[0];
+    if (head && group.length > 1) items.push({ label: head.stepLabel, clears: group.map((d) => d.id) });
+  }
+  return items.sort((a, b) => b.clears.length - a.clears.length);
+}
 
 // 3.6 Scan result: the lightbox board. The film on the left, slowly turning
 // with each fracture circled and lettered; the radiologist's report clipped
@@ -78,10 +115,15 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const marks = useRef(new Map<string, HTMLDivElement>());
   const [active, setActive] = useState<string | null>(null);
 
-  const { repo, dead } = scan;
+  const { repo, dead: all } = scan;
+  // Fine packages sit in their own folded group and never count as fractures.
+  const dead = all.filter((d) => d.tier !== "fine");
+  const fine = all.filter((d) => d.tier === "fine");
   const n = dead.length;
   const first = dead[0];
   const deadIds = dead.map((d) => d.id);
+  const plan = planOf(dead);
+  const tierCount = (t: TierView) => all.filter((d) => d.tier === t).length;
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
 
@@ -244,22 +286,62 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         ) : (
           <>
             <p className="sheet-sum">
-              {formatNumber(repo.packages)} packages read. {n} {n === 1 ? "is" : "are"} dead. Each fix goes into its own
-              pull request with a proof report. <b>Pulse</b> is how dead a package is for this app, from 0 to 100.
+              {formatNumber(repo.packages)} packages read.{" "}
+              {TIERS.filter((t) => tierCount(t.tier) > 0)
+                .map((t) => `${formatNumber(tierCount(t.tier))} ${t.title.toLowerCase()}`)
+                .join(", ")}
+              . <b>Pulse</b> is health from 0 to 100: 100 is healthy.
             </p>
-            <ol className="entries">
-              {dead.map((d) => (
-                <Entry
-                  key={d.id}
-                  dead={d}
-                  href={packagePath(d.id)}
-                  repoDead={deadIds}
-                  active={active === d.id}
-                  setActive={setActive}
-                  reduced={reduced}
-                />
-              ))}
-            </ol>
+            {plan.length > 0 && (
+              <section className="plan" aria-labelledby="plan-h">
+                <h2 id="plan-h" className="mono-label">
+                  Fewest changes
+                </h2>
+                <ol>
+                  {plan.map((p) => (
+                    <li key={p.label}>
+                      <b>{p.label}</b> clears {p.clears.length}: {p.clears.join(", ")}.
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {TIERS.map(({ tier, title, note }) => {
+              const group = all.filter((d) => d.tier === tier);
+              if (group.length === 0) return null;
+              const entries = (
+                <ol className="entries">
+                  {group.map((d) => (
+                    <Entry
+                      key={d.id}
+                      dead={d}
+                      href={packagePath(d.id)}
+                      repoDead={deadIds}
+                      active={active === d.id}
+                      setActive={setActive}
+                      reduced={reduced}
+                    />
+                  ))}
+                </ol>
+              );
+              return tier === "fine" ? (
+                <details key={tier} className={`tier tier-${tier}`}>
+                  <summary className="tier-head">
+                    <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(fine.length)}</span>
+                    <span className="tier-note">{note}</span>
+                  </summary>
+                  {entries}
+                </details>
+              ) : (
+                <section key={tier} className={`tier tier-${tier}`} aria-label={title}>
+                  <h2 className="tier-head">
+                    <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(group.length)}</span>
+                    <span className="tier-note">{note}</span>
+                  </h2>
+                  {entries}
+                </section>
+              );
+            })}
           </>
         )}
 

@@ -6,7 +6,14 @@ export interface InstalledPair {
   version: string;
 }
 
-export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path">;
+export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "dev" | "requiredBy" | "rootRange">;
+
+// One installed copy as a graph node: `dev` is npm's own mark (installed only for development),
+// `ranges` the version range it asks for each of its dependencies.
+interface GraphNode extends InstalledPair {
+  dev: boolean;
+  ranges: Record<string, string>;
+}
 
 export interface ParsedLockfile {
   lockfileVersion: string;
@@ -16,9 +23,10 @@ export interface ParsedLockfile {
 
 // Both lockfile shapes reduce to this graph, so direct flags and paths are computed one way.
 interface Graph {
-  nodes: InstalledPair[];
+  nodes: GraphNode[];
   edges: number[][];
   roots: number[];
+  rootRanges: Record<string, string>; // what the project itself asks for each direct name
 }
 
 type Json = Record<string, unknown>;
@@ -42,17 +50,19 @@ export function parseLockfile(text: string, packageJsonText?: string): ParsedLoc
   }
   if (!isObject(doc)) throw new Error("lockfile is not valid JSON");
   const version = doc.lockfileVersion;
-  const rootDeps = packageJsonText === undefined ? undefined : manifestDeps(packageJsonText);
+  const manifest = packageJsonText === undefined ? undefined : manifestOf(packageJsonText);
+  const rootDeps = manifest === undefined ? undefined : depNames(manifest, ROOT_DEP_FIELDS);
   let graph: Graph;
   if (version === 1) graph = graphFromV1(doc, rootDeps);
   else if (version === 2 || version === 3) graph = graphFromPackages(doc, rootDeps);
   else throw new Error(`lockfile version ${String(version)} is not supported`);
+  if (manifest !== undefined) graph.rootRanges = depRanges(manifest, ROOT_DEP_FIELDS);
   return summarise(String(version), graph);
 }
 
 // The project's own package.json is the only record of what it asked for, so when the caller
 // passes it, it decides the direct names for every lockfile version (design, Decision 17).
-function manifestDeps(text: string): string[] {
+function manifestOf(text: string): Json {
   let doc: unknown;
   try {
     doc = JSON.parse(text);
@@ -60,14 +70,14 @@ function manifestDeps(text: string): string[] {
     throw new Error("package.json is not valid JSON");
   }
   if (!isObject(doc)) throw new Error("package.json is not valid JSON");
-  return depNames(doc, ROOT_DEP_FIELDS);
+  return doc;
 }
 
 function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
   const packages = isObject(doc.packages) ? doc.packages : {};
   const index = new Map<string, number>();
   const keys: string[] = [];
-  const nodes: InstalledPair[] = [];
+  const nodes: GraphNode[] = [];
   for (const [key, entry] of Object.entries(packages)) {
     if (key === "" || !key.includes("node_modules/") || !isObject(entry)) continue;
     if (entry.link === true || typeof entry.version !== "string") continue;
@@ -75,7 +85,7 @@ function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
     const name = typeof entry.name === "string" ? entry.name : folderName;
     index.set(key, nodes.length);
     keys.push(key);
-    nodes.push({ name, version: entry.version });
+    nodes.push({ name, version: entry.version, dev: entry.dev === true, ranges: depRanges(entry, CHILD_DEP_FIELDS) });
   }
 
   // Node looks in <from>/node_modules/<dep>, then in each enclosing node_modules folder up to the root.
@@ -101,11 +111,11 @@ function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
   const roots = (rootDeps ?? depNames(rootEntry, ROOT_DEP_FIELDS))
     .map((dep) => resolve("", dep))
     .filter((n): n is number => n !== undefined);
-  return { nodes, edges, roots };
+  return { nodes, edges, roots, rootRanges: depRanges(rootEntry, ROOT_DEP_FIELDS) };
 }
 
 function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
-  const nodes: InstalledPair[] = [];
+  const nodes: GraphNode[] = [];
   const edges: number[][] = [];
   const topLevel: number[] = [];
   const pending: { node: number; entry: Json; scopes: Map<string, number>[] }[] = [];
@@ -117,7 +127,11 @@ function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
     for (const [folderName, entry] of Object.entries(deps)) {
       if (!isObject(entry) || typeof entry.version !== "string") continue;
       const node = nodes.length;
-      nodes.push(v1Pair(folderName, entry.version));
+      nodes.push({
+        ...v1Pair(folderName, entry.version),
+        dev: entry.dev === true,
+        ranges: isObject(entry.requires) ? stringValues(entry.requires) : {},
+      });
       edges.push([]);
       scope.set(folderName, node);
       if (top) topLevel.push(node);
@@ -153,7 +167,7 @@ function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
   const roots = rootDeps
     ? rootDeps.map((dep) => topScope.get(dep)).filter((n): n is number => n !== undefined)
     : topLevel.filter((n) => !required.has(n));
-  return { nodes, edges, roots };
+  return { nodes, edges, roots, rootRanges: {} };
 }
 
 function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
@@ -193,12 +207,37 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
     }
   }
 
+  // A name is dev only when every installed copy is; one production copy makes it production.
+  const dev = new Map<string, boolean>();
+  for (const node of graph.nodes) dev.set(node.name, (dev.get(node.name) ?? true) && node.dev);
+  // Who asks for each name, and with which range, one line per parent copy.
+  const requiredBy = new Map<string, Map<string, { name: string; version: string; range: string }>>();
+  for (const [from, children] of graph.edges.entries()) {
+    const parent = graph.nodes[from] as GraphNode;
+    for (const child of children) {
+      const name = (graph.nodes[child] as GraphNode).name;
+      const range = parent.ranges[name];
+      if (range === undefined) continue;
+      let byParent = requiredBy.get(name);
+      if (!byParent) requiredBy.set(name, (byParent = new Map<string, { name: string; version: string; range: string }>()));
+      byParent.set(`${parent.name}@${parent.version}`, { name: parent.name, version: parent.version, range });
+    }
+  }
+
   const packages = new Map<string, ParsedPackage>();
   for (const [name, set] of versions) {
     const direct = directNames.has(name);
-    const entry: ParsedPackage = { name, versions: [...set].sort(compareVersions), direct };
+    const entry: ParsedPackage = {
+      name,
+      versions: [...set].sort(compareVersions),
+      direct,
+      dev: dev.get(name) ?? false,
+      requiredBy: [...(requiredBy.get(name)?.values() ?? [])],
+    };
     const path = paths.get(name);
     if (!direct && path) entry.path = path;
+    const rootRange = graph.rootRanges[name];
+    if (direct && rootRange !== undefined) entry.rootRange = rootRange;
     packages.set(name, entry);
   }
   return { lockfileVersion, installed, packages };
@@ -220,6 +259,23 @@ function lookup(chain: Map<string, number>[], dep: string): number | undefined {
     if (hit !== undefined) return hit;
   }
   return undefined;
+}
+
+function stringValues(obj: Json): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(obj)) if (typeof value === "string") out[key] = value;
+  return out;
+}
+
+// The first field that names a dependency wins, in the order the fields are listed.
+function depRanges(entry: Json, fields: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const field of fields) {
+    const deps = entry[field];
+    if (!isObject(deps)) continue;
+    for (const [dep, range] of Object.entries(deps)) if (typeof range === "string" && !(dep in out)) out[dep] = range;
+  }
+  return out;
 }
 
 function depNames(entry: Json, fields: readonly string[]): string[] {

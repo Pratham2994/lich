@@ -12,7 +12,7 @@
   "properties": {
     "formatVersion": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "scannedAt": {
       "type": "string"
@@ -45,6 +45,7 @@
           "versions",
           "direct",
           "reasons",
+          "tier",
           "pulse",
           "recommended"
         ],
@@ -67,6 +68,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "dev": {
+            "type": "boolean"
           },
           "reasons": {
             "type": "array",
@@ -263,8 +267,49 @@
             },
             "minItems": 1
           },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "dead"
+              },
+              {
+                "type": "string",
+                "const": "fix-now"
+              },
+              {
+                "type": "string",
+                "const": "plan"
+              },
+              {
+                "type": "string",
+                "const": "fine"
+              }
+            ]
+          },
           "pulse": {
             "type": "number"
+          },
+          "pulseBreakdown": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "points",
+                "label"
+              ],
+              "properties": {
+                "points": {
+                  "type": "number"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "heartbeat": {
             "type": "object",
@@ -321,7 +366,19 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "const": "revive"
+                    "const": "update"
+                  },
+                  {
+                    "type": "string",
+                    "const": "upgrade"
+                  },
+                  {
+                    "type": "string",
+                    "const": "update-parent"
+                  },
+                  {
+                    "type": "string",
+                    "const": "override"
                   },
                   {
                     "type": "string",
@@ -330,11 +387,45 @@
                   {
                     "type": "string",
                     "const": "remove"
+                  },
+                  {
+                    "type": "string",
+                    "const": "revive"
+                  },
+                  {
+                    "type": "string",
+                    "const": "use-revival"
+                  },
+                  {
+                    "type": "string",
+                    "const": "watch"
+                  },
+                  {
+                    "type": "string",
+                    "const": "fine"
                   }
                 ]
               },
               "reason": {
                 "type": "string"
+              },
+              "command": {
+                "type": "string"
+              },
+              "target": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
               }
             }
           },

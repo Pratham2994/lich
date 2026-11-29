@@ -1,13 +1,12 @@
 import { REASON_KINDS_BY_SOURCE, SCAN_RESULT_FORMAT_VERSION, validateScanResult } from "@lich/core";
 import type { DataSource, DeadEntry, NotCheckedEntry, ScanResult } from "@lich/core";
 import { lookupReplacements, type ReplacementLookup } from "./e18e.js";
-import { recommendFix } from "./fix.js";
 import { checkGitHub } from "./github.js";
 import { parseLockfile } from "./lockfile.js";
-import { npmAbbreviated, npmFull } from "./npm.js";
+import { npmAbbreviated, npmFull, npmVersionRanges } from "./npm.js";
 import { checkAdvisories } from "./osv.js";
-import { pulse } from "./pulse.js";
 import type { PackageState, ScanContext } from "./state.js";
+import { decide, TIER_ORDER, type ParentVersion } from "./verdict.js";
 
 export interface ScanCache {
   // Resolves to undefined on a miss; `unknown` already includes it, so lint rejects `unknown | undefined`.
@@ -163,22 +162,53 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     state.reasons.push({ kind: "replaceable", replacements: lookup.names, source: "replacements" });
   }
 
-  // 9. Fix, Pulse and revival.
+  // 9. Verdict, Pulse and revival. A parent's versions are fetched once, only when a parent
+  // pins a line without the fix.
   const deadStates = states.filter((s) => s.reasons.length > 0).sort((a, b) => byText(a.name, b.name));
-  const dead: DeadEntry[] = [];
-  for (const state of deadStates) {
-    const revival = await findRevival(options.revivalLookup, state.name);
-    dead.push({
-      name: state.name,
-      versions: state.versions,
-      direct: state.direct,
-      ...(!state.direct && state.path !== undefined ? { path: state.path } : {}),
-      reasons: state.reasons,
-      pulse: pulse({ direct: state.direct, reasons: state.reasons }),
-      recommended: recommendFix(state.reasons, lookups.get(state.name)?.replacements, options.nodeVersion),
-      revival: revival.name === undefined ? { exists: revival.exists } : { exists: revival.exists, name: revival.name },
-    });
-  }
+  const parentCache = new Map<string, Promise<ParentVersion[] | undefined>>();
+  const parentVersions = (name: string): Promise<ParentVersion[] | undefined> => {
+    let hit = parentCache.get(name);
+    if (!hit) {
+      hit = npmVersionRanges(name, ctx).catch(() => undefined);
+      parentCache.set(name, hit);
+    }
+    return hit;
+  };
+  const isDirect = (name: string): boolean => stateMap.get(name)?.direct === true;
+  const dead: DeadEntry[] = await Promise.all(
+    deadStates.map(async (state) => {
+      const revival = await findRevival(options.revivalLookup, state.name);
+      const verdict = await decide({
+        state,
+        replacements: lookups.get(state.name)?.replacements ?? [],
+        ...(options.nodeVersion === undefined ? {} : { nodeVersion: options.nodeVersion }),
+        revivalExists: revival.exists,
+        now,
+        isDirect,
+        parentVersions,
+      });
+      const entry: DeadEntry = {
+        name: state.name,
+        versions: state.versions,
+        direct: state.direct,
+        ...(!state.direct && state.path !== undefined ? { path: state.path } : {}),
+        ...(state.dev ? { dev: true } : {}),
+        reasons: state.reasons,
+        tier: verdict.tier,
+        pulse: verdict.pulse,
+        pulseBreakdown: verdict.breakdown,
+        recommended: {
+          fix: verdict.step,
+          reason: verdict.reason,
+          ...(verdict.command === undefined ? {} : { command: verdict.command }),
+          ...(verdict.target === undefined ? {} : { target: verdict.target }),
+        },
+        revival: revival.name === undefined ? { exists: revival.exists } : { exists: revival.exists, name: revival.name },
+      };
+      return entry;
+    }),
+  );
+  dead.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.pulse - b.pulse || byText(a.name, b.name));
 
   const fetchedAt = now.toISOString();
   const result: ScanResult = {

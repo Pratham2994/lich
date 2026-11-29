@@ -236,7 +236,7 @@ export function FixRows({
             </span>
             <div className="fx-text">
               <h3 className="fx-name">
-                {KIND_LABEL[k]}
+                {f.fixes[k].label}
                 {adv && (
                   <span className="fx-rec">
                     recommended
@@ -258,8 +258,8 @@ export function FixRows({
               </button>
             ) : (
               <span className="fx-act">
-                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
-                  {KIND_LABEL[k]}
+                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${f.fixes[k].label} ${f.id}`}>
+                  {f.fixes[k].label}
                 </button>
                 {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
               </span>
@@ -471,7 +471,8 @@ export function FixDialog({
     ref = `Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
     content = (
       <>
-        <p className="ord-line ord-warn">{r.line}</p>
+        <p className={r.command ? "ord-line" : "ord-line ord-warn"}>{r.line}</p>
+        {r.command && <CopyBox text={r.command} label={`What to run for ${f.id}`} />}
         <ul className="ord-why">
           {r.why.map((t) => (
             <li key={t}>{t}</li>

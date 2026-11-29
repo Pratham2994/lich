@@ -499,6 +499,36 @@ export const ForecastDef = Type.Object({
   modelVersion: Type.String(),
 });
 
+// What the user should do about one scanned package. Wider than FixKind, which names the three
+// ways a proof report can fix a package: a scan also advises plain updates and no action.
+export const ScanStepDef = Type.Union([
+  Type.Literal("update"), // a fixed version in the same major line: `npm update` or a small bump
+  Type.Literal("upgrade"), // the fix or the supported line is in a newer major
+  Type.Literal("update-parent"), // the package that pulls it in has a version that brings the fix
+  Type.Literal("override"), // no parent version helps: an npm override pins the fixed version
+  Type.Literal("replace"),
+  Type.Literal("remove"),
+  Type.Literal("revive"),
+  Type.Literal("use-revival"), // a revival already exists in the afterlife
+  Type.Literal("watch"), // works today, shows risk, nothing to do yet
+  Type.Literal("fine"), // works today, nothing to do
+]);
+
+// The group a finding sits in, from the verdict rules (never from Pulse alone).
+export const ScanTierDef = Type.Union([
+  Type.Literal("dead"), // no fix exists and nobody maintains it
+  Type.Literal("fix-now"), // malware, or a high or critical advisory in production code
+  Type.Literal("plan"), // a fix exists, or a replacement; schedule it
+  Type.Literal("fine"), // quiet but working
+]);
+
+// One line of the Pulse breakdown: the points it takes off the health score and its evidence.
+export const PulsePointDef = Type.Object({
+  points: Type.Number(),
+  label: Type.String(),
+  source: Type.Optional(Type.String()), // a URL the user can open
+});
+
 // The Format_Validator rejects an entry whose only reason is `replaceable` (21.5, O17);
 // a JSON Schema cannot say that, so the schema only asks for at least one reason.
 export const DeadEntryDef = Type.Object({
@@ -506,11 +536,19 @@ export const DeadEntryDef = Type.Object({
   versions: Type.Array(Type.String()),
   direct: Type.Boolean(),
   path: Type.Optional(Type.Array(Type.String())), // when indirect (21.4)
+  dev: Type.Optional(Type.Boolean()), // installed only for development
   reasons: Type.Array(DeadReasonDef, { minItems: 1 }),
-  pulse: Type.Number(), // JSON numbers are always finite (21.7)
+  tier: ScanTierDef,
+  pulse: Type.Number(), // health from 0 to 100, 100 healthy; JSON numbers are always finite (21.7)
+  pulseBreakdown: Type.Optional(Type.Array(PulsePointDef)),
   heartbeat: Type.Optional(HeartbeatDef),
   forecast: Type.Optional(ForecastDef),
-  recommended: Type.Object({ fix: FixKindDef, reason: Type.String() }),
+  recommended: Type.Object({
+    fix: ScanStepDef,
+    reason: Type.String(),
+    command: Type.Optional(Type.String()), // what to run or change, when one line says it
+    target: Type.Optional(Type.Object({ name: NonEmpty, version: Type.Optional(Type.String()) })),
+  }),
   revival: Type.Optional(Type.Object({ exists: Type.Boolean(), name: Type.Optional(Type.String()) })),
 });
 

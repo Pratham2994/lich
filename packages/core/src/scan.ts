@@ -12,7 +12,10 @@ import type {
   ForecastDef,
   HeartbeatDef,
   NotCheckedEntryDef,
+  PulsePointDef,
   ScanResultDef,
+  ScanStepDef,
+  ScanTierDef,
 } from "./schema-defs.js";
 
 export type DataSource = Static<typeof DataSourceDef>;
@@ -25,6 +28,9 @@ export type Forecast = Static<typeof ForecastDef>;
 export type DeadEntry = Static<typeof DeadEntryDef>;
 export type NotCheckedEntry = Static<typeof NotCheckedEntryDef>;
 export type ScanResult = Static<typeof ScanResultDef>;
+export type ScanStep = Static<typeof ScanStepDef>;
+export type ScanTier = Static<typeof ScanTierDef>;
+export type PulsePoint = Static<typeof PulsePointDef>;
 
 // The Dead_Reason kinds whose check depends on each Data_Source (21.14). `stale` uses the
 // last release from npm and the last commit from the repo host. `node-incompatible` is
