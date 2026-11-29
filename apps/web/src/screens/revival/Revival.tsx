@@ -48,8 +48,8 @@ function Page({ detail }: { detail: RevivalDetail }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frame = usePlateFrame(heroRef, PLATE_FY);
   const { room, count, phase } = usePlate(canvasRef, { plate: detail.plate, tray: false }, frame, {
-    total: detail.calls,
-    stopAt: detail.calls,
+    total: detail.calls ?? 0,
+    stopAt: detail.calls ?? 0,
     fail: false,
   });
   const line = statusLine(detail, aliveAt());
@@ -98,7 +98,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
           <div className="dr-slip-row">
             <Count
               n={count}
-              total={detail.calls}
+              total={detail.calls ?? 0}
               label={`calls match, from ${detail.projects} ${projectWord(detail.projects)}`}
             />
             <div className="rv-install">
@@ -120,11 +120,11 @@ function Page({ detail }: { detail: RevivalDetail }) {
           <dl className="dr-nums">
             <div>
               <dt>Calls replayed</dt>
-              <dd>{formatNumber(detail.calls)}</dd>
+              <dd>{formatNumber(detail.calls ?? 0)}</dd>
             </div>
             <div>
               <dt>Matching</dt>
-              <dd>{formatNumber(detail.calls)}</dd>
+              <dd>{formatNumber(detail.calls ?? 0)}</dd>
             </div>
             <div>
               <dt>Independent projects</dt>

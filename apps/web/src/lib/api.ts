@@ -403,6 +403,7 @@ function toDeadView(entry: DeadEntry): DeadView {
         }
       : null,
     beat: (entry.heartbeat?.points ?? []).map((p) => p.count / 100),
+    sample: true,
   };
 }
 
@@ -418,6 +419,7 @@ function toRepoView(more: RepoExtra): RepoView {
     packages: scan ? scan.totalPackages : (more.packagesWithoutResult ?? 0),
     dead: scan ? scan.dead.map((d) => d.name) : null,
     failed: more.failed,
+    sample: true,
   };
 }
 
@@ -480,6 +482,7 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
         total: repo.packages,
         dead: dead.map(toDeadView),
         steps: scanSteps(repo.packages, dead),
+        sample: true,
       },
     ];
   }),
@@ -495,6 +498,7 @@ const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
     version: latestVersion(r),
     projects: r.passingProjects,
     souls: more.souls,
+    sample: true,
     status: more.retired ? "retired" : r.alive ? "alive" : "not alive",
   };
 });
@@ -535,6 +539,7 @@ const REVIVAL_DETAILS: ReadonlyMap<string, RevivalDetail> = new Map(
         plate: more.plate,
         retiredBy: more.retiredBy ?? null,
         diff: more.diff,
+        sample: true,
         beatFrom: quarterOf(more.releasedOn),
         beatRevival: quarterOf(more.revivedOn),
         proofHref:
@@ -549,6 +554,116 @@ const TOTALS = {
 };
 
 const REPLAY = { rows: REPLAY_ROWS, totalCalls: REPLAY_TOTAL_CALLS };
+
+// The request helper and the cache.
+
+/** A failed request. `status` is 0 when there was no response at all. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly error: string;
+  readonly nextStep: string;
+  /** Seconds from the Retry-After header, or null. */
+  readonly retryAfter: number | null;
+
+  constructor(status: number, error: string, nextStep: string, retryAfter: number | null = null) {
+    super(error);
+    this.name = "ApiError";
+    this.status = status;
+    this.error = error;
+    this.nextStep = nextStep;
+    this.retryAfter = retryAfter;
+  }
+}
+
+const NO_REPLY = "Lich could not reach the server.";
+const NO_REPLY_STEP = "Check your connection, then try again.";
+const FALLBACK = "Lich could not finish that request.";
+const FALLBACK_STEP = "Try again in a moment.";
+
+// Retry-After is whole seconds. Anything else is treated as absent.
+function retrySeconds(header: string | null): number | null {
+  if (header === null || !/^\d+$/.test(header.trim())) return null;
+  return Number(header.trim());
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  let error = FALLBACK;
+  let nextStep = FALLBACK_STEP;
+  try {
+    const body: unknown = await res.json();
+    if (typeof body === "object" && body !== null) {
+      const b = body as { error?: unknown; nextStep?: unknown };
+      if (typeof b.error === "string" && b.error !== "") error = b.error;
+      if (typeof b.nextStep === "string" && b.nextStep !== "") nextStep = b.nextStep;
+    }
+  } catch {
+    // The body was not JSON, so the fixed text stays.
+  }
+  return new ApiError(res.status, error, nextStep, retrySeconds(res.headers.get("Retry-After")));
+}
+
+/** Calls the API. A 204 resolves to undefined. Any failure rejects with an ApiError. */
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { credentials: "same-origin", ...init });
+  } catch {
+    throw new ApiError(0, NO_REPLY, NO_REPLY_STEP);
+  }
+  if (!res.ok) throw await errorFrom(res);
+  if (res.status === 204) return undefined as T;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(res.status, FALLBACK, FALLBACK_STEP);
+  }
+}
+
+// One page load. `values` holds what has settled, so a screen can start ready.
+const promises = new Map<string, Promise<unknown>>();
+const values = new Map<string, unknown>();
+
+/** The stored promise for the key, or the result of starting `load`. A rejection is not kept. */
+export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const held = promises.get(key);
+  if (held) return held as Promise<T>;
+  const started = load().then(
+    (value) => {
+      if (promises.get(key) === started) values.set(key, value);
+      return value;
+    },
+    (reason: unknown) => {
+      if (promises.get(key) === started) promises.delete(key);
+      throw reason;
+    },
+  );
+  promises.set(key, started);
+  return started;
+}
+
+/** The settled value for the key, or undefined while it is missing or loading. */
+export function peek<T>(key: string): T | undefined {
+  return values.get(key) as T | undefined;
+}
+
+function evict(key: string): void {
+  promises.delete(key);
+  values.delete(key);
+}
+
+export const scanKey = (owner: string, name: string): string => `scan:${owner}/${name}`;
+
+/** Drops one scan, so a scan started on purpose asks the server again. */
+export function evictScan(owner: string, name: string): void {
+  evict(scanKey(owner, name));
+}
+
+/** Drops the user, the repos and every scan. */
+export function evictSession(): void {
+  for (const key of [...promises.keys()]) {
+    if (key === "user" || key === "repos" || key.startsWith("scan:")) evict(key);
+  }
+}
 
 // The functions the screens call.
 

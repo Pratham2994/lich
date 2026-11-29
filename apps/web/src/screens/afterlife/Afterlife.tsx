@@ -78,7 +78,7 @@ export function Afterlife({ route }: { route: Route }) {
 
   const all = revivals();
   const totals = afterlifeTotals();
-  const souls = all.reduce((n, r) => n + r.souls, 0);
+  const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
   const needle = q.trim().toLowerCase().replace(PREFIX, "");
   const shown = all.filter((r) => (status === "all" || r.status === status) && (needle === "" || r.pkg.includes(needle)));
@@ -213,7 +213,7 @@ export function Afterlife({ route }: { route: Route }) {
                         Protects <b>{formatNumber(r.projects)}</b> {r.projects === 1 ? "project" : "projects"}
                       </span>
                       <span>
-                        <b>{formatNumber(r.souls)}</b> calls in its souls
+                        {r.souls === null ? "Calls not provable yet" : (<><b>{formatNumber(r.souls)}</b> calls in its souls</>)}
                       </span>
                       <span className={classes("ar-status", slug)}>{r.status}</span>
                     </span>

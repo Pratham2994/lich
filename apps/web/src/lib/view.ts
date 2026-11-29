@@ -5,7 +5,7 @@ export type FixKindView = "remove" | "replace" | "revive";
 
 export type ReasonWord = "advisory" | "deprecated" | "archived" | "stale";
 
-export type UserView = { login: string; name: string; initials: string };
+export type UserView = { login: string; name: string; initials: string; sample: boolean };
 
 export type RepoView = {
   owner: string;
@@ -19,6 +19,7 @@ export type RepoView = {
   /** Dead package names, or null when there is no scan result */
   dead: string[] | null;
   failed: "no-lockfile" | null;
+  sample: boolean;
 };
 
 export type DeadView = {
@@ -28,19 +29,23 @@ export type DeadView = {
   pulse: number;
   reasons: ReasonWord[];
   reasonText: string;
-  note: string;
-  /** The Forecast sentence the result screen shows */
-  forecast: string;
-  /** "April 2019" */
-  lastRelease: string;
-  callSites: number;
+  /** null when the API gives no note */
+  note: string | null;
+  /** The Forecast sentence the result screen shows, or null */
+  forecast: string | null;
+  /** "April 2019", or null */
+  lastRelease: string | null;
+  /** null when the scan does not count call sites */
+  callSites: number | null;
   direct: boolean;
   parent: string | null;
   advised: FixKindView;
-  fixes: Record<FixKindView, { label: string; detail: string }>;
+  /** The advised line is always set. The other two are null on a real scan. */
+  fixes: Record<FixKindView, { label: string; detail: string | null }>;
   revival: { name: string; version: string; projects: number } | null;
   /** 52 quarters from 2014 Q1 to 2026 Q4, each from 0 to 1 */
   beat: number[];
+  sample: boolean;
 };
 
 export type ScanStep = {
@@ -54,13 +59,16 @@ export type ScanView = {
   total: number;
   dead: DeadView[];
   steps: ScanStep[];
+  sample: boolean;
 };
 
 export type RevivalView = {
   pkg: string;
   version: string;
   projects: number;
-  souls: number;
+  /** null when the catalogue does not give it */
+  souls: number | null;
+  sample: boolean;
   status: "alive" | "not alive" | "retired";
 };
 
@@ -77,18 +85,19 @@ export type RevivalDetail = {
   status: RevivalView["status"];
   projects: number;
   /** Recorded calls in the whole pile, all projects together. */
-  calls: number;
-  revivedOn: string;
+  calls: number | null;
+  revivedOn: string | null;
   /** When the fixed original version was released, as month and year. */
-  releasedOn: string;
+  releasedOn: string | null;
   cause: string;
-  fix: string;
+  fix: string | null;
   /** The Repo_Path of the revival's Kiro spec in the afterlife repo. */
   spec: string;
   plate: PlateBone;
   /** Set when the original released its own fix. */
   retiredBy: { version: string; note: string } | null;
   diff: DiffFile[];
+  sample: boolean;
   /** The quarter, 0 to 51 from 2014 Q1, where the original's activity stops. */
   beatFrom: number;
   /** The quarter where the revival's activity starts. */
