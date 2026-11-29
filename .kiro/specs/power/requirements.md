@@ -4,7 +4,7 @@
 
 This feature adds the Kiro Power for Lich in `packages/lich-power/`, and fills the CLI stubs `mcp`, `init`, `doctor` and `revive`, so a developer can revive a dead package from inside Kiro or from the terminal. The fix is the only AI step. Deciding whether a fix passes stays plain code, through `@lich/checker`.
 
-Out of scope: no change to `packages/core`, `packages/checker`, `packages/recorder`, `packages/soul-spec`, `packages/scanner` or `apps/web`. The `lich.yml` workflow, the `overrides` line and the pull request belong to a later spec, so `init` and `revive` print a next step instead. This repo's own `.kiro/hooks` stay as they are. The Lich hooks live in the workspace because Kiro runs agent-level hooks only in the CLI, and the IDE ignores agent files that contain them. The hooks act only while a case is open, so users can edit their own tests with Kiro at other times. The only new dependency is `@modelcontextprotocol/sdk`, a dev dependency of `lich-cli` that the build bundles. There is no credit cap; the fix loop in the workflow is bounded at 3 rounds.
+Out of scope: no change to `packages/core`, `packages/checker`, `packages/recorder`, `packages/soul-spec`, `packages/scanner` or `apps/web`. The `lich.yml` workflow, the `overrides` line and the pull request belong to a later spec, so `init` and `revive` print a next step instead. This repo's own `.kiro/hooks` stay as they are. The Lich hooks live in the workspace because Kiro runs agent-level hooks only in the CLI, and the IDE ignores agent files that contain them. The only new dependency is `@modelcontextprotocol/sdk`, a dev dependency of `lich-cli` that the build bundles. There is no credit cap; the fix loop in the workflow is bounded at 3 rounds.
 
 ## Glossary
 
@@ -28,6 +28,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 - **Audit_Hook**: the Node script `audit.mjs`, run by Kiro as a PostToolUse hook after each tool call.
 - **Kiro_Bin**: the Kiro CLI program, taken from `LICH_KIRO_BIN`, or `kiro-cli` on the path when `LICH_KIRO_BIN` is unset.
 - **Shortest_Failing_Example**: the failing call with the shortest serialised input, from a check result.
+- **Next_Node**: the `node` binary of the other current major (22 when the CLI runs on 24, 24 on 22): `LICH_NEXT_NODE` when set; otherwise the first match under nvm (`~/.nvm/versions/node/*/bin/node`), fnm, Volta, Homebrew (`/opt/homebrew/opt/node@NN/bin/node`, `/usr/local/opt/node@NN/bin/node`) or, on Windows, `%NVM_HOME%`, whose `--version` shows that major. A CLI helper finds it without downloading.
 - **Exit_Code**: 0 for success, 1 for a failed check or a failed `doctor` check, 2 for a usage problem, 3 for a missing build.
 
 ## Requirements
@@ -46,7 +47,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 6. THE `templates/agents/surgeon.json` SHALL allow writes only under `.lich/cases/*/revival/**`, deny every other write through `permissions.rules`, and name a strong model.
 7. THE agent templates SHALL set `includePowers: true` and SHALL list the Lich tools under both server names: `@lich` and `@power-lich-power-lich` for the investigator, `@lich/check` and `@power-lich-power-lich/check` for the surgeon.
 8. THE agent templates SHALL use model IDs listed by `kiro-cli chat --list-models`.
-9. THE `templates/workflows/revive.workflow.json` SHALL run the investigate step, in which the investigator reads the advisory and calls `open_case` with `attackInputs`, then a fix loop of at most 3 rounds that stops when the Check_File has `pass: true`.
+9. THE `templates/workflows/revive.workflow.json` SHALL run the investigate step of Requirement 1.5, then a fix loop of at most 3 rounds that stops when the Check_File has `pass: true`.
 10. THE `SKILL.md` SHALL list these steps in order: run `lich-cli init` when `.kiro/agents/surgeon.json` is missing; have the investigator read the advisory and call `open_case` with `attackInputs`; hand the fix to the `revive` workflow, or to `investigator` then `surgeon` when workflows are unavailable; call `check` after each fix, up to 3 tries; call `report` and show the result.
 11. THE `INSTRUCTIONS.md` and `proof-rules.md` SHALL state that the agent never edits souls, tests, the checker or case files, makes the smallest change, and that the check decides whether a fix passes.
 
@@ -58,7 +59,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 
 1. WHEN the user runs `lich-cli mcp`, THE MCP_Server SHALL serve the tools `open_case`, `check`, `report` and `record` over stdio.
 2. THE MCP_Server SHALL call the same internal functions as the CLI commands and SHALL NOT import the CLI command modules.
-3. THE MCP_Server SHALL write logs to stderr only, so stdout carries MCP messages alone.
+3. THE MCP_Server SHALL write logs to stderr only.
 4. IF a tool call has a missing or invalid argument, THEN THE MCP_Server SHALL return a tool error that names the argument.
 5. THE MCP_Server answers SHALL contain only paths, counts, verdicts, advisory IDs, attack inputs, the diff and the Shortest_Failing_Example.
 
@@ -87,13 +88,14 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 #### Acceptance Criteria
 
 1. WHEN `check` is called with `{ package }`, THE MCP_Server SHALL run `@lich/checker` on the Revival_Dir as the new version with the Soul_File, the Pins_File and the Attacks_File.
-2. WHERE `LICH_NEXT_NODE` is set, THE MCP_Server SHALL pass its value to the checker as `--next-node`.
+2. WHERE a Next_Node is found, THE MCP_Server SHALL pass its path to the checker as `--next-node`.
 3. WHEN `check` completes, THE MCP_Server SHALL write the Check_File with exactly the fields `pass`, `verdict`, `matched`, `replayed` and `firstDifference`, and write the Report_File.
 4. WHEN `check` completes, THE MCP_Server SHALL return the verdict, "N of M calls match" and the Shortest_Failing_Example.
-5. WHEN `report` is called with `{ package }`, THE MCP_Server SHALL return the summary of the Report_File, the diff of the Revival_Dir against the old version, the number of lines in the Audit_Log, the AI credits field, and the attack inputs from the Attacks_File marked as proposed by the investigator through `open_case`.
+5. WHEN `report` is called with `{ package }`, THE MCP_Server SHALL return the summary of the Report_File, the diff of the Revival_Dir against the old version, the number of lines in the Audit_Log, the AI credits field, and the attack inputs from the Attacks_File marked as proposed by the investigator.
 6. WHEN `report` is called and the Check_File has `pass: true`, THE MCP_Server SHALL remove the Open_Marker.
 7. IF `report` is called and the Report_File is missing, THEN THE MCP_Server SHALL return a tool error that tells the agent to call `check`.
 8. WHEN `record` is called with `{ package }`, THE MCP_Server SHALL run the recorder again as `lich-cli record` does and return the Soul_File path and the number of recorded calls.
+9. IF the verdict is `fail` only because the `node-versions` check is `not run`, THEN THE MCP_Server SHALL say so in one line of the `check` result, with the next step from Requirement 8.9.
 
 ### Requirement 5: Guard hook
 
@@ -131,7 +133,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 4. WHERE `--force` is given, THE CLI SHALL overwrite target files that differ.
 5. WHEN `lich-cli init` completes, THE CLI SHALL print each file as created, unchanged, kept or overwritten, and exit with code 0.
 6. WHEN `lich-cli init` completes, THE CLI SHALL print that `lich.yml` comes from a later step.
-7. THE CLI build SHALL include the Power_Folder templates, so `init` works from the published `lich-cli`.
+7. THE published `lich-cli` SHALL include the Power_Folder templates.
 
 ### Requirement 8: doctor command
 
@@ -147,6 +149,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 6. THE CLI SHALL report a failure when the `package.json` in the Project_Dir has no `test` script.
 7. THE CLI SHALL report a warning for each Case_Dir that holds an Open_Marker, naming the package.
 8. WHEN no check fails, THE CLI SHALL exit with code 0, whatever the warnings; otherwise THE CLI SHALL exit with code 1.
+9. THE CLI SHALL print a `next node` line: "ok" with the Next_Node path, or a warning whose next step is to install the other Node major (22 or 24) or set `LICH_NEXT_NODE` to its `node` binary, because without a Next_Node the verdict cannot be `pass`.
 
 ### Requirement 9: revive command
 
@@ -161,6 +164,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 5. THE CLI SHALL pass `KIRO_API_KEY` to the Kiro_Bin through its environment only, and SHALL leave the key out of arguments, logs and files.
 6. WHEN the check passes, THE CLI SHALL print the Report_File path, the summary line and the next step for the `overrides` line and the pull request, and exit with code 0.
 7. IF the check fails, THEN THE CLI SHALL print the Shortest_Failing_Example and the Report_File path, and exit with code 1.
+8. IF the verdict is `fail` only because the `node-versions` check is `not run`, THEN THE CLI SHALL print one line that says so, with the next step from Requirement 8.9.
 
 ### Requirement 10: Workspace MCP setup
 
@@ -180,7 +184,7 @@ Out of scope: no change to `packages/core`, `packages/checker`, `packages/record
 2. THE MCP test SHALL call `open_case` for `url-regex` on a temp copy of a recorder fixture project under `fixtures/recorder/`, and assert that the Revival_Dir, the Pins_File, the Attacks_File and the Case_Spec exist.
 3. THE MCP test SHALL then copy `fixtures/checker/revivals/url-regex-good` over the Revival_Dir, call `check` with `LICH_NEXT_NODE` set, and assert the verdict `pass` and 15 of 15 calls matched.
 4. THE guard test SHALL feed the Guard_Hook fake PreToolUse events and assert: with the Open_Marker present, a write to `.lich/souls/url-regex.soul.json` exits with code 2 and a reason on stderr; with no Open_Marker, the same write exits with code 0; with the Open_Marker present, a write inside the Revival_Dir exits with code 0.
-5. THE init test SHALL run `lich-cli init` twice on a temp project, and assert that the files appear after the first run and that nothing changes in the second run.
+5. THE init test SHALL run `lich-cli init` twice on a temp project, and assert that the files appear after the first run and that nothing changes in the second run, then run `lich-cli doctor` and assert a `next node` line that starts with "ok" or "warn".
 6. THE revive test SHALL run `lich-cli revive` with `LICH_KIRO_BIN` set to a fake script that copies `fixtures/checker/revivals/url-regex-good` into the Revival_Dir, and assert the verdict `pass`.
 7. THE power files test SHALL assert that `plugin.json` and `mcp.json` parse as JSON and carry the `$schema` from Requirement 1.2.
 8. WHERE `kiro-cli` is installed, THE power files test SHALL assert that each agent template passes `kiro-cli agent validate --path <file>`; otherwise THE power files test SHALL skip that check.
