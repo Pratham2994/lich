@@ -8,6 +8,10 @@ export interface Env {
   cookieSecret: string;
   /** Origin of PUBLIC_BASE_URL, with no trailing slash. */
   baseUrl: string;
+  /** "owner/repo" of the afterlife repo, from AFTERLIFE_REPO. Unset when empty. */
+  afterlifeRepo?: string;
+  /** Token for public reads, from GITHUB_SCAN_TOKEN. Unset when empty. */
+  scanToken?: string;
 }
 
 /** What every route factory receives, so tests can swap in a fake GitHub and clock. */
@@ -76,7 +80,7 @@ export function readEnv(source: Record<string, string | undefined>): Env {
       `COOKIE_SECRET must be at least ${MIN_COOKIE_SECRET_LENGTH} characters`,
     );
   }
-  return {
+  const env: Env = {
     appId: required(source, "GITHUB_APP_ID"),
     appSlug: required(source, "GITHUB_APP_SLUG"),
     appPrivateKey: required(source, "GITHUB_APP_PRIVATE_KEY"),
@@ -86,4 +90,13 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     cookieSecret,
     baseUrl: readBaseUrl(required(source, "PUBLIC_BASE_URL")),
   };
+  const afterlifeRepo = source.AFTERLIFE_REPO;
+  if (typeof afterlifeRepo === "string" && afterlifeRepo !== "") {
+    env.afterlifeRepo = afterlifeRepo;
+  }
+  const scanToken = source.GITHUB_SCAN_TOKEN;
+  if (typeof scanToken === "string" && scanToken !== "") {
+    env.scanToken = scanToken;
+  }
+  return env;
 }

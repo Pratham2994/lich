@@ -1,0 +1,775 @@
+/* The proof screen: the darkroom plate and the proof report pinned under it.
+   Every value is a design token. */
+/* The darkroom: the brass plate under the safelight, the count, and the
+   proof report pinned below it. The room's own light is safelight red. */
+.darkroom {
+  --safe: var(--room-darkroom);
+  --print: var(--darkroom-darkroom-print);
+  --print-2: var(--darkroom-darkroom-print-2);
+  position: relative;
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  background: var(--darkroom-darkroom-bg);
+  isolation: isolate;
+}
+.dr-hero {
+  position: relative;
+  height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  min-height: var(--space-600);
+  overflow: hidden;
+}
+.dr-stamp {
+  position: absolute;
+  z-index: var(--z-page-3);
+  right: var(--space-34);
+  top: var(--space-26);
+}
+.dr-title {
+  margin: 0;
+  font: 800 clamp(var(--space-56), calc(5.6vw / var(--z)), var(--space-92)) / 0.86 var(--f-display);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.dr-red {
+  color: var(--pencil);
+}
+.dr-count {
+  display: grid;
+  margin: var(--space-26) 0 0;
+}
+.dr-num {
+  font: 800 clamp(var(--space-64), calc(6.4vw / var(--z)), var(--space-104)) / 0.84 var(--f-display);
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.dr-of {
+  margin-top: var(--space-8);
+  font: var(--weight-500) var(--text-12) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--darkroom-dr-of-text);
+}
+.is-fail .dr-num {
+  color: var(--darkroom-is-fail-text);
+}
+.dr-verdict {
+  margin: var(--space-20) 0 0;
+  max-width: 44ch;
+  color: var(--darkroom-dr-verdict-text);
+  font-size: var(--text-16-5);
+}
+.dr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  margin-top: var(--space-26);
+}
+.dr-blank {
+  display: grid;
+  gap: var(--space-10);
+  margin-top: var(--space-26);
+}
+.dr-blank .blank-film {
+  height: var(--space-120);
+  max-width: var(--space-360);
+  background: var(--darkroom-dr-blank-bg);
+}
+.dr-blank .mono-label {
+  color: var(--darkroom-dr-blank-text);
+}
+/* pencil marks over the plate */
+.dr-mark {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.dr-mark-in {
+  position: relative;
+}
+.dr-mark .pencil-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+.dr-mark .hand-note {
+  position: absolute;
+  left: var(--space-60);
+  top: var(--space-58);
+  margin: 0;
+  font-size: var(--text-30);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+  -webkit-text-stroke: var(--space-6) var(--darkroom-dr-mark-text-stroke);
+}
+.dr-mark.is-fail .hand-note {
+  left: var(--space-74);
+  top: calc(-1 * var(--space-86));
+}
+/* ---------- the report, pinned under the plate ---------- */
+.dr-report {
+  position: relative;
+  z-index: var(--z-page-2);
+  display: grid;
+  gap: var(--space-40);
+  max-width: var(--space-1000);
+  margin: 0 auto;
+  padding: var(--space-24) clamp(var(--space-24), calc(4vw / var(--z)), var(--space-56)) var(--space-220);
+}
+.dr-sheet {
+  position: relative;
+  padding: var(--space-34) clamp(var(--space-24), calc(3vw / var(--z)), var(--space-44)) var(--space-30);
+  background: linear-gradient(176deg, var(--print), var(--print-2));
+  color: var(--ink);
+  border-radius: var(--radius-2);
+  box-shadow: var(--darkroom-dr-sheet-shadow);
+  transform: rotate(-0.4deg);
+}
+.dr-sheet:nth-child(even) {
+  transform: rotate(0.35deg);
+}
+.dr-sheet ::selection {
+  background: var(--ink);
+  color: var(--print);
+}
+/* a clothes peg holding the print */
+.dr-pin {
+  position: absolute;
+  top: calc(-1 * var(--space-16));
+  left: 50%;
+  width: var(--space-26);
+  height: var(--space-46);
+  margin-left: calc(-1 * var(--space-13));
+  border-radius: var(--radius-4);
+  background: linear-gradient(90deg, var(--darkroom-dr-pin-bg), var(--darkroom-dr-pin-bg-2) 45%, var(--darkroom-dr-pin-bg));
+  box-shadow: var(--darkroom-dr-pin-shadow);
+}
+.dr-sheet-h {
+  margin: 0;
+  font: var(--weight-800) var(--text-44) / var(--leading-0-9) var(--f-display);
+  text-transform: uppercase;
+}
+.dr-h3 {
+  margin: var(--space-30) 0 var(--space-10);
+  padding-top: var(--space-12);
+  border-top: var(--space-1-5) solid var(--ink);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.dr-p {
+  margin: var(--space-14) 0 0;
+  max-width: 72ch;
+  color: var(--ink-2);
+}
+.dr-p code,
+.dr-small code {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.dr-small {
+  margin: var(--space-10) 0 0;
+  max-width: 72ch;
+  font-size: var(--text-14);
+  color: var(--ink-2);
+}
+.dr-rule {
+  margin: 0;
+  font-size: var(--text-17);
+}
+.dr-nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: var(--space-20) 0 0;
+  border-top: var(--space-1-5) solid var(--ink);
+}
+.dr-nums div {
+  padding: var(--space-12) var(--space-14) var(--space-14) 0;
+}
+.dr-nums div + div {
+  padding-left: var(--space-14);
+  border-left: var(--space-1) solid var(--morgue-co-others-border-top);
+}
+.dr-nums dt {
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.dr-nums dd {
+  margin: var(--space-6) 0 0;
+  font: var(--weight-800) var(--text-36) / var(--leading-0-95) var(--f-display);
+}
+.dr-nums dd.bad,
+.dr-failcall .bad {
+  color: var(--pencil-ink);
+}
+.dr-bars {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-14) 0 0;
+}
+.dr-bars div {
+  display: grid;
+  grid-template-columns: var(--space-70) 1fr;
+  align-items: center;
+  gap: var(--space-12);
+}
+.dr-bars dt {
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.dr-bars dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+}
+.dr-bar {
+  display: block;
+  height: var(--space-14);
+  background: var(--ink-a08);
+}
+.dr-bar i {
+  display: block;
+  height: 100%;
+  background: var(--pencil-deep);
+}
+.dr-bar-long {
+  width: min(var(--space-420), calc(50vw / var(--z)));
+}
+.dr-bar-long i {
+  width: 100%;
+}
+.dr-bar-short {
+  width: min(var(--space-420), calc(50vw / var(--z)));
+  background: transparent;
+}
+.dr-bar-short i {
+  width: var(--space-3);
+  background: var(--ink);
+}
+.dr-bars b {
+  font: var(--weight-500) var(--text-14) / var(--leading-1) var(--f-mono);
+}
+.dr-bar-note {
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+.dr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-14);
+}
+.dr-table th {
+  padding: var(--space-6) var(--space-10) var(--space-6) 0;
+  text-align: left;
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+  border-bottom: var(--space-1) solid var(--seance-sl-book-scrollbar-color);
+}
+.dr-table td {
+  padding: var(--space-9) var(--space-10) var(--space-9) 0;
+  border-bottom: var(--space-1) dashed var(--morgue-rv-steps-border-bottom);
+  font: var(--weight-500) var(--text-13) / var(--leading-1-35) var(--f-mono);
+}
+.dr-table td:first-child {
+  width: 64%;
+}
+.dr-spec {
+  margin: 0;
+}
+.dr-spec figcaption {
+  margin-bottom: var(--space-6);
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+.dr-spec pre {
+  margin: 0;
+  padding: var(--space-14) var(--space-16);
+  overflow-x: auto;
+  background: var(--darkroom-dr-spec-bg);
+  border: var(--space-1) solid var(--morgue-co-others-border-top);
+  font: var(--weight-500) var(--text-12-5) / var(--leading-1-6) var(--f-mono);
+  white-space: pre-wrap;
+}
+.dr-spec .h {
+  font-weight: var(--weight-500);
+  color: var(--ink);
+}
+.dr-spec .k {
+  color: var(--ink-2);
+}
+.dr-audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: a;
+}
+.dr-audit li {
+  display: grid;
+  grid-template-columns: var(--space-52) var(--space-150) minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-8) 0;
+  border-bottom: var(--space-1) dashed var(--morgue-rv-steps-border-bottom);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
+}
+.dr-audit .t {
+  font: var(--weight-500) var(--text-12) / var(--leading-1-6) var(--f-mono);
+  color: var(--ink-2);
+}
+.dr-audit .tool {
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-500);
+}
+.dr-audit .what {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.dr-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-24);
+  margin: var(--space-22) 0 0;
+}
+.dr-failcall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: var(--space-20) 0 0;
+  border: var(--space-1-5) solid var(--ink);
+}
+.dr-failcall div {
+  padding: var(--space-12) var(--space-14);
+}
+.dr-failcall div + div {
+  border-left: var(--space-1) solid var(--morgue-rv-steps-border-bottom);
+}
+.dr-failcall .wide {
+  grid-column: 1 / -1;
+  border-bottom: var(--space-1) solid var(--morgue-rv-steps-border-bottom);
+}
+.dr-failcall .wide + div {
+  border-left: 0;
+}
+.dr-failcall dt {
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.dr-failcall dd {
+  margin: var(--space-6) 0 0;
+}
+.dr-failcall code {
+  font-size: var(--text-15);
+  overflow-wrap: anywhere;
+}
+.dr-note.hand-note {
+  margin: var(--space-22) 0 0;
+  font-size: var(--text-32);
+  transform: rotate(-1.5deg);
+  -webkit-text-stroke: 0;
+  color: var(--pencil-ink);
+}
+.dr-fail-sheet {
+  outline: var(--space-2) solid var(--pencil-deep);
+  outline-offset: var(--space-6);
+}
+/* ---------- no proof yet ---------- */
+.dr-none {
+  display: grid;
+  align-items: center;
+  padding: var(--space-60) clamp(var(--space-32), calc(6vw / var(--z)), var(--space-96));
+  background: radial-gradient(ellipse 50% 60% at 70% 40%, var(--darkroom-dr-none-bg), transparent 70%), var(--darkroom-darkroom-bg);
+}
+.dr-none {
+  grid-template-columns: minmax(0, 1fr) minmax(var(--space-280), 0.9fr);
+  gap: clamp(var(--space-24), calc(4vw / var(--z)), var(--space-64));
+}
+.dr-none-in {
+  max-width: var(--space-720);
+}
+.dr-empty {
+  width: 100%;
+  max-height: calc(70svh / var(--z));
+  overflow: visible;
+}
+.dre-line {
+  fill: none;
+  stroke: var(--darkroom-dre-line-stroke);
+  stroke-width: 1.5;
+}
+.dre-peg {
+  fill: var(--darkroom-dre-peg-fill);
+  stroke: var(--darkroom-dre-peg-stroke);
+}
+.dre-spring {
+  fill: none;
+  stroke: var(--darkroom-dre-spring-stroke);
+  stroke-width: 1.5;
+}
+.dre-corner {
+  fill: var(--darkroom-dre-corner-fill);
+  stroke: var(--darkroom-dre-corner-stroke);
+}
+.dre-tray {
+  fill: var(--darkroom-dre-tray-fill);
+  stroke: var(--darkroom-dre-tray-stroke);
+  stroke-width: 1.5;
+}
+.dre-bath {
+  fill: var(--darkroom-dre-bath-fill);
+}
+.dre-ripple {
+  fill: none;
+  stroke: var(--darkroom-dre-ripple-stroke);
+  stroke-width: 1.2;
+}
+.dre-lip {
+  fill: var(--darkroom-dre-lip-fill);
+}
+.dre-note {
+  font: var(--weight-400) var(--text-30) var(--f-hand);
+  fill: var(--pencil);
+}
+.dre-arrow {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+@media (max-height: 800px) { /* --bp-short */
+  /* a little wider, so the two buttons share a line and the block sits
+     clear of the films hanging on the line above it */
+  .dr-title {
+    font-size: var(--text-60);
+  }
+  .dr-num {
+    font-size: var(--text-72);
+  }
+  .dr-count {
+    margin-top: var(--space-18);
+  }
+  .dr-verdict {
+    margin-top: var(--space-14);
+    font-size: var(--text-15-5);
+  }
+}
+/* the plate's own box: the whole hero on desktop, a box above the text on a
+   phone or tablet */
+.dr-plate {
+  position: absolute;
+  inset: 0;
+}
+/* ---------- round 1: the report pegged to the plate ----------
+   The plate sits in the middle of the room. The report's first sheet (the
+   slip) is pegged over the bottom edge of the frame and carries the heading,
+   the count and the way on; the rest of the report follows on the same
+   axis, so plate and report read as one page. */
+.darkroom .rv-hero {
+  height: calc(calc(100svh / var(--z)) - var(--edge-h));
+}
+.darkroom .dr-report {
+  /* the report column leaves the bottom right to the guide; the plate is
+     centred on the same column (usePlateFrame in darkroom/parts.tsx uses
+     the same 40 px and 440 px) */
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  margin: calc(max(var(--space-600), calc(100svh / var(--z)) - var(--edge-h)) * -0.4 - var(--space-46)) 0 0;
+  padding: var(--space-24) var(--space-440) var(--space-220) var(--space-40);
+}
+.darkroom .dr-report > .dr-sheet {
+  width: min(100%, var(--space-880));
+  margin: 0 auto;
+}
+.dr-slip {
+  padding: var(--space-34) clamp(var(--space-28), calc(3.4vw / var(--z)), var(--space-50)) var(--space-30);
+  transform: rotate(-0.5deg);
+  animation: dr-slip-in var(--dur-700) var(--ease-out) var(--dur-150) both;
+}
+.dr-sheet.dr-slip + .dr-sheet {
+  transform: rotate(0.35deg);
+}
+.dr-slip .dr-pin {
+  top: calc(-1 * var(--space-22));
+}
+@keyframes dr-slip-in {
+  from {
+    translate: 0 var(--space-48);
+    opacity: 0;
+  }
+}
+.dr-slip .dr-title {
+  font-size: clamp(var(--text-46), calc(4.3vw / var(--z)), var(--text-68));
+  line-height: var(--leading-0-88);
+  color: var(--ink);
+}
+.dr-slip .dr-red {
+  color: var(--pencil-ink);
+}
+.dr-slip-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-18) clamp(var(--space-28), calc(3.4vw / var(--z)), var(--space-52));
+  margin-top: var(--space-20);
+  padding-top: var(--space-18);
+  border-top: var(--space-2) solid var(--ink);
+}
+.dr-slip .dr-count {
+  margin: 0;
+}
+.dr-slip .dr-num {
+  font-size: clamp(var(--text-60), calc(5.6vw / var(--z)), var(--text-92));
+  color: var(--ink);
+}
+.dr-slip .dr-of {
+  color: var(--ink-2);
+  font-weight: var(--weight-600);
+}
+.is-fail .dr-slip .dr-num {
+  color: var(--pencil-ink);
+}
+.dr-slip .dr-verdict {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: var(--text-16);
+}
+.dr-slip .dr-actions {
+  margin-top: var(--space-18);
+}
+.dr-slip .dr-blank {
+  margin-top: var(--space-20);
+}
+.dr-slip .dr-blank .blank-film {
+  max-width: none;
+  height: var(--space-92);
+}
+.dr-slip .dr-blank .mono-label {
+  color: var(--ink-2);
+}
+/* round 2: the count starts level with the verdict, not at the bottom of a
+   tall column (it fell under the fold at 1280x720) */
+.dr-slip-row {
+  align-items: start;
+}
+.dr-slip .dr-count {
+  padding-top: var(--space-2);
+}
+@media (min-height: 801px) and (max-height: 920px) { /* --bp-short, --bp-height-920 */
+  /* the plate sits a little higher here (usePlateFrame) and the slip with it */
+  .darkroom .dr-report {
+    margin-top: calc(max(var(--space-600), calc(100svh / var(--z)) - var(--edge-h)) * -0.445 - var(--space-46));
+  }
+}
+@media (min-width: 1024px) and (max-height: 920px) { /* --bp-wide, --bp-height-920 */
+  /* the films on the drying line reach the top right here: the stamp moves
+     down to the empty wall above the tray */
+  .dr-stamp {
+    top: auto;
+    bottom: var(--space-340);
+  }
+}
+@media (min-width: 1024px) and (max-height: 800px) { /* --bp-wide, --bp-short */
+  .dr-stamp {
+    bottom: var(--space-300);
+  }
+}
+@media (max-height: 800px) { /* --bp-short */
+  /* short screens: the plate sits higher (usePlateFrame) and the slip with
+     it, so the count and the buttons stay on the first screen */
+  .darkroom .dr-report {
+    margin-top: calc(max(var(--space-600), calc(100svh / var(--z)) - var(--edge-h)) * -0.48 - var(--space-46));
+    /* the guide is smaller here, so the column can be wider */
+    padding-right: var(--space-380);
+  }
+  .dr-slip {
+    padding-top: var(--space-26);
+    padding-bottom: var(--space-22);
+  }
+  .dr-slip .dr-title {
+    font-size: var(--text-44);
+  }
+  .dr-slip .dr-num {
+    font-size: var(--text-58);
+  }
+  .dr-slip-row {
+    margin-top: var(--space-14);
+    padding-top: var(--space-14);
+  }
+  .dr-slip .dr-verdict {
+    font-size: var(--text-15);
+  }
+  .dr-slip .dr-actions {
+    margin-top: var(--space-12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-slip {
+    animation: none;
+  }
+}
+/* ---------- small screens (phase 5) ---------- */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .dr-hero {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .dr-plate {
+    position: relative;
+    inset: auto;
+    height: min(calc(52svh / var(--z)), var(--space-520));
+    overflow: hidden;
+  }
+  .dr-report {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-30) var(--space-24) var(--space-160);
+  }
+  .dr-sheet {
+    min-width: 0;
+  }
+  .dr-sheet pre {
+    overflow-x: auto;
+  }
+  .dr-nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dr-nums div:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .dr-nums div:nth-child(n + 3) {
+    border-top: var(--space-1) solid var(--morgue-co-others-border-top);
+  }
+  .dr-none {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-40) var(--space-28) var(--space-140);
+  }
+  .dr-empty {
+    max-height: calc(40svh / var(--z));
+  }
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .dr-plate {
+    height: var(--space-380);
+  }
+  .dr-stamp {
+    right: var(--space-8);
+    top: var(--space-10);
+    scale: 0.62;
+    transform-origin: 100% 0;
+  }
+  .dr-title {
+    font-size: var(--text-48);
+  }
+  .dr-num {
+    font-size: var(--text-72);
+  }
+  .dr-verdict {
+    font-size: var(--text-16);
+  }
+  .dr-actions .btn {
+    width: 100%;
+  }
+  .dr-mark .hand-note {
+    left: calc(-1 * var(--space-150));
+    top: var(--space-52);
+    font-size: var(--text-24);
+  }
+  .dr-mark.is-fail .hand-note {
+    left: calc(-1 * var(--space-60));
+    top: calc(-1 * var(--space-84));
+  }
+  .dr-report {
+    gap: var(--space-30);
+    padding: var(--space-24) var(--space-10) var(--space-80);
+  }
+  .dr-sheet {
+    padding: var(--space-30) var(--space-16) var(--space-24);
+    transform: none;
+  }
+  .dr-sheet:nth-child(even) {
+    transform: none;
+  }
+  .dr-sheet-h {
+    font-size: var(--text-36);
+  }
+  .dr-bars div {
+    grid-template-columns: var(--space-54) minmax(0, 1fr);
+  }
+  .dr-table {
+    display: block;
+    overflow-x: auto;
+  }
+  .dr-audit li {
+    grid-template-columns: var(--space-44) minmax(0, 1fr);
+  }
+  .dr-audit .what {
+    grid-column: 2;
+  }
+  .dr-failcall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dr-failcall div + div {
+    border-left: 0;
+    border-top: var(--space-1) solid var(--morgue-rv-steps-border-bottom);
+  }
+  .dr-failcall .wide + div {
+    border-top: 0;
+  }
+  .dr-failcall .wide {
+    grid-column: auto;
+  }
+  .dr-spec pre {
+    font-size: var(--text-11-5);
+  }
+  .dr-none {
+    padding: var(--space-30) var(--space-14) var(--space-80);
+  }
+  .dr-none .btn {
+    width: 100%;
+  }
+}
+/* round 1, small screens: the slip overlaps the bottom of the plate box */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .darkroom .rv-hero {
+    height: auto;
+  }
+  .darkroom .dr-report {
+    margin-top: calc(-1 * var(--space-72));
+    padding: var(--space-30) var(--space-24) var(--space-160);
+  }
+  .dr-slip-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .darkroom .dr-report {
+    padding: var(--space-24) var(--space-10) var(--space-80);
+  }
+  .dr-slip {
+    padding: var(--space-30) var(--space-18) var(--space-22);
+    transform: rotate(-0.5deg);
+  }
+  .dr-slip .dr-title {
+    font-size: var(--text-44);
+  }
+  .dr-slip .dr-num {
+    font-size: var(--text-64);
+  }
+}

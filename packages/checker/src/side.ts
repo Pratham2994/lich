@@ -10,6 +10,7 @@
 // the folders of core's own dependencies. It gets no write, child process, thread, WASI or addon
 // grant, and an environment that holds only the time zone and the locale of the recording.
 import { execFile, fork } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import type { ChildProcess } from "node:child_process";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -27,6 +28,7 @@ import type {
   NotRunReason,
   ParentMessage,
   RanMessage,
+  RegExpSource,
   RebuiltMessage,
   SideFolder,
   ValueUpdate,
@@ -49,6 +51,9 @@ const HEAP_OVERFLOW = "heap out of memory";
 
 const execFileText = promisify(execFile);
 
+// The most RegExps one side keeps, so a package that builds one per call cannot grow the reply.
+const MAX_REGEXPS = 1000;
+
 // ---------------------------------------------------------------------------------------------
 // Public shapes
 
@@ -58,6 +63,7 @@ export interface SideOptions {
   readonly soul: SoulDocument;
   readonly limits: Limits;
   readonly nodePath?: string; // the Node_Executable, by default the parent's own
+  readonly collectRegExps?: boolean; // the Worker records the RegExps the package builds
   // Shared by every runSide of one check, so the Check_Function can stop every Side_Process
   // it started, including one that a side still running starts after another side failed.
   readonly processes: SideProcessSet;
@@ -77,6 +83,7 @@ export interface SideRan {
   // One Call_Outcome per position of the plan, each with the run time the Worker measured.
   readonly outcomes: ReadonlyMap<number, CallOutcome>;
   readonly invocations: readonly Invocation[]; // every live callback invocation, in arrival order
+  readonly regexps?: readonly RegExpSource[]; // set when the side was asked to collect them
 }
 
 // The package did not load in the first Side_Process, so no call was sent.
@@ -216,6 +223,11 @@ async function findSharedReads(): Promise<SharedReads> {
   const workerFile = await realpath(fileURLToPath(WORKER_URL));
   const guardFile = await realpath(fileURLToPath(GUARD_URL));
   const dist = dirname(workerFile);
+  // A bundled lich-cli ships the core code as one file next to the Worker, so nothing else is read.
+  const bundle = join(dist, "core.cjs");
+  if (await isFile(bundle)) {
+    return { workerFile, guardFile, corePath: await realpath(bundle), folders: [dist] };
+  }
   const resolved = await realpath(createRequire(import.meta.url).resolve("@lich/core"));
   const coreFolder = await realpath(await packageRoot(dirname(resolved)));
   const manifest: unknown = JSON.parse(await readFile(join(coreFolder, "package.json"), "utf8"));
@@ -242,9 +254,11 @@ function posixLocale(tag: string): string {
 }
 
 // No variable of the parent reaches package code except SystemRoot, which Node needs to start on
-// Windows. So tokens and NODE_OPTIONS stay out.
-function childEnv(soul?: SoulDocument): Record<string, string> {
+// Windows. So tokens and NODE_OPTIONS stay out. The one exception is the Reply_Token, which the
+// Worker reads and deletes before any package code loads.
+function childEnv(soul?: SoulDocument, replyToken?: string): Record<string, string> {
   const env: Record<string, string> = {};
+  if (replyToken !== undefined) env.LICH_REPLY_TOKEN = replyToken;
   if (soul !== undefined) {
     env.TZ = soul.env.timeZone;
     env.LANG = posixLocale(soul.env.locale);
@@ -276,16 +290,26 @@ class SideProcess implements LiveProcess {
   #waiter: ((event: SideEvent) => void) | undefined;
   #exit: ExitInfo | undefined;
   #stderr: Buffer = Buffer.alloc(0);
+  #forged = false;
+  readonly #token: string;
 
-  constructor(child: ChildProcess, set: SideProcessSet, generation: number) {
+  constructor(child: ChildProcess, set: SideProcessSet, generation: number, token: string) {
     this.#child = child;
     this.generation = generation;
+    this.#token = token;
     set.add(this);
     child.stderr?.on("data", (chunk: Buffer) => {
       const joined = Buffer.concat([this.#stderr, chunk]);
       this.#stderr = joined.subarray(Math.max(0, joined.length - STDERR_TAIL_BYTES));
     });
     child.on("message", (message: unknown) => {
+      // Checked before any reader runs. Package code that reached fd 3 cannot know the token, so
+      // such a reply is dropped and the process is treated as broken through the crash path.
+      if (!isRecord(message) || message.t !== this.#token) {
+        this.#forged = true;
+        if (this.#exit === undefined && child.pid !== undefined) child.kill("SIGKILL");
+        return;
+      }
       this.#deliver({ kind: "message", message });
     });
     this.exited = new Promise((resolve) => {
@@ -306,6 +330,11 @@ class SideProcess implements LiveProcess {
         if (child.pid === undefined) done({ code: null, signal: null });
       });
     });
+  }
+
+  // True once a reply with a missing or wrong Reply_Token arrived.
+  get forged(): boolean {
+    return this.#forged;
   }
 
   get hasExited(): boolean {
@@ -427,6 +456,14 @@ function readUpdates(value: unknown): readonly ValueUpdate[] {
   return value as readonly ValueUpdate[];
 }
 
+// Absent when the Worker was not asked to collect, so only a wrong shape is an error.
+function readRegExps(value: unknown): readonly RegExpSource[] {
+  if (value === undefined) return [];
+  const valid = Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.source === "string" && typeof item.flags === "string");
+  if (!valid) throw new ProtocolError("a reply with broken regexps");
+  return (value as readonly RegExpSource[]).map(({ source, flags }) => ({ source, flags }));
+}
+
 function readRan(raw: unknown, count: number): RanMessage {
   const message = readMessage(raw, "ran");
   const outcomes = message.outcomes;
@@ -437,12 +474,18 @@ function readRan(raw: unknown, count: number): RanMessage {
     outcomes: outcomes as readonly CallOutcome[],
     invocations: readInvocations(message.invocations),
     updates: readUpdates(message.updates),
+    regexps: readRegExps(message.regexps),
   };
 }
 
 function readFinished(raw: unknown): FinishedMessage {
   const message = readMessage(raw, "finished");
-  return { op: "finished", invocations: readInvocations(message.invocations), updates: readUpdates(message.updates) };
+  return {
+    op: "finished",
+    invocations: readInvocations(message.invocations),
+    updates: readUpdates(message.updates),
+    regexps: readRegExps(message.regexps),
+  };
 }
 
 function readRebuilt(raw: unknown, count: number): RebuiltMessage {
@@ -491,6 +534,8 @@ class SideRunner {
   // so an update from a later process never changes the outcome.
   readonly #madeBy = new Map<number, number>();
   readonly #invocations: Invocation[] = [];
+  // Kept across restarts, so a RegExp seen in an earlier process is not listed twice.
+  readonly #regexps = new Map<string, RegExpSource>();
   // The Run_Log. It starts empty because each soul gets a fresh runner and a fresh Side_Process.
   readonly #runLog: RunLogEntry[] = [];
 
@@ -505,7 +550,9 @@ class SideRunner {
 
   result(): SideRan {
     if (this.#env === undefined) throw new Error("the side has not started");
-    return { kind: "ran", env: this.#env, outcomes: this.#outcomes, invocations: this.#invocations };
+    return { kind: "ran", env: this.#env, outcomes: this.#outcomes, invocations: this.#invocations,
+      ...(this.#options.collectRegExps === true ? { regexps: [...this.#regexps.values()] } : {}),
+    };
   }
 
   async start(): Promise<StartReply> {
@@ -541,7 +588,7 @@ class SideRunner {
       return;
     }
     const finished = this.#read(process, () => readFinished(event.message));
-    this.#take(process, finished.invocations, finished.updates);
+    this.#take(process, finished.invocations, finished.updates, finished.regexps);
   }
 
   async stop(): Promise<void> {
@@ -558,6 +605,8 @@ class SideRunner {
       throw new CheckError("worker-failed", `The ${side} side could not start a Side_Process: the check has stopped`);
     }
     const { execPath, execArgv, workerFile, corePath, cwd } = this.#setup;
+    // Fresh for each Side_Process, so a token seen in one process is of no use in the next.
+    const token = randomBytes(32).toString("hex");
     let child: ChildProcess;
     try {
       child = fork(workerFile, [corePath], {
@@ -565,7 +614,7 @@ class SideRunner {
         // Set in full, so no flag of the parent, such as a test runner's loader, reaches the child.
         execArgv: [...execArgv],
         cwd,
-        env: childEnv(soul),
+        env: childEnv(soul, token),
         stdio: ["ignore", "ignore", "pipe", "ipc"],
         serialization: "json",
       });
@@ -573,14 +622,16 @@ class SideRunner {
       throw new CheckError("worker-failed", `The ${side} side could not start a Side_Process: ${errorLine(error)}`);
     }
     this.#generation += 1;
-    return new SideProcess(child, processes, this.#generation);
+    return new SideProcess(child, processes, this.#generation, token);
   }
 
   async #startProcess(): Promise<StartReply> {
     const process = this.#fork();
     this.#process = process;
     const { folder, soul, limits } = this.#options;
-    process.send({ op: "load", packageName: folder.name, soul, perCallMs: limits.perCallMs });
+    process.send({ op: "load", packageName: folder.name, soul, perCallMs: limits.perCallMs,
+      ...(this.#options.collectRegExps === true ? { collectRegExps: true } : {}),
+    });
     const event = await process.next(START_LIMIT_MS);
     if (event.kind === "timer") {
       await this.#lose(process);
@@ -588,6 +639,7 @@ class SideRunner {
     }
     if (event.kind === "exit") {
       this.#process = undefined;
+      if (process.forged) return { kind: "load-failed", error: "a reply without the Reply_Token" };
       // A heap overflow or an exception the package threw from a timer while loading is the
       // package's own failure. Any other early exit means the process never worked, such as
       // Node refusing a flag.
@@ -683,7 +735,7 @@ class SideRunner {
       // are the tail with `during` at the first dropped call or later.
       const cut = batch[from];
       const kept = cut === undefined ? ran.invocations : ran.invocations.filter((item) => item.during === undefined || item.during < cut);
-      this.#take(process, kept, ran.updates);
+      this.#take(process, kept, ran.updates, ran.regexps);
       // The dropped calls changed the state in this process, so the rest needs a fresh one.
       if (cut !== undefined) await this.#lose(process);
     }
@@ -760,7 +812,7 @@ class SideRunner {
     const [outcome] = ran.outcomes;
     if (outcome === undefined) throw this.#failed(process, "a ran message with no outcome");
     this.#keep(position, outcome, process);
-    this.#take(process, ran.invocations, ran.updates);
+    this.#take(process, ran.invocations, ran.updates, ran.regexps);
   }
 
   async #sendAlone(process: SideProcess, op: "run" | "rebuild", position: number): Promise<SingleEvent> {
@@ -805,7 +857,17 @@ class SideRunner {
     this.#outcomes.set(position, { kind: "not-run", reason });
   }
 
-  #take(process: SideProcess, invocations: readonly Invocation[], updates: readonly ValueUpdate[]): void {
+  #take(
+    process: SideProcess,
+    invocations: readonly Invocation[],
+    updates: readonly ValueUpdate[],
+    regexps: readonly RegExpSource[] = [],
+  ): void {
+    for (const item of regexps) {
+      const key = `${item.flags}/${item.source}`;
+      if (this.#regexps.size >= MAX_REGEXPS) break;
+      if (!this.#regexps.has(key)) this.#regexps.set(key, item);
+    }
     this.#invocations.push(...invocations);
     for (const { position, value } of updates) {
       const outcome = this.#outcomes.get(position);

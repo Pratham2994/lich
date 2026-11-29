@@ -1,0 +1,121 @@
+.nf {
+  display: grid;
+  grid-template-columns: minmax(var(--space-300), 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(var(--space-24), calc(4vw / var(--z)), var(--space-64));
+  align-items: center;
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  padding: var(--space-40) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80));
+  background: var(--radiology-nf-bg);
+}
+
+.nf-detail {
+  margin: var(--space-20) 0 var(--space-28);
+  max-width: var(--radiology-measure-line);
+  color: var(--bone-2);
+}
+
+.nf-wall {
+  --bx: 45%;
+  --by: 73%;
+  --dark: 1;
+  --br: var(--space-150);
+  position: relative;
+  height: min(var(--space-620), calc(74svh / var(--z)));
+  border-radius: var(--radius-10);
+  background: var(--bezel-lo);
+  overflow: hidden;
+}
+
+.nf-film {
+  position: absolute;
+  width: 14%;
+  min-width: var(--space-96);
+}
+
+.nf-film.empty {
+  height: 30%;
+  background: var(--film);
+  border-radius: var(--radius-4);
+  display: grid;
+  place-items: end start;
+  padding: var(--space-10);
+}
+
+.nf-blank {
+  font: 500 var(--text-9-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+
+.nf-dark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--dark);
+  background: radial-gradient(circle var(--br) at var(--bx) var(--by), transparent 0, transparent 55%, var(--radiology-nf-dark-bg) 100%);
+}
+
+.nf-found {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-300);
+}
+
+.nf-wall.is-found .nf-found {
+  opacity: 1;
+}
+
+.nf-found .pencil-circle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.nf-found .hand-note {
+  position: absolute;
+  left: var(--space-70);
+  top: calc(-1 * var(--space-150));
+  margin: 0;
+  font-size: var(--text-30);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+@media (max-width: 1023px) { /* --bp-narrow */
+  .nf {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-32) var(--space-28) var(--space-130);
+    align-content: start;
+  }
+  .nf-wall {
+    height: min(var(--space-520), calc(52svh / var(--z)));
+  }
+}
+
+@media (max-width: 640px) { /* --bp-phone */
+  .nf {
+    padding: var(--space-24) var(--space-14) var(--space-80);
+    gap: var(--space-22);
+  }
+  .nf-wall {
+    height: var(--space-380);
+  }
+  .nf-film {
+    min-width: var(--space-70);
+  }
+  .nf-found .hand-note {
+    font-size: var(--text-24);
+    left: calc(-1 * var(--space-40));
+    top: calc(-1 * var(--space-120));
+  }
+  .nf-detail + div .btn,
+.nf .btn {
+    width: 100%;
+  }
+}
