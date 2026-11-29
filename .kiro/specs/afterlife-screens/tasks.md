@@ -65,17 +65,17 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
   - End with the checks, then commit and push
   - _Requirements: 3.1 to 3.4, 5.1 to 5.6_
 
-- [ ] 5. Wire the screens, test the flow and finish
-  - [ ] 5.1 Registry and router
+- [x] 5. Wire the screens, test the flow and finish
+  - [x] 5.1 Registry and router
     - In `src/screens/registry.ts`, replace `BeingBuilt` for `afterlife`, `revival`, `how` and `unknown` with lazy screens, in the style of the existing ones, and add them to `LAZY`. Change only those lines and the matching import lines
     - In `src/router.ts`, set `built: true` on the same four rows and remove their `beingBuilt` text. Change nothing else
     - Run the app in the browser once for each of the four screens, with the keyboard, with Reduced_Motion on, and with Back and Forward
     - _Requirements: 5.2, 5.5_
-  - [ ] 5.2 Flow test in `e2e/flows/afterlife.spec.ts`
+  - [x] 5.2 Flow test in `e2e/flows/afterlife.spec.ts`
     - One test, in the style of `back.spec.ts`, using the shared console check. From `/`, follow the landing's afterlife link, expect `/afterlife` and its heading "The afterlife.", open the `url-regex` film, expect `/afterlife/url-regex` and its heading, follow "All revivals", expect `/afterlife`, then `goBack` to `/afterlife/url-regex`. Then `goto` a path that no route matches and expect the heading "No such patient."
     - Expected values are plain strings and numbers
     - _Requirements: 6.1_
-  - [ ] 5.3 Done check
+  - [x] 5.3 Done check
     - Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e`, each exiting 0. Read the whole diff and remove anything the tasks did not need
     - Tick every task in this file. Merge `origin/main` into the branch before the pull request
     - Final reply lists the shared-file changes and the copies of `CopyBox` and `Diff` for a later move to `ui/`

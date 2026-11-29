@@ -9,7 +9,7 @@ import { ease, sec } from "../../motion/tokens";
 // motion tokens; the numbers below are X's positions.
 
 /** How much of the scene the close-up spans, in scene units. */
-export const CLOSEUP_SPAN = 2.3;
+export const CLOSEUP_SPAN = 4.6;
 /** The darkroom's red light on the film and its near-black base, as RGB from 0 to 1. */
 export const TINT = [1, 0.46, 0.4] as const;
 export const BASE = [0.055, 0.018, 0.016] as const;

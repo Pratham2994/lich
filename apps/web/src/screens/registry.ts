@@ -16,8 +16,12 @@ const install = lazyScreen(() => import("./install").then((m) => m.Install));
 const repos = lazyScreen(() => import("./repos").then((m) => m.Repos));
 const scanning = lazyScreen(() => import("./scanning").then((m) => m.Scanning));
 const result = lazyScreen(() => import("./result").then((m) => m.Result));
+const afterlife = lazyScreen(() => import("./afterlife").then((m) => m.Afterlife));
+const revival = lazyScreen(() => import("./revival").then((m) => m.Revival));
+const how = lazyScreen(() => import("./how").then((m) => m.How));
+const unknown = lazyScreen(() => import("./not-found").then((m) => m.NotFound));
 
-const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result];
+const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result, afterlife, revival, how, unknown];
 
 /** The screen for each route name. The routes a later spec builds share the Being_Built_Screen. */
 export const SCREENS: Readonly<Record<RouteName, Screen>> = {
@@ -33,10 +37,10 @@ export const SCREENS: Readonly<Record<RouteName, Screen>> = {
   live: BeingBuilt,
   soul: BeingBuilt,
   proof: BeingBuilt,
-  afterlife: BeingBuilt,
-  revival: BeingBuilt,
-  how: BeingBuilt,
-  unknown: BeingBuilt,
+  afterlife,
+  revival,
+  how,
+  unknown,
 };
 
 /**
