@@ -60,7 +60,9 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
         <p className="entry-reason">{d.reasonText}</p>
         <dl className="entry-facts">
           <div className="ef-pulse">
-            <dt>Pulse</dt>
+            <dt>
+              Pulse <span className="ef-hint">health, 100 is healthy</span>
+            </dt>
             <dd>
               <b>{d.pulse}</b>
               <span className="ef-of">of 100</span>
@@ -68,7 +70,9 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
             </dd>
           </div>
           <div className="ef-beat">
-            <dt>Heartbeat</dt>
+            <dt>
+              Heartbeat <span className="ef-hint">releases since 2014</span>
+            </dt>
             <dd>
               <Heartbeat
                 beat={d.beat}

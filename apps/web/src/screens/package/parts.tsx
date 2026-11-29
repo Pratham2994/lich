@@ -136,6 +136,34 @@ export function ToeTag({
             <dt>Found</dt>
             <dd>{body.found}</dd>
           </div>
+          {f.breakdown.length > 0 && (
+            <div>
+              {/* Pulse is health: it starts at 100 and each line below takes points off. */}
+              <dt>Pulse {f.pulse} of 100, healthy is 100</dt>
+              <dd>
+                <ul className="tag-why">
+                  {f.breakdown.map((l) => (
+                    <li key={l.label}>
+                      {l.points > 0 && <b>−{l.points}</b>}{" "}
+                      {l.source ? (
+                        <a href={l.source} target="_blank" rel="noreferrer">
+                          {l.label}
+                        </a>
+                      ) : (
+                        l.label
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {f.forecast !== null && (
+            <div>
+              <dt>Forecast</dt>
+              <dd>{f.forecast}</dd>
+            </div>
+          )}
           {body.sites.length > 0 && (
           <div>
             <dt>
