@@ -25,6 +25,11 @@ const EXPONENTIAL_STEP_RATIO = 1.8;
 const TIMING_TOLERANCE = 1.5;
 const MAX_UNIT = 4;
 const MIN_REPEATS = 12;
+// The longest pumped input must finish under this on the New_Side. An attack input is a few
+// kilobytes, so a fixed package answers it in a few ms; a polynomial ReDoS can stay under the
+// Per_Call_Limit on a fast machine (url-regex 5.0.0 `{ strict: false }`: 770 ms on one laptop,
+// 2,364 ms on another) while its growth over the three close lengths looks only polynomial.
+const SLOW_MS = 100;
 
 const RANK: Readonly<Record<GrowthClass, number>> = { none: 0, polynomial: 1, exponential: 2 };
 
@@ -296,7 +301,7 @@ async function runInput(
   const oldSide = sideResult(oldCalls);
   const newSide = sideResult(newCalls);
   // With no call to attack, nothing was shown to be safe.
-  const safe = attackCalls > 0 && newSide.safe && newSide.growth !== "exponential";
+  const safe = attackCalls > 0 && newSide.safe && newSide.growth !== "exponential" && newSide.ms < SLOW_MS;
   return {
     safe,
     timing: {

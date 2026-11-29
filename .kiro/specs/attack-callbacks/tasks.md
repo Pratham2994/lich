@@ -83,7 +83,7 @@
   - _Preservation: soul copies, Direct_Regex_Runs, growth classes, the verdict rule and the redos check unchanged_
   - _Requirements: 1.6, 2.4, 2.6, 2.7, 2.8, 3.2, 3.5_
 
-- [-] 8. Milestone: end-to-end test on the recorded soul
+- [x] 8. Milestone: end-to-end test on the recorded soul
   - Files owned: `packages/cli/test/check.test.ts`. Reuse `packages/cli/test/prepare.ts` and `packages/cli/test/build-cli.ts` unchanged. Do not edit souls, fixtures, the checker or its tests to make this pass.
   - Copy `recorderFixture` (with the `node_modules` that `prepare()` installs) to a temporary folder and run the built `lich-cli record url-regex --cwd <copy>`. Assert the soul at `<copy>/.lich/souls/url-regex.soul.json` has 10 calls, `calls[7]` has member `Symbol.replace` and a `function` argument, and `calls[8]` and `calls[9]` have kind `callback` and `duringCall: 7`. Confirm the exact `member` text from the soul before fixing it in the test.
   - Run `lich-cli check url-regex` with `--soul <that soul>`, `--pins fixtures/checker/pins/url-regex@5.0.0.json`, `--attack fixtures/checker/attacks/url-regex@5.0.0.json` (the object form with the `{ "strict": false }` entry), `--tarball-cache fixtures/checker/cache`, `--next-node` from `LICH_NEXT_NODE` and `--cwd` a temporary project holding `fixtures/checker/package-lock.json`. Skip when `LICH_NEXT_NODE` is unset outside CI, as the packed CLI test does.
@@ -93,3 +93,5 @@
   - Expected values are fixed values. Do not use Node's own comparison functions as the oracle. The test must pass on Node 22 and Node 24. No unit tests and no property tests.
   - Run `npm test` and confirm the checker's and the CLI's existing cases give the same results with the changed fixture: 15 of 15 calls for the good revival on the checker's own soul, `url-regex-old` failing `redos`, the advisory and the verdict, and the packed CLI test passing. Then run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.6, 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 2.8, 3.1, 3.4, 3.5, 3.6_
+
+Note on task 8 (30 Nov): the STOP case happened on a fast Windows laptop. `url-regex-old` ended `pass` because its `{ strict: false }` pattern took 770 ms on the attack input there (2,364 ms on the Mac), under the 1,000 ms Per_Call_Limit, and three lengths 10% apart only look polynomial. Fix: the advisory now also fails when the New_Side's longest pumped input takes 100 ms or more (`SLOW_MS` in `attack.ts`), and `redos` probes flagged expressions with the same 100 ms bound. The good revival takes about 2 ms. `lich-cli check` now exits 1 when a safety check or an advisory fails, not only on a call difference. The test asserts the new side's time is at least 100 ms instead of the old side's 1,000 ms.
