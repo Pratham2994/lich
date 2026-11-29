@@ -49,12 +49,12 @@ function Fogged() {
   );
 }
 
-function Unexposed({ packages }: { packages: number }) {
+function Unexposed({ packages }: { packages: number | null }) {
   return (
     <svg className="jf" viewBox="0 0 160 120" aria-hidden="true">
       <rect width="160" height="120" className="jf-base" />
       <text x="10" y="13" className="jf-edge">
-        UNEXPOSED · {formatNumber(packages)} PACKAGES
+        {packages === null ? "UNEXPOSED · NOT SCANNED" : `UNEXPOSED · ${formatNumber(packages)} PACKAGES`}
       </text>
       <g className="jf-ghost">
         <ellipse cx="80" cy="34" rx="11" ry="12" />
@@ -106,6 +106,6 @@ function Chest({ dead }: { dead: string[] }) {
 
 export function JacketFilm({ repo }: { repo: RepoView }) {
   if (repo.failed !== null) return <Fogged />;
-  if (repo.lastScan === null) return <Unexposed packages={repo.packages} />;
+  if (repo.lastScan === null) return <Unexposed packages={repo.packages > 0 ? repo.packages : null} />;
   return <Chest dead={repo.dead ?? []} />;
 }

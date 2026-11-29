@@ -160,7 +160,7 @@ async function signIn(deps: Deps): Promise<{ callback: Response }> {
 }
 
 describe("sign-in", () => {
-  test("login, callback, me, repos, logout, then me answers 401", async () => {
+  test("login, callback, me, repos, logout, then me says signed out", async () => {
     const github = fakeGitHub();
     const { deps } = github;
 
@@ -199,6 +199,7 @@ describe("sign-in", () => {
     );
     expect(me.status).toBe(200);
     expect(await me.json()).toEqual({
+      signedIn: true,
       login: "octocat",
       avatarUrl: "https://avatars.example/octocat",
     });
@@ -245,7 +246,8 @@ describe("sign-in", () => {
         headers: { Cookie: cookieNamed(logout, "__Host-lich_session") },
       }),
     );
-    expect(after.status).toBe(401);
+    expect(after.status).toBe(200);
+    expect(await after.json()).toEqual({ signedIn: false });
     expect(github.refreshCount()).toBe(0);
   });
 
