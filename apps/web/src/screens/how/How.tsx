@@ -1,0 +1,271 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent, type ReactNode } from "react";
+import { howFacts } from "../../lib/api";
+import { formatNumber } from "../../lib/format";
+import type { HowFacts } from "../../lib/view";
+import { useApp, useGuide } from "../../shell/app-state";
+import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { ExtIcon, GithubMark } from "../../ui/icons";
+import { CopyBox } from "../package/parts";
+import { ArtBoard, ArtDrawer, ArtPlate, ArtWall, ArtXray } from "./Drawings";
+import { playArrival } from "./timeline";
+import "./how.css";
+
+// 3.15 How it works: one scroll down the lift shaft, a stop on each floor in
+// the order the work happens. The lift panel's floor display follows the
+// scroll. The first screen alone says what Lich is, who it is for and why.
+
+type Stop = {
+  floor: string;
+  room: string;
+  verb: string;
+  id: string;
+  lines: [string, string];
+  facts: string[];
+  href: string;
+  link: string;
+  art: ReactNode;
+};
+
+// The lift display shows a floor once this share of its stop is in view.
+const FLOOR_SHOWN = 0.25;
+const FLOOR_THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
+
+function count(n: number, one: string, many: string): string {
+  return `${formatNumber(n)} ${n === 1 ? one : many}`;
+}
+
+function buildStops(f: HowFacts): Stop[] {
+  const calls = formatNumber(f.calls);
+  return [
+    {
+      floor: "B1",
+      room: "Radiology",
+      verb: "Scan",
+      id: "scan",
+      lines: [
+        "Lich reads your package-lock.json through the GitHub App and draws your dependency tree as a skeleton.",
+        "One batched OSV query, the npm registry, archived repos on GitHub and the e18e lists find the dead packages. Each one is a fracture.",
+      ],
+      facts: [
+        `${formatNumber(f.packages)} packages read`,
+        count(f.osvQueries, "OSV query", "OSV queries"),
+        count(f.fractures, "fracture", "fractures"),
+      ],
+      href: "/repo/acme/linkboard",
+      link: "See a sample scan",
+      art: <ArtXray />,
+    },
+    {
+      floor: "B2",
+      room: "Morgue",
+      verb: "Pick a fix",
+      id: "fix",
+      lines: [
+        "Each dead package gets a drawer, a toe tag and three treatments: Remove it, Replace it, or Revive it.",
+        "Lich recommends one and shows the exact change before anything happens. Nothing is opened until you press the button.",
+      ],
+      facts: ["left-pad: Remove", "request: Replace", "url-regex: Revive"],
+      href: "/repo/acme/linkboard/url-regex",
+      link: "Open a sample drawer",
+      art: <ArtDrawer />,
+    },
+    {
+      floor: "B3",
+      room: "Séance table",
+      verb: "Record the soul",
+      id: "soul",
+      lines: [
+        "For a revival, lich.yml runs your own tests and records every call your code makes into the package: the input, the answer, any error.",
+        "That record is the soul. Lich only knows what your tests asked, and it says so when your tests mock the package.",
+      ],
+      facts: [`${calls} calls`, `${formatNumber(f.tests)} tests`, `${formatNumber(f.inputs)} distinct inputs`],
+      href: "/repo/acme/linkboard/url-regex/soul",
+      link: "See a sample soul",
+      art: <ArtBoard />,
+    },
+    {
+      floor: "B4",
+      room: "Darkroom",
+      verb: "Prove it",
+      id: "prove",
+      lines: [
+        "Kiro writes the smallest fix it can. Plain code, not a model, replays every recorded call against the fixed copy.",
+        "The old film and the fixed film must line up, except the bug. The attack input went from over 10 s to 2 ms.",
+      ],
+      facts: [
+        `${calls} of ${calls} match`,
+        `souls from ${formatNumber(f.proofProjects)} projects`,
+        `${formatNumber(f.credits)} Kiro credits, yours`,
+      ],
+      href: "/repo/acme/linkboard/url-regex/proof",
+      link: "See a sample proof",
+      art: <ArtPlate caption={`${calls} of ${calls}`} />,
+    },
+    {
+      floor: "B5",
+      room: "Film archive",
+      verb: "Share it",
+      id: "share",
+      lines: [
+        "The revival is published as @lich-afterlife/<name>, with its proof, and installed with one override line.",
+        "Every project that installs it adds its own soul to the pile, so the next proof is stricter for everyone.",
+      ],
+      facts: [
+        count(f.revivals, "revival", "revivals"),
+        `${formatNumber(f.projects)} projects protected`,
+        `alive at ${count(f.aliveAt, "project", "projects")}`,
+      ],
+      href: "/afterlife",
+      link: "See every revival",
+      art: <ArtWall />,
+    },
+  ];
+}
+
+export function How() {
+  const reduced = useReducedMotion();
+  const { setFloor } = useApp();
+  const root = useRef<HTMLElement>(null);
+  const h1 = useScreenHeading();
+  useGuide("Mind the gap. Five floors down.", "idle", "br");
+  const stops = useMemo(() => buildStops(howFacts()), []);
+
+  // The lift display follows the floor in view.
+  useEffect(() => {
+    const els = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-floor]") ?? []);
+    const seen = new Map<Element, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) seen.set(e.target, e.intersectionRatio);
+        let best: HTMLElement | null = null;
+        let ratio = 0;
+        for (const el of els) {
+          const r = seen.get(el) ?? 0;
+          if (r > ratio) {
+            ratio = r;
+            best = el;
+          }
+        }
+        setFloor(best !== null && ratio > FLOOR_SHOWN ? (best.dataset.floor ?? null) : null);
+      },
+      { threshold: FLOOR_THRESHOLDS },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      setFloor(null);
+    };
+  }, [setFloor]);
+
+  // The lamps strike and each floor's drawing is drawn in as it comes into
+  // view. Under reduced motion the lines stay fully drawn.
+  useLayoutEffect(() => {
+    if (reduced || !root.current) return;
+    const ctx = playArrival(root.current);
+    return () => ctx.revert();
+  }, [reduced]);
+
+  const goTo = (id: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  };
+
+  return (
+    <main className="how" id="main" ref={root}>
+      <section className="hw-lobby" data-floor="G" aria-labelledby="hw-h">
+        <div className="hw-intro">
+          <h1 className="hw-display-1" id="hw-h" tabIndex={-1} ref={h1}>
+            How Lich <span className="hw-red">works.</span>
+          </h1>
+          <p className="hw-lede">
+            <b>For Node.js teams with a dead npm package.</b> Lich finds the packages nobody maintains any more and fixes each one: remove
+            it, replace it, or revive it. A revival keeps the package and swaps in a fixed copy, proven against every call your own tests
+            make.
+          </p>
+          <div className="hw-actions">
+            <a className="btn btn-primary btn-big" href="/sign-in">
+              <GithubMark />
+              Scan a repo with GitHub
+            </a>
+            <a className="btn btn-ghost btn-big" href="/repo/acme/linkboard">
+              Try the sample
+            </a>
+          </div>
+        </div>
+        <nav className="hw-board" aria-label="Floors">
+          <p className="hw-board-h">
+            Floor directory <span>Going down. Sample repo acme/linkboard throughout.</span>
+          </p>
+          <ol>
+            {stops.map((s) => (
+              <li key={s.id} className={`f-${s.floor}`}>
+                <a href={`#${s.id}`} onClick={goTo(s.id)}>
+                  <span className="hb-lamp" aria-hidden="true" />
+                  <span className="hb-floor">{s.floor}</span>
+                  <span className="hb-room">{s.room}</span>
+                  <span className="hb-verb">{s.verb}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </section>
+
+      {stops.map((s, i) => (
+        <section key={s.id} id={s.id} className={`hw-stop f-${s.floor}`} data-floor={s.floor} aria-labelledby={`${s.id}-h`}>
+          <div className="hw-lamp" aria-hidden="true" />
+          <div className="hw-copy">
+            <p className="hw-floor" aria-hidden="true">
+              {s.floor}
+            </p>
+            <p className="mono-label">
+              Stop {i + 1} of {stops.length} · {s.room}
+            </p>
+            <h2 className="display-3" id={`${s.id}-h`}>
+              {s.verb}.
+            </h2>
+            <p className="hw-p">{s.lines[0]}</p>
+            <p className="hw-p">{s.lines[1]}</p>
+            <ul className="hw-facts">
+              {s.facts.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <a className="hw-text-link" href={s.href}>
+              {s.link}
+            </a>
+          </div>
+          <div className="hw-art">{s.art}</div>
+        </section>
+      ))}
+
+      <section className="hw-cli" aria-labelledby="cli-h">
+        <h2 className="display-3" id="cli-h">
+          Or stay in the terminal.
+        </h2>
+        <p className="hw-p">
+          The same five floors in three commands. The revival runs on your own Kiro plan; Lich never spends its own credits on your fix.
+        </p>
+        <ol className="hw-cmds">
+          <li>
+            <span className="mono-label">1 · scan</span>
+            <CopyBox text="npx lich-cli scan" label="Scan command" />
+          </li>
+          <li>
+            <span className="mono-label">2 · revive</span>
+            <CopyBox text="npx lich-cli revive url-regex" label="Revive command" />
+          </li>
+          <li>
+            <span className="mono-label">3 · verify</span>
+            <CopyBox text="npx lich-cli verify url-regex" label="Verify command" />
+          </li>
+        </ol>
+        <p className="hw-power">
+          <a className="hw-text-link" href="https://kiro.dev/powers" target="_blank" rel="noreferrer">
+            Get the Lich Power for Kiro <ExtIcon />
+          </a>
+        </p>
+      </section>
+    </main>
+  );
+}
