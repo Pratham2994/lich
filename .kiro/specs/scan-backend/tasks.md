@@ -53,8 +53,8 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Run the three package checks for apps/web
     - Commit, for example "Add scan config and GitHub raw file helpers", and push
 
-- [ ] 2. Shared afterlife reader and scan runner
-  - [~] 2.1 Write the afterlife reader
+- [x] 2. Shared afterlife reader and scan runner
+  - [x] 2.1 Write the afterlife reader
     - Owns apps/web/api/_lib/afterlife.ts
     - `afterlifeRepo(env)` returns `{ owner, repo }` from `env.afterlifeRepo`. A missing value or one that is not exactly two non-empty parts split by `/` throws `ConfigError("AFTERLIFE_REPO must be owner/repo")`
     - `export class CatalogueError extends Error` with name `"CatalogueError"`
@@ -62,7 +62,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - `revivalLookup(deps, env): Promise<RevivalLookup>` (type from `@lich/scanner`): reads `catalogueIndexPath()` from `@lich/core` once and checks it with `validateCatalogueIndex`. Builds a `Map` from `original` to `revival` for items with `alive: true`. Answers `{ exists: true, name: revival }` for names in the map and `{ exists: false }` otherwise
     - Any failure in `revivalLookup` (missing `AFTERLIFE_REPO`, GitHub error, thrown fetch, missing index, failed check, bad JSON) gives a lookup that always answers `{ exists: false }`. It never throws
     - _Requirements: 4.1, 5.1, 5.2_
-  - [~] 2.2 Write the scan runner
+  - [x] 2.2 Write the scan runner
     - Owns apps/web/api/_lib/scan-run.ts
     - Exports `LOCKFILE_NEXT_STEP = "commit a package-lock.json; yarn and pnpm lockfiles are not supported yet"`
     - Exports `SERVER_ERROR` (`"The server is not set up correctly."`, `"Try again later."`), `GITHUB_FAILED` (`"GitHub did not answer as expected."`, `"Try again in a few minutes."`), and the name rules: `OWNER_RULE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/`, `REPO_RULE = /^[A-Za-z0-9._-]{1,100}$/` and `validRepoName(owner, repo)`, which also rejects a repo of `.` or `..`
@@ -70,7 +70,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Success: 200 with the scan result as JSON and `Cache-Control: no-store`, in a mutable `Headers` so the caller can append `Set-Cookie`
     - A thrown `Error` whose message starts with `"lockfile "` or `"package.json "` gives 422 with `{ error: message, nextStep: "Fix the file in the repo, then scan again." }`. Any other error is thrown again for the route's outer catch (500). A failed `validate: true` check therefore gives 500
     - _Requirements: 1.5, 1.6, 1.8, 2.11, 3.9, 5.1_
-  - [~] 2.3 Check and push
+  - [x] 2.3 Check and push
     - Run the three package checks for apps/web
     - Commit, for example "Add afterlife reader and shared scan runner", and push
 
