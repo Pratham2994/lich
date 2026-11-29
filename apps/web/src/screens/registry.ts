@@ -17,7 +17,13 @@ const repos = lazyScreen(() => import("./repos").then((m) => m.Repos));
 const scanning = lazyScreen(() => import("./scanning").then((m) => m.Scanning));
 const result = lazyScreen(() => import("./result").then((m) => m.Result));
 
-const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result];
+const pkg = lazyScreen(() => import("./package").then((m) => m.Package));
+// Revive and Live come from one folder, so they share a chunk.
+const revive = lazyScreen(() => import("./revive").then((m) => m.Revive));
+const live = lazyScreen(() => import("./revive").then((m) => m.Live));
+const soul = lazyScreen(() => import("./soul").then((m) => m.Soul));
+const proof = lazyScreen(() => import("./proof").then((m) => m.Proof));
+const LAZY: readonly LazyScreen[] = [signIn, callback, install, repos, scanning, result, pkg, revive, live, soul, proof];
 
 /** The screen for each route name. The routes a later spec builds share the Being_Built_Screen. */
 export const SCREENS: Readonly<Record<RouteName, Screen>> = {
@@ -28,11 +34,11 @@ export const SCREENS: Readonly<Record<RouteName, Screen>> = {
   repos,
   scanning,
   result,
-  package: BeingBuilt,
-  revive: BeingBuilt,
-  live: BeingBuilt,
-  soul: BeingBuilt,
-  proof: BeingBuilt,
+  package: pkg,
+  revive,
+  live,
+  soul,
+  proof,
   afterlife: BeingBuilt,
   revival: BeingBuilt,
   how: BeingBuilt,

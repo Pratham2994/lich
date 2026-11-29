@@ -1,0 +1,280 @@
+import { useRef } from "react";
+import { packageSheet, proofFor, scanFor } from "../../lib/api";
+import { formatNumber } from "../../lib/format";
+import type { DeadView, ProofView, RepoView } from "../../lib/view";
+import { repoPath } from "../../router";
+import { useGuide, type Mood } from "../../shell/app-state";
+import { useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import type { ScreenProps } from "../../shell/lazy";
+import { SampleStamp } from "../../shell/SampleStamp";
+import { StepLine } from "../../shell/StepLine";
+import { WayBack } from "../../shell/WayBack";
+import { Arrow } from "../../ui/icons";
+import { BlankFilm } from "../../ui/Film";
+import { Diff, useSampleLink } from "../package/parts";
+import { NoProof } from "./NoProof";
+import { AttackBars, Count, PlateMarks, Sheet, SpecExcerpt, usePlate, usePlateFrame } from "./parts";
+
+// 3.12 The proof report: the darkroom. The plate holds the old film and the
+// fixed film; as the replay count runs to 12,408 of 12,408 they lock into
+// line. A mismatch leaves the ghost shifted at the failing call. Below the
+// plate, the report: the numbers, the attack input, slow cases, the fix and
+// the rule that allowed the one difference.
+
+type State = "fail" | "loading" | null;
+
+export function Proof({ route }: ScreenProps) {
+  const owner = route.params.owner ?? "";
+  const name = route.params.name ?? "";
+  const pkg = route.params.pkg ?? "";
+  const scan = scanFor(owner, name);
+  const f = scan?.dead.find((d) => d.id === pkg);
+  if (!scan || !f) return null;
+  const q = route.state;
+  const state: State = q === "fail" || q === "loading" ? q : null;
+  const proof = proofFor(pkg);
+  if (!f.revival || q === "none" || proof === null) return <NoProof key={route.key} repo={scan.repo} f={f} />;
+  return <Plate key={route.key + (state ?? "pass")} repo={scan.repo} f={f} proof={proof} state={state} />;
+}
+
+function guideFor(state: State, phase: string, long: boolean, total: number): [string, Mood] {
+  if (state === "loading") return long ? [`Replaying ${formatNumber(total)} calls.`, "loading"] : ["Developing the plate.", "loading"];
+  if (state === "fail") return phase === "fail" ? ["One call disagrees. Read it below.", "error"] : ["Watch the ghost.", "loading"];
+  return phase === "set" ? ["Not a bone out of place. Bar one.", "success"] : ["Hold still. Two films, one patient.", "loading"];
+}
+
+function Plate({ repo, f, proof, state }: { repo: RepoView; f: DeadView; proof: ProofView; state: State }) {
+  const reduced = useReducedMotion();
+  const sample = useSampleLink();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const heading = useScreenHeading();
+  const fail = state === "fail";
+  const loading = state === "loading";
+  const long = useWait(loading) === "long";
+  const total = proof.replayed;
+  const matching = fail ? total - 1 : total;
+  const frame = usePlateFrame(heroRef);
+  const { room, count, phase } = usePlate(canvasRef, { plate: f.id, tray: true }, frame, loading ? null : { total, stopAt: matching, fail });
+  const resultPath = repoPath(repo.owner, repo.name);
+  const base = `${resultPath}/${encodeURIComponent(f.id)}`;
+  const revivePlan = packageSheet(f.id)?.sheets.revive;
+  const prName = revivePlan?.kind === "plan" ? `Pull request #${revivePlan.pr.number}` : "The pull request";
+
+  const [note, mood] = guideFor(state, phase, long, total);
+  useGuide(note, mood, "br");
+
+  const done = phase === "set" || phase === "fail";
+
+  return (
+    <main className={`darkroom ${fail ? "is-fail" : ""}`} id="main">
+      <div
+        className="dr-hero"
+        ref={heroRef}
+        onPointerMove={(e) => {
+          const el = heroRef.current;
+          if (!room || !el || e.pointerType === "touch") return;
+          const r = el.getBoundingClientRect();
+          room.pointer((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+        }}
+        onPointerLeave={() => room?.pointer(0, 0)}
+      >
+        <div className="dr-plate">
+          <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
+          <PlateMarks room={room} show={done && !loading} fail={fail} note={fail ? "Here. One call." : "Set. Locked in line."} />
+        </div>
+        <p className="sr-only">
+          A brass plate frame under a red safelight holds two X-ray films of {f.id}, the old one and the fixed one, laid on top of each other.{" "}
+          {fail ? "They do not line up: one call disagrees." : "As the replay count runs they lock into line."}
+        </p>
+        <SampleStamp className="dr-stamp" tilt={-5} />
+      </div>
+
+      <div className="dr-report">
+        {/* the report's first sheet is pegged to the plate: verdict, count, the way on */}
+        <section className="dr-sheet dr-slip on-paper" aria-labelledby="dr-h1">
+          <span className="dr-pin" aria-hidden="true" />
+          <StepLine step={5} links={{ 1: "/repos", 2: resultPath, 3: base, 4: `${base}/live` }} />
+          <h1 className="dr-title" id="dr-h1" tabIndex={-1} ref={heading}>
+            {loading ? (
+              <>Developing the plate.</>
+            ) : fail ? (
+              <>
+                One call <span className="dr-red">disagrees.</span>
+              </>
+            ) : (
+              <>
+                Same answers. <span className="dr-red">Except the bug.</span>
+              </>
+            )}
+          </h1>
+          {loading ? (
+            <div className="dr-blank" aria-busy="true">
+              <BlankFilm />
+              <span className="mono-label">Replaying {formatNumber(total)} recorded calls</span>
+            </div>
+          ) : (
+            <div className="dr-slip-row">
+              <div aria-live="off">
+                <Count n={count} total={total} label="calls match" />
+              </div>
+              <p className="sr-only" role="status">
+                {done ? `${formatNumber(matching)} of ${formatNumber(total)} calls match.` : ""}
+              </p>
+              <div className="dr-slip-text">
+                <p className="dr-verdict">
+                  {fail
+                    ? "One call disagrees. I would not open that pull request."
+                    : `${f.id} ${f.version} against ${proof.to}, replayed with your calls and souls from ${proof.projects} projects. The only difference is the attack input, and the rule allows it.`}
+                </p>
+                <div className="flow-nav dr-flow">
+                  <WayBack href={`${base}/soul`} label="Back to the soul" inRow />
+                  {fail ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-big flow-next"
+                      onClick={() => document.getElementById("dr-fail")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" })}
+                    >
+                      Read the failing call
+                      <Arrow />
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => sample(prName)}>
+                      Open the pull request
+                      <Arrow />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {!loading && (
+          <>
+            {fail && (
+              <Sheet title="The shortest failing example" className="dr-fail-sheet" id="dr-fail">
+                <dl className="dr-failcall">
+                  <div className="wide">
+                    <dt>The call</dt>
+                    <dd>
+                      <code>{proof.fail.call}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Input</dt>
+                    <dd>
+                      <code>{proof.fail.input}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {f.id} {proof.from} said
+                    </dt>
+                    <dd>
+                      <code>{proof.fail.oldAnswer}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>The revival says</dt>
+                    <dd>
+                      <code className="bad">{proof.fail.newAnswer}</code>
+                    </dd>
+                  </div>
+                </dl>
+                <p className="dr-p">
+                  Recorded from <code>{proof.fail.test}</code>. {proof.fail.why} Kiro can try again with this call added to the spec, or you
+                  can keep {f.id} {proof.from} for now.
+                </p>
+                <p className="dr-note hand-note">One call disagrees. I would not open that pull request.</p>
+              </Sheet>
+            )}
+
+            <Sheet title="The numbers" id="dr-n">
+              <dl className="dr-nums">
+                <div>
+                  <dt>Calls replayed</dt>
+                  <dd>{formatNumber(total)}</dd>
+                </div>
+                <div>
+                  <dt>Calls matching</dt>
+                  <dd className={fail ? "bad" : ""}>{formatNumber(matching)}</dd>
+                </div>
+                <div>
+                  <dt>Souls from</dt>
+                  <dd>{proof.projects} projects</dd>
+                </div>
+                <div>
+                  <dt>The pile</dt>
+                  <dd>{formatNumber(proof.pileCalls)} calls</dd>
+                </div>
+              </dl>
+              <h3 className="dr-h3">The attack input</h3>
+              <p className="dr-p">
+                <code>{proof.attack.call}</code>
+              </p>
+              <AttackBars before={proof.attack.before} after={proof.attack.after} note={proof.attack.beforeNote} />
+              <h3 className="dr-h3">Slow cases left</h3>
+              <table className="dr-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Call</th>
+                    <th scope="col">Before</th>
+                    <th scope="col">After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {proof.slow.map((s) => (
+                    <tr key={s.call}>
+                      <td>
+                        <code>{s.call}</code>
+                      </td>
+                      <td>{s.before}</td>
+                      <td>{s.after}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="dr-small">Both within the slow-case rule. {proof.slowRule}</p>
+              <h3 className="dr-h3">The allowed difference</h3>
+              <p className="dr-rule">
+                <b>{proof.rule.name}:</b> {proof.rule.line}
+              </p>
+              <p className="dr-small">{proof.rule.detail}</p>
+            </Sheet>
+
+            <Sheet title="The fix" id="dr-f" className="dr-fix">
+              <p className="dr-p">
+                One line of {f.id} changes. Your code still imports {f.id}; the override installs the revival in its place.
+              </p>
+              <Diff files={proof.diff} />
+              <h3 className="dr-h3">The Kiro spec it came from</h3>
+              <SpecExcerpt path={proof.spec.path} lines={proof.spec.lines} />
+              <h3 className="dr-h3">Audit trail</h3>
+              <ol className="dr-audit">
+                {proof.audit.map((a) => (
+                  <li key={a.t + a.tool}>
+                    <span className="t">{a.t}</span>
+                    <code className="tool">{a.tool}</code>
+                    <span className="what">{a.what}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="dr-small">
+                {proof.audit.length} tool calls. {proof.credits} Kiro credits, on your own Kiro plan. Lich spent none.
+              </p>
+              <p className="dr-links">
+                <a className="text-link-ink" href={base}>
+                  Back to {f.id}
+                </a>
+                <a className="text-link-ink" href={`/afterlife/${encodeURIComponent(f.id)}`}>
+                  The public revival page
+                </a>
+              </p>
+            </Sheet>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -347,7 +347,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
 
       <div className="mg-board" ref={boardRef}>
         <Board label="Coroner's report">
-          <StepLine step={2} links={{ 1: "/repos" }} />
+          <StepLine step={3} links={{ 1: "/repos", 2: resultPath }} />
           {loading ? (
             <>
               <header className="co-head">

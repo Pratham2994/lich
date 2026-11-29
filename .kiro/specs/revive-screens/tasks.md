@@ -41,18 +41,18 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - [x] 1.4 Run the root checks, commit and push
     - _Requirements: 9.1_
 
-- [ ] 2. Package screen
+- [x] 2. Package screen
   - Owns: `apps/web/src/screens/package/` only. Use the screen-builder agent
   - Port X's `screens/Morgue.tsx` (export `Package`) with `morgue/scene.ts`, `parts.tsx`, `useMorgue.ts` and the `morgue.css` rules. Drop `morgue/data.ts`: its values are in `api.ts` now (`packageSheet`)
   - Files: `index.ts` (exports `Package`), `Package.tsx`, `parts.tsx`, `scene.ts`, `useMorgue.ts`, `doors.ts` (`doorsFor`, `queryWith`), `package.css`, `timeline.ts` where X has one
   - Mount the scene through `film/room/useStage`. Read the package from `route.params.pkg` and the repo from `scanFor`. Return `null` when the repo or package is missing
   - Show Remove, Replace and Revive as X does. Revive leads to `/repo/:owner/:name/:pkg/revive`. `?pick=revive` opens with Revive chosen. A plan or redirect sheet opens in the shell `Dialog`
   - Export from `parts.tsx` what the revive and proof folders import: `Board`, `CopyBox`, `Diff`, `FixRows`, `ToeTag`, `KIND_LABEL`, `useSampleLink`, `useCopy`
-  - Way back: to the repo's result screen. Step line: step 2
+  - Way back: to the repo's result screen. Step line: step 3 (as X)
   - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 1.1 to 1.6, 7.1 to 7.5_
 
-- [ ] 3. Revive and live screens
+- [x] 3. Revive and live screens
   - Owns: `apps/web/src/screens/revive/` only. Use the screen-builder agent. Starts after task 2
   - Port X's `screens/Slab.tsx` (exports `Revive` and `Live`). Files: `index.ts` (exports both), `Revive.tsx`, `Live.tsx`, `revive.css`, `timeline.ts` where X has one
   - Import `Board`, `CopyBox`, `useSampleLink` from `../package/parts` and `doorsFor`, `queryWith` from `../package/doors`. Do not edit the package folder
@@ -61,7 +61,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 2.1 to 2.4, 7.1 to 7.5_
 
-- [ ] 4. Soul screen
+- [x] 4. Soul screen
   - Owns: `apps/web/src/screens/soul/` only. Use the screen-builder agent
   - Port X's `screens/Seance.tsx` (export `Soul`) with `seance/scene.ts` and the `seance.css` rules. Drop `seance/data.ts`: use `soulFor`
   - Files: `index.ts`, `Soul.tsx`, `scene.ts`, `soul.css`, `timeline.ts` where X has one. Mount through `film/room/useStage`
@@ -70,7 +70,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 3.1 to 3.4, 7.1 to 7.5_
 
-- [ ] 5. Proof screen
+- [x] 5. Proof screen
   - Owns: `apps/web/src/screens/proof/` only. Use the screen-builder agent. Starts after task 2
   - Port X's `screens/Proof.tsx` (export `Proof`) with `darkroom/scene.ts`, `darkroom/parts.tsx` (plate, counts, attack bars, sheet, spec excerpt) and the `darkroom.css` rules. Drop `darkroom/data.ts`: use `proofFor`
   - Files: `index.ts`, `Proof.tsx`, `parts.tsx`, `scene.ts`, `proof.css`, `NoProof.tsx` for X's no-proof state, `timeline.ts` where X has one
@@ -79,7 +79,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 4.1 to 4.4, 7.1 to 7.5_
 
-- [ ] 6. Registry, flow test and done check
+- [x] 6. Registry, flow test and done check
   - Owns: `apps/web/src/screens/registry.ts`, `apps/web/src/router.ts` (the five `built` flags only), `apps/web/e2e/flows/revive.spec.ts`, and this file's tick boxes. Do not use the screen-builder agent
   - In `registry.ts` add `lazyScreen` imports for `package`, `revive`, `live`, `soul` and `proof` (the two revive-folder exports come from one import, as sign-in does), add them to `LAZY`, and put them in `SCREENS` in place of `BeingBuilt`. Leave `afterlife`, `revival`, `how` and `unknown` on `BeingBuilt`. In `router.ts` set `built: true` for `package`, `revive`, `live`, `soul` and `proof` (and drop their `beingBuilt` text if the type needs it), so the route table matches what ships Remove the `BeingBuilt` import only if nothing else uses it
   - Replace `e2e/flows/revive.spec.ts` with one test, using `./console.js`: open `/repo/acme/linkboard`, follow the `url-regex` Revive link to the package screen (`?pick=revive`), take the Revive path to `/repo/acme/linkboard/url-regex/revive`, follow the links on to `/repo/acme/linkboard/url-regex/proof`, check the heading and the number 12,408, then `page.goBack()` and check the URL of the screen before. Use fixed strings and URLs, found in the ported screens
