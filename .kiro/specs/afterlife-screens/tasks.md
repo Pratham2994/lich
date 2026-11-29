@@ -45,7 +45,7 @@ Branch `p1/afterlife-screens`. Five top-level tasks. Task 1 writes the shared da
     - _Requirements: 4.1 to 4.3, 5.1 to 5.6_
   - Commit and push.
 
-- [ ] 3. Build the revival screen
+- [x] 3. Build the revival screen
   - Port `Revival.tsx` as `Revival` in `src/screens/revival/`. Files: `index.ts`, `Revival.tsx`, `Plate.tsx`, `History.tsx`, `CopyBox.tsx`, `Diff.tsx`, `revival.css`
   - Data from `revivalFor(route.params.pkg)` and `aliveAt()`. When it returns `null`, render `NotFound` from `../not-found`. This is the only cross-screen import allowed. Task 2.2 must be done first
   - `Plate.tsx`: the hero. A Film_View through `useFilm` (`closeup` on the fracture named by `plate`, a `ghost` second film, the set pose), the "Healed." mark, the call count-up and the Sample stamp. Read `screens/result/` for how a screen mounts `useFilm`. WHILE WebGL is missing, show `BlankFilm`. The count-up ends at the full number at once under Reduced_Motion
