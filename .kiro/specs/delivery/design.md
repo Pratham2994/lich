@@ -106,7 +106,7 @@ jobs:
           ref: ${{ github.head_ref }}
           fetch-depth: 0
       - id: node
-        run: node -e "<read .nvmrc major or 22; other is 24 for 22, else 22>" >> "$GITHUB_OUTPUT"
+        run: node -e "<project is max(.nvmrc major, 22), or 22; other is 24 for 22, else 22>" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ steps.node.outputs.other }}
@@ -123,6 +123,8 @@ jobs:
           LICH_BASE_REF: ${{ github.base_ref }}
 ```
 
+The `node` step computes `project = max(<.nvmrc major>, 22)`. It uses 22 when `.nvmrc` is missing or its major is not a number (such as `lts/*`). `other` is 24 when `project` is 22, and 22 otherwise.
+
 The job has no other write permission. `statuses: write` is a permission of this workflow token, not of the GitHub App. Checkout uses the pull request's head branch so the action can push the lockfile commit to it. The second `setup-node` runs last, so `node` on the path is the project's Node and `LICH_NEXT_NODE` holds the other one.
 
 ## run.mjs flow
@@ -131,13 +133,15 @@ The job has no other write permission. `statuses: write` is a permission of this
 
 | Variable | Meaning |
 | --- | --- |
-| `LICH_CLI` | Path to a `lich-cli` JavaScript entry, run with `process.execPath`. Unset means `npx --yes lich-cli@<INPUT_CLI-VERSION>`. |
-| `INPUT_CLI-VERSION` | The `cli-version` input, which `lich.yml` sets from `CLI_VERSION`. Required when `LICH_CLI` is unset. |
+| `LICH_CLI` | Path to a `lich-cli` JavaScript entry, run with `process.execPath`. Unset means `npx --yes lich-cli@<LICH_CLI_VERSION>`. |
+| `LICH_CLI_VERSION` | The `cli-version` input, which `lich.yml` sets from `CLI_VERSION`. Required when `LICH_CLI` is unset. |
 | `LICH_BASE_REF` | The branch to record against. Required. |
 | `LICH_NEXT_NODE` | Path to the next Node binary, passed to `--next-node` only when set. |
 | `LICH_COMMENT_FILE` | When set, the comment text goes to this file and the script makes no GitHub call and no push. |
 | `LICH_TARBALL_CACHE` | When set, passed to `lich-cli check --tarball-cache`. |
-| `INPUT_GITHUB-TOKEN` | The token from the action input. Read once, then deleted from the environment that child processes get. |
+| `LICH_GITHUB_TOKEN` | The token from the `github-token` input. Read once, then deleted from the environment that child processes get. |
+
+The composite step's `env:` in `action.yml` sets `LICH_CLI_VERSION` and `LICH_GITHUB_TOKEN` from the inputs `cli-version` and `github-token`.
 
 The script also reads the standard `GITHUB_REPOSITORY`, `GITHUB_EVENT_NAME` and `GITHUB_EVENT_PATH` for the repo and the pull request number.
 
@@ -145,10 +149,10 @@ The script also reads the standard `GITHUB_REPOSITORY`, `GITHUB_EVENT_NAME` and 
 
 1. **Packages.** List `.lich/proof/*.json` in the workspace. From each file read only the `package` string. The result is sorted by name.
 2. **Base files.** `git fetch --no-tags origin <LICH_BASE_REF>`, then `git show FETCH_HEAD:package.json` and `git show FETCH_HEAD:package-lock.json`. A missing base lockfile fails the step with a message naming the base ref.
-3. **Base copy.** Copy the workspace to a folder under `RUNNER_TEMP` (or the OS temp folder), leaving out `.git`, `node_modules` and `.lich`. Write the base `package.json` and `package-lock.json` into it. Run `npm ci` there.
+3. **Base copy.** Copy the workspace to a folder under `RUNNER_TEMP` (or the OS temp folder), leaving out `.git`, `node_modules` and `.lich`. Write the base `package.json` and `package-lock.json` into it. Run a normal `npm ci` there, with install scripts, because the user's tests need it. The copy has no `.git`, so it holds no push token.
 4. **Record.** For each package run `lich-cli record <package>` in the base copy. A non-zero exit fails the step with "lich-cli record failed for <package>". The soul at `.lich/souls/<Segment>.soul.json` in the copy is copied to the same path in the workspace.
 5. **Pins.** Build the Pins_File for each package from the base lockfile with the rule from `packages/cli/src/lockfile.ts`: every `node_modules/` entry except the package itself, with a string `version` and `integrity`, named by the text after the last `node_modules/`, deduplicated by `name@version`. The file goes in the temp folder, never in the workspace.
-6. **Install.** Save the bytes of the workspace `package-lock.json`, run `npm install`, and compare. A difference marks the lockfile as changed.
+6. **Install.** Save the bytes of the workspace `package-lock.json`, run `npm install --ignore-scripts --no-audit --no-fund`, and compare. A difference marks the lockfile as changed.
 7. **Check.** For each package run `lich-cli check <package> --new node_modules/<package> --soul <soul> --pins <pins>`, plus `--next-node <LICH_NEXT_NODE>` only when that variable is set (never `--next-node undefined`), `--attack .lich/attacks/<Segment>.json` when that file exists and `--tarball-cache <LICH_TARBALL_CACHE>` when set. The exit code is ignored.
 8. **Verdict.** Read `.lich/reports/<Segment>.json`. It gives the fields that the comment shows. A missing or unreadable report gives the verdict `missing`.
 9. **Comment.** Build the text below. With `LICH_COMMENT_FILE` set, write it there and go to step 11.
@@ -237,6 +241,9 @@ Every error body is `{ error, nextStep }`. In the action, a failed record, a mis
 18. **Attack files live at `revivals/<Segment>/attacks/<version>.json`.** They sit beside the proof report for the same version and use core's `revivalDir`, so the path rules stay in one place.
 19. **`ACTION_REF` is a tag such as `v1`.** A change on `main` then never changes a user's check without a new revival pull request.
 20. **`CLI_VERSION` is a pinned constant in `_lib/lich-yml.ts`, beside `ACTION_REF`.** `lich.yml` passes it to the action as the `cli-version` input, so `run.mjs` has no copy of it and the version has one source. The same pull request then gives the same result next week.
+21. **The workspace install runs with `--ignore-scripts`.** `actions/checkout` stores the write token in the workspace's `.git/config`, and the install only has to update `package-lock.json` and put the revival in `node_modules`, which the checker's `no-new-deps` check keeps free of install scripts anyway.
+22. **The project Node is at least 22.** `lich-cli` needs Node 22.12 or later, so a lower or unreadable `.nvmrc` major gives 22.
+23. **The action's environment names are `LICH_CLI_VERSION` and `LICH_GITHUB_TOKEN`.** A hyphen in an environment variable name is easy to get wrong across shells, and these are our own names.
 
 ## Testing strategy
 
@@ -250,7 +257,9 @@ Tests are end-to-end only, with fixed expected values. There are no unit tests a
 - the 403 answer and its `nextStep` for an installation missing `workflows`
 - a second call, with the fake now listing the open pull request, that returns the same `url` and `number` with `created: false` and makes no write call
 
-**`actions/lich-check/test/run.test.ts`** builds the CLI with the existing `packages/cli/test/build-cli.ts` helper and sets `LICH_CLI` to the built entry. It copies the url-regex recorder fixture `fixtures/recorder/cjs node-test é` to a temp folder, and `fixtures/checker/revivals/url-regex-good` to a second temp folder. It makes a git repo with a bare `origin` and commits the fixture as the base. On a branch it commits the pull request files: a `package.json` whose Override and `dependencies` entry are `file:<url-regex-good copy>`, and a Proof_File for `url-regex`. It runs `run.mjs` with `LICH_COMMENT_FILE` set, `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache` (read only, so the run is offline) and `LICH_NEXT_NODE` passed through, and expects the comment to contain the line `Verdict: pass` and the exit code 0. This case needs `LICH_NEXT_NODE`: without the next Node the node-versions check is `not run` and the verdict cannot be `pass`. When it is unset, the case fails if `CI` is set and is otherwise skipped with a message. The same run with a copy of `fixtures/checker/revivals/url-regex-old` in place of `url-regex-good` always runs and expects exit code 1. The test checks that the fixture folders, `fixtures/checker/cache` included, are byte-for-byte unchanged afterwards.
+**`actions/lich-check/test/run.test.ts`** builds the CLI with the existing `packages/cli/test/build-cli.ts` helper and sets `LICH_CLI` to the built entry. It copies the url-regex recorder fixture `fixtures/recorder/cjs node-test é` to a temp folder, and `fixtures/checker/revivals/url-regex-good` to a second temp folder. It makes a git repo with a bare `origin` and commits the fixture as the base. On a branch it commits the pull request files: a `package.json` whose Override and `dependencies` entry are `file:<url-regex-good copy>`, and a Proof_File for `url-regex`. It runs `run.mjs` with `LICH_COMMENT_FILE` set, `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache` (read only) and `LICH_NEXT_NODE` passed through, and expects the comment to contain the line `Verdict: pass` and the exit code 0. This case needs `LICH_NEXT_NODE`: without the next Node the node-versions check is `not run` and the verdict cannot be `pass`. When it is unset, the case fails if `CI` is set and is otherwise skipped with a message. The same run with a copy of `fixtures/checker/revivals/url-regex-old` in place of `url-regex-good` always runs and expects exit code 1. The test checks that the fixture folders, `fixtures/checker/cache` included, are byte-for-byte unchanged afterwards.
+
+This test needs the npm registry. `npm ci` in the base copy and `npm install` in the workspace download packages, as `packages/cli/test/prepare.ts` and the recorder's global setup already do. `LICH_TARBALL_CACHE` covers only `lich-cli check`.
 
 ## For review
 
@@ -261,8 +270,9 @@ Tests are end-to-end only, with fixed expected values. There are no unit tests a
 ## Outside this spec / stop items
 
 - **Attack file publishing.** The revival publish work (Pratham) must publish each attack file at `revivals/<Segment>/attacks/<version>.json`. Without it, no pull request gets an Attack_File and security revivals are checked without the attack input.
-- **`lich-cli` on npm.** The action runs `npx lich-cli@<CLI_VERSION>`, so the package must be published first.
+- **`lich-cli` on npm.** The action runs `npx lich-cli@<CLI_VERSION>`, so the package must be published first. `packages/cli/package.json` is `0.0.0` today, so `CLI_VERSION` must be set to the first real published version when `lich-cli` goes to npm.
 - **Public `lich` repo.** `ACTION_REF` points at `actions/lich-check` in it, so it must be public for user workflows to load the action.
-- **GitHub App permissions.** The app must request write access to `contents`, `workflows` and `pull_requests`. `statuses: write` is not an app permission: `lich.yml` grants it to the workflow token. Existing installs must accept the new permissions before Revive works for them.
+- **`v1` tag.** `ACTION_REF` points at `v1`, so the `lich` repo needs a `v1` tag at the merge commit.
+- **GitHub App permissions.** The app owner must change the Lich GitHub App settings by hand to ask for write access to `contents`, `workflows` and `pull_requests`. `statuses: write` is not an app permission: `lich.yml` grants it to the workflow token. Existing installs must accept the new permissions before Revive works for them.
 - **Checker-extras, PR #20.** Delivery needs `--pins`, `--attack` and `--next-node` on `lich-cli check`, the `url-regex-old` fixture, and `LICH_NEXT_NODE` set in `ci.yml`. It must merge first.
 - **Root `tsconfig.json`.** The one-line reference to `./actions/lich-check` touches a shared file, so the other team member should know it is coming.

@@ -84,7 +84,7 @@ The spec adds no npm dependency. It changes nothing in `packages/core`, `package
 1. THE Lich_Yml_Template SHALL take only the package name and SHALL produce a workflow that runs on `pull_request` only and calls the Check_Action with the package name and the pinned `lich-cli` version.
 2. THE Lich_Yml_Template SHALL grant the job `contents: write`, `pull-requests: write` and `statuses: write` and no other write permission.
 3. THE Lich_Yml_Template SHALL set up Node 22 and Node 24, run the check on the project's Node and pass the other Node's binary path as `LICH_NEXT_NODE`.
-4. THE Lich_Yml_Template SHALL take the project's Node major from `.nvmrc` when the file exists, and use 22 when the file is missing.
+4. THE Lich_Yml_Template SHALL set the project's Node major to the larger of the `.nvmrc` major and 22, and SHALL use 22 when `.nvmrc` is missing or its major is not a number (such as `lts/*`), because `lich-cli` needs Node 22.12 or later.
 
 ### Requirement 6: Recording the old version
 
@@ -104,7 +104,7 @@ The spec adds no npm dependency. It changes nothing in `packages/core`, `package
 #### Acceptance Criteria
 
 1. THE Check_Action SHALL select the packages to check from the Proof_Files under `.lich/proof/` and SHALL read nothing else from them.
-2. THE Check_Action SHALL install the revival with `npm install` and run `lich-cli check` with `--new`, `--soul` and `--pins`, and with `--next-node` set to `LICH_NEXT_NODE` only when `LICH_NEXT_NODE` is set.
+2. THE Check_Action SHALL install the revival with `npm install --ignore-scripts --no-audit --no-fund` and run `lich-cli check` with `--new`, `--soul` and `--pins`, and with `--next-node` set to `LICH_NEXT_NODE` only when `LICH_NEXT_NODE` is set.
 3. WHERE an Attack_File exists for the package, THE Check_Action SHALL pass it with `--attack`.
 4. WHERE `LICH_TARBALL_CACHE` is set, THE Check_Action SHALL pass it to `lich-cli check` with `--tarball-cache`.
 5. THE Check_Action SHALL take the result from the Verdict in `.lich/reports/<Segment>.json`.
@@ -128,7 +128,7 @@ The spec adds no npm dependency. It changes nothing in `packages/core`, `package
 #### Acceptance Criteria
 
 1. THE test `apps/web/test/revive.test.ts` SHALL call the Revive_API with a fake fetch and fixed fixtures and SHALL expect fixed values for: the files written, the `package.json` text with the Override, the `Why it is dead:` line for an advisory reason, the 404 message, the 403 answer and a second call that returns the same pull request with `created` false.
-2. THE test `actions/lich-check/test/run.test.ts` SHALL run `run.mjs` with `LICH_COMMENT_FILE` set and `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache`, so the run is offline, on a copy of the url-regex recorder fixture whose pull request branch points the Override, through `file:`, at a copy of `fixtures/checker/revivals/url-regex-good`, and SHALL expect the comment line `Verdict: pass` and exit code 0. The same run with a copy of `url-regex-old` SHALL always run and SHALL expect exit code 1.
+2. THE test `actions/lich-check/test/run.test.ts` SHALL run `run.mjs` with `LICH_COMMENT_FILE` set and `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache`, which covers only `lich-cli check`, on a copy of the url-regex recorder fixture whose pull request branch points the Override, through `file:`, at a copy of `fixtures/checker/revivals/url-regex-good`, and SHALL expect the comment line `Verdict: pass` and exit code 0. The same run with a copy of `url-regex-old` SHALL always run and SHALL expect exit code 1. The test uses the npm registry, because `npm ci` in the base copy and `npm install` in the workspace download packages.
 3. THE `url-regex-good` case SHALL need `LICH_NEXT_NODE`, because without the next Node the node-versions check is `not run` and the Verdict cannot be `pass`. WHEN `LICH_NEXT_NODE` is unset, THE case SHALL fail when `CI` is set and SHALL be skipped with a message otherwise.
 4. THE test folder `actions/lich-check/test` SHALL be covered by a `tsconfig` reference so the root typecheck includes the test.
 5. THE tests SHALL work on copies of fixtures and SHALL leave the fixture files, `fixtures/checker/cache` included, unchanged.

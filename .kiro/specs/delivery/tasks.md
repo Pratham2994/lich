@@ -59,7 +59,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
             env:
               LICH_BASE_REF: ${{ github.base_ref }}
     ```
-  - The `<script>` is a one-line Node program with no double quotes inside. It reads the major version from `.nvmrc` (strip a leading `v`, take the digits before the first `.`) or uses `22` when the file is missing, and prints `project=<major>` and `other=<24 when project is 22, else 22>` on two lines.
+  - The `<script>` is a one-line Node program with no double quotes inside. It reads the major version from `.nvmrc` (strip a leading `v`, take the digits before the first `.`) and sets `project = max(<major>, 22)`, because `lich-cli` needs Node 22.12 or later. It uses `22` when the file is missing or the major is not a number (such as `lts/*`). It prints `project=<project>` and `other=<24 when project is 22, else 22>` on two lines.
   - The second `setup-node` runs last, so `node` on the path is the project's Node.
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 2.3, 2.5, 4.1, 5.1, 5.2, 5.3, 5.4_
@@ -104,23 +104,23 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
 
 - [ ] 3. Add the `actions/lich-check` composite action
   - Files owned: `actions/lich-check/action.yml`, `actions/lich-check/run.mjs`, `actions/lich-check/tsconfig.json` (all new), and one line in the root `tsconfig.json`. No `package.json` in the action folder.
-  - `action.yml`: `name: Lich check`, `runs: using: composite`. Inputs `package` (required), `cli-version` (required) and `github-token` (default `${{ github.token }}`). One step, `shell: bash`, runs `node "$GITHUB_ACTION_PATH/run.mjs"` with `env:` setting `INPUT_PACKAGE`, `INPUT_CLI-VERSION` and `INPUT_GITHUB-TOKEN` from the inputs.
+  - `action.yml`: `name: Lich check`, `runs: using: composite`. Inputs `package` (required), `cli-version` (required) and `github-token` (default `${{ github.token }}`). One step, `shell: bash`, runs `node "$GITHUB_ACTION_PATH/run.mjs"` with `env:` setting `INPUT_PACKAGE`, `LICH_CLI_VERSION` (from `cli-version`) and `LICH_GITHUB_TOKEN` (from `github-token`). These are our own names without hyphens, because a hyphen in an environment variable name is easy to get wrong across shells.
   - `run.mjs`: plain JavaScript, Node built-ins only, JSDoc types so `checkJs` passes. Run child processes with `spawnSync` and `shell: false`; run `npm` through `process.execPath` and npm's own JS entry, or with `shell: true` only on Windows.
   - Environment:
-    - `LICH_CLI`: path to a `lich-cli` JS entry, run with `process.execPath`. Unset means `npx --yes lich-cli@<INPUT_CLI-VERSION>`, and then `INPUT_CLI-VERSION` is required.
+    - `LICH_CLI`: path to a `lich-cli` JS entry, run with `process.execPath`. Unset means `npx --yes lich-cli@<LICH_CLI_VERSION>`, and then `LICH_CLI_VERSION` is required.
     - `LICH_BASE_REF`: the branch to record against. Required.
     - `LICH_NEXT_NODE`: next Node binary, passed to `--next-node` when set.
     - `LICH_COMMENT_FILE`: when set, write the comment there, make no GitHub call and no push.
     - `LICH_TARBALL_CACHE`: when set, pass `--tarball-cache <value>` to `lich-cli check`.
-    - `INPUT_GITHUB-TOKEN`: read once into a variable, then build the child environment without it.
+    - `LICH_GITHUB_TOKEN`: read once into a variable, then build the child environment without it.
     - Standard `GITHUB_REPOSITORY`, `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH` (pull request `number` and `head.ref`), `RUNNER_TEMP`.
   - Steps:
     1. List `.lich/proof/*.json`. Read only the `package` string from each. Sort by name.
     2. `git fetch --no-tags origin <LICH_BASE_REF>`, then `git show FETCH_HEAD:package.json` and `git show FETCH_HEAD:package-lock.json`. A missing base lockfile fails with `No package-lock.json on the base ref <LICH_BASE_REF>`.
-    3. Copy the workspace to a new folder under `RUNNER_TEMP` (or `os.tmpdir()`), leaving out `.git`, `node_modules` and `.lich`. Write the base `package.json` and `package-lock.json` there. Run `npm ci` there.
+    3. Copy the workspace to a new folder under `RUNNER_TEMP` (or `os.tmpdir()`), leaving out `.git`, `node_modules` and `.lich`. Write the base `package.json` and `package-lock.json` there. Run a normal `npm ci` there, with install scripts, because the user's tests need it. The copy has no `.git`, so it holds no push token.
     4. For each package run `lich-cli record <package>` in the copy. Non-zero exit fails with `lich-cli record failed for <package>`. Copy `.lich/souls/<Segment>.soul.json` from the copy to the same path in the workspace.
     5. Pins_File per package, written to the temp folder only: from the base lockfile's `packages`, every key containing `node_modules/` except `node_modules/<package>`, whose entry has a string `version` and `integrity`, named by the text after the last `node_modules/`, deduplicated by `name@version`, as `[{ name, version, integrity }]`. This is the rule in `packages/cli/src/lockfile.ts`.
-    6. Save the bytes of the workspace `package-lock.json`, run `npm install`, compare. A difference marks the lockfile as changed.
+    6. Save the bytes of the workspace `package-lock.json`, run `npm install --ignore-scripts --no-audit --no-fund`, compare. A difference marks the lockfile as changed. Scripts stay off because `actions/checkout` stores the write token in the workspace's `.git/config`; this install only updates `package-lock.json` and puts the revival in `node_modules`, and the checker's `no-new-deps` check keeps the revival free of install scripts anyway.
     7. For each package run `lich-cli check <package> --new node_modules/<package> --soul <soul> --pins <pins>`, plus `--next-node <LICH_NEXT_NODE>` only when that variable is set (never `--next-node undefined`), `--attack .lich/attacks/<Segment>.json` when that file exists and `--tarball-cache <LICH_TARBALL_CACHE>` when set. Ignore the exit code.
     8. Read `.lich/reports/<Segment>.json`. A missing or unreadable report gives the verdict `missing`.
     9. Build the comment (below). With `LICH_COMMENT_FILE` set, write it there and go to step 11.
@@ -158,7 +158,8 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - File owned: `actions/lich-check/test/run.test.ts` (new). Do not edit fixtures, the checker or its tests.
   - Build the CLI with `buildCli()` from `packages/cli/test/build-cli.ts` and set `LICH_CLI` to its `binPath`.
   - Setup per case: copy `fixtures/recorder/cjs node-test é` to a temp folder, and `fixtures/checker/revivals/url-regex-good` (or `url-regex-old`) to a second temp folder. Make a bare git repo as `origin`. In the project copy run `git init`, commit everything as the base on `main` and push. On a new branch commit a `package.json` whose `overrides["url-regex"]` and `dependencies["url-regex"]` are `file:<revival copy>`, and `.lich/proof/url-regex.json` holding `{ "package": "url-regex" }` plus any other fields. Set a local git user name and email for the commits.
-  - Run `run.mjs` with `process.execPath`, `cwd` set to the project copy, and env `LICH_BASE_REF=main`, `LICH_COMMENT_FILE=<temp file>`, `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache` (read only, so the run is offline), `LICH_CLI`, and `LICH_NEXT_NODE` when set.
+  - Run `run.mjs` with `process.execPath`, `cwd` set to the project copy, and env `LICH_BASE_REF=main`, `LICH_COMMENT_FILE=<temp file>`, `LICH_TARBALL_CACHE` set to the checker's existing tarball cache `fixtures/checker/cache` (read only), `LICH_CLI`, and `LICH_NEXT_NODE` when set.
+  - The test uses the npm registry: `npm ci` in the base copy and `npm install` in the workspace download packages, as `packages/cli/test/prepare.ts` and the recorder's global setup already do. `LICH_TARBALL_CACHE` covers only `lich-cli check`.
   - Expect fixed values:
     - `url-regex-good`: the comment file holds the line `Verdict: pass`, its first line is `<!-- lich-check -->`, and the exit code is 0. It needs `LICH_NEXT_NODE`: without it the node-versions check is `not run` and the verdict cannot be `pass`. Unset, it fails when `CI` is set and is otherwise skipped with a message.
     - `url-regex-old`: runs always, exit code 1
