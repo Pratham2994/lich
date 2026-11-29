@@ -1,27 +1,42 @@
 import { useId, useState, type FormEvent } from "react";
 import { navigate } from "../../router";
 
-// Same rule as the scan-public handler: https://github.com/<owner>/<repo>,
-// with an optional .git and trailing slash.
-const URL_RULE = /^https:\/\/github\.com\/([^/?#\s]+)\/([^/?#\s]+?)(?:\.git)?\/?$/;
+// Every common way to write a repo: owner/repo, github.com/owner/repo, a full https or git
+// address, and a link into the repo (/tree/main/lib, #readme). The scan-public handler takes
+// the clean https form this builds.
+const NAME = "[A-Za-z0-9_.-]+";
+const ADDRESS = new RegExp(
+  `^(?:(?:https?://)?(?:www\\.)?github\\.com[/:]|git@github\\.com:)?(${NAME})/(${NAME}?)(?:\\.git)?(?:[/?#].*)?$`,
+);
 
-const BAD_URL = "Use an address like https://github.com/owner/repo.";
+const BAD_URL = "Use a public GitHub repo, such as github.com/owner/repo.";
+const EMPTY = "Paste a public GitHub repo first, such as github.com/owner/repo.";
+
+export function parseRepo(text: string): { owner: string; name: string } | null {
+  const m = ADDRESS.exec(text.trim());
+  if (!m || !m[1] || !m[2]) return null;
+  return { owner: m[1], name: m[2] };
+}
 
 /** One field and one button: scan any public repo without signing in. */
 export function PublicScan() {
   const [text, setText] = useState("");
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState<string | null>(null);
   const noteId = useId();
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const m = URL_RULE.exec(text.trim());
-    if (!m) {
-      setBad(true);
+    if (text.trim() === "") {
+      setBad(EMPTY);
       return;
     }
-    setBad(false);
-    navigate(`/repo/${encodeURIComponent(m[1]!)}/${encodeURIComponent(m[2]!)}/scanning`);
+    const repo = parseRepo(text);
+    if (!repo) {
+      setBad(BAD_URL);
+      return;
+    }
+    setBad(null);
+    navigate(`/repo/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/scanning`);
   };
 
   return (
@@ -33,21 +48,21 @@ export function PublicScan() {
           autoComplete="off"
           spellCheck={false}
           aria-label="Public GitHub repo address"
-          aria-invalid={bad}
+          aria-invalid={bad !== null}
           aria-describedby={bad ? noteId : undefined}
-          placeholder="https://github.com/owner/repo"
+          placeholder="github.com/owner/repo"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            if (bad) setBad(false);
+            if (bad) setBad(null);
           }}
         />
       </div>
-      <button className="btn btn-ghost" type="submit">
+      <button className="btn btn-primary" type="submit">
         Scan a public repo
       </button>
       <p className="public-scan-note" id={noteId} role="status">
-        {bad ? BAD_URL : ""}
+        {bad ?? ""}
       </p>
     </form>
   );

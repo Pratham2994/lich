@@ -37,7 +37,8 @@
   font-family: var(--f-display);
   font-weight: var(--weight-800);
   text-transform: uppercase;
-  font-size: clamp(var(--text-60), calc(7.9vw / var(--z)), var(--text-128));
+  /* by width and by height, so a short laptop screen keeps room above the headline */
+  font-size: clamp(var(--text-60), calc(min(7.9vw, 11.5vh) / var(--z)), var(--text-128));
   line-height: var(--leading-0-84);
   letter-spacing: var(--tracking-minus-0-005);
   color: var(--bone);
@@ -68,7 +69,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12);
-  margin-top: var(--space-16);
+  margin-top: clamp(var(--space-22), calc(3.4vh / var(--z)), var(--space-34));
 }
 
 .public-scan-field {
@@ -78,7 +79,7 @@
 
 .public-scan-note {
   flex: 1 0 100%;
-  min-height: var(--space-18);
+  min-height: 0;
   margin: 0;
   font-size: var(--text-14-5);
   color: var(--bone);
@@ -133,9 +134,45 @@
   mask-repeat: no-repeat;
 }
 
+.hero-way {
+  margin: 0;
+  max-width: var(--space-400);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
+  color: var(--bone-3);
+}
+
+.hero-actions {
+  align-items: center;
+}
+
+.hero-actions .hero-way {
+  flex: 1 1 var(--space-240);
+}
+
 .hero-film.is-still .hero-marks {
   -webkit-mask-image: none;
   mask-image: none;
+}
+
+/* After its one scan the film rests on the annotated frame: the circles and notes stay. */
+.hero-film.is-rested .hero-marks {
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: hero-marks-in var(--dur-landing-rest-in) var(--ease-out) both;
+}
+
+.hero-film.is-rested .look-hint {
+  display: none;
+}
+
+@keyframes hero-marks-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .hero-marks .mark-url-regex .note {
@@ -295,11 +332,35 @@
     display: none;
   }
 
-  /* The copy sits on the lower part of the film, clear of the Guide's note. */
+  /* The film grows with its copy: the Skeleton keeps the top of the film and the copy
+     follows below it in the flow, so nothing overflows however long the copy gets. */
+  .hero {
+    height: auto;
+  }
+
+  .hero-film {
+    height: auto;
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-32));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 44svh var(--space-16) var(--space-62);
+  }
+
+  /* The Skeleton draws in the top band only, above the copy. */
+  .hero-film .film-canvas {
+    inset: 0 0 auto;
+    height: calc(44svh + var(--space-8));
+  }
+
   .hero-copy {
-    left: var(--space-16);
-    right: var(--space-16);
-    bottom: var(--space-62);
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    translate: none;
+    width: auto;
   }
 
   .headline {
@@ -316,6 +377,10 @@
 
   .lede-more {
     display: none;
+  }
+
+  .hero-actions .hero-way {
+    flex: none;
   }
 
   .hero-actions {
