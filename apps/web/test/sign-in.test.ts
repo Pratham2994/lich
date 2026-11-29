@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { appJwt, installationToken } from "../api/_lib/github-app.js";
 import { readEnv, type Deps } from "../api/_lib/env.js";
 import { createCallback } from "../api/auth/callback.js";
+import { createInstall } from "../api/auth/install.js";
 import { createLogin } from "../api/auth/login.js";
 import { createLogout } from "../api/auth/logout.js";
 import { createMe } from "../api/auth/me.js";
@@ -257,6 +258,48 @@ describe("sign-in", () => {
     );
     expect(response.status).toBe(400);
     expect(cookies(response)).toEqual(["__Host-lich_state="]);
+    expect(github.calls).toEqual([]);
+  });
+
+  test("a callback after an install bounces to login, unless GitHub sent an error", async () => {
+    const github = fakeGitHub();
+    const callback = createCallback(github.deps);
+
+    const bounce = await callback.fetch(
+      new Request(
+        `${BASE}/api/auth/callback?code=abc&installation_id=1&setup_action=install`,
+      ),
+    );
+    expect(bounce.status).toBe(302);
+    expect(bounce.headers.get("Location")).toBe("/api/auth/login");
+    expect(cookies(bounce)).toEqual(["__Host-lich_state="]);
+
+    const cancelled = await callback.fetch(
+      new Request(
+        `${BASE}/api/auth/callback?code=abc&installation_id=1&setup_action=install&error=access_denied`,
+      ),
+    );
+    expect(cancelled.status).toBe(400);
+    expect(cookies(cancelled)).toEqual(["__Host-lich_state="]);
+    expect(github.calls).toEqual([]);
+  });
+
+  test("install redirects to the app's install page", async () => {
+    const github = fakeGitHub();
+    const install = createInstall(github.deps);
+
+    const response = await install.fetch(
+      new Request(`${BASE}/api/auth/install`),
+    );
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(
+      "https://github.com/apps/lich-test/installations/new",
+    );
+
+    const post = await install.fetch(
+      new Request(`${BASE}/api/auth/install`, { method: "POST" }),
+    );
+    expect(post.status).toBe(405);
     expect(github.calls).toEqual([]);
   });
 

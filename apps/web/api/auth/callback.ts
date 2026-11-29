@@ -73,15 +73,18 @@ export function createCallback(deps: Deps): {
         const code = query.get("code");
         const state = query.get("state");
         const expected = readCookie(request, STATE_COOKIE);
-        if (
-          query.has("error") ||
-          code === null ||
-          code === "" ||
-          state === null ||
-          expected === undefined ||
-          expected === "" ||
-          !stateMatches(state, expected)
-        ) {
+        const stateOk =
+          state !== null &&
+          expected !== undefined &&
+          expected !== "" &&
+          stateMatches(state, expected);
+        // An error answer never bounces, so a cancelled authorisation cannot loop.
+        if (!query.has("error") && !stateOk && query.has("setup_action")) {
+          // GitHub sends the user here after installing the app, with no state.
+          // The code is never exchanged; a fresh login brings back a code with our state.
+          return redirect("/api/auth/login", [clearState]);
+        }
+        if (query.has("error") || !stateOk || code === null || code === "") {
           return errorResponse(400, BAD_REQUEST, { "Set-Cookie": clearState });
         }
 
