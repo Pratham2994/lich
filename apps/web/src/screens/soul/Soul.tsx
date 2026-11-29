@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStage } from "../../film/room/useStage";
-import { scanFor, soulFor } from "../../lib/api";
+import { sampleScanFor, soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, RepoView, SoulCall, SoulView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -45,7 +45,7 @@ export function Soul({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = scanFor(owner, name);
+  const scan = sampleScanFor(owner, name);
   const soul = soulFor(pkg);
   const dead = scan?.dead.find((d) => d.id === pkg);
   // The router sends a repo the Sample_Data does not hold to the unknown route.

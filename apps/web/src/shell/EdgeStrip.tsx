@@ -1,4 +1,4 @@
-import { afterlifeTotals, deadPackages, findRepo, listRepos, today } from "../lib/api";
+import { afterlifeTotals, deadPackages, sampleRepo, sampleRepos, today } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import { repoPath, useRoute, type Route } from "../router";
 import { useApp, type Session } from "./app-state";
@@ -18,7 +18,7 @@ export function items(route: Route, session: Session): EdgeItem[] {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const repo = route.params.owner !== undefined ? findRepo(owner, name) : null;
+  const repo = route.params.owner !== undefined ? sampleRepo(owner, name) : null;
   const date = today();
 
   const radiology: EdgeItem = { label: "Lich radiology", href: session.signedIn ? "/repos" : "/" };
@@ -62,7 +62,7 @@ export function items(route: Route, session: Session): EdgeItem[] {
       return [
         radiology,
         { label: "Film cabinet", current: true },
-        { label: `${listRepos().length} patients` },
+        { label: `${sampleRepos().length} patients` },
         { label: date },
       ];
     case "scanning": {

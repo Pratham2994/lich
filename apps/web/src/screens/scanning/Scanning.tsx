@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
 import { useFilm } from "../../film/useFilm";
-import { scanFor } from "../../lib/api";
+import { sampleScanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -23,7 +23,7 @@ import "./scanning.css";
 // film is ready it is carried to the lightbox, the Result_Screen.
 
 export function Scanning({ route }: ScreenProps) {
-  const scan = scanFor(route.params.owner ?? "", route.params.name ?? "");
+  const scan = sampleScanFor(route.params.owner ?? "", route.params.name ?? "");
   // The router sends a repo the Sample_Data does not hold to the unknown route.
   if (scan === null) return null;
   const failure = failureOf(route.state, scan.repo.failed);

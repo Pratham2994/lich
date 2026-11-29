@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { packageSheet, scanFor } from "../../lib/api";
+import { packageSheet, sampleScanFor } from "../../lib/api";
 import type { DeadView, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import type { Route } from "../../router";
 import { NARROW } from "../../shell/hooks";
@@ -12,7 +12,7 @@ export type Patient = { scan: ScanView; f: DeadView; body: PackageSheet };
 
 /** The repo, the dead package in its scan and the package sheet, or null if any is missing. */
 export function findPatient(route: Route): Patient | null {
-  const scan = scanFor(route.params.owner ?? "", route.params.name ?? "");
+  const scan = sampleScanFor(route.params.owner ?? "", route.params.name ?? "");
   const f = scan?.dead.find((d) => d.id === route.params.pkg) ?? null;
   const body = f ? packageSheet(f.id) : null;
   if (!scan || !f || !body) return null;

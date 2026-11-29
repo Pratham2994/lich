@@ -15,14 +15,14 @@ Each task ends with `npm run typecheck`, `npm run lint` and `npm run build` from
   - Check that the Vite dev server proxies `/api` in `apps/web/vite.config.ts`, and add it only if it is missing.
   - _Requirements: 1.1, 1.2, 6.1, 6.6, 7.1, 7.2, 7.3, 7.4_
 
-- [ ] 2. Wire user, repos and scan in the Data_Module
-  - [~] 2.1 Wire the user, sign-out, repos and `findRepo`
+- [x] 2. Wire user, repos and scan in the Data_Module
+  - [x] 2.1 Wire the user, sign-out, repos and `findRepo`
     - Make `currentUser`, `listRepos` and `findRepo` async. A 401 from `me` resolves to `null`. A real user gets only real repos.
     - Add `signOutRemote()`: `POST /api/auth/logout` for a real user, then `evictSession()`. A sample user sends nothing.
     - Fill the RepoView fields as in the design.
     - _Requirements: 2.1, 2.2, 2.4, 2.6, 3.1_
 
-  - [~] 2.2 Wire `scanFor` and the DeadView mapping
+  - [x] 2.2 Wire `scanFor` and the DeadView mapping
     - Answer `acme/linkboard` from the sample with no network, with `sample: true`.
     - For any other repo, post to `/api/scan` for a signed-in user, else to `/api/scan-public` with `{ url }`. A 422 for a missing lockfile marks the repo `no-lockfile`.
     - Map each dead entry as in the design. Fields the scan does not give are `null`; never read sample tables for a real scan.

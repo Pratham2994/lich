@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { currentUser } from "../lib/api";
+import { sampleUser } from "../lib/api";
 import { ROUTES, useRoute, type Floor, type Room, type Route } from "../router";
 import { ms } from "../motion/tokens";
 import { AccountMenu, ACCOUNT_MENU_ID } from "./AccountMenu";
@@ -160,7 +160,7 @@ function AccountButton({ route }: { route: Route }) {
         onClick={() => setOpenOn(open ? null : route)}
       >
         <span className="la-face la-avatar" aria-hidden="true">
-          {currentUser().initials}
+          {sampleUser().initials}
         </span>
         <span className="lb-label">Account</span>
       </button>

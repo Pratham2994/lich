@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { currentUser, listRepos, today } from "../../lib/api";
+import { sampleRepos, sampleUser, today } from "../../lib/api";
 import { ms } from "../../motion/tokens";
 import { navigate, withState, type Route } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
@@ -86,7 +86,7 @@ function Forms({ route, heading, mode, setMode }: FormsProps) {
   const root = useRef<HTMLElement>(null);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<number | null>(null);
-  const user = currentUser();
+  const user = sampleUser();
 
   useLayoutEffect(() => {
     if (reduced || !root.current) return;
@@ -210,7 +210,7 @@ function Forms({ route, heading, mode, setMode }: FormsProps) {
 function Filed({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
   const reduced = useReducedMotion();
   const root = useRef<HTMLElement>(null);
-  const repos = listRepos();
+  const repos = sampleRepos();
 
   useLayoutEffect(() => {
     if (reduced || !root.current) return;

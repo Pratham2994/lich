@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { findRepo } from "./lib/api";
+import { sampleRepo } from "./lib/api";
 
 // Real paths through the History API, with the same paths as X's hash routes.
 // No router library: the app needs one table, one parser and one link
@@ -254,7 +254,7 @@ export function parse(location: { pathname: string; search: string }): Route {
     const params = decodeParams(raw);
     if (params === null) break;
     // A repo the Sample_Data does not hold has no film to show, in any room.
-    if (params.owner !== undefined && params.name !== undefined && findRepo(params.owner, params.name) === null) {
+    if (params.owner !== undefined && params.name !== undefined && sampleRepo(params.owner, params.name) === null) {
       break;
     }
     return routeOf(name, path, params, state, query);

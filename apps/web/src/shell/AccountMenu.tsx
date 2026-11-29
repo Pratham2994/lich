@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { currentUser } from "../lib/api";
+import { sampleUser } from "../lib/api";
 import { navigate } from "../router";
 import { ExtIcon } from "../ui/icons";
 import { useApp } from "./app-state";
@@ -19,7 +19,7 @@ type Props = {
 export function AccountMenu({ button, onClose }: Props) {
   const { signOut, toast } = useApp();
   const menu = useRef<HTMLDivElement | null>(null);
-  const user = currentUser();
+  const user = sampleUser();
 
   useEffect(() => {
     // Opening from the keyboard puts the visitor straight on the first choice.

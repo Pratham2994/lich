@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { packageSheet, proofFor, scanFor } from "../../lib/api";
+import { packageSheet, proofFor, sampleScanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, ProofView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
@@ -27,7 +27,7 @@ export function Proof({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = scanFor(owner, name);
+  const scan = sampleScanFor(owner, name);
   const f = scan?.dead.find((d) => d.id === pkg);
   if (!scan || !f) return null;
   const q = route.state;

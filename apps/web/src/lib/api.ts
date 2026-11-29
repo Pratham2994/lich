@@ -671,22 +671,286 @@ export function today(): string {
   return TODAY;
 }
 
-export function currentUser(): UserView {
+/** True on a build made with VITE_SAMPLE_SITE=1, which has no API behind it. */
+export const isSampleSite = import.meta.env.VITE_SAMPLE_SITE === "1";
+
+// Repos whose scan answered 422 in this page load. The scan wiring fills it.
+const noLockfile = new Set<string>();
+
+/** Records that a scan of the repo found no lockfile. */
+export function markNoLockfile(owner: string, name: string): void {
+  noLockfile.add(`${owner}/${name}`);
+}
+
+/** The signed-in user, or null when signed out. */
+export function currentUser(): Promise<UserView | null> {
+  return cached("user", async () => {
+    if (isSampleSite) return USER;
+    try {
+      const me = await call<{ login: string }>("/api/auth/me");
+      return {
+        login: me.login,
+        name: me.login,
+        initials: me.login.slice(0, 2).toUpperCase(),
+        sample: false,
+      };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) return null;
+      throw error;
+    }
+  });
+}
+
+type ApiRepo = { owner: string; name: string; private: boolean };
+
+function todayText(): string {
+  const d = new Date();
+  return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+}
+
+// A repo is scanned only if a scan was made in this page load. Until then it
+// has no scan date, no dead list and no package count.
+function realRepoView(r: ApiRepo): RepoView {
+  const slug = `${r.owner}/${r.name}`;
+  const scan = peek<ScanView>(scanKey(r.owner, r.name));
+  return {
+    owner: r.owner,
+    name: r.name,
+    slug,
+    visibility: r.private ? "private" : "public",
+    lastScan: scan ? todayText() : null,
+    packages: scan ? scan.total : 0,
+    dead: scan ? scan.dead.map((d) => d.id) : null,
+    failed: noLockfile.has(slug) ? "no-lockfile" : null,
+    sample: false,
+  };
+}
+
+/** The repos the user can scan. A real user sees only real repos. */
+export function listRepos(): Promise<RepoView[]> {
+  return cached("repos", async () => {
+    if (isSampleSite) return REPO_VIEWS;
+    const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
+    return answer.repos.map(realRepoView);
+  });
+}
+
+/** One repo from the list, or null when it is not there or the visitor is signed out. */
+export async function findRepo(owner: string, name: string): Promise<RepoView | null> {
+  try {
+    const repos = await listRepos();
+    return repos.find((r) => r.owner === owner && r.name === name) ?? null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+/** Ends the session. A sample user sends nothing. */
+export async function signOutRemote(): Promise<void> {
+  if (!isSampleSite) await call<void>("/api/auth/logout", { method: "POST" });
+  evictSession();
+  noLockfile.clear();
+}
+
+// The sample lookups the shell and screens use until they read the async
+// functions above. They answer for the Sample_Patient list only.
+export function sampleUser(): UserView {
   return USER;
 }
 
-export function listRepos(): RepoView[] {
+export function sampleRepos(): RepoView[] {
   return REPO_VIEWS;
 }
 
-export function findRepo(owner: string, name: string): RepoView | null {
+export function sampleRepo(owner: string, name: string): RepoView | null {
   return REPO_VIEWS.find((r) => r.owner === owner && r.name === name) ?? null;
 }
 
 // A repo whose scan failed still gets its steps, so the Scanning_Screen can
 // show which step failed. Only a repo missing from the sample gives null.
-export function scanFor(owner: string, name: string): ScanView | null {
+export function sampleScanFor(owner: string, name: string): ScanView | null {
   return SCAN_VIEWS.get(`${owner}/${name}`) ?? null;
+}
+
+const SAMPLE_PATIENT = "acme/linkboard";
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function monthYear(iso: string): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${MONTH_NAMES[d.getUTCMonth()] ?? ""} ${d.getUTCFullYear()}`;
+}
+
+// The text of one reason, built only from the evidence the scan holds.
+function reasonSentence(reason: DeadReason): string {
+  switch (reason.kind) {
+    case "advisory": {
+      const ids = reason.advisories.map((a) => a.id).join(", ");
+      const unfixed = reason.advisories.some((a) => a.fixed === "none");
+      return `Advisory ${ids}.${unfixed ? " No fixed version." : ""}`;
+    }
+    case "deprecated":
+      return `Deprecated: ${reason.versions[0]?.message ?? "no message given"}`;
+    case "archived":
+      return `Source repo archived${monthYear(reason.archivedAt) ? ` ${monthYear(reason.archivedAt)}` : ""}.`;
+    case "stale": {
+      const when = monthYear(reason.lastRelease);
+      return when ? `No release since ${when}.` : "No recent release.";
+    }
+    case "node-incompatible":
+      return reason.detail;
+    case "replaceable":
+      return `Replacements known: ${reason.replacements.join(", ")}.`;
+  }
+}
+
+// One count per quarter from 2014 Q1, the busiest quarter set to 1. A trace
+// with no activity stays empty.
+function realBeat(heartbeat: Heartbeat | undefined): number[] {
+  if (!heartbeat) return [];
+  const quarters = new Array<number>(52).fill(0);
+  for (const p of heartbeat.points) {
+    const q = quarterOf(p.date);
+    quarters[q] = Math.max(quarters[q] ?? 0, p.count);
+  }
+  const top = Math.max(...quarters);
+  return top === 0 ? [] : quarters.map((c) => c / top);
+}
+
+function realDeadView(entry: DeadEntry, index: number): DeadView {
+  const advised = FIX_VIEW[entry.recommended.fix];
+  const line = (kind: FixKindView) => ({
+    label: FIX_LABELS[kind],
+    detail: kind === advised ? entry.recommended.reason : null,
+  });
+  const stale = entry.reasons.find((r) => r.kind === "stale");
+  return {
+    id: entry.name,
+    letter: String.fromCharCode(65 + (index % 26)),
+    version: entry.versions[0] ?? "",
+    pulse: entry.pulse,
+    reasons: reasonWords(entry.reasons),
+    reasonText: entry.reasons.map(reasonSentence).join(" "),
+    note: null,
+    forecast: entry.forecast
+      ? `Forecast puts the chance of no further fix at ${Math.round(entry.forecast.probability * 100)}%.`
+      : null,
+    lastRelease: stale?.kind === "stale" ? monthYear(stale.lastRelease) : null,
+    callSites: null,
+    direct: entry.direct,
+    parent: entry.direct ? null : (entry.path?.[entry.path.length - 2] ?? null),
+    advised,
+    fixes: { remove: line("remove"), replace: line("replace"), revive: line("revive") },
+    revival: null,
+    beat: realBeat(entry.heartbeat),
+    sample: false,
+  };
+}
+
+// The five steps with the exact numbers of this scan. A source that did not
+// answer says so instead of showing a count.
+function realSteps(scan: ScanResult): ScanStep[] {
+  const answered = (source: ScanResult["sources"][number]["source"]) =>
+    scan.sources.find((s) => s.source === source)?.answered === true;
+  const withReason = (kind: DeadReason["kind"]) =>
+    scan.dead.filter((d) => d.reasons.some((r) => r.kind === kind)).length;
+  const silent = "Did not answer.";
+  const archived = withReason("archived");
+  return [
+    {
+      id: "lock",
+      label: "Lockfile read",
+      detail: `${scan.lockfile.type}, ${formatNumber(scan.totalPackages)} packages`,
+    },
+    {
+      id: "osv",
+      label: "OSV",
+      detail: answered("advisories")
+        ? `${plural(withReason("advisory"), "advisory", "advisories")}.`
+        : silent,
+    },
+    {
+      id: "npm",
+      label: "npm registry",
+      detail: answered("npm") ? `${formatNumber(withReason("deprecated"))} deprecated.` : silent,
+    },
+    {
+      id: "gh",
+      label: "GitHub",
+      detail: answered("repo-host") ? `${archived ? formatNumber(archived) : "None"} archived.` : silent,
+    },
+    {
+      id: "e18e",
+      label: "e18e lists",
+      detail: answered("replacements")
+        ? `${plural(withReason("replaceable"), "replacement", "replacements")} known.`
+        : silent,
+    },
+  ];
+}
+
+function realScanView(owner: string, name: string, scan: ScanResult): ScanView {
+  const listed = peek<RepoView[]>("repos")?.find((r) => r.owner === owner && r.name === name);
+  const dead = scan.dead.map(realDeadView);
+  const repo: RepoView = {
+    owner,
+    name,
+    slug: `${owner}/${name}`,
+    visibility: listed?.visibility ?? "public",
+    lastScan: todayText(),
+    packages: scan.totalPackages,
+    dead: dead.map((d) => d.id),
+    failed: null,
+    sample: false,
+  };
+  return { repo, total: scan.totalPackages, dead, steps: realSteps(scan), sample: false };
+}
+
+/**
+ * The scan of one repo. The Sample_Patient, and every repo on a Sample_Site,
+ * is answered from memory. Any other repo is scanned through the API: for a
+ * signed-in user by owner and name, otherwise by public URL. A 422 marks the
+ * repo as having no lockfile. A finished scan drops the repos cache, so the
+ * list shows the new numbers.
+ */
+export function scanFor(owner: string, name: string): Promise<ScanView | null> {
+  const slug = `${owner}/${name}`;
+  if (isSampleSite || slug === SAMPLE_PATIENT) {
+    return Promise.resolve(SCAN_VIEWS.get(slug) ?? null);
+  }
+  return cached(scanKey(owner, name), async () => {
+    const user = await currentUser();
+    try {
+      const result =
+        user && !user.sample
+          ? await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }))
+          : await call<ScanResult>(
+              "/api/scan-public",
+              jsonPost({ url: `https://github.com/${owner}/${name}` }),
+            );
+      const view = realScanView(owner, name, result);
+      evict("repos");
+      return view;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        markNoLockfile(owner, name);
+        evict("repos");
+      }
+      throw error;
+    }
+  });
+}
+
+function jsonPost(body: unknown): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
 }
 
 // The three dead packages of acme/linkboard, for the Landing.

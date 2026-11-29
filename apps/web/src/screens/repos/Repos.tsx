@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { listRepos } from "../../lib/api";
+import { sampleRepos } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RepoView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -128,7 +128,7 @@ export function Repos({ route }: { route: Route }) {
 
   const loading = st === "loading" || (firstLoad && !reduced);
   const empty = st === "empty";
-  const all = listRepos();
+  const all = sampleRepos();
   const repos = empty ? [] : all;
   const q = query.trim().toLowerCase();
   const shown = repos.filter((r) => r.slug.includes(q));

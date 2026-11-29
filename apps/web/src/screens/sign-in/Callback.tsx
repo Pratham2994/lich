@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
-import { currentUser, today } from "../../lib/api";
+import { sampleUser, today } from "../../lib/api";
 import { ms } from "../../motion/tokens";
 import { navigate } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
@@ -21,7 +21,7 @@ export function Callback({ route }: ScreenProps) {
   const root = useRef<HTMLElement>(null);
   const heading = useScreenHeading();
   useGuide("Printing your wristband.", "loading");
-  const user = currentUser();
+  const user = sampleUser();
   const next = session.installed ? "/repos" : "/install";
 
   // Read once, on arrival: where the visitor goes is settled by the Session

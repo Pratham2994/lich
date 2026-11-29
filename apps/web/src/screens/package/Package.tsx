@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { deadPackages, packageSheet, scanFor } from "../../lib/api";
+import { deadPackages, packageSheet, sampleScanFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath } from "../../router";
@@ -43,7 +43,7 @@ export function Package({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = scanFor(owner, name);
+  const scan = sampleScanFor(owner, name);
   if (scan === null) return null;
   const dead = scan.dead.find((d) => d.id === pkg) ?? null;
   const body = dead ? packageSheet(pkg) : null;

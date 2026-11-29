@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
-import { deadPackages, scanFor } from "../../lib/api";
+import { deadPackages, sampleScanFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
@@ -35,7 +35,7 @@ const BLANK_ENTRIES = 3;
 export function Result({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
-  const scan = scanFor(owner, name);
+  const scan = sampleScanFor(owner, name);
   const failed = scan !== null && scan.repo.failed !== null;
 
   // A repo whose last scan failed has no film to show, so its Scanning_Screen
