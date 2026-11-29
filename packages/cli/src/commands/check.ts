@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { check, CheckError, type CheckResult } from "@lich/checker";
+import { check, CheckError, extensionsFor, type CheckResult } from "@lich/checker";
 import { validateSoul, type SoulDocument } from "@lich/core";
+import { nextNodePath, readAttacks, readPins } from "../check-inputs.js";
 import { CliError } from "../errors.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { readLockfile } from "../lockfile.js";
@@ -81,6 +82,9 @@ const command: CommandModule = {
     { flags: "--soul <files...>", description: "Soul files to replay (default: the recorded soul)" },
     { flags: "--ai-credits <n>", description: "AI credits the revival used (default 0)" },
     { flags: "--tarball-cache <dir>", description: "Folder of cached npm tarballs" },
+    { flags: "--pins <file>", description: "JSON list of { name, version, integrity } to use instead of the lockfile" },
+    { flags: "--attack <file>", description: "JSON object of advisory ids to attack inputs" },
+    { flags: "--next-node <path>", description: "Node binary of the next major version, to replay on it" },
   ],
   async run(ctx: CommandContext): Promise<ExitCode> {
     const { globals, options } = ctx;
@@ -107,7 +111,16 @@ const command: CommandModule = {
     const cacheOpt = options["tarballCache"];
     const tarballCache = typeof cacheOpt === "string" ? path.resolve(projectDir, cacheOpt) : undefined;
 
-    const locked = readLockfile(projectDir, pkg);
+    const pinsOpt = options["pins"];
+    const attackOpt = options["attack"];
+    const nextNodeOpt = options["nextNode"];
+    const attacks = typeof attackOpt === "string" ? readAttacks(path.resolve(projectDir, attackOpt)) : undefined;
+    const nextNode =
+      typeof nextNodeOpt === "string" ? await nextNodePath(path.resolve(projectDir, nextNodeOpt)) : undefined;
+    const locked =
+      typeof pinsOpt === "string"
+        ? { version: souls[0]?.version ?? "", pins: readPins(path.resolve(projectDir, pinsOpt)) }
+        : readLockfile(projectDir, pkg);
     progress(ctx, `project: ${projectDir}`);
     progress(ctx, `new: ${newDir}`);
     progress(ctx, `souls: ${soulPaths.join(", ")}`);
@@ -126,6 +139,10 @@ const command: CommandModule = {
         },
         newDir,
         aiCredits,
+        extensions: extensionsFor({
+          ...(attacks !== undefined ? { attacks } : {}),
+          ...(nextNode !== undefined ? { nextNode } : {}),
+        }),
       });
     } catch (err) {
       if (err instanceof CheckError) {
@@ -151,8 +168,15 @@ const command: CommandModule = {
     const { recordedMatched, recordedReplayed } = result.report.totals;
     const good = recordedReplayed > 0 && recordedMatched === recordedReplayed;
     const verdict = result.report.verdict;
-    const note = good && verdict === "fail" ? " (safety checks not run yet)" : "";
+    const notRun = result.report.safety.filter((c) => c.status === "not run").map((c) => c.name);
+    const note = notRun.length > 0 ? ` (not run: ${notRun.join(", ")})` : "";
     const lines = [`${recordedMatched} of ${recordedReplayed} calls match. Verdict: ${verdict}${note}`];
+    for (const adv of result.report.advisories) {
+      (adv.attackTimings ?? []).forEach((t, i) => {
+        const len = t.input.t === "string" ? t.input.v.length : 0;
+        lines.push(`${adv.advisoryId} attack input ${i + 1} (${len} chars): old ${t.oldMs} ms, new ${t.newMs} ms`);
+      });
+    }
     if (result.firstDifference !== undefined) {
       lines.push(`First difference: soul ${result.firstDifference.soulChecksum}, call ${result.firstDifference.call}`);
     }

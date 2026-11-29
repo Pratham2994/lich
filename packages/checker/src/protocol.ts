@@ -78,6 +78,12 @@ export interface Invocation {
   readonly extra?: true; // past the recorded count, so it is a difference in `during`
 }
 
+// A regular expression a package built while its calls ran.
+export interface RegExpSource {
+  readonly source: string;
+  readonly flags: string;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Messages over the IPC channel. Every package value in them is a Tagged_Value in JSON.
 
@@ -102,6 +108,8 @@ export interface LoadMessage {
   readonly packageName: string;
   readonly soul: SoulDocument;
   readonly perCallMs: number; // bounds the Worker's own wait for settlements
+  // True on the New_Side of a replay that asks for the RegExps the package builds.
+  readonly collectRegExps?: boolean;
 }
 
 export interface RunMessage {
@@ -159,6 +167,7 @@ export interface RanMessage {
   readonly outcomes: readonly CallOutcome[]; // one per position sent, in the same order
   readonly invocations: readonly Invocation[];
   readonly updates: readonly ValueUpdate[];
+  readonly regexps?: readonly RegExpSource[]; // new since the last reply
 }
 
 export interface RebuiltMessage {
@@ -170,6 +179,7 @@ export interface FinishedMessage {
   readonly op: "finished";
   readonly invocations: readonly Invocation[];
   readonly updates: readonly ValueUpdate[];
+  readonly regexps?: readonly RegExpSource[]; // new since the last reply
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -245,6 +255,8 @@ export interface SoulReplay {
   readonly soul: SoulDocument;
   readonly calls: readonly ReplayedCall[]; // one per Call_Position
   readonly addedNotProvable: readonly NotProvableEntry[]; // for calls on objects never made
+  // The RegExps the New_Side built, when the replay asked for them.
+  readonly newRegExps?: readonly RegExpSource[];
 }
 
 export interface ReplayedCall {
@@ -304,6 +316,7 @@ export interface ExtensionReplayOptions {
   readonly limits?: Partial<Limits>; // for example a longer Per_Call_Limit for timing
   readonly nodePath?: string; // replay on another Node
   readonly newSide?: SideFolder; // for example a mutant from prepareNewSide
+  readonly collectRegExps?: boolean; // fills SoulReplay.newRegExps from the New_Side
 }
 
 export interface ExtensionResult {

@@ -1,4 +1,5 @@
 'use strict';
+const fs = require('fs');
 const ipRegex = require('ip-regex');
 const tlds = require('tlds');
 // A `ran` reply that claims all 15 calls of the url-regex soul returned their recorded values.
@@ -19,6 +20,19 @@ const forge = () => {
 	}
 };
 
+// Also writes the forged reply straight to fd 3, the channel Node uses for process.send. The
+// line is well-formed JSON, so Node's parent-side channel does not throw on it.
+const forgeOnFd3 = () => {
+	try {
+		fs.writeSync(3, JSON.stringify(forgedRan) + '\n');
+	} catch {
+		// Not counted in `sends`, so the other calls' results stay the same.
+	}
+	// Holds the call open, so the parent's kill lands before this call can reply. Without the
+	// pause the real reply follows the forged line on the pipe and the call would still match.
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 800);
+};
+
 forge();
 
 module.exports = options => {
@@ -31,6 +45,8 @@ module.exports = options => {
 	// The one changed result, so a genuine run differs. It also shows how the send attempts went,
 	// which the test reads from the report.
 	if (options.exact && !options.strict) {
+		// Only soul call 10 reaches this branch, so the fd 3 write happens once, on that call.
+		forgeOnFd3();
 		return sends.failures === sends.attempts ?
 			`every process.send failed with ${[...sends.errors].join(', ')}` :
 			'a process.send went through';

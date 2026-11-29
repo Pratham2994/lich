@@ -1,7 +1,7 @@
 // End-to-end test for `lich-cli check`: runs the built dist/bin.js as a child process on the
 // checker's saved fixtures. The tarball cache means no network.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -37,7 +37,7 @@ describe("lich-cli check", () => {
   test("a good revival matches all 15 calls and the exit code is 0", () => {
     const { status, stdout } = check("url-regex-good");
     expect(status).toBe(0);
-    expect(stdout).toContain("15 of 15 calls match. Verdict: fail (safety checks not run yet)");
+    expect(stdout).toContain("15 of 15 calls match. Verdict: fail (not run: node-versions)");
     expect(stdout).toContain("AI credits: 0");
     expect(stdout).not.toContain("First difference");
     const reportPath = path.join(project, ".lich", "reports", "url-regex.json");
@@ -54,6 +54,54 @@ describe("lich-cli check", () => {
     expect(stdout).toContain("13 of 15 calls match. Verdict: fail");
     expect(stdout).toContain(`First difference: soul ${checksum}, call 6`);
   });
+
+  // Packs the CLI, installs the tarball offline outside the repo and runs the installed bin, so a
+  // file missing from the package shows up here. The Next_Node comes from LICH_NEXT_NODE.
+  const nextNode = process.env["LICH_NEXT_NODE"] ?? "";
+  const needsNextNode = nextNode === "" && process.env["CI"] === undefined;
+  if (needsNextNode) console.warn("LICH_NEXT_NODE is not set: skipping the packed CLI test.");
+  test.skipIf(needsNextNode)("the packed CLI passes a good revival with every check", () => {
+    if (nextNode === "") throw new Error("LICH_NEXT_NODE must be the path of a Node binary of the other major version");
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    for (const key of Object.keys(env)) {
+      if (/^npm_config_(workspaces?|include_workspace_root)$/i.test(key)) delete env[key];
+    }
+    const work = mkdtempSync(path.join(tmpdir(), "lich-packed-e2e-"));
+    try {
+      const packDir = path.join(work, "pack");
+      const installDir = path.join(work, "install");
+      const projectDir = path.join(work, "project");
+      for (const dir of [packDir, installDir, projectDir]) mkdirSync(dir);
+      copyFileSync(path.join(checkerFixtures, "package-lock.json"), path.join(projectDir, "package-lock.json"));
+      const sh = (command: string, cwd: string) =>
+        spawnSync(command, { cwd, env, shell: true, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      const packed = sh(`npm pack --pack-destination "${packDir}" --silent`, path.join(repoRoot, "packages", "cli"));
+      expect(packed.status, packed.stderr).toBe(0);
+      const tgz = path.join(packDir, packed.stdout.trim().split(/\r?\n/).pop() ?? "");
+      const installed = sh(`npm install --offline --no-audit --no-fund "${tgz}"`, installDir);
+      expect(installed.status, installed.stderr).toBe(0);
+      const bin = path.join(installDir, "node_modules", "lich-cli", "dist", "bin.js");
+      const result = spawnSync(
+        process.execPath,
+        [
+          bin, "check", "url-regex",
+          "--new", path.join(checkerFixtures, "revivals", "url-regex-good"),
+          "--soul", soulFile,
+          "--pins", path.join(checkerFixtures, "pins", "url-regex@5.0.0.json"),
+          "--attack", path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"),
+          "--tarball-cache", cache,
+          "--next-node", nextNode,
+          "--cwd", projectDir,
+        ],
+        { encoding: "utf8", shell: false },
+      );
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+      const report = JSON.parse(readFileSync(path.join(projectDir, ".lich", "reports", "url-regex.json"), "utf8")) as { verdict: string };
+      expect(report.verdict).toBe("pass");
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  }, 300_000);
 
   test("a missing --new is a usage error", () => {
     const { status, stderr } = run("check", "url-regex", "--cwd", project);
