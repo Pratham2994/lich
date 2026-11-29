@@ -17,11 +17,17 @@ import type {
 import {
   DEAD_EXTRAS,
   FIX_LABELS,
+  KIRO_PROMPT,
+  LIVE_STEPS,
+  PACKAGE_SHEETS,
+  PROOF,
   REPLAY_ROWS,
   REPLAY_TOTAL_CALLS,
   REPO_EXTRAS,
   REVIVAL_EXTRAS,
   SKELETON,
+  SOUL,
+  SOUL_CALLS,
   TODAY,
   USER,
 } from "./extras";
@@ -30,6 +36,9 @@ import { formatNumber } from "./format";
 import type {
   DeadView,
   FixKindView,
+  LiveStep,
+  PackageSheet,
+  ProofView,
   ReasonWord,
   RepoView,
   ReplayRow,
@@ -37,6 +46,7 @@ import type {
   ScanStep,
   ScanView,
   SkeletonTree,
+  SoulView,
   UserView,
 } from "./view";
 
@@ -472,4 +482,30 @@ export function afterlifeTotals(): { revivals: number; projects: number } {
 
 export function replaySample(): { rows: ReplayRow[]; totalCalls: number } {
   return REPLAY;
+}
+const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
+
+// What the package screen shows for one package, or null when the sample
+// holds nothing for it.
+export function packageSheet(id: string): PackageSheet | null {
+  return PACKAGE_SHEETS[id] ?? null;
+}
+
+export function liveSteps(): LiveStep[] {
+  return LIVE_STEPS;
+}
+
+// The prompt for the Kiro Power. Only url-regex has one in the sample.
+const KIRO_PROMPT_PACKAGE = "url-regex";
+
+export function kiroPrompt(pkg: string): string | null {
+  return pkg === KIRO_PROMPT_PACKAGE ? KIRO_PROMPT : null;
+}
+
+export function soulFor(pkg: string): SoulView | null {
+  return pkg === SOUL_VIEW.pkg ? SOUL_VIEW : null;
+}
+
+export function proofFor(pkg: string): ProofView | null {
+  return pkg === PROOF.pkg ? PROOF : null;
 }
