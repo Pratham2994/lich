@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
+import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import { scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
@@ -190,7 +191,10 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   // The exposure. It waits for the film, so the bones and the counter start together.
   useLayoutEffect(() => {
     if (instant) {
-      if (view) showFinished(view);
+      if (view) {
+        placeDead(scan.dead);
+        showFinished(view);
+      }
       setStepsDone(steps.length);
       setFound(deadIds);
       setCount(repo.packages);
@@ -204,6 +208,8 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
       if (view) showFinished(view);
       return;
     }
+    // The findings go on their bones first, so each is circled as the exposure reaches it.
+    if (view) placeDead(scan.dead);
     const skeleton: Skeleton | null = view ? (engineModule()?.Engine.get()?.skeleton ?? null) : null;
     const tl = playScan(
       { view, skeleton, dead: deadIds, packages: repo.packages, steps: steps.length },
