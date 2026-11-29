@@ -1,6 +1,36 @@
 /* The package screen: the drawer wall, the toe tag, the coroner's clipboard
    and the fix sheets, plus the parts the revive and proof screens reuse (the
    copy box and the diff). Every value is a design token. */
+/* Shared small parts: the plain text button and the "revival exists" badge. */
+.link-btn {
+  background: none;
+  border: 0;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  color: var(--bone-2);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+.link-btn:hover {
+  color: var(--bone);
+}
+.badge-after {
+  padding: var(--space-5) var(--space-8) var(--space-4);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  border-radius: var(--radius-3);
+  white-space: nowrap;
+}
+.badge-after.yes {
+  background: var(--ink);
+  color: var(--paper);
+}
+.badge-after.no {
+  border: var(--space-1-5) dashed var(--ink-a50);
+  color: var(--ink-2);
+}
 /* The morgue: the 3D drawer wall, the toe tag, the coroner's clipboard and
    the fix popups. The room's own light is the green-grey tube. */
 .morgue {

@@ -1,0 +1,555 @@
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ms } from "../../motion/tokens";
+import { formatNumber } from "../../lib/format";
+import type { CallSite, DeadView, DiffFile, FixKindView, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
+import { navigate } from "../../router";
+import { useApp } from "../../shell/app-state";
+import { Dialog } from "../../shell/Dialog";
+import { PHONE, useMedia } from "../../shell/hooks";
+import { PencilCircle } from "../../ui/Pencil";
+import "./package.css";
+
+export const KIND_LABEL: Record<FixKindView, string> = { remove: "Remove", replace: "Replace", revive: "Revive" };
+
+const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
+const SITES_SHOWN = 4;
+const TAG_SITES_SHOWN = 2;
+
+// ---------- small actions ----------
+
+export function useCopy(): (text: string) => void {
+  const { toast } = useApp();
+  return (text: string) => {
+    const ok = () => toast({ text: "Copied." });
+    const fail = () => toast({ text: "That did not work. Nothing changed. Try again." });
+    try {
+      navigator.clipboard.writeText(text).then(ok, fail);
+    } catch {
+      // No clipboard in this context (an insecure page, say).
+      fail();
+    }
+  };
+}
+
+// GitHub links for the synthetic repo go nowhere real, so they say so.
+export function useSampleLink(): (what: string) => number {
+  const { toast } = useApp();
+  return (what: string) => toast({ text: `Sample repo. ${what} is not on GitHub.` });
+}
+
+export function download(name: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/x-diff" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), ms("--dur-package-download-release"));
+}
+
+// The patch a read-only visitor downloads: the full diff when there is one.
+function patchText(p: PlanSheet): string {
+  const out: string[] = [];
+  for (const f of p.fullDiff ?? p.change) {
+    out.push(`diff --git a/${f.path} b/${f.path}`, `--- a/${f.path}`, `+++ b/${f.path}`, "@@ @@");
+    for (const [k, t] of f.lines) out.push(k + t);
+  }
+  return out.join("\n") + "\n";
+}
+
+// ---------- the clipboard ----------
+
+export function Board({ children, className = "", label }: { children: ReactNode; className?: string; label: string }) {
+  return (
+    <section className={`co ${className}`} aria-label={label}>
+      <div className="co-hook" aria-hidden="true" />
+      <div className="co-clip" aria-hidden="true">
+        <i className="co-clip-plate" />
+        <i className="co-clip-wire" />
+        <i className="co-rivet" />
+        <i className="co-rivet r2" />
+      </div>
+      <div className="co-paper on-paper">{children}</div>
+    </section>
+  );
+}
+
+export function CopyBox({ text, label }: { text: string; label: string }) {
+  const copy = useCopy();
+  return (
+    <div className="copybox">
+      <pre tabIndex={0} aria-label={label}>
+        {text}
+      </pre>
+      <button type="button" className="copybox-btn" onClick={() => copy(text)} aria-label={`Copy: ${label}`}>
+        Copy
+      </button>
+    </div>
+  );
+}
+
+// ---------- the toe tag ----------
+
+export function ToeTag({
+  f,
+  body,
+  released,
+  tagRef,
+}: {
+  f: DeadView;
+  body: PackageSheet;
+  released: number | null;
+  tagRef: RefObject<HTMLDivElement | null>;
+}) {
+  const [all, setAll] = useState(false);
+  const sites = all ? body.sites : body.sites.slice(0, TAG_SITES_SHOWN);
+  const more = body.sites.length - sites.length;
+  return (
+    <div className="tag-wrap" ref={tagRef}>
+      <figure className="tag" aria-labelledby="tag-name">
+        <span className="tag-hole" aria-hidden="true" />
+        <p className="tag-head">
+          <span>Lich morgue</span>
+          <span>Drawer {String(body.drawer).padStart(2, "0")}</span>
+        </p>
+        <div className="tag-top">
+          <h2 className="tag-name" id="tag-name">
+            {f.id} <span className="tag-ver">{f.version}</span>
+          </h2>
+          <p className="tag-pulse" aria-label={`Pulse ${f.pulse} out of 100`}>
+            <span aria-hidden="true">Pulse</span>
+            <b aria-hidden="true">{f.pulse}</b>
+          </p>
+        </div>
+        <dl className="tag-rows">
+          <div>
+            <dt>Cause of death</dt>
+            <dd className="tag-cause">{body.cause}</dd>
+          </div>
+          <div>
+            <dt>Time of death</dt>
+            <dd>Last release {body.died}</dd>
+          </div>
+          <div>
+            <dt>Found</dt>
+            <dd>{body.found}</dd>
+          </div>
+          <div>
+            <dt>
+              Called from {body.sites.length} {body.sites.length === 1 ? "place" : "places"}
+            </dt>
+            <dd>
+              <ul className="tag-sites">
+                {sites.map((s) => {
+                  const parts = s.file.split("/");
+                  return (
+                    <li key={s.file + s.line}>
+                      {/* breaks only after a slash, never inside a name or at the colon */}
+                      <code>
+                        {parts.map((part, j) =>
+                          j < parts.length - 1 ? (
+                            <Fragment key={j}>
+                              <span>{part}/</span>
+                              <wbr />
+                            </Fragment>
+                          ) : (
+                            <span key={j}>
+                              {part}:{s.line}
+                            </span>
+                          ),
+                        )}
+                      </code>
+                    </li>
+                  );
+                })}
+              </ul>
+              {body.sites.length > TAG_SITES_SHOWN && (
+                <button type="button" className="tag-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+                  {all ? "Show fewer" : `Show ${more} more`}
+                </button>
+              )}
+            </dd>
+          </div>
+        </dl>
+        {released !== null && (
+          <p className="tag-released" role="note">
+            Released
+            <span>to pull request #{released}</span>
+          </p>
+        )}
+      </figure>
+    </div>
+  );
+}
+
+// ---------- fix rows on the clipboard ----------
+
+export function FixRows({
+  f,
+  onPick,
+  opened,
+  openedPr,
+  onOpenedPr,
+  picked = null,
+  reviveHref,
+}: {
+  f: DeadView;
+  onPick: (k: FixKindView) => void;
+  opened: FixKindView | null;
+  openedPr?: number;
+  onOpenedPr?: () => void;
+  /** The fix picked on the result screen: its button is circled and primary. */
+  picked?: FixKindView | null;
+  /** Where Revive leads. With it, the Revive row is a link, not a button. */
+  reviveHref?: string;
+}) {
+  // The buttons are wider on a phone, so the ring is too.
+  const wide = useMedia(PHONE);
+  const choose = (k: FixKindView) => {
+    if (k === "revive" && reviveHref !== undefined) navigate(reviveHref);
+    else onPick(k);
+  };
+  return (
+    <ol className="fx-list">
+      {KINDS.map((k, i) => {
+        const adv = k === f.advised;
+        const primary = picked ? k === picked : adv;
+        const cls = `btn btn-small ${primary ? "btn-primary" : "btn-ghost"}`;
+        return (
+          // The tick box and the name pick the fix too, so nothing on the row
+          // looks clickable without being it (the button stays the keyboard way).
+          <li
+            key={k}
+            className={`fx ${adv ? "is-advised" : ""} ${opened === k ? "" : "is-pickable"} ${picked === k ? "is-picked" : ""}`}
+            onClick={(e) => {
+              const inner = e.target instanceof Element ? e.target.closest("button, a") : null;
+              if (opened !== k && !inner) choose(k);
+            }}
+          >
+            <span className="fx-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="2" y="2" width="20" height="20" rx="1.5" />
+              </svg>
+              {adv && (
+                <svg className="fx-tick" viewBox="0 0 40 34">
+                  <path d="M4 18 C 8 21, 11 25, 14 30 C 20 18, 28 9, 38 2" pathLength={1} />
+                </svg>
+              )}
+            </span>
+            <div className="fx-text">
+              <h3 className="fx-name">
+                {KIND_LABEL[k]}
+                {adv && (
+                  <span className="fx-rec">
+                    recommended
+                    <PencilCircle rx={52} ry={15} seed={13 + i} stroke={2.4} />
+                  </span>
+                )}
+              </h3>
+              <p className="fx-line">{f.fixes[k].detail}</p>
+              {opened === k && <p className="fx-opened">Pull request open</p>}
+            </div>
+            {opened === k ? (
+              <button
+                type="button"
+                className="btn btn-small btn-ghost"
+                onClick={onOpenedPr}
+                aria-label={`Open pull request #${openedPr ?? 0} on GitHub`}
+              >
+                PR #{openedPr}
+              </button>
+            ) : (
+              <span className="fx-act">
+                {k === "revive" && reviveHref !== undefined ? (
+                  <a className={cls} href={reviveHref} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
+                    {KIND_LABEL[k]}
+                  </a>
+                ) : (
+                  <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${KIND_LABEL[k]} ${f.id}`}>
+                    {KIND_LABEL[k]}
+                  </button>
+                )}
+                {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// ---------- the fix popups ----------
+
+export function Diff({ files }: { files: DiffFile[] }) {
+  return (
+    <div className="diff">
+      {files.map((file) => (
+        <div className="diff-file" key={file.path}>
+          <p className="diff-path">
+            <code>{file.path}</code>
+            {file.note && <span>{file.note}</span>}
+          </p>
+          <pre tabIndex={0} aria-label={`Changes to ${file.path}`}>
+            {file.lines.map(([k, t], i) => (
+              <span key={i} className={`dl dl-${k === "-" ? "del" : k === "+" ? "add" : "ctx"}`}>
+                <i aria-hidden="true">{k}</i>
+                <span className="sr-only">{k === "-" ? "removed: " : k === "+" ? "added: " : ""}</span>
+                {t || " "}
+                {"\n"}
+              </span>
+            ))}
+          </pre>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Sites({ label, list }: { label: string; list: CallSite[] }) {
+  const [all, setAll] = useState(list.length <= SITES_SHOWN);
+  const shown = all ? list : list.slice(0, SITES_SHOWN);
+  return (
+    <section className="ord-sec">
+      <h3 className="ord-h">{label}</h3>
+      <ul className="ord-sites">
+        {shown.map((s) => (
+          <li key={s.file + s.line}>
+            <code className="os-where">
+              {s.file}:{s.line}
+            </code>
+            <code className="os-code">{s.code}</code>
+          </li>
+        ))}
+      </ul>
+      {list.length > SITES_SHOWN && (
+        <button type="button" className="link-btn ord-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+          {all ? "Show fewer" : `Show all ${list.length}`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function FixDialog({
+  f,
+  body,
+  kind,
+  sheet,
+  repo,
+  readOnly,
+  onClose,
+  onSwitch,
+  onOpenPr,
+  onChoose,
+}: {
+  f: DeadView;
+  body: PackageSheet;
+  kind: FixKindView | null;
+  sheet: FixSheet | null;
+  repo: string;
+  readOnly: boolean;
+  onClose: () => void;
+  onSwitch: (k: FixKindView) => void;
+  onOpenPr: (k: FixKindView, p: PlanSheet) => void;
+  onChoose: (path: "laptop" | "ci") => void;
+}) {
+  const { toast } = useApp();
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [branch, setBranch] = useState(false);
+  const prev = useRef(kind);
+
+  // When one popup hands over to another, focus moves to the new title.
+  useEffect(() => {
+    if (kind && prev.current && prev.current !== kind) titleRef.current?.focus();
+    prev.current = kind;
+    setBranch(false);
+  }, [kind]);
+
+  const drawer = `Drawer ${String(body.drawer).padStart(2, "0")}`;
+  let title: ReactNode = "";
+  let ref = "";
+  let content: ReactNode = null;
+  let actions: ReactNode = null;
+
+  if (kind && sheet?.kind === "plan") {
+    const p = sheet;
+    title = p.title;
+    ref = `Coroner's order · ${drawer} · ${readOnly ? (kind === "revive" ? "branch" : "patch") : `pull request #${p.pr.number}`}`;
+    content = (
+      <>
+        <p className="ord-line">{p.line}</p>
+        {p.sites && <Sites label={p.sites.label} list={p.sites.list} />}
+        {p.change.length > 0 && (
+          <section className="ord-sec">
+            <h3 className="ord-h">The change</h3>
+            <Diff files={p.change} />
+          </section>
+        )}
+        {p.contains && (
+          <section className="ord-sec">
+            <h3 className="ord-h">What the pull request contains</h3>
+            <ol className="ord-contains">
+              {p.contains.map((c) => (
+                <li key={c.label}>
+                  <code className="oc-file">{c.label}</code>
+                  <p>{c.detail}</p>
+                  {c.code && <pre className="oc-code">{c.code}</pre>}
+                </li>
+              ))}
+            </ol>
+            {p.fullDiff && (
+              <details className="ord-full">
+                <summary>Show the full diff</summary>
+                <Diff files={p.fullDiff} />
+              </details>
+            )}
+          </section>
+        )}
+        {p.differs && (
+          <section className="ord-sec">
+            <h3 className="ord-h">{p.differs.title}</h3>
+            <ul className="ord-differs">
+              {p.differs.items.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {p.same && <p className="ord-same">{p.same}</p>}
+        {readOnly && (
+          <p className="ord-ro">
+            Lich has read-only access to {repo}, so it cannot open the pull request.{" "}
+            {kind === "revive" ? "Make the branch on your machine instead." : "Download the patch and apply it with git apply."}
+          </p>
+        )}
+        {branch && (
+          <section className="ord-sec">
+            <h3 className="ord-h">Make the branch</h3>
+            <p className="ord-step">In the repo folder, run this. It writes the same commit to a new branch, {p.pr.branch}.</p>
+            <CopyBox text={`npx lich-cli revive ${f.id} --branch ${p.pr.branch}`} label="Command that makes the branch" />
+          </section>
+        )}
+        <p className="ord-foot">
+          Nothing in your repo changes until you press the button.
+          {!readOnly && ` The pull request comes from the branch ${p.pr.branch}.`}
+        </p>
+      </>
+    );
+    actions = readOnly ? (
+      kind === "revive" ? (
+        <>
+          <button type="button" className="btn btn-primary" onClick={() => setBranch(true)} disabled={branch}>
+            Get the branch
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              download(p.patchName, patchText(p));
+              toast({ text: `Saved ${p.patchName}.` });
+            }}
+          >
+            Download the patch
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+        </>
+      )
+    ) : (
+      <>
+        <button type="button" className="btn btn-primary" onClick={() => onOpenPr(kind, p)}>
+          Open the pull request
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          Cancel
+        </button>
+      </>
+    );
+  } else if (kind && sheet?.kind === "redirect") {
+    const r = sheet;
+    title = r.title;
+    ref = `Coroner's order · ${drawer} · not recommended`;
+    content = (
+      <>
+        <p className="ord-line ord-warn">{r.line}</p>
+        <ul className="ord-why">
+          {r.why.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
+      </>
+    );
+    actions = (
+      <>
+        <button type="button" className="btn btn-primary" onClick={() => onSwitch(r.instead)}>
+          {r.insteadLabel}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          Close
+        </button>
+      </>
+    );
+  } else if (kind && sheet?.kind === "choose") {
+    title = `Revive ${f.id}`;
+    ref = `Coroner's order · ${drawer} · no revival yet`;
+    content = (
+      <>
+        <p className="ord-line">
+          Nobody has revived {f.id} yet, so there is no fixed copy in the afterlife. Kiro writes one: it records the calls your tests make,
+          writes the smallest fix and proves it. Pick where Kiro runs.
+        </p>
+        {f.advised !== "revive" && <p className="ord-warn-note">{f.fixes.revive.detail}</p>}
+        <ul className="ord-choices">
+          <li>
+            <h3>Kiro on your laptop</h3>
+            <p>Free Kiro plan. Install Kiro and the Lich Power, then type one prompt in your project.</p>
+            <button type="button" className="btn btn-primary btn-small" onClick={() => onChoose("laptop")}>
+              Use Kiro on my laptop
+            </button>
+          </li>
+          <li>
+            <h3>Kiro in your CI</h3>
+            <p>Paid Kiro plan. Add one repo secret; a pull request adds lich-revive.yml and CI does the rest.</p>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => onChoose("ci")}>
+              Use Kiro in my CI
+            </button>
+          </li>
+        </ul>
+        <p className="ord-foot">Lich never spends its own credits on your fix.</p>
+      </>
+    );
+  }
+
+  return (
+    <Dialog
+      open={!!kind && !!sheet}
+      onClose={onClose}
+      labelId="fix-title"
+      variant="order"
+      formRef={ref}
+      title={
+        <span ref={titleRef} tabIndex={-1}>
+          {title}
+        </span>
+      }
+      actions={actions}
+    >
+      {content}
+    </Dialog>
+  );
+}
+
+export function revivalLine(f: DeadView, revival: DeadView["revival"]): string {
+  if (revival) return `${revival.name} ${revival.version}, protecting ${formatNumber(revival.projects)} projects`;
+  return `Nobody has revived ${f.id} yet.`;
+}
