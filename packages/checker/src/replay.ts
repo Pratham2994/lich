@@ -43,6 +43,7 @@ export interface ReplayOptions {
   readonly limits?: Partial<Limits>;
   readonly nodePath?: string; // both sides run on this Node
   readonly newSide?: SideFolder; // in place of the installed New_Side, such as a mutant
+  readonly collectRegExps?: boolean; // the New_Side reports the RegExps its package builds
 }
 
 // The Soul_Call the two outcomes belong to. Its soul gives the Value_Table and the Behaviour_Ids.
@@ -72,7 +73,9 @@ export async function replaySoul(
     ...(options.nodePath === undefined ? {} : { nodePath: options.nodePath }),
   };
   const oldOptions: SideOptions = { ...shared, side: "old", folder: sides.old };
-  const newOptions: SideOptions = { ...shared, side: "new", folder: options.newSide ?? sides.new };
+  const newOptions: SideOptions = { ...shared, side: "new", folder: options.newSide ?? sides.new,
+    ...(options.collectRegExps === true ? { collectRegExps: true } : {}),
+  };
   // Both sides settle before anything is thrown, so a failure on one side never leaves the other
   // starting processes after the caller has begun to stop them.
   const [oldSettled, newSettled] = await Promise.allSettled([
@@ -127,7 +130,13 @@ export async function replaySoul(
       ...(through === undefined ? {} : { failedThrough: through }),
     };
   });
-  return { soul, calls, addedNotProvable: plan.added };
+  const newRegExps = newRun.kind === "ran" ? newRun.regexps : undefined;
+  return {
+    soul,
+    calls,
+    addedNotProvable: plan.added,
+    ...(options.collectRegExps === true && newRegExps !== undefined ? { newRegExps } : {}),
+  };
 }
 
 // Extension overrides come from code outside the Check_Function's own Limits check, so each field

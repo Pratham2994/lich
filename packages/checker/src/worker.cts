@@ -27,6 +27,7 @@ import type {
   OutcomeParts,
   ParentMessage,
   RebuildMessage,
+  RegExpSource,
   Restriction,
   ResumeMessage,
   RunMessage,
@@ -219,7 +220,7 @@ process.on("unhandledRejection", (reason: unknown) => {
 // The IPC channel. Package code must not reach it, or a revival could send the parent a forged
 // reply that claims every call matched.
 
-type ChannelWrite = (message: WorkerMessage, handle: undefined, options: object, callback: (error: Error | null) => void) => unknown;
+type ChannelWrite = (message: WorkerMessage & { readonly t: string }, handle: undefined, options: object, callback: (error: Error | null) => void) => unknown;
 
 let channelWrite: ChannelWrite | undefined;
 
@@ -249,17 +250,21 @@ function closeChannelToPackage(): void {
   Object.defineProperty(process, "channel", { value: standIn, writable: true, enumerable: true, configurable: true });
 }
 
+// The Reply_Token of this Side_Process. Set once in `start`, before any package code loads, and
+// held only here, so the package cannot read it.
+let replyToken: string | undefined;
+
 function send(message: WorkerMessage): Promise<void> {
   return new Promise((resolve, reject) => {
     const write = channelWrite;
     // The same check `process.send` makes before it writes.
-    if (write === undefined || !process.connected) {
+    if (write === undefined || replyToken === undefined || !process.connected) {
       reject(new Error("the Worker's IPC channel is closed"));
       return;
     }
     // The callback fires once the message is written, so a `running` message is out before a
     // call that blocks the event loop starts.
-    write(message, undefined, { swallowErrors: false }, (error: Error | null) => {
+    write({ ...message, t: replyToken }, undefined, { swallowErrors: false }, (error: Error | null) => {
       if (error === null) resolve();
       else reject(error);
     });
@@ -343,8 +348,56 @@ async function handle(raw: unknown): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 // Loading the package
 
+// The RegExps the package built, kept in first-seen order. `newRegExps` hands out the ones not
+// yet sent. The cap stops a package that builds a new RegExp on every call.
+const MAX_REGEXPS = 1000;
+const seenRegExps = new Map<string, RegExpSource>();
+let sentRegExps = 0;
+let collecting = false;
+
+function noteRegExp(args: readonly unknown[]): void {
+  if (seenRegExps.size >= MAX_REGEXPS) return;
+  try {
+    // Built by the original constructor, so a RegExp or a pattern string reads the same way.
+    const made = new OriginalRegExp(args[0] as string, args[1] as string | undefined);
+    const key = `${made.flags}/${made.source}`;
+    if (!seenRegExps.has(key)) seenRegExps.set(key, { source: made.source, flags: made.flags });
+  } catch {
+    // The call itself throws the same error, which the package sees.
+  }
+}
+
+const OriginalRegExp = RegExp;
+
+function installRegExpCollector(): void {
+  Object.defineProperty(globalThis, "RegExp", {
+    value: new Proxy(OriginalRegExp, {
+      construct(target, args: [string | RegExp, string?], newTarget: new (...args: never) => object) {
+        noteRegExp(args);
+        return Reflect.construct(target, args, newTarget);
+      },
+      apply(target, thisArg: unknown, args: [string | RegExp, string?]) {
+        noteRegExp(args);
+        return Reflect.apply(target, thisArg, args) as unknown;
+      },
+    }),
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
+  collecting = true;
+}
+
+function newRegExps(): { regexps?: RegExpSource[] } {
+  if (!collecting) return {};
+  const fresh = [...seenRegExps.values()].slice(sentRegExps);
+  sentRegExps = seenRegExps.size;
+  return { regexps: fresh };
+}
+
 async function load(message: LoadMessage): Promise<void> {
   loadStarted = true;
+  if (message.collectRegExps === true) installRegExpCollector();
   let moduleValue: unknown;
   try {
     moduleValue = await loadPackage(message.packageName);
@@ -1333,7 +1386,7 @@ async function run(message: RunMessage | RebuildMessage): Promise<void> {
     return;
   }
   const outcomes = ran.map((item) => item.outcome);
-  await send({ op: "ran", outcomes, invocations: takeInvocations(), updates: takeUpdates(new Set(message.positions)) });
+  await send({ op: "ran", outcomes, invocations: takeInvocations(), updates: takeUpdates(new Set(message.positions)), ...newRegExps() });
 }
 
 function resume(message: ResumeMessage): void {
@@ -1352,13 +1405,21 @@ async function finish(): Promise<void> {
   await nextTurn();
   started = session.soul.calls.length;
   await settleUpTo(Infinity, now() + session.perCallMs);
-  await send({ op: "finished", invocations: takeInvocations(), updates: takeUpdates(new Set()) });
+  await send({ op: "finished", invocations: takeInvocations(), updates: takeUpdates(new Set()), ...newRegExps() });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Start-up
 
 function start(): void {
+  // First, so the token is out of the environment before core or any package code loads.
+  const token = process.env.LICH_REPLY_TOKEN;
+  delete process.env.LICH_REPLY_TOKEN;
+  if (token === undefined || token === "") {
+    die(71, "the Worker was started without a Reply_Token");
+    return;
+  }
+  replyToken = token;
   // The parent passes core's entry file by absolute path, because the repo's node_modules link
   // to it is outside the read list.
   const corePath = process.argv[2];
