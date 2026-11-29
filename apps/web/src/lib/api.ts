@@ -432,6 +432,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     stepLabel: stepLabel(entry),
     command: entry.recommended.command ?? null,
     advice: entry.recommended.reason,
+    target: entry.recommended.target?.name ?? null,
     dev: entry.dev === true,
     path: entry.path ?? [],
     reasons: reasonWords(entry.reasons),
@@ -1034,6 +1035,7 @@ function realDeadView(
     stepLabel: stepLabel(entry),
     command: entry.recommended.command ?? null,
     advice: entry.recommended.reason,
+    target: entry.recommended.target?.name ?? null,
     dev: entry.dev === true,
     path: entry.path ?? [],
     reasons: reasonWords(entry.reasons),
@@ -1343,20 +1345,47 @@ const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
 // Drawers 1 to 12 of the morgue, without 8, which an empty drawer opens.
 const REAL_DRAWERS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12];
 
-const NOT_YET = "Lich does not open a pull request for this fix from the web yet.";
+// Every door ends in the change itself: the command to run, and what to check after it.
+const AFTER = "Run it in your project, run your tests, then scan again.";
 
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
   const detail = f.fixes[kind].detail;
+  const dev = f.dev ? "-D " : "";
   // The advised step with a command is complete as it is: the command is the change.
   if (kind === f.advised && f.command !== null) {
-    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why, command: f.command };
+    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command };
   }
-  return {
-    kind: "redirect",
-    title: `${f.fixes[kind].label} ${f.id}`,
-    line: detail ?? NOT_YET,
-    why: detail ? [...why, NOT_YET] : why,
-  };
+  if (kind === "replace") {
+    const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;
+    if (to !== null) {
+      return {
+        kind: "redirect",
+        title: `Replace ${f.id} with ${to}`,
+        line: kind === f.advised && detail ? detail : `${to} can take the place of ${f.id}. Its API differs, so the calls to ${f.id} change too.`,
+        why: [...why, "Change each call to the new package, then run your tests.", AFTER],
+        command: `npm uninstall ${f.id} && npm install ${dev}${to}`,
+      };
+    }
+    return {
+      kind: "redirect",
+      title: `Replace ${f.id}`,
+      line: `No replacement is known for ${f.id}. Revive keeps your code as it is.`,
+      why,
+    };
+  }
+  if (kind === "remove") {
+    return {
+      kind: "redirect",
+      title: `Remove ${f.id}`,
+      line:
+        kind === f.advised && detail
+          ? detail
+          : `Remove ${f.id} only if nothing in your code needs it any more, or a built-in does its job.`,
+      why: [...why, f.direct ? `Delete each import of ${f.id} first.` : `${f.parent ?? "Another package"} pulls it in, so removing it means changing or dropping that package.`, AFTER],
+      ...(f.direct ? { command: `npm uninstall ${f.id}` } : {}),
+    };
+  }
+  return { kind: "redirect", title: `${f.fixes[kind].label} ${f.id}`, line: detail ?? f.advice, why };
 }
 
 // A sheet for a dead package of a real scan. It holds only what the scan
