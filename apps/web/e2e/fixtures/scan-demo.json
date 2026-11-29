@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "scannedAt": "2026-11-28T10:00:00.000Z",
   "lockfile": { "type": "package-lock", "version": "3" },
   "totalPackages": 87,
@@ -14,8 +14,12 @@
           "versions": [{ "version": "2.1.0", "message": "No longer maintained." }]
         }
       ],
-      "pulse": 64,
-      "recommended": { "fix": "replace", "reason": "Move to new-widget." },
+      "tier": "plan",
+      "pulse": 70,
+      "pulseBreakdown": [
+        { "points": 30, "label": "Deprecated on npm", "source": "https://www.npmjs.com/package/old-widget" }
+      ],
+      "recommended": { "fix": "replace", "reason": "Deprecated on npm. Its authors point to new-widget.", "target": { "name": "new-widget" } },
       "revival": { "exists": false }
     }
   ],
