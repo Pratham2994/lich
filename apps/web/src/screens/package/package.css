@@ -1,0 +1,1107 @@
+/* The package screen: the drawer wall, the toe tag, the coroner's clipboard
+   and the fix sheets, plus the parts the revive and proof screens reuse (the
+   copy box and the diff). Every value is a design token. */
+/* The morgue: the 3D drawer wall, the toe tag, the coroner's clipboard and
+   the fix popups. The room's own light is the green-grey tube. */
+.morgue {
+  --tube: var(--room-morgue);
+  position: relative;
+  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  background: var(--morgue-morgue-bg);
+  overflow: hidden;
+  isolation: isolate;
+}
+.mg-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.mg-scene.is-pointing {
+  cursor: pointer;
+}
+.mg-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-page-7);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-10) var(--space-8);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  box-shadow: var(--radiology-bone-tip-shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-100);
+  white-space: nowrap;
+}
+.mg-tip.on {
+  opacity: 1;
+}
+.mg-tip b {
+  font: var(--weight-500) var(--text-13) / var(--leading-1-2) var(--f-mono);
+}
+.mg-tip span {
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+.mg-stamp {
+  position: absolute;
+  z-index: var(--z-page-3);
+  left: var(--space-30);
+  top: var(--space-26);
+}
+/* the small print stays readable where it crosses a lit drawer label */
+.mg-stamp .stamp-sub {
+  text-shadow: var(--morgue-mg-stamp-text-shadow);
+}
+/* ---------- the toe tag ---------- */
+.mg-string {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-page-4);
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-200);
+}
+.mg-string.is-out {
+  opacity: 1;
+}
+.mg-string.is-over {
+  z-index: var(--z-page-6);
+}
+.mg-string path {
+  fill: none;
+  stroke: var(--morgue-mg-string-stroke);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.tag-wrap {
+  position: absolute;
+  z-index: var(--z-page-5);
+  left: 0;
+  top: 0;
+  width: var(--space-272);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-200),
+    visibility var(--dur-0) var(--dur-200);
+  filter: drop-shadow(0 var(--space-14) var(--space-18) var(--black-a55)) drop-shadow(0 var(--space-2) var(--space-2) var(--morgue-tag-wrap-filter));
+  will-change: transform;
+}
+.tag-wrap.is-out {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--dur-200);
+}
+.tag {
+  position: relative;
+  margin: 0;
+  padding: var(--space-44) var(--space-20) var(--space-16);
+  background: linear-gradient(180deg, var(--morgue-tag-bg), transparent 30%),
+    var(--paper);
+  color: var(--ink);
+  transform-origin: 50% var(--space-22);
+  clip-path: polygon(var(--space-30) 0, calc(100% - var(--space-30)) 0, 100% var(--space-30), 100% 100%, 0 100%, 0 var(--space-30));
+  -webkit-mask: radial-gradient(circle at 50% var(--space-22), transparent var(--space-6-5), var(--black) var(--space-7));
+  mask: radial-gradient(circle at 50% var(--space-22), transparent var(--space-6-5), var(--black) var(--space-7));
+}
+.tag ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+/* the steel grommet round the hole */
+.tag-hole {
+  position: absolute;
+  left: 50%;
+  top: var(--space-22);
+  width: var(--space-24);
+  height: var(--space-24);
+  margin: calc(-1 * var(--space-12)) 0 0 calc(-1 * var(--space-12));
+  border-radius: 50%;
+  border: var(--space-5) solid var(--morgue-tag-hole-border);
+  box-shadow: var(--morgue-tag-hole-shadow);
+}
+.tag-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--space-10);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--space-1-5) solid var(--ink);
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tag-name {
+  margin: 0;
+  font: var(--weight-800) var(--text-36) / var(--leading-0-9) var(--f-display);
+  overflow-wrap: anywhere;
+}
+.tag-ver {
+  font: var(--weight-500) var(--text-13) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+  vertical-align: 0.5em;
+}
+.tag-rows {
+  display: grid;
+  gap: var(--space-7);
+  margin: var(--space-10) 0 0;
+}
+.tag-rows > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.tag-rows dt {
+  font: var(--weight-500) var(--text-9) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tag-rows dd {
+  margin: 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-35);
+}
+.tag-cause {
+  font: var(--weight-400) var(--text-19) / var(--leading-1-05) var(--f-hand) !important;
+  color: var(--pencil-ink);
+}
+.tag-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-10);
+}
+.tag-pulse {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  margin: 0;
+  padding: var(--space-4) var(--space-7) var(--space-5);
+  border: var(--space-1-5) solid var(--ink);
+  border-radius: var(--radius-3);
+}
+.tag-pulse span {
+  font: var(--weight-500) var(--text-8-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tag-pulse b {
+  font: var(--weight-800) var(--text-26) / var(--leading-1) var(--f-display);
+  color: var(--pencil-ink);
+}
+.tag-sites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.tag-sites code {
+  font-size: var(--text-11-5);
+  color: var(--ink);
+}
+.tag-sites code span {
+  white-space: nowrap;
+}
+.tag-more {
+  margin-top: var(--space-3);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  font: var(--weight-700) var(--text-13) / var(--leading-1-2) var(--f-body);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.tag-released {
+  position: relative;
+  justify-self: end;
+  width: max-content;
+  display: grid;
+  justify-items: center;
+  margin: var(--space-12) var(--space-4) var(--space-4) auto;
+  padding: var(--space-6) var(--space-12) var(--space-5);
+  border: var(--space-3) solid var(--pencil);
+  outline: var(--space-1-5) solid var(--pencil);
+  outline-offset: var(--space-2);
+  border-radius: var(--radius-4);
+  color: var(--pencil);
+  font: var(--weight-800) var(--text-26) / var(--leading-0-9) var(--f-display);
+  letter-spacing: var(--tracking-0-08);
+  text-transform: uppercase;
+  transform: rotate(-9deg);
+  filter: url(#ink);
+  pointer-events: none;
+}
+.tag-released span {
+  font: var(--weight-500) var(--text-8-5) / var(--leading-1-2) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+}
+/* ---------- the coroner's clipboard ---------- */
+.mg-board {
+  position: relative;
+  z-index: var(--z-page-6);
+  width: clamp(var(--space-380), calc(31vw / var(--z)), var(--space-452));
+  margin: 0 clamp(var(--space-24), calc(3.4vw / var(--z)), var(--space-60)) 0 auto;
+  padding: var(--space-26) 0 var(--space-40);
+}
+.co {
+  position: relative;
+  padding: var(--space-30) var(--space-13) var(--space-13);
+  border-radius: var(--radius-12);
+  background: repeating-linear-gradient(90deg, var(--morgue-co-bg) 0 var(--space-1), transparent var(--space-1) var(--space-3)),
+    linear-gradient(170deg, var(--morgue-co-bg-2), var(--morgue-co-bg-3) 70%, var(--morgue-co-bg-4));
+  box-shadow: var(--morgue-co-shadow);
+  transform: rotate(-0.7deg);
+  transform-origin: 50% 0;
+}
+/* the nail it hangs from */
+.co-hook {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--space-22));
+  width: var(--space-12);
+  height: var(--space-12);
+  margin-left: calc(-1 * var(--space-6));
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--morgue-co-hook-bg), var(--morgue-co-hook-bg-2) 70%);
+  box-shadow: var(--morgue-co-hook-shadow);
+}
+.co-clip {
+  position: absolute;
+  z-index: var(--z-page-2);
+  left: 50%;
+  top: calc(-1 * var(--space-10));
+  width: var(--space-168);
+  height: var(--space-52);
+  margin-left: calc(-1 * var(--space-84));
+}
+.co-clip-plate {
+  position: absolute;
+  inset: var(--space-8) 0 0;
+  border-radius: var(--radius-8) var(--radius-8) var(--radius-14) var(--radius-14);
+  background: linear-gradient(180deg, var(--morgue-co-clip-plate-bg), var(--morgue-co-clip-plate-bg-2) 55%, var(--morgue-co-clip-plate-bg-3));
+  box-shadow: var(--morgue-co-clip-plate-shadow);
+}
+.co-clip-wire {
+  position: absolute;
+  left: 50%;
+  top: calc(-1 * var(--space-6));
+  width: var(--space-64);
+  height: var(--space-26);
+  margin-left: calc(-1 * var(--space-32));
+  border: var(--space-4) solid var(--morgue-co-clip-wire-border);
+  border-bottom: 0;
+  border-radius: var(--radius-14) var(--radius-14) 0 0;
+  box-shadow: var(--morgue-co-clip-wire-shadow);
+}
+.co-rivet {
+  position: absolute;
+  top: var(--space-26);
+  left: var(--space-18);
+  width: var(--space-9);
+  height: var(--space-9);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--morgue-co-rivet-bg), var(--morgue-co-rivet-bg-2));
+  box-shadow: var(--morgue-co-rivet-shadow);
+}
+.co-rivet.r2 {
+  left: auto;
+  right: var(--space-18);
+}
+.co-paper {
+  position: relative;
+  padding: var(--space-32) var(--space-24) var(--space-18);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: var(--radius-2);
+  box-shadow: var(--morgue-co-paper-shadow);
+}
+.co-paper ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+.co-head .mono-label {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-9-5);
+}
+.co-title {
+  margin: var(--space-8) 0 0;
+  font: var(--weight-800) var(--text-56) / var(--leading-0-86) var(--f-display);
+  letter-spacing: var(--tracking-minus-0-005);
+  overflow-wrap: anywhere;
+}
+.co-ver {
+  font: var(--weight-500) var(--text-14) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+  vertical-align: 0.9em;
+  letter-spacing: 0;
+}
+.co-cause {
+  margin: var(--space-10) 0 0;
+  font-size: var(--text-15);
+  line-height: var(--leading-1-4);
+  color: var(--ink-2);
+}
+.co-sub {
+  margin: var(--space-16) 0 0;
+  padding-top: var(--space-10);
+  border-top: var(--space-1-5) solid var(--ink);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.fx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fx {
+  display: grid;
+  grid-template-columns: var(--space-26) minmax(0, 1fr) auto;
+  gap: var(--space-12);
+  align-items: center;
+  padding: var(--space-9) 0 var(--space-10);
+  border-bottom: var(--space-1) dashed var(--ink-a28);
+}
+.fx.is-pickable {
+  cursor: pointer;
+}
+.fx.is-pickable:hover .fx-box rect {
+  stroke: var(--pencil-deep);
+}
+.fx-box {
+  position: relative;
+  width: var(--space-24);
+  height: var(--space-24);
+  align-self: start;
+  margin-top: var(--space-6);
+}
+.fx-box svg {
+  display: block;
+  width: var(--space-24);
+  height: var(--space-24);
+  overflow: visible;
+}
+.fx-box rect {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.fx-box .fx-tick {
+  position: absolute;
+  left: calc(-1 * var(--space-2));
+  top: calc(-1 * var(--space-10));
+  width: var(--space-34);
+  height: var(--space-30);
+}
+.fx-tick path {
+  fill: none;
+  stroke: var(--pencil-deep);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: url(#grease);
+}
+.fx-name {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-12);
+  margin: 0;
+  font: var(--weight-400) var(--text-27) / var(--leading-1) var(--f-hand);
+  color: var(--morgue-fx-name-text);
+}
+.is-advised .fx-name {
+  color: var(--pencil-ink);
+}
+.fx-rec {
+  position: relative;
+  display: inline-block;
+  margin-left: var(--space-16);
+  font: var(--weight-400) var(--text-17) / var(--leading-1) var(--f-hand);
+  color: var(--pencil-deep);
+  transform: rotate(-3deg);
+}
+.fx-rec .pencil-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+.fx-rec .stroke {
+  fill: none;
+  stroke: var(--pencil-deep);
+  stroke-dasharray: 1;
+}
+.fx-line {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-13-5);
+  line-height: var(--leading-1-35);
+  color: var(--ink-2);
+}
+.fx-opened {
+  margin: var(--space-4) 0 0;
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--pencil-ink);
+}
+.fx .btn {
+  min-width: var(--space-92);
+}
+/* the fix picked on the result screen: once the drawer is out, the china
+   marker circles its button */
+.fx-act {
+  position: relative;
+  display: inline-grid;
+}
+.fx-act .pencil-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.fx-act .stroke {
+  fill: none;
+  stroke: var(--pencil-deep);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fx-circle var(--dur-600) var(--ease-out) var(--dur-1100) forwards;
+}
+@keyframes fx-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* stacked: the ring is drawn after the page brings the button into view */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .fx-act .stroke {
+    animation-delay: var(--dur-2300);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-act .stroke {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+.co-after {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-7);
+  margin-top: var(--space-14);
+}
+.co-after p {
+  margin: 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
+}
+.co-after.yes p {
+  font-family: var(--f-mono);
+  font-size: var(--text-12-5);
+}
+.co-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-22);
+  margin: var(--space-14) 0 0;
+}
+.text-link-ink {
+  color: var(--ink);
+  font-weight: var(--weight-700);
+  font-size: var(--text-15);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+  text-underline-offset: 0.24em;
+}
+.text-link-ink:hover {
+  color: var(--black);
+  text-decoration-thickness: var(--space-3);
+}
+.co-others {
+  margin: var(--space-14) 0 0;
+  padding-top: var(--space-10);
+  border-top: var(--space-1) solid var(--morgue-co-others-border-top);
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+.co-others a {
+  color: var(--ink);
+  font-family: var(--f-mono);
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-500);
+}
+.co-actions {
+  margin: var(--space-18) 0 var(--space-4);
+}
+.co-blank {
+  display: grid;
+  gap: var(--space-12);
+  margin-top: var(--space-18);
+}
+.co-blank-row {
+  display: grid;
+  grid-template-columns: var(--space-74) 1fr;
+  gap: var(--space-14);
+  align-items: center;
+}
+.co-blank-row .blank-film {
+  height: var(--space-52);
+}
+.co-blank-row .mono-label {
+  color: var(--ink-2);
+}
+/* ---------- the fix popups (coroner's orders) ---------- */
+.dlg-v-order {
+  max-width: min(var(--space-820), calc(calc(100vw / var(--z)) - var(--space-40)));
+}
+.dlg-v-order .dlg-title span {
+  outline: none;
+}
+.dlg-sheet:focus-visible {
+  outline: none;
+}
+/* long orders scroll; the buttons stay at the bottom of the sheet */
+.dlg-v-order .dlg-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-30));
+  z-index: var(--z-page-2);
+  margin-bottom: calc(-1 * var(--space-30));
+  padding-bottom: var(--space-26);
+  background: var(--paper);
+  box-shadow: var(--morgue-dlg-v-order-shadow);
+}
+.ord-line {
+  font-size: var(--text-17-5);
+  line-height: var(--leading-1-45);
+}
+.ord-warn {
+  font: var(--weight-400) var(--text-26) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.ord-warn-note {
+  margin: 0 0 var(--space-12) !important;
+  font: var(--weight-400) var(--text-21) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.ord-sec {
+  margin-top: var(--space-20);
+}
+.ord-h {
+  margin: 0 0 var(--space-8);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ord-sites {
+  list-style: none;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.ord-sites li {
+  display: grid;
+  grid-template-columns: minmax(var(--space-180), auto) 1fr;
+  gap: var(--space-16);
+  margin: 0 !important;
+  padding: var(--space-5) 0;
+  border-bottom: var(--space-1) dotted var(--ink-a30);
+}
+.ord-sites code {
+  font-size: var(--text-12-5);
+}
+.os-where {
+  color: var(--ink-2);
+}
+.ord-more {
+  margin-top: var(--space-6);
+  color: var(--ink) !important;
+  font-weight: var(--weight-700);
+  font-size: var(--text-14);
+}
+.diff-file + .diff-file {
+  margin-top: var(--space-12);
+}
+.diff-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  align-items: baseline;
+  margin: 0 0 var(--space-5) !important;
+}
+.diff-path code {
+  font-size: var(--text-12-5);
+  font-weight: var(--weight-500);
+}
+.diff-path span {
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+.dlg-body .diff pre,
+.dr-sheet .diff pre {
+  margin: 0;
+  padding: var(--space-9) 0;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius-4);
+  font: var(--weight-400) var(--text-12-5) / var(--leading-1-65) var(--f-mono);
+  overflow-x: auto;
+}
+.dl {
+  display: block;
+  min-width: max-content;
+  padding: 0 var(--space-16) 0 var(--space-10);
+}
+.dl i {
+  display: inline-block;
+  width: var(--space-20);
+  font-style: normal;
+  color: var(--morgue-dl-text);
+}
+.dl-del {
+  background: var(--morgue-dl-del-bg);
+  color: var(--morgue-dl-del-text);
+}
+.dl-del i {
+  color: var(--morgue-dl-del-text-2);
+}
+.dl-add {
+  background: var(--morgue-dl-add-bg);
+  color: var(--white);
+}
+.dl-add i {
+  color: var(--white);
+}
+.ord-contains {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+  counter-reset: oc;
+}
+.ord-contains li {
+  position: relative;
+  margin: 0 !important;
+  padding: var(--space-10) 0 var(--space-10) var(--space-34);
+  border-bottom: var(--space-1) dotted var(--ink-a30);
+  counter-increment: oc;
+}
+.ord-contains li::before {
+  content: counter(oc);
+  position: absolute;
+  left: 0;
+  top: var(--space-8);
+  font: var(--weight-400) var(--text-24) / var(--leading-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.oc-file {
+  font-size: var(--text-13);
+  font-weight: var(--weight-500);
+}
+.ord-contains p {
+  margin: var(--space-3) 0 0 !important;
+  font-size: var(--text-15);
+}
+.dlg-body .oc-code {
+  margin-top: var(--space-8);
+}
+.ord-full {
+  margin-top: var(--space-12);
+}
+.ord-full summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--space-40);
+  font-weight: var(--weight-700);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+  text-underline-offset: 0.24em;
+}
+.ord-full[open] summary {
+  margin-bottom: var(--space-8);
+}
+.ord-differs,
+.ord-why {
+  margin: 0 !important;
+  padding-left: var(--space-20) !important;
+}
+.ord-differs li,
+.ord-why li {
+  margin-bottom: var(--space-7) !important;
+  font-size: var(--text-15-5);
+}
+.ord-why {
+  margin-top: var(--space-12) !important;
+}
+.ord-same {
+  margin-top: var(--space-16) !important;
+  font: var(--weight-400) var(--text-22) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.ord-ro {
+  margin-top: var(--space-18) !important;
+  padding: var(--space-11) var(--space-14);
+  border: var(--space-1-5) dashed var(--ink-a55);
+  border-radius: var(--radius-3);
+  font-size: var(--text-15);
+}
+.ord-step {
+  font-size: var(--text-15);
+}
+.ord-foot {
+  margin: var(--space-20) 0 0 !important;
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+.ord-choices {
+  list-style: none;
+  margin: var(--space-16) 0 0 !important;
+  padding: 0 !important;
+  border-top: var(--space-1-5) solid var(--ink);
+}
+.ord-choices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4) var(--space-22);
+  align-items: center;
+  margin: 0 !important;
+  padding: var(--space-14) 0;
+  border-bottom: var(--space-1) dashed var(--ink-a30);
+}
+.ord-choices h3 {
+  margin: 0;
+  font: var(--weight-800) var(--text-24) / var(--leading-1) var(--f-display);
+  text-transform: uppercase;
+}
+.ord-choices p {
+  grid-column: 1;
+  margin: 0 !important;
+  font-size: var(--text-15);
+}
+.ord-choices .btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+/* ---------- copy box (prompt, commands) ---------- */
+.copybox {
+  position: relative;
+}
+.copybox pre {
+  margin: 0 !important;
+  padding: var(--space-10) var(--space-66) var(--space-10) var(--space-13) !important;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius-4);
+  font: var(--weight-400) var(--text-12) / var(--leading-1-5) var(--f-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.copybox-btn {
+  position: absolute;
+  top: var(--space-7);
+  right: var(--space-7);
+  min-height: var(--space-30);
+  padding: 0 var(--space-11);
+  border: var(--space-1-5) solid var(--morgue-copybox-btn-border);
+  border-radius: var(--radius-4);
+  background: var(--morgue-copybox-btn-bg);
+  color: var(--white);
+  font: var(--weight-700) var(--text-13) / var(--leading-1) var(--f-body);
+  cursor: pointer;
+}
+.copybox-btn:hover {
+  border-color: var(--white);
+  background: var(--morgue-copybox-btn-bg-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-wrap,
+  .mg-string {
+    transition: none;
+  }
+}
+/* Short screens: a tighter clipboard and tag, so both end above the guide. */
+@media (max-height: 800px) { /* --bp-short */
+  .mg-board {
+    width: clamp(var(--space-400), calc(36vw / var(--z)), var(--space-470));
+    padding-top: var(--space-18);
+  }
+  .co-others {
+    display: none;
+  }
+  .co-paper {
+    padding: var(--space-28) var(--space-22) var(--space-14);
+  }
+  .co-title {
+    font-size: var(--text-44);
+  }
+  .co-cause {
+    margin-top: var(--space-6);
+    font-size: var(--text-14);
+  }
+  .co-sub {
+    margin-top: var(--space-10);
+    padding-top: var(--space-8);
+  }
+  .fx {
+    padding: var(--space-6) 0 var(--space-7);
+  }
+  .fx-name {
+    font-size: var(--text-24);
+  }
+  .fx-line {
+    font-size: var(--text-12-5);
+  }
+  .co-after {
+    margin-top: var(--space-10);
+  }
+  .co-links {
+    margin-top: var(--space-8);
+  }
+  .tag {
+    padding: var(--space-40) var(--space-18) var(--space-12);
+  }
+  .tag-name {
+    font-size: var(--text-30);
+  }
+  .tag-rows {
+    gap: var(--space-5);
+  }
+  .tag-rows dd {
+    font-size: var(--text-13);
+  }
+  .tag-sites code {
+    font-size: var(--text-10-5);
+  }
+  .tag-cause {
+    font-size: var(--text-17) !important;
+  }
+  /* a wider, shorter tag, so it hangs below the toe and the string runs down */
+  .tag-wrap {
+    width: var(--space-470);
+  }
+  .tag-top {
+    position: relative;
+    padding-right: var(--space-70);
+  }
+  .tag-pulse {
+    position: absolute;
+    right: 0;
+    top: calc(-1 * var(--space-6));
+  }
+  .tag-released {
+    position: absolute;
+    right: var(--space-18);
+    bottom: var(--space-16);
+    margin: 0;
+  }
+  .tag-rows {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-5) var(--space-18);
+  }
+  .tag-rows > div:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+  .tag-rows > div:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+}
+/* ---------- small screens (phase 5) ----------
+   Phone and tablet: the drawer wall is a scene of its own at the top, the toe
+   tag hangs from the toe inside it, and the clipboard follows below. */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .morgue {
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
+  }
+  .mg-scene {
+    position: relative;
+    inset: auto;
+    height: min(calc(64svh / var(--z)), var(--space-640));
+  }
+  .mg-board,
+  .mg-board-wide {
+    width: auto;
+    max-width: var(--space-600);
+    margin: calc(-1 * var(--space-10)) auto 0;
+    padding: var(--space-30) var(--space-24) var(--space-140);
+  }
+  .slab .mg-scene {
+    height: min(calc(46svh / var(--z)), var(--space-460));
+  }
+  .tag-wrap {
+    width: var(--space-300);
+  }
+  .fx .btn {
+    min-height: var(--space-44);
+  }
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .mg-scene {
+    height: var(--space-560);
+  }
+  .slab .mg-scene {
+    height: var(--space-330);
+  }
+  /* no toe tag (empty drawer, loading): the scene needs less room */
+  .morgue:not(:has(.tag-wrap)) .mg-scene {
+    height: var(--space-400);
+  }
+  .mg-stamp {
+    left: var(--space-12);
+    top: var(--space-12);
+    scale: 0.62;
+    transform-origin: 0 0;
+  }
+  .mg-board,
+  .mg-board-wide {
+    padding: var(--space-22) var(--space-10) var(--space-74);
+  }
+  .co {
+    padding: var(--space-26) var(--space-8) var(--space-8);
+    transform: none;
+  }
+  .co-paper {
+    padding: var(--space-26) var(--space-14) var(--space-14);
+  }
+  .co-title {
+    font-size: var(--text-44);
+  }
+  .fx {
+    grid-template-columns: var(--space-26) minmax(0, 1fr);
+    gap: var(--space-4) var(--space-12);
+    padding: var(--space-10) 0 var(--space-12);
+  }
+  .fx .btn,
+  .fx-act {
+    grid-column: 2;
+    justify-self: start;
+    min-width: var(--space-140);
+  }
+  .fx-name {
+    font-size: var(--text-26);
+  }
+  .fx-line {
+    font-size: var(--text-14);
+  }
+  .co-links a,
+  .co-others a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-40);
+  }
+  .co-actions .btn {
+    width: 100%;
+  }
+  /* the toe tag: wider and shorter, two columns, so it fits under the toe */
+  .tag-wrap {
+    width: min(var(--space-350), calc(calc(100vw / var(--z)) - var(--space-24)));
+  }
+  .tag {
+    padding: var(--space-40) var(--space-16) var(--space-12);
+  }
+  .tag-name {
+    font-size: var(--text-30);
+  }
+  .tag-top {
+    position: relative;
+    padding-right: var(--space-66);
+  }
+  .tag-pulse {
+    position: absolute;
+    right: 0;
+    top: calc(-1 * var(--space-4));
+  }
+  .tag-rows {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: var(--space-5) var(--space-12);
+  }
+  .tag-rows > div:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+  .tag-rows > div:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  .tag-rows dd {
+    font-size: var(--text-13);
+  }
+  .tag-sites code {
+    font-size: var(--text-10-5);
+  }
+  .tag-cause {
+    font-size: var(--text-17) !important;
+  }
+  .tag-released {
+    position: absolute;
+    right: var(--space-14);
+    bottom: var(--space-12);
+    margin: 0;
+    scale: 0.85;
+  }
+  .tag-more {
+    min-height: var(--space-32);
+  }
+  .mg-tip {
+    white-space: normal;
+    max-width: var(--space-220);
+  }
+  /* fix popups: long orders scroll inside the sheet, buttons stay put */
+  .dlg-v-order {
+    max-width: calc(100vw / var(--z));
+  }
+  .dlg-v-order .dlg-actions {
+    bottom: calc(-1 * var(--space-22));
+    margin-bottom: calc(-1 * var(--space-22));
+    padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom, 0));
+  }
+  .ord-line {
+    font-size: var(--text-16);
+  }
+  .ord-sites li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .ord-choices li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ord-choices .btn {
+    width: 100%;
+  }
+  .rv-go .btn {
+    width: 100%;
+  }
+  .lv-actions .btn {
+    width: 100%;
+  }
+}
+/* round 5: on a wide screen the clipboard runs down to the bottom right
+   corner, where its back and next buttons are; the guide writes on the floor
+   just left of it instead */
+@media (min-width: 1024px) { /* --bp-wide */
+  html[data-screen='package'] .guide-corner.br {
+    right: calc(clamp(var(--space-380), calc(31vw / var(--z)), var(--space-452)) + clamp(var(--space-24), calc(3.4vw / var(--z)), var(--space-60)) + var(--space-4));
+  }
+}
+@media (min-width: 1024px) and (max-height: 800px) { /* --bp-wide, --bp-short */
+  html[data-screen='package'] .guide-corner.br {
+    right: calc(clamp(var(--space-400), calc(36vw / var(--z)), var(--space-470)) + clamp(var(--space-24), calc(3.4vw / var(--z)), var(--space-60)) + var(--space-4));
+  }
+}

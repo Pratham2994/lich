@@ -1,0 +1,345 @@
+/* The revive and live screens: where the revive runs, and the check as it
+   runs. Every value is a design token. */
+/* ---------- the slab: revive and the live check ---------- */
+.mg-board-wide {
+  width: clamp(var(--space-420), calc(36vw / var(--z)), var(--space-520));
+}
+.co-title-s {
+  font-size: var(--text-46);
+  text-transform: none;
+}
+.co-warn {
+  margin: var(--space-8) 0 0;
+  font: var(--weight-400) var(--text-21) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.rv-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--space-16);
+  border-bottom: var(--space-1-5) solid var(--ink);
+}
+.rv-tab {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-10) var(--space-12) var(--space-10);
+  border: var(--space-1-5) solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-4) var(--radius-4) 0 0;
+  background: none;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: calc(-1 * var(--space-1-5));
+}
+.rv-tab:hover {
+  color: var(--ink);
+  background: var(--morgue-tag-bg);
+}
+.rv-tab.on {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--ink);
+}
+.rv-tab-title {
+  font: var(--weight-800) var(--text-21) / var(--leading-1) var(--f-display);
+  text-transform: uppercase;
+}
+.rv-tab-plan {
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+}
+.rv-tab.on .rv-tab-plan {
+  color: var(--pencil-ink);
+}
+.rv-panel {
+  padding-top: var(--space-6);
+}
+.rv-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rv;
+}
+.rv-steps li {
+  position: relative;
+  padding: var(--space-10) 0 var(--space-10) var(--space-32);
+  font-size: var(--text-14-5);
+  line-height: var(--leading-1-45);
+  border-bottom: var(--space-1) dashed var(--morgue-rv-steps-border-bottom);
+  counter-increment: rv;
+}
+.rv-steps li::before {
+  content: counter(rv);
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-8);
+  font: var(--weight-400) var(--text-24) / var(--leading-1) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.rv-steps code {
+  font-size: var(--text-12-5);
+}
+.rv-steps .copybox {
+  margin-top: var(--space-8);
+}
+.rv-steps .text-link-ink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-right: var(--space-10);
+  font-size: var(--text-14-5);
+}
+.rv-steps .ext-ico {
+  width: var(--space-13);
+  height: var(--space-13);
+}
+.rv-go {
+  margin-top: var(--space-14);
+  white-space: normal;
+  text-align: left;
+  min-height: var(--space-50);
+  height: auto;
+  padding: var(--space-12) var(--space-18);
+}
+.rv-credit {
+  margin: var(--space-14) 0 0;
+  font: var(--weight-400) var(--text-19) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+  transform: rotate(-1deg);
+}
+/* the observation chart */
+.lv-steps {
+  list-style: none;
+  margin: var(--space-14) 0 0;
+  padding: 0;
+  border-top: var(--space-1-5) solid var(--ink);
+}
+.lv-step {
+  display: grid;
+  grid-template-columns: var(--space-26) minmax(0, 1fr) auto;
+  gap: var(--space-12);
+  align-items: start;
+  padding: var(--space-9) 0;
+  border-bottom: var(--space-1) dashed var(--morgue-rv-steps-border-bottom);
+}
+.lv-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  margin-top: var(--space-1);
+  border: var(--space-1-6) solid var(--ink);
+  border-radius: 50%;
+}
+.s-wait .lv-mark {
+  border-style: dashed;
+  border-color: var(--morgue-s-wait-border);
+}
+.lv-mark svg {
+  width: var(--space-26);
+  height: var(--space-26);
+  overflow: visible;
+}
+.lv-mark path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: lv-draw var(--dur-350) var(--ease-out) both;
+}
+@keyframes lv-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.s-fail .lv-mark {
+  border-color: var(--pencil-deep);
+}
+.s-fail .lv-mark path {
+  stroke: var(--pencil-deep);
+  filter: url(#grease);
+}
+.s-done .lv-mark {
+  background: var(--ink-a06);
+}
+/* running: the pencil goes round and round */
+.lv-mark i {
+  position: absolute;
+  inset: calc(-1 * var(--space-4));
+  border-radius: 50%;
+  border: var(--space-2-5) solid transparent;
+  border-top-color: var(--pencil-deep);
+  animation: lv-spin var(--dur-900) steps(12) infinite;
+}
+@keyframes lv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lv-label {
+  margin: 0;
+  font-weight: var(--weight-700);
+  font-size: var(--text-15);
+  line-height: var(--leading-1-3);
+}
+.s-wait .lv-label,
+.s-wait .lv-detail {
+  color: var(--ink-a55);
+}
+.lv-detail {
+  margin: var(--space-2) 0 0;
+  font: var(--weight-400) var(--text-12) / var(--leading-1-45) var(--f-mono);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.s-fail .lv-detail {
+  color: var(--pencil-ink);
+}
+.lv-pr {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-500);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.lv-time {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+  margin-top: var(--space-4);
+}
+.lv-result {
+  margin-top: var(--space-14);
+}
+.lv-verdict {
+  margin: 0;
+  font: var(--weight-400) var(--text-26) / var(--leading-1-08) var(--f-hand);
+  color: var(--pencil-ink);
+}
+.r-pass .lv-verdict,
+.r-no-tests .lv-verdict,
+.r-mocked .lv-verdict {
+  color: var(--ink);
+}
+.lv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  margin-top: var(--space-14);
+}
+.lv-call {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8) var(--space-16);
+  margin: var(--space-12) 0 0;
+  padding: var(--space-10) var(--space-12);
+  background: var(--ink-a06);
+  border-radius: var(--radius-3);
+}
+.lv-call div {
+  display: grid;
+  gap: var(--space-3);
+}
+.lv-call-in {
+  grid-column: 1 / -1;
+}
+.lv-call dt {
+  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-12);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.lv-call dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lv-call code {
+  font-size: var(--text-12-5);
+}
+.lv-call .bad {
+  color: var(--pencil-ink);
+  font-weight: var(--weight-500);
+  text-decoration: underline wavy var(--pencil);
+  text-underline-offset: 0.2em;
+}
+.lv-fix-steps {
+  margin: var(--space-10) 0 0;
+  padding-left: var(--space-22);
+  font-size: var(--text-14-5);
+}
+.lv-fix-steps li {
+  margin-bottom: var(--space-5);
+}
+@media (max-height: 800px) { /* --bp-short */
+  .mg-board-wide {
+    width: clamp(var(--space-420), calc(38vw / var(--z)), var(--space-520));
+  }
+  .co-title-s {
+    font-size: var(--text-38);
+  }
+  .rv-steps li {
+    padding: var(--space-7) 0 var(--space-7) var(--space-30);
+    font-size: var(--text-13-5);
+  }
+  .lv-step {
+    padding: var(--space-5) 0;
+  }
+  .lv-verdict {
+    font-size: var(--text-22);
+  }
+  /* the live chart gets more width on short screens, so each step's detail
+     stays on one line and the whole chart fits without a scroll */
+  .live .mg-board-wide {
+    width: clamp(var(--space-460), calc(44vw / var(--z)), var(--space-580));
+    padding-bottom: var(--space-20);
+  }
+  .live .lv-steps {
+    margin-top: var(--space-10);
+  }
+  .live .lv-result,
+  .live .lv-actions,
+  .live .lv-call {
+    margin-top: var(--space-10);
+  }
+  .live .lv-fix-steps li {
+    margin-bottom: var(--space-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-mark i {
+    animation: none;
+    border-color: var(--pencil-deep);
+    border-style: dotted;
+  }
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .co-title-s {
+    font-size: var(--text-36);
+  }
+  .rv-tabs {
+    gap: var(--space-6);
+  }
+  .rv-tab {
+    padding-left: var(--space-10);
+    padding-right: var(--space-10);
+  }
+  .lv-step {
+    grid-template-columns: var(--space-26) minmax(0, 1fr);
+  }
+  .lv-step > :nth-child(3) {
+    grid-column: 2;
+  }
+  .lv-call {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

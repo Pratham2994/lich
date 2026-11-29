@@ -14,30 +14,31 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
 - Every action is a native `a`, `button` or form control. Focus shows the shared outline. Reduced motion stops CSS animation and runs each timeline to its end.
 - A screen task writes only inside its Screen_Folder. A needed change anywhere else is listed in the reply.
 - Follow the result screen's shape: `index.ts` with named exports, `{ route }: ScreenProps`, `null` when the data is `null`, `useScreenHeading`, `useGuide`, `StepLine`, `WayBack`.
+- The stylesheets for tasks 2 to 5 already exist in the screen folders, converted from X with every value a token. The screen-builder keeps them, fixes class names to match the TSX, and lists any missing rule. Every `duration`, `delay`, `stagger` or `ease` in a script, and every `setTimeout` or `setInterval` wait, reads a token from `tokens.css` through `src/motion/tokens.ts`. Positions inside one timeline are named constants.
 - Every task ends with `npm run typecheck`, `npm run lint` and `npm run build` from the repo root, each exiting 0. No tests until task 6.
 - The screen-builder agent has only read and write tools. In tasks 2 to 5 it writes the screen files. The main agent then runs the three root checks, fixes what fails, commits and pushes.
 
 ## Tasks
 
-- [ ] 1. Shared files: data, Room_Stage and tokens
+- [x] 1. Shared files: data, Room_Stage and tokens
   - Owns: `apps/web/src/lib/view.ts`, `lib/extras.ts`, `lib/api.ts`, `apps/web/src/film/room/stage.ts`, `film/room/useStage.ts`, `apps/web/src/styles/tokens.css`, `.kiro/steering/design.md`. Do not use the screen-builder agent.
-  - [ ] 1.1 Add the View_Types and values
+  - [x] 1.1 Add the View_Types and values
     - In `view.ts` add the types from the design's Data section: `PackageSheet`, `DiffFile`, `DiffLine`, `LiveStep`, `SoulCall`, `SoulView`, `ProofView`. Import nothing from `@lich/core`
     - In `extras.ts` add the values from X's `morgue/data.ts` (`MORGUE`, `LIVE_STEPS`, `KIRO_PROMPT`), `seance/data.ts` (`SOUL`, `SOUL_CALLS`, `IDLE_HELLO_MS`) and `darkroom/data.ts` (`PROOF`). Keep every number and string exactly
-    - In `api.ts` add `packageSheet(id)`, `liveSteps()`, `kiroPrompt(owner, name, pkg)`, `soulFor(pkg)` and `proofFor(pkg)`, all synchronous, each returning `null` for a package without data. Return View_Types only
+    - In `api.ts` add `packageSheet(id)`, `liveSteps()`, `kiroPrompt(pkg)`, `soulFor(pkg)` and `proofFor(pkg)`, all synchronous, each returning `null` for a package without data. Return View_Types only
     - Check that the `SOUL_CALLS` counts add up to 12,408 and that `proofFor("url-regex")` reports 12,408 replayed calls
     - _Requirements: 5.1, 5.2, 5.3_
-  - [ ] 1.2 Add the Room_Stage
+  - [x] 1.2 Add the Room_Stage
     - Port X's `xray/stage.ts` to `film/room/stage.ts` and `xray/useStage.ts` to `film/room/useStage.ts`, on the web Engine's `add`, `remove`, `ensureBuffer` and `composite`, and `device.ts` `filmPixelRatio` and `shadowMapSize`
     - New files only. If the Engine lacks a needed method, stop and list it
     - _Requirements: 6.3_
-  - [ ] 1.3 Add the tokens
+  - [x] 1.3 Add the tokens
     - Read X's `styles/morgue.css`, `seance.css`, `darkroom.css` and the `system.css` rules these screens use. Add one custom property per distinct value that `tokens.css` lacks, in new Morgue, Seance and Darkroom blocks after the Radiology blocks of the Colour, Space and Motion groups. Reuse the existing room colours and `--dur-*`, `--ease-*` and `--ease-js-*` tokens where a value matches
     - Name them `--morgue-*`, `--seance-*`, `--darkroom-*`. Make every duration, wait and ease from X's three screens and their GSAP timelines a token
     - Add the same lines to `.kiro/steering/design.md`, each token in exactly one group
     - Run `node ~/.kiro/skills/plain-writing/scripts/slop.js .kiro/steering/design.md` and fix what it flags
-    - _Requirements: 6.1_
-  - [ ] 1.4 Run the root checks, commit and push
+    - Done as follows: a converter turned X's three stylesheets into token-only CSS, now in the screen folders as package/package.css, evive/revive.css, soul/soul.css and proof/proof.css. The script timings (GSAP durations, delays, eases and waits) are tokens too: --dur-package-*, --dur-revive-*, --dur-soul-*, --dur-proof-* and the matching --ease-js-*\n    - _Requirements: 6.1_
+  - [x] 1.4 Run the root checks, commit and push
     - _Requirements: 9.1_
 
 - [ ] 2. Package screen
@@ -64,7 +65,7 @@ Each top-level task ends with a commit and a push to this branch. One pull reque
   - Owns: `apps/web/src/screens/soul/` only. Use the screen-builder agent
   - Port X's `screens/Seance.tsx` (export `Soul`) with `seance/scene.ts` and the `seance.css` rules. Drop `seance/data.ts`: use `soulFor`
   - Files: `index.ts`, `Soul.tsx`, `scene.ts`, `soul.css`, `timeline.ts` where X has one. Mount through `film/room/useStage`
-  - Every ledger line is a native button. Enter or Space gives the same result as a click. The idle hello waits `IDLE_HELLO_MS` (a token) and follows X under reduced motion
+  - Every ledger line is a native button. Enter or Space gives the same result as a click. The idle hello waits `--dur-soul-idle-hello` and follows X under reduced motion
   - Step line: step 5. Return `null` when `soulFor` is `null`
   - The screen-builder writes the files. The main agent then runs typecheck, lint and build, fixes what fails, commits and pushes
   - _Requirements: 3.1 to 3.4, 7.1 to 7.5_

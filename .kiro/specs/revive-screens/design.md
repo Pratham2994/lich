@@ -36,7 +36,7 @@ New View_Types in `view.ts`, shaped for what the screens show:
 - `SoulCall` and `SoulView`: the ledger lines (name, call or read, count, spell, example, result, answer, note) and the totals, from X's `seance/data.ts`.
 - `ProofView`: from X's `PROOF`: package, versions, replayed calls, projects, pile calls, run time, date, attack, slow-case rule and rows, allowed-difference rule, the failing call, credits and the spec excerpt.
 
-`extras.ts` holds the values, taken from X. `api.ts` adds synchronous functions that return only View_Types: `packageSheet(id)`, `liveSteps()`, `kiroPrompt(owner, name, pkg)`, `soulFor(pkg)` and `proofFor(pkg)`. Each returns `null` for a package the Sample_Data does not hold. The soul totals add up to 12,408, the same number `proofFor("url-regex")` reports as replayed.
+`extras.ts` holds the values, taken from X. `api.ts` adds synchronous functions that return only View_Types: `packageSheet(id)`, `liveSteps()`, `kiroPrompt(pkg)`, `soulFor(pkg)` and `proofFor(pkg)`. Each returns `null` for a package the Sample_Data does not hold. The soul totals add up to 12,408, the same number `proofFor("url-regex")` reports as replayed.
 
 ## Tokens
 
