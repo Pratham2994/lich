@@ -1,6 +1,7 @@
 // The revival case shared by the MCP tools and the `check`, `record` and `revive` commands.
 // It imports no command module, so the MCP server can use it without pulling in commander.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -71,6 +72,7 @@ export function notWrittenError(result: RecordResult): CliError {
 }
 
 export async function rerecord(projectDir: string, pkg: string): Promise<{ soul: string; calls: number }> {
+  assertCaseNotOpen(projectDir, pkg);
   assertInstalled(projectDir, pkg);
   const result = await recordProject(projectDir, pkg);
   if (result.soulPath === undefined) throw notWrittenError(result);
@@ -158,6 +160,68 @@ function openCaseFirst(what: string, pkg: string): CliError {
   return new CliError(`${what} is missing for ${pkg}`, "Call open_case first", EXIT.usage);
 }
 
+// ---------- the open marker ----------
+
+// The open marker freezes the proof inputs: the sha256 of the exact bytes of the soul, the pins
+// and the attack file when the case opened. A check compares them again, so a change is caught
+// however it was made.
+export interface OpenMarker {
+  soul: string;
+  pins: string;
+  attacks: string | null;
+  openedAt: string;
+}
+
+const SHA256 = /^[0-9a-f]{64}$/;
+
+function sha256(bytes: Buffer | string): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function fileHash(file: string): string | null {
+  return existsSync(file) ? sha256(readFileSync(file)) : null;
+}
+
+// Undefined when no case is open. Null when the marker is empty, old-style or not valid,
+// which counts as changed.
+export function readOpenMarker(file: string): OpenMarker | null | undefined {
+  if (!existsSync(file)) return undefined;
+  try {
+    const doc = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    const { soul, pins, attacks, openedAt } = doc;
+    if (typeof soul !== "string" || !SHA256.test(soul)) return null;
+    if (typeof pins !== "string" || !SHA256.test(pins)) return null;
+    if (attacks !== null && (typeof attacks !== "string" || !SHA256.test(attacks))) return null;
+    if (typeof openedAt !== "string") return null;
+    return { soul, pins, attacks, openedAt };
+  } catch {
+    return null;
+  }
+}
+
+function reopenStep(pkg: string): string {
+  return `Delete .lich/cases/${segment(pkg)}/open, record again with \`lich-cli record ${pkg}\`, and open the case again`;
+}
+
+function inputsChanged(pkg: string): CliError {
+  return new CliError(
+    "The soul, pins or attack file changed after the case was opened, so this check would not prove anything",
+    reopenStep(pkg),
+    EXIT.usage,
+  );
+}
+
+function sameInputs(marker: OpenMarker | null, soul: string | null, pins: string | null, attacks: string | null): boolean {
+  return marker !== null && soul !== null && pins !== null && marker.soul === soul && marker.pins === pins && marker.attacks === attacks;
+}
+
+// A new soul while a case is open would change what the check proves.
+export function assertCaseNotOpen(projectDir: string, pkg: string): void {
+  if (existsSync(casePaths(projectDir, pkg).open)) {
+    throw new CliError(`The case for ${pkg} is open, so a new soul would change the proof inputs`, reopenStep(pkg), EXIT.usage);
+  }
+}
+
 // ---------- open_case ----------
 
 export interface OpenCaseResult {
@@ -189,11 +253,21 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
     warnings.push(`${c.name}: ${c.detail}${c.next !== undefined ? `. Next: ${c.next}` : ""}`);
   }
 
+  // An open case keeps its inputs: opening it again with other bytes would re-freeze a changed soul.
+  const marker = readOpenMarker(paths.open);
+  if (marker !== undefined && !existsSync(paths.soul)) throw inputsChanged(pkg);
+
   if (!existsSync(paths.soul)) await rerecord(projectDir, pkg);
   const soul = loadSoul(paths.soul, pkg);
   if (soul.mocked) warnings.push(`the tests mocked ${pkg}, so this soul does not count`);
 
   const locked = readLockfile(projectDir, pkg);
+  const pinsText = `${JSON.stringify(locked.pins, null, 2)}\n`;
+  const attacksText = attackInputs !== undefined ? `${JSON.stringify(attackInputs, null, 2)}\n` : undefined;
+  if (marker !== undefined) {
+    const attacksHash = attacksText !== undefined ? sha256(attacksText) : fileHash(paths.attacks);
+    if (!sameInputs(marker, fileHash(paths.soul), sha256(pinsText), attacksHash)) throw inputsChanged(pkg);
+  }
   if (locked.integrity === undefined) {
     throw new CliError(
       `package-lock.json has no integrity for ${pkg}@${locked.version}, so the old version cannot be checked`,
@@ -219,11 +293,9 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
     }
   }
 
-  writeFileSync(paths.pins, `${JSON.stringify(locked.pins, null, 2)}\n`, "utf8");
+  writeFileSync(paths.pins, pinsText, "utf8");
 
-  if (attackInputs !== undefined) {
-    writeFileSync(paths.attacks, `${JSON.stringify(attackInputs, null, 2)}\n`, "utf8");
-  }
+  if (attacksText !== undefined) writeFileSync(paths.attacks, attacksText, "utf8");
   const attacks = existsSync(paths.attacks) ? readAttacks(paths.attacks) : undefined;
   const advisoryIds = attacks !== undefined ? Object.keys(attacks) : [];
 
@@ -254,7 +326,16 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
     writeFileSync(path.join(paths.spec, name), spec.files[name], "utf8");
   }
 
-  writeFileSync(paths.open, "", "utf8");
+  // Opening again with the same inputs keeps the first marker and its openedAt.
+  if (marker === undefined) {
+    const frozen: OpenMarker = {
+      soul: sha256(readFileSync(paths.soul)),
+      pins: sha256(readFileSync(paths.pins)),
+      attacks: fileHash(paths.attacks),
+      openedAt: new Date().toISOString(),
+    };
+    writeFileSync(paths.open, `${JSON.stringify(frozen, null, 2)}\n`, "utf8");
+  }
 
   return {
     calls: soul.calls.length,
@@ -305,6 +386,10 @@ function onlyNextNodeMissing(report: ProofReport): boolean {
 
 export async function runCaseCheck(projectDir: string, pkg: string): Promise<CaseCheck> {
   const paths = casePaths(projectDir, pkg);
+  const marker = readOpenMarker(paths.open);
+  if (marker !== undefined && !sameInputs(marker, fileHash(paths.soul), fileHash(paths.pins), fileHash(paths.attacks))) {
+    throw inputsChanged(pkg);
+  }
   const soul = loadSoul(paths.soul, pkg);
   if (!isDirectory(paths.revival)) throw openCaseFirst("The revival folder", pkg);
   if (!existsSync(paths.pins)) throw openCaseFirst("pins.json", pkg);
@@ -443,11 +528,22 @@ export async function caseReport(projectDir: string, pkg: string): Promise<CaseR
     : 0;
   const attackInputs = existsSync(paths.attacks) ? readAttacks(paths.attacks) : {};
 
+  // Read before the case closes, so the summary names the soul, pins and attacks it froze.
+  const marker = readOpenMarker(paths.open);
+  const frozen =
+    marker === undefined || marker === null
+      ? [`Frozen inputs: ${marker === undefined ? "no open case" : "the open marker is not valid"}`]
+      : [
+          `Soul sha256: ${marker.soul}`,
+          `Pins sha256: ${marker.pins}`,
+          `Attacks sha256: ${marker.attacks ?? "none"}`,
+          `Opened at: ${marker.openedAt}`,
+        ];
   const closed = readCheckPass(paths.check);
   if (closed) rmSync(paths.open, { force: true });
 
   return {
-    summary: summaryLine(report),
+    summary: [summaryLine(report), ...frozen].join("\n"),
     diff,
     auditLines,
     aiCredits: typeof report.aiCredits === "number" ? report.aiCredits : 0,

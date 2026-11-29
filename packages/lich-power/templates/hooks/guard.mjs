@@ -40,6 +40,11 @@ function openCases(root) {
   }
 }
 
+// Reverses the case folder name: every character other than a-z, 0-9 and - is written as _hhhh.
+function packageOf(seg) {
+  return seg.replace(/_([0-9a-f]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
 function commandTokens(command) {
   return command
     .split(/[\s;|&<>()`=]+/)
@@ -78,10 +83,15 @@ function realPath(absolute) {
   }
 }
 
-function protectedRule(rel) {
+function protectedRule(rel, cases) {
   const r = process.platform === 'win32' ? rel.toLowerCase() : rel;
   for (const [prefix, rule] of PROTECTED_PREFIXES) {
     if (r === prefix || r.startsWith(`${prefix}/`)) return rule;
+  }
+  // The project's tests and the recorder run the installed copy, so it stays as it was recorded.
+  for (const seg of cases) {
+    const prefix = `node_modules/${packageOf(seg)}`;
+    if (r === prefix || r.startsWith(`${prefix}/`)) return 'the installed package of an open case is protected';
   }
   if (PROTECTED_FOLDERS.includes(r)) return 'case files are protected';
   const segments = r.split('/');
@@ -119,7 +129,7 @@ for (const target of targetsOf(event.tool_input)) {
   const outside = relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
   if (relative === '' || outside) continue;
   const rel = relative.split(path.sep).join('/');
-  const rule = protectedRule(rel);
+  const rule = protectedRule(rel, cases);
   if (rule === null) continue;
   const closing = cases
     .map((seg) => `To close it, delete .lich/cases/${seg}/open, or pass the check and call report.`)

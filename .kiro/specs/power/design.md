@@ -320,6 +320,7 @@ There is no new test file. The MCP and revive tests pass `LICH_NEXT_NODE` from C
 13. The audit `ok` field reads `success`, `error` and `isError`: the Kiro docs do not show the PostToolUse payload.
 14. The repeat pauses at the cap, so a person decides after 3 failed rounds.
 15. The Next_Node is looked up among installed Node majors in known folders, not downloaded: a download needs the network and a checked hash. `doctor` warns when none is found, so the user knows why the verdict cannot be `pass`.
+16. The Open_Marker freezes the proof inputs: `open_case` writes the sha256 of the soul, the pins and the attack file with `openedAt`, and `check` refuses when any of them changed, however the file was changed. `record` refuses while the case is open, opening it again with other bytes is refused, `report` prints the hashes, and the guard also protects `node_modules/<package>`.
 
 ## Needs the other teammate
 

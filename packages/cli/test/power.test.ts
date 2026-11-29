@@ -98,6 +98,18 @@ describe("the Lich Power", () => {
       expect(existsSync(path.join(caseDir, "attacks.json"))).toBe(true);
       expect(existsSync(path.join(project, ".kiro", "specs", "revive-url-regex"))).toBe(true);
 
+      // One more byte in the soul after the case opened: the check refuses, then runs once restored.
+      const soulPath = path.join(project, ".lich", "souls", "url-regex.soul.json");
+      const soulBytes = readFileSync(soulPath);
+      writeFileSync(soulPath, Buffer.concat([soulBytes, Buffer.from(" ")]));
+      const tampered = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
+      expect(tampered.isError).toBe(true);
+      expect(textOf(tampered)).toBe(
+        "The soul, pins or attack file changed after the case was opened, so this check would not prove anything\n" +
+          "Next step: Delete .lich/cases/url-regex/open, record again with `lich-cli record url-regex`, and open the case again",
+      );
+      writeFileSync(soulPath, soulBytes);
+
       cpSync(goodRevival, path.join(caseDir, "revival"), { recursive: true });
       const checked = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
       const text = textOf(checked);

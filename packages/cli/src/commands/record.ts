@@ -1,5 +1,5 @@
 import type { RecordResult } from "@lich/recorder";
-import { assertInstalled, notWrittenError, recordProject } from "../case.js";
+import { assertCaseNotOpen, assertInstalled, notWrittenError, recordProject } from "../case.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { emit, progress } from "../proof-io.js";
 import type { CommandContext, CommandModule } from "./types.js";
@@ -26,6 +26,7 @@ const command: CommandModule = {
     progress(ctx, `project: ${projectDir}`);
     progress(ctx, `package: ${target}`);
 
+    assertCaseNotOpen(projectDir, target);
     assertInstalled(projectDir, target);
 
     progress(ctx, "recording: start");
