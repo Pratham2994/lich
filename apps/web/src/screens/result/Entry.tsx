@@ -51,7 +51,9 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
           ))}
           <li className="tag-plain">{d.direct || d.parent === null ? "direct" : `via ${d.parent}`}</li>
           <li className="tag-plain">
-            {d.callSites} {d.callSites === 1 ? "call site" : "call sites"}
+            {d.callSites === null
+              ? "call sites not provable yet"
+              : `${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}
           </li>
         </ul>
         <p className="entry-reason">{d.reasonText}</p>
@@ -69,15 +71,21 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
               <Heartbeat
                 beat={d.beat}
                 onPaper
-                label={`Release and commit activity for ${d.id} from 2014 to 2026. Last release ${d.lastRelease}, then a flatline.`}
+                label={
+                  d.lastRelease === null
+                    ? `Release and commit activity for ${d.id} from 2014 to 2026.`
+                    : `Release and commit activity for ${d.id} from 2014 to 2026. Last release ${d.lastRelease}, then a flatline.`
+                }
               />
-              <span className="ef-last">Last release {d.lastRelease}</span>
+              {d.lastRelease !== null && <span className="ef-last">Last release {d.lastRelease}</span>}
             </dd>
           </div>
-          <div className="ef-fore">
-            <dt>Forecast</dt>
-            <dd>{d.forecast}</dd>
-          </div>
+          {d.forecast !== null && (
+            <div className="ef-fore">
+              <dt>Forecast</dt>
+              <dd>{d.forecast}</dd>
+            </div>
+          )}
         </dl>
         <div className="entry-fixes" role="group" aria-label={`Fixes for ${d.id}`}>
           {KINDS.map((k) => {

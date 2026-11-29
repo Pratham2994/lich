@@ -31,7 +31,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run preview",
+    // The flow tests walk the sample paths, so the build is a sample site.
+    command: "npm run build && npm run preview",
+    env: { VITE_SAMPLE_SITE: "1" },
     url,
     reuseExistingServer: !process.env.CI,
   },

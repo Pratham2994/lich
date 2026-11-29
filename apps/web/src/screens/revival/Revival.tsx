@@ -1,10 +1,11 @@
 import { useRef } from "react";
-import { aliveAt, revivalFor } from "../../lib/api";
+import { aliveAt, catalogue } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalDetail } from "../../lib/view";
 import type { Route } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
-import { useScreenHeading } from "../../shell/hooks";
+import { useFailToast } from "../../shell/data";
+import { useAsync, useScreenHeading } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { WayBack } from "../../shell/WayBack";
 import { NotFound } from "../not-found";
@@ -19,6 +20,7 @@ import "./revival.css";
 // it, and its status.
 
 const STAMP_TILT = -5;
+const NOT_PROVABLE = "not provable yet";
 // Where the plate sits in the hero: a little high, so the first sheet pegs over its frame.
 const PLATE_FY = 0.38;
 const GUIDE: Record<RevivalDetail["status"], readonly [string, Mood]> = {
@@ -28,7 +30,10 @@ const GUIDE: Record<RevivalDetail["status"], readonly [string, Mood]> = {
 };
 
 export function Revival({ route }: { route: Route }) {
-  const detail = revivalFor(route.params.pkg ?? "");
+  const read = useAsync("catalogue", catalogue);
+  useFailToast(read);
+  if (read.status === "loading") return null;
+  const detail = read.status === "ready" ? (read.value.details.get(route.params.pkg ?? "") ?? null) : null;
   if (detail === null) return <NotFound />;
   return <Page key={detail.pkg} detail={detail} />;
 }
@@ -48,11 +53,12 @@ function Page({ detail }: { detail: RevivalDetail }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frame = usePlateFrame(heroRef, PLATE_FY);
   const { room, count, phase } = usePlate(canvasRef, { plate: detail.plate, tray: false }, frame, {
-    total: detail.calls,
-    stopAt: detail.calls,
+    total: detail.calls ?? 0,
+    stopAt: detail.calls ?? 0,
     fail: false,
   });
   const line = statusLine(detail, aliveAt());
+  const callsText = detail.calls === null ? NOT_PROVABLE : formatNumber(detail.calls);
   const override = `"overrides": {\n  "${pkg}": "npm:@lich-afterlife/${pkg}@${detail.version}"\n}`;
   const [note, mood] = GUIDE[status];
   useGuide(note, mood, "br");
@@ -77,7 +83,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
         <p className="sr-only">
           A brass plate frame holds the old film of {pkg} {detail.original} and the film of the revival, locked in line.
         </p>
-        <SampleStamp className="dr-stamp" tilt={STAMP_TILT} />
+        {detail.sample && <SampleStamp className="dr-stamp" tilt={STAMP_TILT} />}
       </div>
 
       <div className="dr-report">
@@ -98,7 +104,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
           <div className="dr-slip-row">
             <Count
               n={count}
-              total={detail.calls}
+              total={detail.calls ?? 0}
               label={`calls match, from ${detail.projects} ${projectWord(detail.projects)}`}
             />
             <div className="rv-install">
@@ -120,24 +126,27 @@ function Page({ detail }: { detail: RevivalDetail }) {
           <dl className="dr-nums">
             <div>
               <dt>Calls replayed</dt>
-              <dd>{formatNumber(detail.calls)}</dd>
+              <dd>{callsText}</dd>
             </div>
             <div>
               <dt>Matching</dt>
-              <dd>{formatNumber(detail.calls)}</dd>
+              <dd>{callsText}</dd>
             </div>
             <div>
               <dt>Independent projects</dt>
               <dd>{detail.projects}</dd>
             </div>
-            <div>
-              <dt>Revived</dt>
-              <dd>{detail.revivedOn}</dd>
-            </div>
+            {detail.revivedOn !== null && (
+              <div>
+                <dt>Revived</dt>
+                <dd>{detail.revivedOn}</dd>
+              </div>
+            )}
           </dl>
           <h3 className="dr-h3">Cause of death</h3>
           <p className="dr-p">
-            <code>{pkg}</code> {detail.original}: {detail.cause} Version {detail.original} was released {detail.releasedOn}.
+            <code>{pkg}</code> {detail.original}: {detail.cause}
+            {detail.releasedOn !== null && ` Version ${detail.original} was released ${detail.releasedOn}.`}
           </p>
           <h3 className="dr-h3">History</h3>
           <History detail={detail} />
@@ -158,7 +167,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
         </Sheet>
 
         <Sheet title="The fix" id="rv-fix" className="dr-fix">
-          <p className="dr-p">{detail.fix}</p>
+          {detail.fix !== null && <p className="dr-p">{detail.fix}</p>}
           <Diff files={detail.diff} />
           <h3 className="dr-h3">The Kiro spec it came from</h3>
           <p className="dr-p">

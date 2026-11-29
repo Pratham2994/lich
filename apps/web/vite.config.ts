@@ -29,7 +29,10 @@ function preloadFirstFaces(): Plugin {
 
 export default defineConfig({
   plugins: [react(), preloadFirstFaces()],
-  preview: { port: 4173, strictPort: true },
+  // The API runs under `vercel dev`, so the dev server hands /api to it.
+  server: { proxy: { "/api": "http://localhost:3000" } },
+  // The preview has no API, so an /api call gets the page, not a 502 in the console.
+  preview: { port: 4173, strictPort: true, proxy: {} },
   build: {
     // The engine chunk carries three.js and is larger than Vite's default limit.
     chunkSizeWarningLimit: 800,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFilm } from "../../film/useFilm";
-import type { ScanView } from "../../lib/view";
+import type { ApiError } from "../../lib/api";
+import type { RepoView, ScanStep, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath, useRoute, type Route } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
@@ -54,12 +55,12 @@ const FAILURES: Record<Failure, FailureCopy> = {
     edge: "Exposure stopped",
   },
   "rate-limited": {
-    title: "GitHub needs a rest.",
-    body: "GitHub limits how fast apps may ask. The scan stopped halfway and kept nothing. Try again in 2 minutes.",
-    guide: "Even GitHub needs a lie-down. Two minutes.",
+    title: "Too many scans from this address.",
+    body: "Try again in N s.",
+    guide: "Too many scans from here. Wait, then scan again.",
     mood: "empty",
     step: 3,
-    detail: "Rate limit reached. 429 from GitHub.",
+    detail: "Rate limit reached. 429 from Lich.",
     film: { reveal: 0.55, expose: 0.8, fog: 0 },
     edge: "Exposure stopped",
   },
@@ -79,10 +80,52 @@ function isFailure(state: string): state is Failure {
   return Object.hasOwn(FAILURES, state);
 }
 
-/** The failure to show: the address's ?state= first, then the repo's last scan, as in X. */
-export function failureOf(state: string | null, failed: "no-lockfile" | null): Failure | null {
+// What a failed request means for the screen: no lockfile, access lost, too
+// many scans, or anything else.
+function failureOfStatus(status: number): Failure {
+  if (status === 422) return "no-lockfile";
+  if (status === 401 || status === 404) return "access-lost";
+  if (status === 429) return "rate-limited";
+  return "error";
+}
+
+/**
+ * The failure to show: the address's ?state= first, then a failed request,
+ * then the repo's last scan, as in X.
+ */
+export function failureOf(
+  state: string | null,
+  failed: "no-lockfile" | null,
+  error: ApiError | null = null,
+): Failure | null {
   if (state !== null && isFailure(state)) return state;
+  if (error !== null) return failureOfStatus(error.status);
   return failed;
+}
+
+// The five steps by name, for a scan that failed before it returned any.
+const STUB_STEPS: ScanStep[] = [
+  { id: "lock", label: "Lockfile read", detail: "" },
+  { id: "osv", label: "OSV", detail: "" },
+  { id: "npm", label: "npm registry", detail: "" },
+  { id: "gh", label: "GitHub", detail: "" },
+  { id: "e18e", label: "e18e lists", detail: "" },
+];
+
+/** A scan with nothing in it, for a repo whose request failed. */
+export function emptyScan(owner: string, name: string): ScanView {
+  const repo: RepoView = {
+    owner,
+    name,
+    slug: `${owner}/${name}`,
+    visibility: "public",
+    lastScan: null,
+    packages: 0,
+    dead: null,
+    failed: null,
+    sample: false,
+  };
+  return { repo, total: 0, dead: [], steps: STUB_STEPS, sample: false };
 }
 
 const MS_PER_SECOND = 1000;
@@ -92,9 +135,9 @@ function clock(msLeft: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-type Props = { scan: ScanView; failure: Failure };
+type Props = { scan: ScanView; failure: Failure; error?: ApiError | null };
 
-export function ScanFailed({ scan, failure }: Props) {
+export function ScanFailed({ scan, failure, error = null }: Props) {
   const reduced = useReducedMotion();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -112,7 +155,10 @@ export function ScanFailed({ scan, failure }: Props) {
   const [openOn, setOpenOn] = useState<Route | null>(null);
   const closeHow = useCallback(() => setOpenOn(null), []);
 
-  const [left, setLeft] = useState(() => ms("--dur-scan-rate-limit"));
+  // The wait is the server's Retry-After. Only the sample ?state= has no
+  // answer to read, so it uses the fixed two minutes.
+  const retryAfter = error === null ? ms("--dur-scan-rate-limit") / MS_PER_SECOND : error.retryAfter;
+  const [left, setLeft] = useState(() => (retryAfter ?? 0) * MS_PER_SECOND);
   const counting = failure === "rate-limited" && left > 0;
   useEffect(() => {
     if (!counting) return;
@@ -143,6 +189,13 @@ export function ScanFailed({ scan, failure }: Props) {
   }, [reduced]);
 
   const wait = clock(left);
+  let body = copy.body;
+  if (failure === "rate-limited") {
+    if (retryAfter !== null) body = `Try again in ${retryAfter} s.`;
+    else if (error !== null) body = error.nextStep;
+  } else if (error !== null) {
+    body = `${error.error} ${error.nextStep}`;
+  }
 
   return (
     <main className="scanning" id="main" tabIndex={-1} ref={root}>
@@ -150,6 +203,7 @@ export function ScanFailed({ scan, failure }: Props) {
         canvasRef={canvasRef}
         markRef={noMark}
         patient={repo.slug}
+        sample={scan.sample}
         dead={scan.dead}
         found={[]}
         lit={false}
@@ -166,7 +220,7 @@ export function ScanFailed({ scan, failure }: Props) {
         </h1>
         <div className="scan-fail">
           <h2 className="display-3">{copy.title}</h2>
-          <p className="scan-fail-body">{copy.body}</p>
+          <p className="scan-fail-body">{body}</p>
           <div className="scan-fail-actions">
             {failure === "no-lockfile" && (
               <button type="button" className="btn btn-primary" onClick={() => setOpenOn(live)}>
@@ -197,9 +251,9 @@ export function ScanFailed({ scan, failure }: Props) {
               Back to repos
             </a>
           </div>
-          {failure === "rate-limited" && (
+          {failure === "rate-limited" && retryAfter !== null && (
             <p className="countdown">
-              <span className="mono-label">GitHub opens again in</span>
+              <span className="mono-label">You can scan again in</span>
               <span className="cd-num">{wait}</span>
             </p>
           )}

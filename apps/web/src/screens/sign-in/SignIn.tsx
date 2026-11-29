@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { today } from "../../lib/api";
+import { isSampleSite, today } from "../../lib/api";
 import { useGuide, type Mood } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
@@ -13,8 +13,8 @@ import { PencilArrow } from "../../ui/Pencil";
 import { playSignIn } from "./timeline";
 
 // The admissions desk: one paper form that says what Lich reads, stores and
-// changes before the visitor signs in. GitHub is skipped in this sample, so
-// the button goes straight to the callback.
+// changes before the visitor signs in. The button goes to GitHub through the
+// API, or straight to the callback on a sample site.
 
 type StateCopy = { stamp: string; title: string; body: string; button: string; guide: string; mood: Mood };
 
@@ -92,7 +92,7 @@ export function SignIn({ route }: ScreenProps) {
               </dl>
             )}
             <div className="adm-actions">
-              <a className="btn btn-primary btn-big" href="/auth/callback">
+              <a className="btn btn-primary btn-big" href={isSampleSite ? "/auth/callback" : "/api/auth/login"}>
                 <GithubMark />
                 {s ? s.button : "Sign in with GitHub"}
               </a>

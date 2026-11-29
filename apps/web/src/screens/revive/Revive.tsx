@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
-import { kiroPrompt } from "../../lib/api";
-import type { DeadView } from "../../lib/view";
+import { promptFor } from "../../lib/api";
 import { navigate, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -9,10 +8,11 @@ import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow, ExtIcon } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { doorsFor, queryWith } from "../package/doors";
 import { Board, CopyBox, useSampleLink } from "../package/parts";
 import { useMorgue } from "../package/useMorgue";
-import { findPatient, planOf, useSlabFrame, type Patient } from "./shared";
+import { planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { playBoard } from "./timeline";
 import "./revive.css";
 
@@ -29,15 +29,9 @@ const KIRO_HOME = "https://kiro.dev/";
 const KIRO_POWERS = "https://kiro.dev/powers/";
 const SECRET_NAME = "KIRO_API_KEY";
 
-function promptFor(f: DeadView): string {
-  return (
-    kiroPrompt(f.id) ??
-    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
-  );
-}
-
 export function Revive({ route }: ScreenProps) {
-  const patient = findPatient(route);
+  const read = usePatient(route);
+  const patient = read.status === "ready" ? read.value : null;
   // A package that already has a revival is not "no revival yet". Its Revive
   // is the plan popup on the package screen, so this address sends it there.
   const revived = patient?.f.revival != null;
@@ -47,7 +41,8 @@ export function Revive({ route }: ScreenProps) {
   useEffect(() => {
     if (revived) navigate(popup, { replace: true });
   }, [revived, popup]);
-  if (patient === null || revived) return null;
+  if (read.status === "loading" || revived) return null;
+  if (patient === null) return <NotFound />;
   return <Slab key={route.key} route={route} patient={patient} />;
 }
 
@@ -119,7 +114,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
         <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
       </div>
       <p className="sr-only">{`The morgue. ${f.id} lies under a sheet on the steel slab in front of the drawers.`}</p>
-      <SampleStamp className="mg-stamp" tilt={-5} />
+      {scan.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Revival order">
@@ -132,7 +127,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
             <p className="co-cause">
               {`Nobody has revived ${f.id} yet. Kiro writes the fix in your project and proves it against your own tests. Pick where it runs.`}
             </p>
-            {f.advised !== "revive" && <p className="co-warn">{f.fixes.revive.detail}</p>}
+            {f.advised !== "revive" && f.fixes.revive.detail && <p className="co-warn">{f.fixes.revive.detail}</p>}
           </header>
 
           <div className="rv-tabs" role="tablist" aria-label="Where Kiro runs">
@@ -198,7 +193,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
 
           <div className="flow-nav">
             <WayBack href={base} label={`Back to ${f.id}`} inRow />
-            {way === "laptop" ? (
+            {!scan.sample ? null : way === "laptop" ? (
               <a className="btn btn-primary btn-big flow-next" href={`${base}/live`}>
                 Watch the check
                 <Arrow />

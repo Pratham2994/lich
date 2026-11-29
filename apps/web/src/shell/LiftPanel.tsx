@@ -4,7 +4,7 @@ import { ROUTES, useRoute, type Floor, type Room, type Route } from "../router";
 import { ms } from "../motion/tokens";
 import { AccountMenu, ACCOUNT_MENU_ID } from "./AccountMenu";
 import { useApp } from "./app-state";
-import { useReducedMotion } from "./hooks";
+import { useAsync, useReducedMotion } from "./hooks";
 
 // Plain navigation dressed as the buttons of a hospital lift. The display
 // shows the floor of the current Room and, on a move, ticks over one floor at
@@ -144,6 +144,7 @@ function AccountButton({ route }: { route: Route }) {
   // Route object for every new address, so any route change closes the menu,
   // and Back or Forward never brings it back open.
   const [openOn, setOpenOn] = useState<Route | null>(null);
+  const who = useAsync("user", currentUser);
   const open = openOn === route;
   const button = useRef<HTMLButtonElement | null>(null);
   // Stable, so the menu does not re-run its open effect, and steal focus, on every render.
@@ -160,7 +161,7 @@ function AccountButton({ route }: { route: Route }) {
         onClick={() => setOpenOn(open ? null : route)}
       >
         <span className="la-face la-avatar" aria-hidden="true">
-          {currentUser().initials}
+          {who.status === "ready" ? (who.value?.initials ?? "") : ""}
         </span>
         <span className="lb-label">Account</span>
       </button>

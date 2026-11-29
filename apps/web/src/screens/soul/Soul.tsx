@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStage } from "../../film/room/useStage";
-import { scanFor, soulFor } from "../../lib/api";
+import { soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, RepoView, SoulCall, SoulView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
+import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
+import { NotFound } from "../not-found";
 import { Seance, type Stop } from "./scene";
 import { playLedger } from "./timeline";
 import "./soul.css";
@@ -42,16 +44,20 @@ const WANDER_X = { from: 0.2, span: 0.6 };
 const WANDER_Y = { from: 0.35, span: 0.5 };
 
 export function Soul({ route }: ScreenProps) {
-  const owner = route.params.owner ?? "";
-  const name = route.params.name ?? "";
   const pkg = route.params.pkg ?? "";
-  const scan = scanFor(owner, name);
-  const soul = soulFor(pkg);
+  const read = useScan(route);
+  useFailToast(read);
+  if (read.status === "loading") return null;
+  const scan = read.status === "ready" ? read.value : null;
   const dead = scan?.dead.find((d) => d.id === pkg);
-  // The router sends a repo the Sample_Data does not hold to the unknown route.
-  if (scan === null || soul === null || dead === undefined) return null;
+  if (scan === null || dead === undefined) return <NotFound />;
+  // The sample soul belongs to the sample package only. A real package has
+  // none recorded here, so it shows the empty ledger.
+  const soul = dead.sample ? soulFor(pkg) : null;
+  if (dead.sample && soul === null) return <NotFound />;
   const q = route.state;
-  const state: State = q === "loading" || q === "empty" || q === "mocked" || q === "ai-tests" ? q : null;
+  const asked: State = q === "loading" || q === "empty" || q === "mocked" || q === "ai-tests" ? q : null;
+  const state: State = soul === null ? "empty" : asked;
   return <Table key={route.key + (state ?? "")} repo={scan.repo} dead={dead} soul={soul} state={state} />;
 }
 
@@ -66,7 +72,7 @@ function stopsFor(c: SoulCall): { word: Stop[]; answer: Stop[]; said: string } {
 
 type Phase = "idle" | "word" | "answer" | "done" | "hello";
 
-function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; soul: SoulView; state: State }) {
+function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; soul: SoulView | null; state: State }) {
   const reduced = useReducedMotion();
   const touch = useMedia(TOUCH);
   const root = useRef<HTMLElement>(null);
@@ -87,13 +93,14 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
   const wait = useWait(loading);
   const resultPath = repoPath(repo.owner, repo.name);
   const base = `${resultPath}/${encodeURIComponent(dead.id)}`;
-  const total = soul.ledger.reduce((n, c) => n + c.count, 0);
-  const first = soul.ledger[0];
+  const ledger = soul?.ledger ?? [];
+  const total = ledger.reduce((n, c) => n + c.count, 0);
+  const first = ledger[0];
 
   let note: string;
   let mood: Mood;
   if (loading) {
-    note = wait === "long" ? `Reading ${formatNumber(soul.calls)} calls.` : "Lighting the candles.";
+    note = wait === "long" ? `Reading ${formatNumber(soul?.calls ?? 0)} calls.` : "Lighting the candles.";
     mood = "loading";
   } else if (empty) {
     note = "Nobody here to ask yet. Run lich.yml first.";
@@ -249,7 +256,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
     return () => ctx.revert();
   }, [reduced, loading]);
 
-  const call = soul.ledger.find((c) => c.id === picked) ?? null;
+  const call = ledger.find((c) => c.id === picked) ?? null;
   const hello = phase === "hello";
 
   return (
@@ -277,7 +284,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
           ? "A dark table with a talking board and three unlit candles. The planchette rests in the middle."
           : "A table lit by three candles, with a talking board and a planchette that spells each recorded call and its answer."}
       </p>
-      <SampleStamp className="sc-stamp" tilt={4} />
+      {repo.sample && <SampleStamp className="sc-stamp" tilt={4} />}
 
       {!empty && !loading && (
         <div className="sc-slate" style={{ left: "var(--sc-fx, 64%)" }} aria-live="polite">
@@ -313,7 +320,8 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
           />
           <header className="sl-head">
             <p className="mono-label">
-              Soul ledger · {repo.slug} · run {soul.run}
+              Soul ledger · {repo.slug}
+              {soul && ` · run ${soul.run}`}
             </p>
             <h1 className="sl-title" id="sl-h" tabIndex={-1} ref={heading}>
               {empty ? (
@@ -357,7 +365,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
                 </li>
               ))}
             </ol>
-          ) : (
+          ) : soul === null ? null : (
             <>
               <dl className="sl-counts">
                 <div>
@@ -412,7 +420,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
               </h2>
               <p className="sl-hint">Pick a call. The board spells what it answered.</p>
               <ul className="sl-list">
-                {soul.ledger.map((c) => {
+                {ledger.map((c) => {
                   const on = c.id === picked;
                   return (
                     <li key={c.id} className={`sl-row ${on ? "on" : ""}`}>

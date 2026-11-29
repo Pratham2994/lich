@@ -1,0 +1,176 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add the request helper, cache and hook": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548460
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952553563
+      }
+    ],
+    "2.1 Wire the user, sign-out, repos and `findRepo`": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548519
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952709739
+      }
+    ],
+    "2.2 Wire `scanFor` and the DeadView mapping": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548562
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952847108
+      }
+    ],
+    "3.1 Wire `revivals`, `revivalFor` and `afterlifeTotals`": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548609
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952978697
+      }
+    ],
+    "3.2 Fill the revival fields of a DeadView from the catalogue": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548647
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953085702
+      }
+    ],
+    "4.1 Wire Scanning, Result and the 429 copy": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548720
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953170627
+      }
+    ],
+    "4.2 Wire Repos with its load-failure state": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548804
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953359130
+      }
+    ],
+    "4.3 Wire sign-in, sign-out and the account menu": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548845
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953441572
+      }
+    ],
+    "4.4 Add the public scan box on the landing page": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548885
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953565368
+      }
+    ],
+    "4.5 Wire the other screens, the router and the stamp rule": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548935
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795953643963
+      },
+      {
+        "executionId": "bc30f09c-1187-4cde-821b-89608a6ce8cc",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795956401553
+      }
+    ],
+    "5.1 Add the public scan flow test": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952548972
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795954105250
+      },
+      {
+        "executionId": "bc30f09c-1187-4cde-821b-89608a6ce8cc",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795956749868
+      }
+    ],
+    "5.2 Add the account flow test": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952549035
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795954251888
+      }
+    ],
+    "6. Final checkpoint": [
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795952549076
+      },
+      {
+        "executionId": "ce994cb0-43bd-441c-9892-9199a501a2e2",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795954563903
+      },
+      {
+        "executionId": "bc30f09c-1187-4cde-821b-89608a6ce8cc",
+        "chatSessionId": "sess_a05ce19e-15e8-4474-b60d-59300789887d",
+        "timestamp": 1795956906733
+      }
+    ]
+  }
+}

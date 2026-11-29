@@ -45,6 +45,8 @@ type Props = {
   dead: readonly DeadView[];
   /** "acme/linkboard" */
   patient: string;
+  /** True for the Sample_Patient, which carries the Sample_Stamp. */
+  sample: boolean;
   /** The package route for a dead package. */
   packagePath: (id: string) => string;
   active: string | null;
@@ -60,6 +62,7 @@ export function Lightbox({
   view,
   dead,
   patient,
+  sample,
   packagePath,
   active,
   setActive,
@@ -182,7 +185,7 @@ export function Lightbox({
           <span className="lead lead-l" aria-hidden="true">
             L
           </span>
-          <SampleStamp className="rs-stamp" tilt={STAMP_TILT} />
+          {sample && <SampleStamp className="rs-stamp" tilt={STAMP_TILT} />}
         </div>
       </div>
     </section>

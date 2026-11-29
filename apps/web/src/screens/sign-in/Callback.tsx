@@ -3,7 +3,7 @@ import { currentUser, today } from "../../lib/api";
 import { ms } from "../../motion/tokens";
 import { navigate } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { useAsync, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { playCallback } from "./timeline";
 
@@ -21,7 +21,8 @@ export function Callback({ route }: ScreenProps) {
   const root = useRef<HTMLElement>(null);
   const heading = useScreenHeading();
   useGuide("Printing your wristband.", "loading");
-  const user = currentUser();
+  const who = useAsync("user", currentUser);
+  const user = who.status === "ready" ? who.value : null;
   const next = session.installed ? "/repos" : "/install";
 
   // Read once, on arrival: where the visitor goes is settled by the Session
@@ -69,9 +70,9 @@ export function Callback({ route }: ScreenProps) {
               </div>
               <div className="band-print">
                 <span className="bp-room">Lich · Visitor · Ward B1</span>
-                <span className="bp-name">{user.login}</span>
+                <span className="bp-name">{user?.login ?? ""}</span>
                 <span className="bp-meta">
-                  {user.name} · admitted {today()}
+                  {user?.name ?? ""} · admitted {today()}
                 </span>
                 <span className="bp-code">
                   {BARS.map((width, i) => (

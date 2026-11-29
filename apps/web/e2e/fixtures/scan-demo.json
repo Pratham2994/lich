@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "scannedAt": "2026-11-28T10:00:00.000Z",
+  "lockfile": { "type": "package-lock", "version": "3" },
+  "totalPackages": 87,
+  "dead": [
+    {
+      "name": "old-widget",
+      "versions": ["2.1.0"],
+      "direct": true,
+      "reasons": [
+        {
+          "kind": "deprecated",
+          "versions": [{ "version": "2.1.0", "message": "No longer maintained." }]
+        }
+      ],
+      "pulse": 64,
+      "recommended": { "fix": "replace", "reason": "Move to new-widget." },
+      "revival": { "exists": false }
+    }
+  ],
+  "sources": [
+    { "source": "advisories", "fetchedAt": "2026-11-28T10:00:00.000Z", "answered": true },
+    { "source": "npm", "fetchedAt": "2026-11-28T10:00:00.000Z", "answered": true },
+    { "source": "repo-host", "fetchedAt": "2026-11-28T10:00:00.000Z", "answered": true },
+    { "source": "replacements", "fetchedAt": "2026-11-28T10:00:00.000Z", "answered": true }
+  ],
+  "notChecked": []
+}
