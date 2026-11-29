@@ -1,0 +1,150 @@
+{
+  "Pratham2994/lich-test-patient": {
+    "request": {
+      "tier": "dead",
+      "step": "replace"
+    },
+    "url-regex": {
+      "tier": "dead",
+      "step": "revive"
+    },
+    "useragent": {
+      "tier": "dead",
+      "step": "revive"
+    },
+    "har-validator": {
+      "tier": "dead",
+      "step": "revive"
+    },
+    "lodash": {
+      "tier": "fix-now",
+      "step": "update"
+    },
+    "form-data": {
+      "tier": "fix-now",
+      "step": "override"
+    },
+    "moment": {
+      "tier": "fix-now",
+      "step": "update"
+    },
+    "minimist": {
+      "tier": "fix-now",
+      "step": "update"
+    },
+    "tmp": {
+      "tier": "fix-now",
+      "step": "override"
+    },
+    "left-pad": {
+      "tier": "plan",
+      "step": "remove"
+    },
+    "uuid": {
+      "tier": "plan",
+      "step": "remove"
+    },
+    "qs": {
+      "tier": "plan",
+      "step": "override"
+    },
+    "tough-cookie": {
+      "tier": "plan",
+      "step": "override"
+    }
+  },
+  "webpack/webpack-dev-server": {
+    "body-parser": {
+      "tier": "fix-now",
+      "step": "update"
+    },
+    "shell-quote": {
+      "tier": "fix-now",
+      "step": "update"
+    },
+    "undici": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "fast-uri": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "simple-git": {
+      "tier": "plan",
+      "step": "upgrade"
+    },
+    "hono": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "css-loader": {
+      "tier": "plan",
+      "step": "replace"
+    },
+    "qs": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "npm-run-all": {
+      "tier": "plan",
+      "step": "replace"
+    },
+    "@hono/node-server": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "@simple-git/argv-parser": {
+      "tier": "plan",
+      "step": "update-parent"
+    },
+    "eslint": {
+      "tier": "plan",
+      "step": "upgrade"
+    },
+    "glob": {
+      "tier": "plan",
+      "step": "update-parent"
+    },
+    "source-map-js": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "zod": {
+      "tier": "plan",
+      "step": "update"
+    },
+    "minimatch": {
+      "tier": "plan",
+      "step": "override"
+    },
+    "katex": {
+      "tier": "plan",
+      "step": "override"
+    },
+    "require-from-string": {
+      "tier": "fine",
+      "step": "watch"
+    },
+    "style-loader": {
+      "tier": "fine",
+      "step": "watch"
+    },
+    "connect-history-api-fallback": {
+      "tier": "fine",
+      "step": "fine"
+    },
+    "connect": {
+      "tier": "fine",
+      "step": "fine"
+    },
+    "klona": {
+      "tier": "fine",
+      "step": "fine"
+    },
+    "webpack-merge": {
+      "tier": "fine",
+      "step": "fine"
+    }
+  }
+}
