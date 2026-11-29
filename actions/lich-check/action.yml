@@ -1,0 +1,21 @@
+name: Lich check
+description: Records the soul on the base branch, replays it against the revival and reports the result on the pull request.
+inputs:
+  package:
+    description: The dead package that this pull request revives.
+    required: true
+  cli-version:
+    description: The lich-cli version to run.
+    required: true
+  github-token:
+    description: Token for the pull request comment and the commit status.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/run.mjs"
+      env:
+        INPUT_PACKAGE: ${{ inputs.package }}
+        LICH_CLI_VERSION: ${{ inputs.cli-version }}
+        LICH_GITHUB_TOKEN: ${{ inputs.github-token }}
