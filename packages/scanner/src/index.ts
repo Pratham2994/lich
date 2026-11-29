@@ -7,6 +7,7 @@ import { npmAbbreviated, npmFull, npmVersionRanges } from "./npm.js";
 import { checkAdvisories } from "./osv.js";
 import type { PackageState, ScanContext } from "./state.js";
 import { decide, TIER_ORDER, type ParentVersion } from "./verdict.js";
+import { FORECAST_BACKTEST, FORECAST_THRESHOLD, FORECAST_VERSION, forecastFor } from "./forecast.js";
 
 export interface ScanCache {
   // Resolves to undefined on a miss; `unknown` already includes it, so lint rejects `unknown | undefined`.
@@ -187,6 +188,8 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
         isDirect,
         parentVersions,
       });
+      // Forecast only speaks for packages that work today; a dead or broken one needs no guess.
+      const probability = verdict.tier === "fine" || verdict.tier === "plan" ? forecastFor(state, now) : undefined;
       const entry: DeadEntry = {
         name: state.name,
         versions: state.versions,
@@ -197,6 +200,7 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
         tier: verdict.tier,
         pulse: verdict.pulse,
         pulseBreakdown: verdict.breakdown,
+        ...(probability === undefined ? {} : { forecast: { probability: Math.round(probability * 1000) / 1000, modelVersion: FORECAST_VERSION } }),
         recommended: {
           fix: verdict.step,
           reason: verdict.reason,
@@ -210,6 +214,15 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
   );
   dead.sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.pulse - b.pulse || byText(a.name, b.name));
 
+  // Healthy direct dependencies (no reason at all) that Forecast expects to go quiet. Only direct
+  // names have their full npm document, so only they can be scored.
+  const watch = states
+    .filter((s) => s.direct && s.reasons.length === 0 && !s.npmFailed)
+    .map((s) => ({ s, p: forecastFor(s, now) }))
+    .filter((w): w is { s: PackageState; p: number } => w.p !== undefined && w.p >= FORECAST_THRESHOLD)
+    .sort((a, b) => b.p - a.p || byText(a.s.name, b.s.name))
+    .map(({ s, p }) => ({ name: s.name, version: s.versions[s.versions.length - 1] ?? "", probability: Math.round(p * 1000) / 1000 }));
+
   const fetchedAt = now.toISOString();
   const result: ScanResult = {
     formatVersion: SCAN_RESULT_FORMAT_VERSION,
@@ -217,6 +230,13 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     lockfile: { type: "package-lock", version: parsed.lockfileVersion },
     totalPackages: parsed.installed.length,
     dead,
+    ...(watch.length > 0 ? { watch } : {}),
+    forecastModel: {
+      version: FORECAST_VERSION,
+      testCutoff: String(FORECAST_BACKTEST["testCutoff"] ?? ""),
+      precision: Number(FORECAST_BACKTEST["precisionAtThreshold"] ?? 0),
+      recall: Number(FORECAST_BACKTEST["recallAtThreshold"] ?? 0),
+    },
     sources: (Object.keys(answered) as DataSource[]).map((source) => ({
       source,
       fetchedAt,

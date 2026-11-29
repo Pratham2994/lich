@@ -342,6 +342,29 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </section>
               );
             })}
+            {(scan.watch.length > 0 || scan.forecastNote) && (
+              <section className="tier tier-watch" aria-label="Watch">
+                <h2 className="tier-head">
+                  <span className="tier-title">Watch</span>{" "}
+                  <span className="tier-count">{formatNumber(scan.watch.length)}</span>
+                  <span className="tier-note">
+                    {scan.watch.length > 0
+                      ? "Healthy today, but Forecast expects these direct dependencies to stop getting releases within a year."
+                      : "Forecast expects none of your healthy direct dependencies to stop getting releases within a year."}
+                  </span>
+                </h2>
+                {scan.watch.length > 0 && (
+                  <ul className="watch-list">
+                    {scan.watch.map((w) => (
+                      <li key={w.name}>
+                        <code>{w.name}</code> {w.version} <span className="watch-chance">{w.chance}% chance</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {scan.forecastNote && <p className="watch-note">{scan.forecastNote}</p>}
+              </section>
+            )}
           </>
         )}
 

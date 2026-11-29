@@ -96,6 +96,10 @@ export type ScanView = {
   total: number;
   dead: DeadView[];
   steps: ScanStep[];
+  /** Healthy direct dependencies Forecast expects to go quiet within a year, as "name 2.1.0", chance 0 to 100 */
+  watch: { name: string; version: string; chance: number }[];
+  /** The backtest sentence for Forecast, or null when the scan has no model facts */
+  forecastNote: string | null;
   sample: boolean;
 };
 

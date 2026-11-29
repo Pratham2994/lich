@@ -125,7 +125,7 @@ export function emptyScan(owner: string, name: string): ScanView {
     failed: null,
     sample: false,
   };
-  return { repo, total: 0, dead: [], steps: STUB_STEPS, sample: false };
+  return { repo, total: 0, dead: [], steps: STUB_STEPS, watch: [], forecastNote: null, sample: false };
 }
 
 const MS_PER_SECOND = 1000;

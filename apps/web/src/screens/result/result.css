@@ -844,3 +844,26 @@ details.tier[open] > summary .tier-title::after {
   background: var(--ink-a06);
   border-radius: var(--radius-3);
 }
+
+.watch-list {
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-18);
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.watch-list code {
+  color: var(--ink);
+}
+
+.watch-chance {
+  font: var(--weight-500) var(--text-12) / var(--leading-1-1) var(--f-mono);
+  color: var(--pencil-ink);
+}
+
+.watch-note {
+  margin: var(--space-10) 0 0;
+  max-width: var(--radiology-measure-report);
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}

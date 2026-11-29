@@ -11,6 +11,9 @@ export interface PackageState {
   reasons: DeadReason[];
   lastRelease?: string; // ISO 8601, from the full npm document
   latest?: string; // npm's `latest` tag
+  releases?: { version: string; at: string }[]; // every published version and when, from the full document
+  created?: string; // when the package was first published
+  maintainers?: number; // how many npm maintainers it lists
   latestDeprecated?: boolean; // the `latest` version is deprecated too, so no upgrade escapes it
   repo?: { owner: string; name: string; url: string; directory?: string };
   lastCommit?: string; // ISO 8601, from GitHub
