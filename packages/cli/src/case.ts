@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, r
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { check, CheckError, extensionsFor, type AttackMap, type CheckResult } from "@lich/checker";
+import { attackInputs as inputsOf, check, CheckError, extensionsFor, type AttackMap, type CheckResult } from "@lich/checker";
 import { validateSoul, type DeadReason, type FailureEntry, type ProofReport, type SoulDocument, type Verdict } from "@lich/core";
 import { record, type RecordResult } from "@lich/recorder";
 import { soulToSpec } from "@lich/soul-spec";
@@ -319,7 +319,10 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
     revivalDir: `${toPosix(path.relative(path.resolve(projectDir), paths.revival))}/`,
     souls: [{ fileName: `.lich/souls/${seg}.soul.json`, soul }],
     deadReasons,
-    ...(attacks !== undefined ? { badInputs: attacks } : {}),
+    // The spec lists the input strings; entries only tell the checker how to build the value.
+    ...(attacks !== undefined
+      ? { badInputs: Object.fromEntries(Object.entries(attacks).map(([id, a]) => [id, [...inputsOf(a)]])) }
+      : {}),
   });
   mkdirSync(paths.spec, { recursive: true });
   for (const name of [".config.kiro", "bugfix.md", "design.md", "tasks.md"] as const) {

@@ -142,7 +142,7 @@ function nodeVersion(nodePath: string): Promise<string> {
 
 // The permission model became stable, and its flag `--permission`, in 22.13.0 and 23.5.0. The
 // releases before them know only `--experimental-permission`, and 22.12 is the oldest supported.
-function permissionFlag(version: string): string | undefined {
+export function permissionFlag(version: string): string | undefined {
   const match = /^(\d+)\.(\d+)\.\d+/.exec(version);
   if (match === null) return undefined;
   const major = Number(match[1]);

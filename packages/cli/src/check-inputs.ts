@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { promisify } from "node:util";
-import type { AttackMap, DependencyPin } from "@lich/checker";
+import type { AdvisoryAttack, AttackMap, DependencyPin, JsonValue } from "@lich/checker";
 import { CliError } from "./errors.js";
 import { EXIT } from "./exit-codes.js";
 
@@ -49,15 +49,40 @@ export function readPins(file: string): DependencyPin[] {
   }));
 }
 
+function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((s) => typeof s === "string");
+}
+
+function isAdvisoryAttack(value: unknown): boolean {
+  if (isStringList(value)) return true;
+  return (
+    isRecord(value) &&
+    isStringList(value["inputs"]) &&
+    Array.isArray(value["entries"]) &&
+    value["entries"].every((e) => isRecord(e) && Array.isArray(e["args"]))
+  );
+}
+
 export function readAttacks(file: string): AttackMap {
-  const next = "Pass a JSON object of advisory ids to lists of attack inputs with --attack";
+  const next =
+    'Pass a JSON object of advisory ids to either a list of attack inputs or { "inputs": [...], "entries": [{ "args": [...] }] } with --attack';
   const doc = readJson(file, "--attack", next);
-  const ok =
-    isRecord(doc) && Object.values(doc).every((v) => Array.isArray(v) && v.every((s) => typeof s === "string"));
-  if (!ok) {
-    throw new CliError(`--attack file ${file} is not an object of advisory ids to string lists`, next, EXIT.usage);
+  if (!isRecord(doc) || !Object.values(doc).every(isAdvisoryAttack)) {
+    throw new CliError(
+      `--attack file ${file} is not an object of advisory ids to string lists or { inputs, entries } objects`,
+      next,
+      EXIT.usage,
+    );
   }
-  return doc as AttackMap;
+  // JSON.parse gives only plain JSON values, so `args` is taken as it is once it is a list.
+  // Object.fromEntries keeps an id such as __proto__ as an own key instead of a prototype.
+  return Object.fromEntries(
+    Object.entries(doc).map(([id, value]): [string, AdvisoryAttack] => {
+      if (isStringList(value)) return [id, [...value]];
+      const attack = value as { inputs: string[]; entries: { args: JsonValue[] }[] };
+      return [id, { inputs: [...attack.inputs], entries: attack.entries.map((e) => ({ args: e.args })) }];
+    }),
+  );
 }
 
 export async function nextNodePath(path: string): Promise<string> {

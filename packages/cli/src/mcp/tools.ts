@@ -3,7 +3,8 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { AttackMap } from "@lich/checker";
+import { attackEntries as entriesOf, attackInputs as inputsOf } from "@lich/checker";
+import type { AdvisoryAttack, AttackMap, JsonValue } from "@lich/checker";
 import { caseReport, openCase, runCaseCheck, type CaseCheck } from "../case.js";
 import { CliError } from "../errors.js";
 import { EXIT } from "../exit-codes.js";
@@ -34,8 +35,24 @@ export const TOOLS = [
         package: PACKAGE_PROP,
         attackInputs: {
           type: "object",
-          description: "Inputs that trigger each advisory, keyed by advisory ID",
-          additionalProperties: { type: "array", items: { type: "string" } },
+          description:
+            "Inputs that trigger each advisory, keyed by advisory ID. Either a list of input strings, or { inputs, entries } where each entry gives the arguments for the package's main export that build the vulnerable value, for example { args: [{ strict: false }] }",
+          additionalProperties: {
+            oneOf: [
+              { type: "array", items: { type: "string" } },
+              {
+                type: "object",
+                properties: {
+                  inputs: { type: "array", items: { type: "string" } },
+                  entries: {
+                    type: "array",
+                    items: { type: "object", properties: { args: { type: "array" } }, required: ["args"] },
+                  },
+                },
+                required: ["inputs", "entries"],
+              },
+            ],
+          },
         },
       },
       required: ["package"],
@@ -87,12 +104,25 @@ function readAttackInputs(value: unknown): AttackMap | undefined | ToolResult {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return argError("attackInputs", "must be an object of advisory IDs to arrays of strings");
   }
-  const map: Record<string, string[]> = {};
-  for (const [id, inputs] of Object.entries(value as Record<string, unknown>)) {
-    if (!Array.isArray(inputs) || !inputs.every((i) => typeof i === "string")) {
-      return argError("attackInputs", `${JSON.stringify(cut(id))} must be an array of strings`);
+  const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((i) => typeof i === "string");
+  const map: Record<string, AdvisoryAttack> = {};
+  for (const [id, attack] of Object.entries(value as Record<string, unknown>)) {
+    if (isStrings(attack)) {
+      map[id] = attack;
+      continue;
     }
-    map[id] = inputs;
+    const obj = typeof attack === "object" && attack !== null && !Array.isArray(attack) ? (attack as Record<string, unknown>) : undefined;
+    const entries = obj?.["entries"];
+    const entriesOk =
+      Array.isArray(entries) &&
+      entries.every((e) => typeof e === "object" && e !== null && !Array.isArray(e) && Array.isArray((e as Record<string, unknown>)["args"]));
+    if (obj === undefined || !isStrings(obj["inputs"]) || !entriesOk) {
+      return argError("attackInputs", `${JSON.stringify(cut(id))} must be an array of strings or { inputs, entries }`);
+    }
+    map[id] = {
+      inputs: obj["inputs"],
+      entries: (entries as Record<string, unknown>[]).map((e) => ({ args: e["args"] as JsonValue[] })),
+    };
   }
   return map;
 }
@@ -182,9 +212,10 @@ async function run(projectDir: string, name: string, args: Record<string, unknow
       return text(checkText(await runCaseCheck(projectDir, pkg)));
     case "report": {
       const res = await caseReport(projectDir, pkg);
-      const attackLines = Object.entries(res.attackInputs).flatMap(([id, inputs]) =>
-        inputs.map((i) => `${id}: ${cut(JSON.stringify(i))}`),
-      );
+      const attackLines = Object.entries(res.attackInputs).flatMap(([id, attack]) => [
+        ...inputsOf(attack).map((i) => `${id}: ${cut(JSON.stringify(i))}`),
+        ...entriesOf(attack).map((e) => `${id}: entry ${cut(JSON.stringify(e.args))}`),
+      ]);
       const lines = [
         res.summary,
         `Audit log lines: ${res.auditLines}`,
