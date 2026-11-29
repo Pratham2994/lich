@@ -11,7 +11,8 @@ import * as redos from "./redos.js";
 import * as speed from "./speed.js";
 import type { AttackMap } from "./types.js";
 
-export type { AttackMap } from "./types.js";
+export type { AdvisoryAttack, AttackEntry, AttackMap, JsonValue } from "./types.js";
+export { attackEntries, attackInputs } from "./types.js";
 
 export interface ExtrasOptions {
   readonly attacks?: AttackMap;

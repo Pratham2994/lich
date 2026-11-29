@@ -4,6 +4,7 @@ import type { ExtensionContext, RegExpSource } from "../protocol.js";
 import { probe } from "./probe.js";
 import { nestedRepeat, literalsIn } from "./regex-shape.js";
 import { codeOnly, ownFiles, packageDir } from "./source.js";
+import { attackInputs } from "./types.js";
 import type { AttackMap } from "./types.js";
 
 export interface RedosOptions {
@@ -51,7 +52,7 @@ export async function run(context: ExtensionContext, options: RedosOptions): Pro
     return { name: "redos", status: "not applicable", detail: "the package builds no regular expression" };
   }
 
-  const attacks = Object.values(options.attacks ?? {}).flat();
+  const attacks = Object.values(options.attacks ?? {}).flatMap(attackInputs);
   let flagged = 0;
   for (const re of unique.values()) {
     const shape = nestedRepeat(re.source);
