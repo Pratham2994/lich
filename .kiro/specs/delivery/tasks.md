@@ -14,7 +14,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
 
 ## Tasks
 
-- [ ] 1. Add the `_lib` helpers and the `lich.yml` template
+- [x] 1. Add the `_lib` helpers and the `lich.yml` template
   - Files owned: `apps/web/api/_lib/github.ts` (addition only), `apps/web/api/_lib/afterlife.ts` (addition only), `apps/web/api/_lib/lich-yml.ts` (new). `github-app.ts` does not change.
   - In `github.ts` add `githubSend<T>(deps, method: "POST" | "PATCH", path, token, body): Promise<T>`. It calls `${API_ORIGIN}${path}` with `githubHeaders(token)` plus `Content-Type: application/json` and `JSON.stringify(body)`. It throws `GitHubError(response.status)` on any non-2xx answer or a body that is not JSON, like `githubGet`.
   - In `afterlife.ts` add `readAfterlifeText(deps, env, path): Promise<string | undefined>`. It works like `readCatalogueFile` (afterlife installation token from `repoInstallationToken`, each path part through `encodeURIComponent`, `githubGetRaw` on `/repos/<owner>/<repo>/contents/<path>`) but returns the raw text, and `undefined` for a missing file.
@@ -64,7 +64,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 2.3, 2.5, 4.1, 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 2. Add the `POST /api/revive` route
+- [x] 2. Add the `POST /api/revive` route
   - File owned: `apps/web/api/revive.ts` (new). It imports from task 1's helpers and from existing `_lib` modules only.
   - Export `createRevive(deps: Deps): { fetch(request: Request): Promise<Response> }` and a default export `createRevive({ fetch: (input, init) => globalThis.fetch(input, init), now: () => Date.now(), env: process.env })`, like `scan.ts`.
   - Reuse the existing `_lib` exports (`readEnv`, `loadSession`, `errorResponse` and those named below) and core's `catalogueEntryPath`, `validateCatalogueEntry`, `revivalDir`, `revivalSpecPath`, `InvalidNameError`. Copy the `SIGNED_OUT`, `SIGN_IN_AGAIN` and `cannotSee(env)` bodies from `scan.ts` unchanged.
@@ -102,7 +102,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 3.1, 3.2, 4.1_
 
-- [ ] 3. Add the `actions/lich-check` composite action
+- [x] 3. Add the `actions/lich-check` composite action
   - Files owned: `actions/lich-check/action.yml`, `actions/lich-check/run.mjs`, `actions/lich-check/tsconfig.json` (all new), and one line in the root `tsconfig.json`. No `package.json` in the action folder.
   - `action.yml`: `name: Lich check`, `runs: using: composite`. Inputs `package` (required), `cli-version` (required) and `github-token` (default `${{ github.token }}`). One step, `shell: bash`, runs `node "$GITHUB_ACTION_PATH/run.mjs"` with `env:` setting `INPUT_PACKAGE`, `LICH_CLI_VERSION` (from `cli-version`) and `LICH_GITHUB_TOKEN` (from `github-token`). These are our own names without hyphens, because a hyphen in an environment variable name is easy to get wrong across shells.
   - `run.mjs`: plain JavaScript, Node built-ins only, JSDoc types so `checkJs` passes. Run child processes with `spawnSync` and `shell: false`; run `npm` through `process.execPath` and npm's own JS entry, or with `shell: true` only on Windows.
@@ -142,7 +142,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npm run typecheck`, `npm run lint` and `npm run build`.
   - _Requirements: 4.1, 6.1, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 8.1, 8.2, 8.3, 8.4, 9.4_
 
-- [ ] 4. Write the revive end-to-end test
+- [x] 4. Write the revive end-to-end test
   - File owned: `apps/web/test/revive.test.ts` (new). Copy the setup style of `apps/web/test/scan-backend.test.ts`: a generated RSA key, the same `env` object (`AFTERLIFE_REPO: "lich-test/afterlife"`, `GITHUB_APP_SLUG: "lich-test"`), a sealed session cookie, and a fake fetch that answers from a table keyed by `"<METHOD> <url>"` and records every POST and PATCH.
   - Fixtures, all inline: repo `octocat/app` with `default_branch: "main"`; installation `{ id: 42, permissions: { contents: "write", workflows: "write", pull_requests: "write" } }`; a valid catalogue entry for `url-regex` with revival `@lich-afterlife/url-regex` , one version `5.0.1` and `deadReasons: [{ kind: "advisory", advisories: [<one valid advisory, id "GHSA-v4rh-8p82-6h5w">] }]`; a proof report with `totals.recordedMatched` and `recordedReplayed` of 12 and a `diff.ref`; an attack file; a `package.json` with 2-space indent, a final newline and `dependencies: { "url-regex": "5.0.0" }`.
   - Expect fixed values:
@@ -154,7 +154,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npx vitest run apps/web/test/revive.test.ts`, then `npm run typecheck` and `npm run lint`.
   - _Requirements: 9.1, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.8, 3.1_
 
-- [ ] 5. Write the action end-to-end test
+- [-] 5. Write the action end-to-end test
   - File owned: `actions/lich-check/test/run.test.ts` (new). Do not edit fixtures, the checker or its tests.
   - Build the CLI with `buildCli()` from `packages/cli/test/build-cli.ts` and set `LICH_CLI` to its `binPath`.
   - Setup per case: copy `fixtures/recorder/cjs node-test é` to a temp folder, and `fixtures/checker/revivals/url-regex-good` (or `url-regex-old`) to a second temp folder. Make a bare git repo as `origin`. In the project copy run `git init`, commit everything as the base on `main` and push. On a new branch commit a `package.json` whose `overrides["url-regex"]` and `dependencies["url-regex"]` are `file:<revival copy>`, and `.lich/proof/url-regex.json` holding `{ "package": "url-regex" }` plus any other fields. Set a local git user name and email for the commits.
@@ -167,7 +167,7 @@ The work adds one route (`POST /api/revive`) and one composite action (`actions/
   - Run `npx vitest run actions/lich-check/test/run.test.ts`, then `npm run typecheck` and `npm run lint`.
   - _Requirements: 9.2, 9.3, 9.4, 9.5, 6.1, 6.2, 7.2, 7.5, 7.6, 8.1, 8.4_
 
-- [ ] 6. Final check
+- [~] 6. Final check
   - Files owned: `.kiro/specs/delivery/tasks.md` (ticks only). Fix any failure in the file that caused it.
   - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root. All pass.
   - Read the full diff against `main`. Remove anything the tasks did not ask for. Check it for tokens, secrets and local paths.
