@@ -57,6 +57,8 @@ export type DeadView = {
   command: string | null;
   /** Why this step, in one or two sentences */
   advice: string;
+  /** The package to move to, when the step names one */
+  target: string | null;
   /** Installed only for development */
   dev: boolean;
   reasons: ReasonWord[];

@@ -1,5 +1,5 @@
 import { REASON_KINDS_BY_SOURCE, SCAN_RESULT_FORMAT_VERSION, validateScanResult } from "@lich/core";
-import type { DataSource, DeadEntry, NotCheckedEntry, ScanResult } from "@lich/core";
+import type { DataSource, DeadEntry, DeadReason, NotCheckedEntry, ScanResult } from "@lich/core";
 import { lookupReplacements, type ReplacementLookup } from "./e18e.js";
 import { checkGitHub } from "./github.js";
 import { parseLockfile } from "./lockfile.js";
@@ -36,6 +36,16 @@ export interface ScanOptions {
 }
 
 const STALE_YEARS = 2;
+
+// The order reasons are listed in, whatever order the sources answered in.
+const REASON_ORDER: Record<DeadReason["kind"], number> = {
+  advisory: 0,
+  deprecated: 1,
+  archived: 2,
+  stale: 3,
+  "node-incompatible": 4,
+  replaceable: 5,
+};
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -105,7 +115,9 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
     timeoutMs: options.timeoutMs ?? 10_000,
     now,
-    npmConcurrency: options.npmConcurrency ?? 8,
+    // npm answers each document in about 250 ms, and a large lockfile needs over a thousand, so
+    // eight at a time made a 1,135-package scan take 35 s. The registry takes this many easily.
+    npmConcurrency: options.npmConcurrency ?? 32,
     ...(options.githubToken === undefined ? {} : { githubToken: options.githubToken }),
   };
 
@@ -115,11 +127,10 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
   for (const [name, pkg] of parsed.packages) stateMap.set(name, { ...pkg, reasons: [] });
   const states = [...stateMap.values()];
 
-  // 2. Advisories.
-  const advisories = await checkAdvisories(stateMap, ctx);
-
-  // 3. npm abbreviated.
-  const npmAbbr = await npmAbbreviated(states, ctx);
+  // 2 and 3. Advisories and the abbreviated npm documents need nothing from each other, so they
+  // run together. Their reasons land in either order, so they are put in one fixed order after.
+  const [advisories, npmAbbr] = await Promise.all([checkAdvisories(stateMap, ctx), npmAbbreviated(states, ctx)]);
+  for (const state of states) state.reasons.sort((a, b) => REASON_ORDER[a.kind] - REASON_ORDER[b.kind]);
 
   // 4 and 5. Full documents only for direct names and names with a reason (Decision 5). With no
   // npm answer at all there is nothing to gain from a second pass that would fail the same way.

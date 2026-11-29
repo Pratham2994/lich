@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
 import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
@@ -164,6 +165,14 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     // a full exposure.
     [reduced, loading],
   );
+
+  // Each finding goes on a bone of its kind, so every one has its ring on the film, real scans too.
+  const placedFor = deadIds.join(",");
+  useLayoutEffect(() => {
+    if (!view || loading) return;
+    if (placeDead(dead)) view.invalidate();
+    // Placed again only when the film or the list of findings changes.
+  }, [view, loading, placedFor]);
 
   // The bone under the pointer, or the entry in focus, lights on the film.
   useEffect(() => {
@@ -368,11 +377,11 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
           </>
         )}
 
-        {/* Hidden while the film develops, as X has it. On a clean film X
-            keeps "Scan another repo" with the other actions above, so this
-            row holds the way back alone. */}
+        {/* Hidden while the film develops. It sits at the end of the report, not stuck to the
+            screen: a sticky bar hung over the middle of the list and covered each card's own
+            buttons, and every card already opens its package. */}
         {!loading && (
-          <div className="flow-nav is-sticky">
+          <div className="flow-nav result-end">
             <WayBack href="/repos" label="Your repos" inRow />
             {first !== undefined && (
               <a className="btn btn-primary btn-big flow-next" href={packagePath(first.id)}>

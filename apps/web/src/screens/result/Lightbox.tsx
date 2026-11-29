@@ -179,6 +179,8 @@ export function Lightbox({
             <span>Patient {patient}</span>
             <span>{loading ? "Developing" : touch ? "Tap a bone" : "Hover a bone"}</span>
           </span>
+          {/* What each bone stands for, so a ring on the film says where the package sits. */}
+          <span className="edge rs-legend">Spine: direct · Ribs: their children · Legs: deeper · Arms: dev</span>
           <span className="lead lead-r" aria-hidden="true">
             R
           </span>

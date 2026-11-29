@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
+import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import { scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
@@ -49,23 +50,67 @@ export function Scanning({ route }: ScreenProps) {
   return <ScanRoom key={route.key} route={route} scan={scan} />;
 }
 
-// The wait for the scan to answer, before the exposure can start.
+// The wait for the scan to answer, before the exposure can start: the machine is already on,
+// its beam sweeping a faint film, with the five steps the scan works through and how long it has
+// taken so far. The scan gives no progress until it answers, so no count is shown before then.
+const LONG_WAIT_S = 2;
+
 function Reading({ slug }: { slug: string }) {
   const heading = useScreenHeading();
+  const reduced = useReducedMotion();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const slash = slug.indexOf("/");
+  const wait = emptyScan(slug.slice(0, slash), slug.slice(slash + 1));
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const started = Date.now();
+    const id = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
   useGuide("Breathe in. Hold it.", "loading");
+  useFilm(
+    canvasRef,
+    () => ({
+      mode: "full",
+      reduced,
+      frame: machineFrame,
+      pose: { plain: true, rotY: MACHINE_TURN, reveal: WAIT_REVEAL },
+      autoScan: !reduced,
+    }),
+    [reduced],
+  );
   return (
     <main className="scanning" id="main" tabIndex={-1} aria-busy="true">
+      <Machine
+        canvasRef={canvasRef}
+        markRef={noMark}
+        patient={slug}
+        sample={false}
+        dead={[]}
+        found={[]}
+        lit
+        status="Exposing"
+      />
       <section className="scan-side" aria-live="polite">
         <StepLine step={1} dark />
         <h1 className="scan-patient" tabIndex={-1} ref={heading}>
           {slug}
         </h1>
-        <p className="mono-label">Reading the lockfile.</p>
+        <p className="mono-label scan-wait">
+          {seconds < LONG_WAIT_S
+            ? "Reading the lockfile."
+            : `Reading for ${seconds} s. A large lockfile takes up to about 15 s.`}
+        </p>
+        <StepLog steps={wait.steps} done={0} running />
         <WayBack href="/repos" label="Your repos" className="scan-back" />
       </section>
     </main>
   );
 }
+
+// The faint film under the waiting beam: enough bone to read as an X-ray, nothing found yet.
+const WAIT_REVEAL = 0.3;
+const noMark = (): void => undefined;
 
 function isHere(route: Route): boolean {
   return parse(window.location).key === route.key;
@@ -146,7 +191,10 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   // The exposure. It waits for the film, so the bones and the counter start together.
   useLayoutEffect(() => {
     if (instant) {
-      if (view) showFinished(view);
+      if (view) {
+        placeDead(scan.dead);
+        showFinished(view);
+      }
       setStepsDone(steps.length);
       setFound(deadIds);
       setCount(repo.packages);
@@ -160,6 +208,8 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
       if (view) showFinished(view);
       return;
     }
+    // The findings go on their bones first, so each is circled as the exposure reaches it.
+    if (view) placeDead(scan.dead);
     const skeleton: Skeleton | null = view ? (engineModule()?.Engine.get()?.skeleton ?? null) : null;
     const tl = playScan(
       { view, skeleton, dead: deadIds, packages: repo.packages, steps: steps.length },

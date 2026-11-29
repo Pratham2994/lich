@@ -877,3 +877,20 @@ details.tier[open] > summary .tier-title::after {
   letter-spacing: 0;
   color: var(--ink-2);
 }
+
+/* The way on and back closes the report, with a rule above it. */
+.result-end {
+  margin-top: var(--space-30);
+  padding-top: var(--space-18);
+  border-top: var(--space-1-5) solid var(--ink-a18);
+}
+
+/* The bone legend along the film's foot. */
+.rs-legend {
+  bottom: var(--space-14);
+  left: var(--space-30);
+  right: var(--space-120);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
