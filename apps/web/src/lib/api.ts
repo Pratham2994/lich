@@ -723,7 +723,6 @@ export function markNoLockfile(owner: string, name: string): void {
 /** The signed-in user, or null when signed out. */
 export function currentUser(): Promise<UserView | null> {
   return cached("user", async () => {
-    if (isSampleSite) return USER;
     try {
       const me = await call<{ login: string }>("/api/auth/me");
       return {
@@ -734,6 +733,8 @@ export function currentUser(): Promise<UserView | null> {
       };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return null;
+      // A Sample_Site has no API, so an unanswered request leaves the sample user.
+      if (isSampleSite) return USER;
       throw error;
     }
   });
@@ -767,9 +768,14 @@ function realRepoView(r: ApiRepo): RepoView {
 /** The repos the user can scan. A real user sees only real repos. */
 export function listRepos(): Promise<RepoView[]> {
   return cached("repos", async () => {
-    if (isSampleSite) return REPO_VIEWS;
-    const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
-    return answer.repos.map(realRepoView);
+    try {
+      const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
+      return answer.repos.map(realRepoView);
+    } catch (error) {
+      // A Sample_Site has no API, so an unanswered request leaves the sample repos.
+      if (isSampleSite) return REPO_VIEWS;
+      throw error;
+    }
   });
 }
 
@@ -952,8 +958,10 @@ function realScanView(
  */
 export function scanFor(owner: string, name: string): Promise<ScanView | null> {
   const slug = `${owner}/${name}`;
-  if (isSampleSite || slug === SAMPLE_PATIENT) {
-    return Promise.resolve(SCAN_VIEWS.get(slug) ?? null);
+  // A repo the sample does not hold goes to the API even on a Sample_Site.
+  const sample = SCAN_VIEWS.get(slug);
+  if (sample && (isSampleSite || slug === SAMPLE_PATIENT)) {
+    return Promise.resolve(sample);
   }
   return cached(scanKey(owner, name), async () => {
     const user = await currentUser();

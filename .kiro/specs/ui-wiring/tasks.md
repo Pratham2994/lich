@@ -66,12 +66,12 @@ Each task ends with `npm run typecheck`, `npm run lint` and `npm run build` from
     - Add the "No revivals yet." state to `Afterlife.tsx`, with a "How it works" link to `/how-it-works`, using the existing `ar-none` classes.
     - _Requirements: 5.4, 6.5, 7.1, 8.3, 8.4_
 
-- [ ] 5. Add the two end-to-end flow tests
-  - [~] 5.1 Add the public scan flow test
+- [x] 5. Add the two end-to-end flow tests
+  - [x] 5.1 Add the public scan flow test
     - Add `apps/web/e2e/fixtures/scan-demo.json` with one fixed dead package. Add `apps/web/e2e/flows/public-scan.spec.ts`: use `page.route()` for `POST /api/scan-public`, paste `https://github.com/acme/demo`, press "Scan a public repo", and check the fixed package and that no Sample_Stamp shows.
     - _Requirements: 9.2, 9.4, 9.5_
 
-  - [~] 5.2 Add the account flow test
+  - [x] 5.2 Add the account flow test
     - Add `apps/web/e2e/fixtures/me.json` and `repos.json`. Add `apps/web/e2e/flows/account.spec.ts`: use `page.route()` for `GET /api/auth/me` and `GET /api/repos`, open the Account_Menu and check the login, then open `/repos` and check the fixed repo.
     - _Requirements: 9.3, 9.4, 9.5_
 
