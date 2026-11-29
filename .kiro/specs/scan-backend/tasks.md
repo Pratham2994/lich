@@ -127,8 +127,8 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Run the three package checks for apps/web
     - Commit, for example "Add the public scan route with limits", and push
 
-- [ ] 6. End-to-end test and full checks
-  - [~] 6.1 Write the end-to-end test
+- [x] 6. End-to-end test and full checks
+  - [x] 6.1 Write the end-to-end test
     - Owns apps/web/test/scan-backend.test.ts. The root vitest config already includes it
     - Style of `apps/web/test/sign-in.test.ts`: real `Request` objects passed to each factory's `fetch`, with no network
     - `NOW = Date.parse("2026-11-28T00:00:00.000Z")`, the `now` in `packages/scanner/test/fixtures/responses.json`. Every factory gets `now: () => NOW`
@@ -144,7 +144,7 @@ Do not change packages/scanner, packages/core, apps/web/src or fixtures/. Write 
     - Cases: catalogue gives 200, `Cache-Control: public, s-maxage=300` and a body equal to `INDEX`; with the index answering 404 it gives 200 and `{ formatVersion: 1, items: [] }`
     - Expected values are plain fixed values written in the test with `expect(...).toEqual(...)` or `toBe`. Never use Node comparison functions such as `util.isDeepStrictEqual`
     - _Requirements: 7.1 to 7.8_
-  - [~] 6.2 Run the full checks and push
+  - [x] 6.2 Run the full checks and push
     - Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root, once each
     - If a check fails, fix the route or test code (never the scanner fixtures or packages), then run the root checks a second and last time
     - Commit, for example "Add end-to-end test for the scan routes", and push
