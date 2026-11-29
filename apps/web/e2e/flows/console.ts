@@ -9,6 +9,8 @@ export const test = base.extend<{ consoleCheck: void }>({
       const messages: string[] = [];
       page.on("console", (msg) => {
         const type = msg.type();
+        // Chromium's own WebGL performance note on slower GPUs, not an app message.
+        if (msg.text().includes("GPU stall due to ReadPixels")) return;
         if (type === "error" || type === "warning") {
           const at = msg.location();
           messages.push(`${type}: ${msg.text()} (${at.url}:${at.lineNumber})`);
