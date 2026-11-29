@@ -1,0 +1,18 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "lich-guard",
+      "trigger": "PreToolUse",
+      "matcher": "write|shell",
+      "action": { "type": "command", "command": "node .kiro/hooks/guard.mjs" },
+      "timeout": 10
+    },
+    {
+      "name": "lich-audit",
+      "trigger": "PostToolUse",
+      "action": { "type": "command", "command": "node .kiro/hooks/audit.mjs" },
+      "timeout": 10
+    }
+  ]
+}

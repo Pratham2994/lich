@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lich-power",
+  "displayName": "Lich",
+  "version": "0.1.0",
+  "description": "Revive a dead npm package with Lich: record its soul, fix a copy, and prove the fix with a plain-code check.",
+  "author": { "name": "Lich" },
+  "repository": "https://github.com/Pratham2994/lich",
+  "license": "MIT",
+  "keywords": ["npm", "dead-packages", "revive", "proof"]
+}
