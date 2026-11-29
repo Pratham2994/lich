@@ -13,9 +13,14 @@
   max-width: var(--space-1280);
   margin: 0 auto var(--space-34);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: var(--space-16) var(--space-40);
   align-items: end;
+}
+
+/* The search, sort, filter and add buttons get their own row under the title. */
+.repos-head .repos-tools {
+  grid-column: 1 / -1;
 }
 
 /* The steps run across the top of the header. */
@@ -32,8 +37,31 @@
 
 .repos-tools {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-12);
   align-items: center;
+}
+
+/* The sort list matches the search field: dark film, light text, the same height. */
+.repos-pick select {
+  min-height: var(--space-50);
+  padding: 0 var(--space-14);
+  font: inherit;
+  font-size: var(--text-14-5);
+  color: var(--bone);
+  background: var(--film);
+  border: var(--space-1-5) solid var(--bezel-hi);
+  border-radius: var(--radius-6);
+}
+
+.repos-pick select:focus-visible {
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-2);
+}
+
+.repos-show {
+  display: flex;
+  gap: var(--space-6);
 }
 
 .repos-search {
@@ -330,7 +358,7 @@
 
 .jk-name {
   font: var(--weight-800) var(--text-20) / var(--leading-1) var(--f-display);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The pencil verdict is written over paper, so its backing stroke is paper. */

@@ -7,15 +7,8 @@ const SERVER_ERROR = {
   nextStep: "Try again later.",
 };
 
-const SIGNED_OUT = {
-  error: "You are not signed in.",
-  nextStep: "Sign in at /api/auth/login.",
-};
-
-const SESSION_ENDED = {
-  error: "Your GitHub session has ended.",
-  nextStep: "Sign in again at /api/auth/login.",
-};
+// Being signed out is an answer, not an error: a 401 here showed as a red console error on every
+// page a signed-out visitor opened. Other routes still answer 401 when they need a session.
 
 export function createMe(deps: Deps): {
   fetch(request: Request): Promise<Response>;
@@ -29,12 +22,14 @@ export function createMe(deps: Deps): {
         const env = readEnv(deps.env);
         const loaded = await loadSession(request, deps, env);
         if ("signedOut" in loaded) {
-          return errorResponse(401, SIGNED_OUT);
+          return Response.json({ signedIn: false }, { status: 200, headers: { "Cache-Control": "no-store" } });
         }
         if ("refreshFailed" in loaded) {
-          return errorResponse(401, SESSION_ENDED, {
-            "Set-Cookie": clearCookie(SESSION_COOKIE),
-          });
+          // The GitHub session ended: signed out, and the dead cookie goes.
+          return Response.json(
+            { signedIn: false },
+            { status: 200, headers: { "Cache-Control": "no-store", "Set-Cookie": clearCookie(SESSION_COOKIE) } },
+          );
         }
         const headers = new Headers({ "Cache-Control": "no-store" });
         if (loaded.setCookie !== undefined) {
@@ -43,6 +38,7 @@ export function createMe(deps: Deps): {
         // Only the public profile goes out; the token stays in the sealed cookie.
         return Response.json(
           {
+            signedIn: true,
             login: loaded.session.login,
             avatarUrl: loaded.session.avatarUrl,
           },

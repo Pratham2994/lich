@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { listRepos } from "../../lib/api";
+import { listRepos, refreshRepos } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RepoView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -30,6 +30,34 @@ function searchFor(state: string | null): string {
   return state === "nomatch" ? NO_MATCH_SEARCH : "";
 }
 
+// Installing the app on more repos happens on GitHub; the API sends the visitor there.
+const INSTALL_HREF = "/api/auth/install";
+
+type Sort = "name" | "scanned" | "waiting";
+type Show = "all" | "private" | "public";
+
+const SORTS: Record<Sort, { label: string; compare: (a: RepoView, b: RepoView) => number }> = {
+  name: { label: "Name, A to Z", compare: (a, b) => a.slug.localeCompare(b.slug) },
+  scanned: {
+    label: "Scanned first",
+    compare: (a, b) => Number(b.lastScan !== null) - Number(a.lastScan !== null) || a.slug.localeCompare(b.slug),
+  },
+  waiting: {
+    label: "Not scanned first",
+    compare: (a, b) => Number(a.lastScan !== null) - Number(b.lastScan !== null) || a.slug.localeCompare(b.slug),
+  },
+};
+
+// The drawer front names whose files it holds: one owner and the letters its repos span, or how
+// many owners share it.
+function drawerLabel(repos: readonly RepoView[]): { owner: string; span: string } | null {
+  if (repos.length === 0) return null;
+  const owners = [...new Set(repos.map((r) => r.owner))];
+  const names = repos.map((r) => r.name.toUpperCase()).sort();
+  const span = `${names[0]?.[0] ?? ""} to ${names[names.length - 1]?.[0] ?? ""}`;
+  return { owner: owners.length === 1 ? (owners[0] ?? "") : `${owners.length} owners`, span };
+}
+
 // A repo with no film yet goes to the scanner; the others open their film.
 function jacketTarget(r: RepoView): string {
   const path = repoPath(r.owner, r.name);
@@ -41,7 +69,8 @@ function verdict(r: RepoView): { note: string; line: string; act: string } {
     return { note: "No lockfile", line: "Last scan failed: no package-lock.json.", act: "See why it failed" };
   }
   const packages = formatNumber(r.packages);
-  if (r.lastScan === null) return { note: "Not scanned yet", line: `${packages} packages waiting.`, act: "Start the scan" };
+  // Before a scan nobody has read the lockfile, so there is no count to give.
+  if (r.lastScan === null) return { note: "Not scanned yet", line: "Scan it to read its lockfile.", act: "Start the scan" };
   const n = r.dead?.length ?? 0;
   if (n === 0) return { note: "Clean film", line: `${packages} packages. Nothing dead.`, act: "Open the film" };
   return { note: `${n} dead`, line: `${packages} packages. ${n} dead.`, act: "Open the film" };
@@ -77,7 +106,11 @@ function Jacket({ repo, slot }: { repo: RepoView; slot: number }) {
         <span className="jacket-body">
           <span className="jk-row">
             <span className="mono-label">Patient</span>
-            <span className="jk-name">{repo.slug}</span>
+            {/* A long name may wrap after the slash, never inside a word. */}
+            <span className="jk-name">
+              {repo.owner}/<wbr />
+              {repo.name}
+            </span>
           </span>
           <span className="jk-row">
             <span className="mono-label">Last scan</span>
@@ -128,17 +161,45 @@ export function Repos({ route }: { route: Route }) {
 
   const fetched = useAsync("repos", listRepos);
   const failed = fetched.status === "error" ? fetched.error : null;
+  const signedOut = failed?.status === 401;
   const loading = st === "loading" || (firstLoad && !reduced) || fetched.status === "loading";
   const all = fetched.status === "ready" ? fetched.value : [];
   const empty = st === "empty" || (fetched.status === "ready" && all.length === 0);
   const repos = empty ? [] : all;
+  const [sort, setSort] = useState<Sort>("name");
+  const [show, setShow] = useState<Show>("all");
   const q = query.trim().toLowerCase();
-  const shown = repos.filter((r) => r.slug.includes(q));
-  const noMatch = failed === null && !empty && !loading && q !== "" && shown.length === 0;
+  const shown = repos
+    .filter((r) => r.slug.toLowerCase().includes(q) && (show === "all" || r.visibility === show))
+    .sort(SORTS[sort].compare);
+  const filtered = q !== "" || show !== "all";
+  const noMatch = failed === null && !empty && !loading && filtered && shown.length === 0;
+  const label = drawerLabel(repos);
 
-  let note = "Four patients. One needs surgery.";
+  // Back from GitHub after installing the app on more repos, the list is asked for again, so the
+  // new repos show without a reload. Two seconds apart at most, since focus can fire twice.
+  useEffect(() => {
+    let last = 0;
+    const again = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 2000) return;
+      last = Date.now();
+      void refreshRepos().catch(() => undefined);
+    };
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, []);
+
+  const dead = repos.filter((r) => (r.dead?.length ?? 0) > 0).length;
+  let note = `${formatNumber(repos.length)} ${repos.length === 1 ? "patient" : "patients"}.${dead > 0 ? ` ${formatNumber(dead)} with something to fix.` : ""}`;
   let mood: Mood = "idle";
-  if (failed !== null) {
+  if (signedOut) {
+    note = "Sign in to open your cabinet.";
+    mood = "empty";
+  } else if (failed !== null) {
     note = "The cabinet would not open.";
     mood = "error";
   } else if (loading) {
@@ -170,9 +231,13 @@ export function Repos({ route }: { route: Route }) {
           Film cabinet.
         </h1>
         <p className="repos-sub">
-          {empty
-            ? "The GitHub App is not installed on any repo yet."
-            : `${repos.length} repos where the GitHub App is installed. Pick one to scan or open.`}
+          {signedOut
+            ? "Sign in with GitHub to see the repos you gave Lich."
+            : loading || failed !== null
+              ? "Lich sees only the repos you picked when you installed its GitHub App."
+              : empty
+                ? "The GitHub App is not installed on any repo yet."
+                : `${formatNumber(repos.length)} ${repos.length === 1 ? "repo" : "repos"} you gave Lich. Pick one to scan or open.`}
         </p>
         <div className="repos-tools">
           <label className="field repos-search">
@@ -183,13 +248,37 @@ export function Repos({ route }: { route: Route }) {
               placeholder="Find a repo"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              disabled={empty}
+              disabled={empty || loading || failed !== null}
               spellCheck={false}
               autoComplete="off"
             />
           </label>
-          <a className="btn btn-ghost" href="/install">
-            Install on more repos
+          <label className="repos-pick">
+            <span className="sr-only">Sort the repos</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} disabled={empty || loading || failed !== null}>
+              {(Object.keys(SORTS) as Sort[]).map((k) => (
+                <option key={k} value={k}>
+                  {SORTS[k].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="repos-show" role="group" aria-label="Show">
+            {(["all", "private", "public"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={show === k ? "btn btn-small btn-primary" : "btn btn-small btn-ghost"}
+                aria-pressed={show === k}
+                onClick={() => setShow(k)}
+                disabled={empty || loading || failed !== null}
+              >
+                {k === "all" ? "All" : k === "private" ? "Private" : "Public"}
+              </button>
+            ))}
+          </div>
+          <a className="btn btn-ghost" href={INSTALL_HREF}>
+            Add more repos
           </a>
         </div>
       </header>
@@ -197,12 +286,28 @@ export function Repos({ route }: { route: Route }) {
       <div className="drawer">
         <div className="drawer-front" aria-hidden="true">
           <span className="drawer-label">
-            <b>ACME</b> A to Z
+            {label ? (
+              <>
+                <b>{label.owner}</b> {label.span}
+              </>
+            ) : (
+              <b>Lich</b>
+            )}
           </span>
           <span className="drawer-pull" />
         </div>
         <div className="drawer-inside">
-          {failed !== null ? (
+          {signedOut ? (
+            <div className="cabinet-empty">
+              <p className="ce-title">Sign in to open the cabinet.</p>
+              <p className="ce-body">
+                Your repos stay private to you. Lich sees only the repos you pick when you install its GitHub App.
+              </p>
+              <a className="btn btn-primary btn-big" href="/sign-in">
+                Sign in with GitHub
+              </a>
+            </div>
+          ) : failed !== null ? (
             <div className="cabinet-empty" role="alert">
               <p className="ce-title">{failed.error}</p>
               <p className="ce-body">{failed.nextStep}</p>
@@ -213,25 +318,39 @@ export function Repos({ route }: { route: Route }) {
             <div className="cabinet-empty">
               <p className="ce-title">No patients yet.</p>
               <p className="ce-body">
-                Install the app on a repo. Lich reads only that repo’s lockfile, and only when you scan.
+                Signing in gives Lich no repos. Install its GitHub App and pick the repos it may read; GitHub
+                brings you back here with them listed. Lich reads a repo’s lockfile only when you scan.
               </p>
-              <a className="btn btn-primary btn-big" href="/install">
-                Install the GitHub App
+              <a className="btn btn-primary btn-big" href={INSTALL_HREF}>
+                Pick repos on GitHub
               </a>
             </div>
           ) : noMatch ? (
             <div className="cabinet-empty" role="status">
               <p className="ce-title">No file by that name.</p>
               <p className="ce-body">
-                Nothing in the cabinet matches <code>{query}</code>. Check the spelling, or install the app on that
-                repo.
+                {q !== "" ? (
+                  <>
+                    Nothing in the cabinet matches <code>{query}</code>. Check the spelling, or add that repo on
+                    GitHub.
+                  </>
+                ) : (
+                  <>No {show} repos in the cabinet.</>
+                )}
               </p>
               <div className="ce-actions">
-                <button type="button" className="btn btn-primary" onClick={() => setQuery("")}>
-                  Clear the search
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setQuery("");
+                    setShow("all");
+                  }}
+                >
+                  Show all repos
                 </button>
-                <a className="btn btn-ghost" href="/install">
-                  Install on that repo
+                <a className="btn btn-ghost" href={INSTALL_HREF}>
+                  Add more repos
                 </a>
               </div>
             </div>

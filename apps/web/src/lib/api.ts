@@ -702,6 +702,32 @@ export function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return started;
 }
 
+/**
+ * Loads the key again and swaps the new value in when it arrives, so a screen keeps showing the
+ * old value meanwhile and never blanks. A failed refresh keeps the old value.
+ */
+export function refreshCached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const before = values.has(key) ? Promise.resolve(values.get(key) as T) : undefined;
+  const started: Promise<T> = load().then(
+    (value) => {
+      if (promises.get(key) === started) {
+        values.set(key, value);
+        changed();
+      }
+      return value;
+    },
+    (reason: unknown) => {
+      if (promises.get(key) === started) {
+        if (before) promises.set(key, before);
+        else promises.delete(key);
+      }
+      throw reason;
+    },
+  );
+  promises.set(key, started);
+  return started;
+}
+
 // The sample answers are held in memory, so a screen can start ready on them
 // and a Back to a sample screen never shows a wait.
 function sampleValue(key: string): unknown {
@@ -829,7 +855,8 @@ export function markNoLockfile(owner: string, name: string): void {
 export function currentUser(): Promise<UserView | null> {
   return cached("user", async () => {
     try {
-      const me = await call<{ login: string }>("/api/auth/me");
+      const me = await call<{ signedIn?: boolean; login?: string }>("/api/auth/me");
+      if (me.signedIn === false || me.login === undefined) return null;
       return {
         login: me.login,
         name: me.login,
@@ -871,17 +898,24 @@ function realRepoView(r: ApiRepo): RepoView {
 }
 
 /** The repos the user can scan. A real user sees only real repos. */
+async function loadRepos(): Promise<RepoView[]> {
+  try {
+    const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
+    return answer.repos.map(realRepoView);
+  } catch (error) {
+    // A Sample_Site has no API, so an unanswered request leaves the sample repos.
+    if (isSampleSite) return REPO_VIEWS;
+    throw error;
+  }
+}
+
 export function listRepos(): Promise<RepoView[]> {
-  return cached("repos", async () => {
-    try {
-      const answer = await call<{ repos: ApiRepo[] }>("/api/repos");
-      return answer.repos.map(realRepoView);
-    } catch (error) {
-      // A Sample_Site has no API, so an unanswered request leaves the sample repos.
-      if (isSampleSite) return REPO_VIEWS;
-      throw error;
-    }
-  });
+  return cached("repos", loadRepos);
+}
+
+/** Asks GitHub again, for when the visitor comes back from installing the app on more repos. */
+export function refreshRepos(): Promise<RepoView[]> {
+  return refreshCached("repos", loadRepos);
 }
 
 /** One repo from the list, or null when it is not there or the visitor is signed out. */

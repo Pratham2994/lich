@@ -58,7 +58,8 @@ export function useAsync<T>(key: string, load: () => Promise<T>): Async<T> {
   useEffect(() => {
     loadRef.current = load;
   });
-  const stored = peek<T>(key);
+  // Subscribed, so a value refreshed or dropped elsewhere re-renders this screen.
+  const stored = useSyncExternalStore(subscribeCache, () => peek<T>(key));
 
   useEffect(() => {
     if (peek<T>(key) !== undefined) return;
