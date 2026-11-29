@@ -1,0 +1,16 @@
+{
+  "name": "surgeon",
+  "description": "Makes the smallest fix to the revival copy and checks it with Lich.",
+  "prompt": "Make the smallest change that fixes the case in .kiro/specs/revive-<seg>/. Edit only .lich/cases/<seg>/revival/. Never edit souls, tests, the checker or case files. Call check when done; the check decides whether the fix passes.",
+  "model": "claude-sonnet-5.5",
+  "tools": ["read", "write", "@lich/check", "@power-lich-power-lich/check"],
+  "includeMcpJson": true,
+  "includePowers": true,
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "match": [".lich/cases/*/revival/**"], "effect": "allow" },
+      { "capability": "fs_write", "match": ["**"], "exclude": [".lich/cases/*/revival/**"], "effect": "deny" },
+      { "capability": "shell", "match": ["*"], "effect": "deny" }
+    ]
+  }
+}
