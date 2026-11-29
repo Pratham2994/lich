@@ -1,0 +1,47 @@
+{
+  "trainCutoffs": [
+    "2022-11-30",
+    "2023-05-31",
+    "2023-11-30",
+    "2024-05-31",
+    "2024-11-30"
+  ],
+  "testCutoff": "2025-11-30",
+  "horizonDays": 365,
+  "trainPackages": 19145,
+  "trainDied": 4742,
+  "testPackages": 3836,
+  "testDied": 855,
+  "baseRate": 0.2229,
+  "models": {
+    "gradient boosting": {
+      "averagePrecision": 0.594,
+      "rocAuc": 0.846,
+      "precisionTop5Percent": 0.759,
+      "precisionAtRecall50": 0.618
+    },
+    "random forest": {
+      "averagePrecision": 0.595,
+      "rocAuc": 0.845,
+      "precisionTop5Percent": 0.754,
+      "precisionAtRecall50": 0.592
+    },
+    "rule: no release for 2 years": {
+      "averagePrecision": 0.223,
+      "rocAuc": 0.5,
+      "precisionTop5Percent": 0.194,
+      "precisionAtRecall50": 0.223
+    },
+    "rule: longest since last release": {
+      "averagePrecision": 0.458,
+      "rocAuc": 0.778,
+      "precisionTop5Percent": 0.581,
+      "precisionAtRecall50": 0.475
+    }
+  },
+  "target": "quiet",
+  "chosen": "random forest",
+  "threshold": 0.7545,
+  "precisionAtThreshold": 0.7,
+  "recallAtThreshold": 0.295
+}

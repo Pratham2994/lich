@@ -109,6 +109,19 @@ function applyFull(state: PackageState, doc: Json): void {
   }
   const repo = parseRepository(own(doc, "repository"));
   if (repo) state.repo = repo;
+  // The release history and maintainers feed Forecast.
+  if (isObject(time)) {
+    const releases: { version: string; at: string }[] = [];
+    for (const [version, at] of Object.entries(time)) {
+      if (version === "created" || version === "modified" || typeof at !== "string") continue;
+      releases.push({ version, at });
+    }
+    state.releases = releases;
+    const created = own(time, "created");
+    if (typeof created === "string") state.created = created;
+  }
+  const maintainers = own(doc, "maintainers");
+  if (Array.isArray(maintainers)) state.maintainers = maintainers.length;
 }
 
 // Full pass over the names the caller chose. Its failures are per name only, so the source's

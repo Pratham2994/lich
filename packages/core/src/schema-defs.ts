@@ -564,6 +564,25 @@ export const ScanResultDef = Type.Object({
   lockfile: Type.Object({ type: Type.String(), version: Type.String() }),
   totalPackages: Count,
   dead: Type.Array(DeadEntryDef),
+  // Healthy direct dependencies that Forecast expects to go quiet within a year.
+  watch: Type.Optional(
+    Type.Array(
+      Type.Object({
+        name: NonEmpty,
+        version: Type.String(),
+        probability: Type.Number({ minimum: 0, maximum: 1 }),
+      }),
+    ),
+  ),
+  // The model behind every probability in this result, with its backtest.
+  forecastModel: Type.Optional(
+    Type.Object({
+      version: Type.String(),
+      testCutoff: Type.String(),
+      precision: Type.Number({ minimum: 0, maximum: 1 }),
+      recall: Type.Number({ minimum: 0, maximum: 1 }),
+    }),
+  ),
   sources: Type.Array(DataSourceStatusDef),
   notChecked: Type.Array(NotCheckedEntryDef),
 });

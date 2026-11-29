@@ -446,6 +446,58 @@
         }
       }
     },
+    "watch": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "probability"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string"
+          },
+          "probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "forecastModel": {
+      "type": "object",
+      "required": [
+        "version",
+        "testCutoff",
+        "precision",
+        "recall"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "testCutoff": {
+          "type": "string"
+        },
+        "precision": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recall": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
     "sources": {
       "type": "array",
       "items": {

@@ -538,6 +538,8 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
         total: repo.packages,
         dead: dead.map(toDeadView),
         steps: scanSteps(repo.packages, dead),
+        watch: [],
+        forecastNote: null,
         sample: true,
       },
     ];
@@ -1003,7 +1005,7 @@ function realDeadView(
     reasonText: entry.reasons.map(reasonSentence).join(" "),
     note: null,
     forecast: entry.forecast
-      ? `Forecast puts the chance of no further fix at ${Math.round(entry.forecast.probability * 100)}%.`
+      ? `${Math.round(entry.forecast.probability * 100)}% chance it is deprecated or archived within a year.`
       : null,
     lastRelease: stale?.kind === "stale" ? monthYear(stale.lastRelease) : null,
     callSites: null,
@@ -1081,7 +1083,18 @@ function realScanView(
     failed: null,
     sample: false,
   };
-  return { repo, total: scan.totalPackages, dead, steps: realSteps(scan), sample: false };
+  const model = scan.forecastModel;
+  return {
+    repo,
+    total: scan.totalPackages,
+    dead,
+    steps: realSteps(scan),
+    watch: (scan.watch ?? []).map((w) => ({ name: w.name, version: w.version, chance: Math.round(w.probability * 100) })),
+    forecastNote: model
+      ? `Forecast is a model trained on the release history of about 9,700 npm packages. Tested on the year after ${monthYear(model.testCutoff)}, ${Math.round(model.precision * 100)}% of the packages it flagged went quiet, and it caught ${Math.round(model.recall * 100)}% of those that did.`
+      : null,
+    sample: false,
+  };
 }
 
 /**

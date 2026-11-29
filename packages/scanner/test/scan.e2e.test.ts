@@ -255,6 +255,24 @@ const EXPECTED_DEAD: ScanResult["dead"] = [
 
 const FETCHED_AT = "2026-11-28T00:00:00.000Z";
 
+// Forecast's numbers change with every retrain, so they are checked for shape and range here,
+// and the rest of the result is compared exactly.
+function withoutForecast(result: ScanResult): ScanResult {
+  for (const d of result.dead) {
+    if (d.forecast !== undefined) {
+      expect(d.forecast.probability).toBeGreaterThanOrEqual(0);
+      expect(d.forecast.probability).toBeLessThanOrEqual(1);
+      expect(d.forecast.modelVersion).toMatch(/^forecast-/);
+    }
+  }
+  expect(result.forecastModel?.version).toMatch(/^forecast-/);
+  const rest: ScanResult = { ...result, dead: result.dead.map((d) => ({ ...d })) };
+  delete rest.forecastModel;
+  delete rest.watch;
+  for (const d of rest.dead) delete d.forecast;
+  return rest;
+}
+
 const expected = (lockfileVersion: string): ScanResult => ({
   formatVersion: 2,
   scannedAt: FETCHED_AT,
@@ -293,7 +311,7 @@ describe("scan end to end", () => {
     expect(advisory?.kind === "advisory" ? advisory.advisories.map((a) => a.fixed) : []).toEqual(["none"]);
 
     expect(result.dead.map(({ name, versions, direct }) => ({ name, versions, direct }))).toEqual(EXPECTED_SHAPE);
-    expect(result).toEqual(expected(lockfileVersion));
+    expect(withoutForecast(result)).toEqual(expected(lockfileVersion));
   });
 
   it("takes the direct names from package.json for a version 1 lockfile", async () => {
@@ -305,7 +323,7 @@ describe("scan end to end", () => {
       { name: "is-number", direct: true },
       { name: "devtools-detect", direct: true },
     ]);
-    expect(result).toEqual(expected("1"));
+    expect(withoutForecast(result)).toEqual(expected("1"));
     await expect(scan(readLockfile(V1), { packageJsonText: "{" })).rejects.toThrow("package.json is not valid JSON");
   });
 
