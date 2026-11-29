@@ -16,8 +16,8 @@ export function Footer({ scanHref }: { scanHref: string }) {
             <GithubMark />
             Scan a repo with GitHub
           </a>
-          <a className="btn btn-ghost btn-big" href="/repo/acme/linkboard">
-            Try the sample
+          <a className="btn btn-ghost btn-big" href="/how-it-works">
+            How it works
           </a>
         </div>
       </div>

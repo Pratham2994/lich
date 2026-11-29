@@ -104,7 +104,7 @@ export function Treatments() {
           <span className="edge edge-top" aria-hidden="true">
             <span>Detail</span>
             <span>Chest, ribs 6 to 9</span>
-            <span>acme/linkboard</span>
+            <span>Your project</span>
           </span>
           <div className="marks treat-marks">
             {TREATMENTS.map((t, i) => (
@@ -126,7 +126,7 @@ export function Treatments() {
               </div>
             ))}
           </div>
-          <SampleStamp className="treat-stamp" tilt={5} />
+          <SampleStamp className="treat-stamp" tilt={5} example />
         </div>
       </div>
       <ol className="treat-list">

@@ -41,10 +41,9 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
     case "landing":
       return [
         { label: "Lich radiology", current: true },
-        { label: "Patient acme/linkboard", href: repoPath("acme", "linkboard") },
         { label: "View AP" },
         { label: date },
-        { label: "1,284 packages" },
+        { label: "Ready for a patient" },
       ];
     case "sign-in":
       return [
