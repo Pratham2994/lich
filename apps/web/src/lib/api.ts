@@ -40,6 +40,7 @@ import { formatNumber } from "./format";
 import type {
   DeadView,
   FixKindView,
+  FixSheet,
   HowFacts,
 
   LiveStep,
@@ -391,6 +392,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     parent: entry.direct
       ? null
       : (entry.path?.[entry.path.length - 2] ?? null),
+    replacements: [],
     advised,
     fixes: {
       remove: fixLine(entry, "remove"),
@@ -851,9 +853,17 @@ function realDeadView(
   details: ReadonlyMap<string, RevivalDetail>,
 ): DeadView {
   const advised = FIX_VIEW[entry.recommended.fix];
+  const replacements = entry.reasons.flatMap((r) => (r.kind === "replaceable" ? r.replacements : []));
   const line = (kind: FixKindView) => ({
     label: FIX_LABELS[kind],
-    detail: kind === advised ? entry.recommended.reason : null,
+    detail:
+      kind === advised
+        ? entry.recommended.reason
+        : kind === "replace"
+          ? replacements.length > 0
+            ? `Replacement from the scan: ${replacements.join(", ")}.`
+            : "The scan names no replacement."
+          : null,
   });
   const stale = entry.reasons.find((r) => r.kind === "stale");
   const named = entry.revival?.exists ? entry.revival.name : undefined;
@@ -875,6 +885,7 @@ function realDeadView(
     callSites: null,
     direct: entry.direct,
     parent: entry.direct ? null : (entry.path?.[entry.path.length - 2] ?? null),
+    replacements,
     advised,
     fixes: { remove: line("remove"), replace: line("replace"), revive: line("revive") },
     revival: found
@@ -1139,10 +1150,63 @@ export function howFacts(): HowFacts {
 
 const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
 
-// What the package screen shows for one package, or null when the sample
-// holds nothing for it.
-export function packageSheet(id: string): PackageSheet | null {
-  return PACKAGE_SHEETS[id] ?? null;
+// Drawers 1 to 12 of the morgue, without 8, which an empty drawer opens.
+const REAL_DRAWERS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12];
+
+const NOT_YET = "Lich does not open a pull request for this fix from the web yet.";
+
+function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
+  const detail = f.fixes[kind].detail;
+  return {
+    kind: "redirect",
+    title: `${FIX_LABELS[kind]} ${f.id}`,
+    line: detail ?? NOT_YET,
+    why: detail ? [...why, NOT_YET] : why,
+  };
+}
+
+// A sheet for a dead package of a real scan. It holds only what the scan
+// gave: no call sites, no pull request, no diff.
+function realSheet(f: DeadView, drawer: number): PackageSheet {
+  const text = f.reasonText;
+  const found = f.direct
+    ? "Direct, in package.json"
+    : f.parent
+      ? `Indirect, through ${f.parent}`
+      : "Indirect";
+  const revived = f.revival
+    ? [`${f.revival.name} ${f.revival.version}, protecting ${formatNumber(f.revival.projects)} projects.`]
+    : [];
+  return {
+    drawer,
+    cause: text,
+    causeShort: text.endsWith(".") ? text.slice(0, -1) : text,
+    died: f.lastRelease,
+    found,
+    sites: [],
+    sheets: {
+      remove: infoSheet("remove", f, []),
+      replace: infoSheet("replace", f, []),
+      revive: f.revival ? infoSheet("revive", f, revived) : { kind: "choose" },
+    },
+  };
+}
+
+const REAL_SHEETS = new WeakMap<DeadView, PackageSheet>();
+
+/**
+ * What the package screen shows for one dead package of a scan, or null when
+ * the sample holds nothing for a sample package.
+ */
+export function sheetFor(scan: ScanView, f: DeadView): PackageSheet | null {
+  if (f.sample) return PACKAGE_SHEETS[f.id] ?? null;
+  let sheet = REAL_SHEETS.get(f);
+  if (!sheet) {
+    const at = Math.max(0, scan.dead.indexOf(f));
+    sheet = realSheet(f, REAL_DRAWERS[at % REAL_DRAWERS.length] ?? 1);
+    REAL_SHEETS.set(f, sheet);
+  }
+  return sheet;
 }
 
 export function liveSteps(): LiveStep[] {
@@ -1154,6 +1218,14 @@ const KIRO_PROMPT_PACKAGE = "url-regex";
 
 export function kiroPrompt(pkg: string): string | null {
   return pkg === KIRO_PROMPT_PACKAGE ? KIRO_PROMPT : null;
+}
+
+/** The prompt for Kiro. The sample one is for a sample package only. */
+export function promptFor(f: DeadView): string {
+  return (
+    (f.sample ? kiroPrompt(f.id) : null) ??
+    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
+  );
 }
 
 export function soulFor(pkg: string): SoulView | null {

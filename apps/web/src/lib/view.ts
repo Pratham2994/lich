@@ -39,6 +39,8 @@ export type DeadView = {
   callSites: number | null;
   direct: boolean;
   parent: string | null;
+  /** The replacements the scan names. Empty on a sample and when it names none. */
+  replacements: string[];
   advised: FixKindView;
   /** The advised line is always set. The other two are null on a real scan. */
   fixes: Record<FixKindView, { label: string; detail: string | null }>;
@@ -159,8 +161,9 @@ export type RedirectSheet = {
   title: string;
   line: string;
   why: string[];
-  instead: FixKindView;
-  insteadLabel: string;
+  /** The fix the popup offers instead. Left out where the sheet only informs. */
+  instead?: FixKindView;
+  insteadLabel?: string;
   sites?: { label: string; list: CallSite[] };
 };
 export type ChooseSheet = { kind: "choose" };
@@ -171,7 +174,8 @@ export type PackageSheet = {
   drawer: number;
   cause: string;
   causeShort: string;
-  died: string;
+  /** null when the scan gives no release date */
+  died: string | null;
   found: string;
   sites: CallSite[];
   sheets: Record<FixKindView, FixSheet>;

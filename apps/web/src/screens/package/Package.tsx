@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { deadPackages, packageSheet } from "../../lib/api";
+import { deadPackages, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath } from "../../router";
@@ -49,7 +49,7 @@ export function Package({ route }: ScreenProps) {
   const scan = read.status === "ready" ? read.value : null;
   if (scan === null) return <NotFound />;
   const dead = scan.dead.find((d) => d.id === pkg) ?? null;
-  const body = dead ? packageSheet(pkg) : null;
+  const body = dead ? sheetFor(scan, dead) : null;
   // A package with a pulse in this repo, or one the sample skeleton knows,
   // opens its drawer. Anything else has no drawer here.
   const known = dead !== null || ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg);
@@ -93,7 +93,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
   const picked = f && wanted && !fix && !loading && state !== "opened" ? wanted : null;
   const revival = f && !noRevival ? f.revival : null;
   const plan = body ? Object.values(body.sheets).find((s): s is PlanSheet => s.kind === "plan") : undefined;
-  const opened: FixKindView | null = f && state === "opened" && f.advised !== "revive" ? f.advised : null;
+  const opened: FixKindView | null = f && plan && state === "opened" && f.advised !== "revive" ? f.advised : null;
   const patient = repo.slug;
   const resultPath = repoPath(repo.owner, repo.name);
   const base = `${resultPath}/${encodeURIComponent(pkg)}`;
@@ -264,6 +264,11 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
   const setFix = (k: FixKindView | null) => {
     const r = parse(window.location);
     if (r.path !== route.path) return;
+    // A real package with no revival has nothing to preview: the revive screen shows the Kiro prompt.
+    if (k === "revive" && f && !f.sample && !f.revival) {
+      navigate(`${base}/revive`);
+      return;
+    }
     if (!k && !r.query.get("fix")) return;
     navigate(queryWith(r, { fix: k, pick: null }), { replace: true });
   };

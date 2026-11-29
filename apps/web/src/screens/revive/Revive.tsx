@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
-import { kiroPrompt } from "../../lib/api";
-import type { DeadView } from "../../lib/view";
+import { promptFor } from "../../lib/api";
 import { navigate, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -29,13 +28,6 @@ const TABS: readonly { id: Way; title: string; plan: string }[] = [
 const KIRO_HOME = "https://kiro.dev/";
 const KIRO_POWERS = "https://kiro.dev/powers/";
 const SECRET_NAME = "KIRO_API_KEY";
-
-function promptFor(f: DeadView): string {
-  return (
-    kiroPrompt(f.id) ??
-    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
-  );
-}
 
 export function Revive({ route }: ScreenProps) {
   const read = usePatient(route);
@@ -135,7 +127,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
             <p className="co-cause">
               {`Nobody has revived ${f.id} yet. Kiro writes the fix in your project and proves it against your own tests. Pick where it runs.`}
             </p>
-            {f.advised !== "revive" && <p className="co-warn">{f.fixes.revive.detail}</p>}
+            {f.advised !== "revive" && f.fixes.revive.detail && <p className="co-warn">{f.fixes.revive.detail}</p>}
           </header>
 
           <div className="rv-tabs" role="tablist" aria-label="Where Kiro runs">
@@ -201,7 +193,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
 
           <div className="flow-nav">
             <WayBack href={base} label={`Back to ${f.id}`} inRow />
-            {way === "laptop" ? (
+            {!scan.sample ? null : way === "laptop" ? (
               <a className="btn btn-primary btn-big flow-next" href={`${base}/live`}>
                 Watch the check
                 <Arrow />

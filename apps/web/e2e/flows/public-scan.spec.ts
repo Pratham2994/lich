@@ -22,4 +22,10 @@ test("public scan flow: a pasted address scans and shows real data without a sta
   await expect(page.getByText("87 packages read.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open old-widget" })).toBeVisible();
   await expect(page.getByText("Sample data")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Open old-widget" }).click();
+  await expect(page).toHaveURL("/repo/acme/demo/old-widget");
+  await expect(page.getByRole("heading", { level: 1, name: "old-widget 2.1.0" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revive old-widget" })).toBeVisible();
+  await expect(page.getByText(/not found/i)).toHaveCount(0);
 });

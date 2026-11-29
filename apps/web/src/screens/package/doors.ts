@@ -1,4 +1,4 @@
-import { packageSheet, skeletonTree } from "../../lib/api";
+import { sheetFor, skeletonTree } from "../../lib/api";
 import type { ScanView } from "../../lib/view";
 import type { Route } from "../../router";
 import type { DoorInfo } from "./scene";
@@ -26,7 +26,7 @@ export function queryWith(route: Pick<Route, "path" | "query">, changes: Record<
 /** The drawers that carry a name card: one for each dead package of the repo. */
 export function doorsFor(scan: ScanView): DoorInfo[] {
   return scan.dead.flatMap((d) => {
-    const sheet = packageSheet(d.id);
+    const sheet = sheetFor(scan, d);
     return sheet ? [{ no: sheet.drawer, name: d.id, version: d.version, pkg: d.id }] : [];
   });
 }

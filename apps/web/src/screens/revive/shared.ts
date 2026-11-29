@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { packageSheet } from "../../lib/api";
+import { sheetFor } from "../../lib/api";
 import type { DeadView, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import type { Route } from "../../router";
 import { useFailToast, useScan } from "../../shell/data";
@@ -21,7 +21,7 @@ export function usePatient(route: Route): Async<Patient | null> {
   if (read.status !== "ready") return read;
   const scan = read.value;
   const f = scan?.dead.find((d) => d.id === route.params.pkg) ?? null;
-  const body = f ? packageSheet(f.id) : null;
+  const body = scan && f ? sheetFor(scan, f) : null;
   if (!scan || !f || !body) return { status: "ready", value: null };
   return { status: "ready", value: { scan, f, body } };
 }
