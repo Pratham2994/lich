@@ -1,0 +1,119 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write the Power files, the structure note and the workspace MCP setup": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292509
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970304427
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970694343
+      }
+    ],
+    "2. Write the guard and audit hook scripts": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292564
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970305324
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970629575
+      }
+    ],
+    "3. Add tarball fetch and unpack, paths, lockfile integrity, Next Node lookup and doctor": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292605
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970305991
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970629654
+      }
+    ],
+    "4. Add the init command and the build changes": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292639
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970700162
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970846957
+      }
+    ],
+    "5. Add the shared case module": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292677
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970852411
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795971297525
+      }
+    ],
+    "6. Add the MCP server and the revive command": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292715
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795971302875
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795971697094
+      }
+    ],
+    "7. Write and run the end-to-end tests, then commit": [
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795970292751
+      },
+      {
+        "executionId": "1b31f7bb-ee71-4a1c-8b7f-bdc172add149",
+        "chatSessionId": "sess_be22ae76-1d0b-4c99-8e51-2249ff3ecc68",
+        "timestamp": 1795971697410
+      }
+    ]
+  }
+}
