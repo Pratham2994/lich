@@ -1,8 +1,8 @@
 // The public API of @lich/checker. The types are exported so that later specs can write
 // Extensions and read results against the same shapes (19.7).
 export { check } from "./check.js";
-export { extensionsFor } from "./safety/index.js";
-export type { AttackMap, ExtrasOptions } from "./safety/index.js";
+export { attackEntries, attackInputs, extensionsFor } from "./safety/index.js";
+export type { AdvisoryAttack, AttackEntry, AttackMap, ExtrasOptions, JsonValue } from "./safety/index.js";
 export { CheckError } from "./errors.js";
 export type { CheckErrorCode } from "./errors.js";
 export type {

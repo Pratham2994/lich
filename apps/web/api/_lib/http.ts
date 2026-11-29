@@ -19,7 +19,7 @@ export function methodNotAllowed(allow: "GET" | "POST"): Response {
   return new Response(null, { status: 405, headers: { Allow: allow } });
 }
 
-// Callers pass only fixed targets (the GitHub authorise address or /repos),
+// Callers pass only fixed targets (GitHub addresses, /repos or /api/auth/login),
 // never a value read from the request, so this cannot become an open redirect.
 export function redirect(location: string, cookies: string[]): Response {
   const headers = new Headers({ Location: location });

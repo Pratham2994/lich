@@ -1,0 +1,170 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Skip unsafe calls in `buildAttackSoul`": [
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975318027
+      },
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975323479
+      },
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975433787
+      }
+    ],
+    "2. Milestone: end-to-end test for the attack callbacks fix": [
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975318067
+      },
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975439474
+      },
+      {
+        "executionId": "6f23ba46-f698-4d4b-ba84-372f33f4f5d1",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795975545197
+      }
+    ],
+    "2. Find functions anywhere in a call's arguments": [
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977041790
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977048546
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977132846
+      }
+    ],
+    "3. Collect regexes on both sides of a replay": [
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977041837
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977133509
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977227785
+      }
+    ],
+    "4. Run the collected regexes directly in the advisory": [
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977041866
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977228384
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977426383
+      }
+    ],
+    "5. Milestone: end-to-end test on the recorded soul": [
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977041899
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977431322
+      },
+      {
+        "executionId": "614a1b33-abda-4e82-b47a-c6ee613003b6",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795977565880
+      }
+    ],
+    "5. Accept the object form of the attack file": [
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978342722
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978356947
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978488458
+      }
+    ],
+    "6. Time an entry on one side in a child process": [
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978342768
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978493323
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978674244
+      }
+    ],
+    "7. Run the entries in the advisory and change the attack fixture": [
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978342805
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978679278
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978795791
+      }
+    ],
+    "8. Milestone: end-to-end test on the recorded soul": [
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978342837
+      },
+      {
+        "executionId": "b915b3d3-84d9-4e8e-956b-4989905d8f4f",
+        "chatSessionId": "sess_d5687071-0752-4978-990f-8a1c4bc45507",
+        "timestamp": 1795978801623
+      }
+    ]
+  }
+}

@@ -4,7 +4,10 @@ import type { ExtensionContext, RegExpSource } from "../protocol.js";
 import { probe } from "./probe.js";
 import { nestedRepeat, literalsIn } from "./regex-shape.js";
 import { codeOnly, ownFiles, packageDir } from "./source.js";
+import { attackInputs } from "./types.js";
 import type { AttackMap } from "./types.js";
+
+const SLOW_MS = 100;
 
 export interface RedosOptions {
   readonly attacks?: AttackMap;
@@ -51,7 +54,11 @@ export async function run(context: ExtensionContext, options: RedosOptions): Pro
     return { name: "redos", status: "not applicable", detail: "the package builds no regular expression" };
   }
 
-  const attacks = Object.values(options.attacks ?? {}).flat();
+  const attacks = Object.values(options.attacks ?? {}).flatMap(attackInputs);
+  // A flagged expression fails once one input keeps it busy past this, the same bound the
+  // advisory uses. The Per_Call_Limit alone let url-regex 5.0.0 pass on a fast machine, where
+  // its `{ strict: false }` pattern takes 770 ms on the attack input (2,364 ms on a slower one).
+  const limitMs = Math.min(SLOW_MS, context.limits.perCallMs);
   let flagged = 0;
   for (const re of unique.values()) {
     const shape = nestedRepeat(re.source);
@@ -60,12 +67,12 @@ export async function run(context: ExtensionContext, options: RedosOptions): Pro
     const inputs = [...attacks];
     if (shape.sample !== undefined) inputs.push(shape.sample.repeat(40) + "\u0000");
     for (const input of inputs) {
-      if ((await probe(re, input, context.limits.perCallMs)) === "timeout") {
+      if ((await probe(re, input, limitMs)) === "timeout") {
         const shown = re.source.length > 80 ? `${re.source.slice(0, 80)}...` : re.source;
         return {
           name: "redos",
           status: "fail",
-          detail: `/${shown}/${re.flags} hung for over ${context.limits.perCallMs} ms`,
+          detail: `/${shown}/${re.flags} ran for over ${limitMs} ms on one input`,
         };
       }
     }
