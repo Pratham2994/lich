@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type MouseEvent, type Reac
 import { howFacts } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { HowFacts } from "../../lib/view";
+import { TOUR_PATH } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { ExtIcon, GithubMark } from "../../ui/icons";
@@ -187,14 +188,14 @@ export function How() {
               <GithubMark />
               Scan a repo with GitHub
             </a>
-            <a className="btn btn-ghost btn-big" href="/repo/acme/linkboard">
-              Try the sample
+            <a className="btn btn-ghost btn-big" href={TOUR_PATH}>
+              Take the tour
             </a>
           </div>
         </div>
         <nav className="hw-board" aria-label="Floors">
           <p className="hw-board-h">
-            Floor directory <span>Going down. Sample repo acme/linkboard throughout.</span>
+            Floor directory <span>Going down. Each floor opens in the tour, a sample repo.</span>
           </p>
           <ol>
             {stops.map((s) => (

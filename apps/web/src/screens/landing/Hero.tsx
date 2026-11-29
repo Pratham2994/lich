@@ -4,7 +4,6 @@ import { useFilm } from "../../film/useFilm";
 import type { FilmView, Frame, ScreenPoint } from "../../film/view";
 import { deadPackages } from "../../lib/api";
 import { ms } from "../../motion/tokens";
-import { SampleStamp } from "../../shell/SampleStamp";
 import { TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { Clips } from "../../ui/Film";
 import { GithubMark } from "../../ui/icons";
@@ -403,14 +402,10 @@ export function Hero({ scanHref }: { scanHref: string }) {
                 <GithubMark />
                 Scan a repo with GitHub
               </a>
-              <a className="btn btn-ghost btn-big" href="/repo/acme/linkboard">
-                Try the sample
-              </a>
             </div>
             <PublicScan />
             <p className="hero-note">Nothing in your repo changes until you merge the pull request.</p>
           </div>
-          <SampleStamp className="hero-stamp" tilt={-8} />
         </div>
       </div>
     </section>

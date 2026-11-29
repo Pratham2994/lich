@@ -109,8 +109,8 @@ export function ProofPreview() {
             </div>
           </dl>
           <div className="pp-actions">
-            <a className="btn btn-primary" href="/repo/acme/linkboard/url-regex/proof">
-              Read the full sample proof
+            <a className="btn btn-primary" href="/how-it-works">
+              How the proof works
               <Arrow />
             </a>
             <button type="button" className="btn btn-ghost" onClick={replay}>
@@ -135,7 +135,7 @@ export function ProofPreview() {
             </div>
           </div>
           <p className="pp-cap mono-label">Old film and fixed film, laid on top of each other</p>
-          <SampleStamp className="pp-stamp" tilt={-4} />
+          <SampleStamp className="pp-stamp" tilt={-4} example />
         </div>
       </div>
     </section>

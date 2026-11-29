@@ -318,11 +318,19 @@ function currentRoute(): Route {
   return snapshot.route;
 }
 
+// Short addresses for a screen. /tour opens the sample patient, the only place sample data
+// lives; How it works links there and nothing else does.
+export const TOUR_PATH = "/tour";
+const ALIASES: Readonly<Record<string, string>> = { [TOUR_PATH]: "/repo/acme/linkboard" };
+const unalias = (pathname: string): string => ALIASES[pathname.replace(/\/$/, "") || "/"] ?? pathname;
+
 // Started on first use rather than on import, so importing the table alone
 // touches no browser global.
 function start(): void {
   if (started) return;
   started = true;
+  const real = unalias(location.pathname);
+  if (real !== location.pathname) history.replaceState(history.state, "", real + location.search + location.hash);
   if (readEntry(history.state) === null) history.replaceState({ idx: 0 }, "");
   window.addEventListener("popstate", notify);
   document.addEventListener("click", onLinkClick);
@@ -348,6 +356,7 @@ export function useRoute(): Route {
 export function navigate(href: string, opts: { replace?: boolean } = {}): void {
   start();
   const url = new URL(href, location.href);
+  url.pathname = unalias(url.pathname);
   const target = url.pathname + url.search + url.hash;
   const { idx } = currentEntry();
   if (opts.replace) {
