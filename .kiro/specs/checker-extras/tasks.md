@@ -44,9 +44,9 @@ Rules for every task:
     - _Requirements: 2.2, 2.4, 2.5, 3.1, 3.4, 3.5_
   - [ ] 2.2 Write the static checks
     - `no-eval.ts`: run `codeOnly` on each Own_File of the New_Side and search for `\beval\s*\(`, `\bnew\s+Function\s*\(`, `(?<![\w.$])Function\s*\(`, `require\(\s*["'](node:)?vm["']\s*\)`, `import(\s*\(|.*\bfrom)\s*["'](node:)?vm["']` and `\bset(Timeout|Interval)\s*\(\s*["'\x60]`. A hit gives `fail` with `file:line` of the first one. An unreadable file gives `fail` naming the file. No hit gives `pass`.
-    - `no-new-deps.ts`: compare the key sets of `dependencies`, `optionalDependencies` and `peerDependencies` in `sides.new.packageJson` and `sides.old.packageJson`. A new name gives `fail` naming it, otherwise `pass`.
+    - `no-new-deps.ts`: compare the key sets of `dependencies`, `optionalDependencies` and `peerDependencies` in `sides.new.packageJson` and `sides.old.packageJson`. A new name gives `fail` naming it. A `preinstall`, `install` or `postinstall` key in `sides.new.packageJson.scripts` gives `fail` with the detail "<name> script present", whatever the Old_Side has. Otherwise `pass`.
     - `licence.ts`: check `license` for strict equality, and look in `packageDir(sides.new)` for a top-level file matching `/^licen[cs]e(\..+)?$/i`. Both true gives `pass`, otherwise `fail` naming the cause.
-    - _Requirements: 4.1, 4.2, 4.3, 4.4, 6.1, 6.2, 6.3, 7.1, 7.2, 7.3_
+    - _Requirements: 4.1, 4.2, 4.3, 4.4, 6.1, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3_
   - [ ] 2.3 Write the replay-based checks
     - `no-network.ts`: read `networkAttempts` from each `ReplayedCall.new` in `context.replays`. A `fail` names the first attempt's API and target. A `pass` says "the in-process Network_Guard saw no network attempt during replay" and claims nothing more.
     - `speed.ts`: sum `ms` over the `replayed` calls of `context.replays`, skipping each call whose `old.kind` is `timeout`. A New_Side timeout counts as its `limitMs` and a missing `ms` as 0. Pass when `newTotal <= oldTotal * 1.5 || newTotal < 50` (the 50 ms Speed_Floor), stating both totals in ms. Otherwise `fail`.

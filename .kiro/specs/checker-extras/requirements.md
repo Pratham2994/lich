@@ -114,13 +114,14 @@ Terms from the checker-core spec keep their meaning: Checker, Check_Function, Ch
 
 ### Requirement 6: no-new-deps
 
-**User Story:** As a user, I want a revival that adds a dependency to fail.
+**User Story:** As a user, I want a revival that adds a dependency or an install script to fail.
 
 #### Acceptance Criteria
 
 1. THE `no-new-deps` check SHALL compare the names in `dependencies`, `optionalDependencies` and `peerDependencies` of the New_Side's `package.json` with the same fields of the Old_Side's `package.json`.
 2. WHEN the New_Side names a dependency that the Old_Side does not, THE `no-new-deps` check SHALL set status `fail` and name the dependency.
-3. WHEN the New_Side names no dependency that the Old_Side does not, THE `no-new-deps` check SHALL set status `pass`.
+3. WHEN the New_Side's `package.json` has a `preinstall`, `install` or `postinstall` script in `scripts`, whatever the Old_Side has, THE `no-new-deps` check SHALL set status `fail` and name the script, for example "postinstall script present".
+4. WHEN the New_Side names no dependency that the Old_Side does not and has none of the three scripts, THE `no-new-deps` check SHALL set status `pass`.
 
 ### Requirement 7: licence
 
