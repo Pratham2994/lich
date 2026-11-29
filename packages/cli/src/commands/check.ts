@@ -1,21 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { statSync } from "node:fs";
 import path from "node:path";
-import { check, CheckError, extensionsFor, type CheckResult } from "@lich/checker";
-import { validateSoul, type SoulDocument } from "@lich/core";
+import { check, extensionsFor, type CheckResult } from "@lich/checker";
+import { checkErrorToCli, loadSoul, mismatchMessage, summaryLine, writeReport } from "../case.js";
 import { nextNodePath, readAttacks, readPins } from "../check-inputs.js";
 import { CliError } from "../errors.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { readLockfile } from "../lockfile.js";
 import { emit, progress, reportFile, soulFile } from "../proof-io.js";
 import type { CommandContext, CommandModule } from "./types.js";
-
-const CHECK_NEXT_STEP: Record<string, string> = {
-  "fetch-failed": "Check the network, or pass --tarball-cache",
-  "integrity-mismatch": "Run `npm ci` and record again",
-  "package-mismatch": "Record again with `lich-cli record <package>`",
-  "checksum-mismatch": "Record again with `lich-cli record <package>`",
-  "bad-new-dir": "Check the --new folder",
-};
 
 function isDirectory(p: string): boolean {
   try {
@@ -36,41 +28,6 @@ function parseCredits(value: unknown): number {
     );
   }
   return n;
-}
-
-function loadSoul(file: string, pkg: string): SoulDocument {
-  if (!existsSync(file)) {
-    throw new CliError(`The soul file ${file} does not exist`, `Run \`lich-cli record ${pkg}\``, EXIT.usage);
-  }
-  let doc: unknown;
-  try {
-    doc = JSON.parse(readFileSync(file, "utf8"));
-  } catch (err) {
-    throw new CliError(
-      `${file} is not valid JSON: ${err instanceof Error ? err.message : String(err)}`,
-      `Record again with \`lich-cli record ${pkg}\``,
-      EXIT.usage,
-    );
-  }
-  const res = validateSoul(doc);
-  if (!res.valid) {
-    const first = res.errors[0];
-    const detail = first === undefined ? "unknown error" : `${first.pointer || "/"}: ${first.message}`;
-    throw new CliError(`${file} is not a valid soul: ${detail}`, `Record again with \`lich-cli record ${pkg}\``, EXIT.usage);
-  }
-  return doc as SoulDocument;
-}
-
-function mismatchMessage(result: Extract<CheckResult, { kind: "environment-mismatch" }>): string {
-  if (result.fields !== undefined && result.fields.length > 0) {
-    const lines = result.fields.map((f) => `${f.field}: recorded ${f.recorded}, live ${f.live}`);
-    return `The live environment differs from the recording. ${lines.join("; ")}`;
-  }
-  if (result.call !== undefined) {
-    const limit = result.call.limitReached !== undefined ? `, limit reached: ${result.call.limitReached}` : "";
-    return `The old version did not behave as recorded at call ${result.call.position}${limit}`;
-  }
-  return "The old version did not behave as recorded";
 }
 
 const command: CommandModule = {
@@ -145,14 +102,7 @@ const command: CommandModule = {
         }),
       });
     } catch (err) {
-      if (err instanceof CheckError) {
-        throw new CliError(
-          `${err.code}: ${err.message}`,
-          CHECK_NEXT_STEP[err.code] ?? "Run again with --verbose and report the output",
-          EXIT.usage,
-        );
-      }
-      throw err;
+      throw checkErrorToCli(err);
     }
     progress(ctx, "check: end");
 
@@ -162,15 +112,11 @@ const command: CommandModule = {
     }
 
     const reportPath = reportFile(projectDir, pkg);
-    mkdirSync(path.dirname(reportPath), { recursive: true });
-    writeFileSync(reportPath, `${JSON.stringify(result.report, null, 2)}\n`, "utf8");
+    writeReport(reportPath, result.report);
 
     const { recordedMatched, recordedReplayed } = result.report.totals;
     const good = recordedReplayed > 0 && recordedMatched === recordedReplayed;
-    const verdict = result.report.verdict;
-    const notRun = result.report.safety.filter((c) => c.status === "not run").map((c) => c.name);
-    const note = notRun.length > 0 ? ` (not run: ${notRun.join(", ")})` : "";
-    const lines = [`${recordedMatched} of ${recordedReplayed} calls match. Verdict: ${verdict}${note}`];
+    const lines = [summaryLine(result.report)];
     for (const adv of result.report.advisories) {
       (adv.attackTimings ?? []).forEach((t, i) => {
         const len = t.input.t === "string" ? t.input.v.length : 0;
