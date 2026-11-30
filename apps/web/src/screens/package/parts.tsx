@@ -418,6 +418,8 @@ export function FixDialog({
   const fix = sheet?.kind === "redirect" && kind !== "revive" ? sheet.fix : undefined;
   const live = !f.sample && session.signedIn;
   const canOpenPull = live && ((kind === "revive" && f.revival !== null) || fix !== undefined);
+  // Signed out, the same fix could be a pull request Lich opens, so the popup says how to get that.
+  const offerSignIn = !f.sample && !session.signedIn && fix !== undefined;
   const [owner = "", name = ""] = repo.split("/");
   const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
   const prev = useRef(kind);
@@ -576,6 +578,11 @@ export function FixDialog({
           </>
         )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
+        {offerSignIn && (
+          <p className="ord-line ord-signin">
+            Is {repo} yours? Sign in with GitHub and Lich opens this fix as a pull request for you. Your tests run on it before you merge.
+          </p>
+        )}
       </>
     );
     actions = pull && canOpenPull ? (
@@ -602,6 +609,11 @@ export function FixDialog({
           <button type="button" className="btn btn-primary" onClick={() => r.instead && onSwitch(r.instead)}>
             {r.insteadLabel}
           </button>
+        )}
+        {offerSignIn && (
+          <a className={r.instead ? "btn btn-ghost" : "btn btn-primary"} href="/sign-in">
+            Sign in to open it
+          </a>
         )}
         <button type="button" className="btn btn-ghost" onClick={onClose}>
           Close
