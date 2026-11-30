@@ -314,10 +314,8 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
       <div className="sc-ledger" ref={ledgerRef}>
         <section className="sl-book on-paper" aria-labelledby="sl-h">
           <span className="sl-margin" aria-hidden="true" />
-          <StepLine
-            step={5}
-            links={{ 1: "/repos", 2: resultPath, 3: base, 4: `${base}/live` }}
-          />
+          {/* the soul is recorded during the check, so step 4 is current here; the proof is step 5 */}
+          <StepLine step={4} links={{ 1: "/repos", 2: resultPath, 3: base }} />
           <header className="sl-head">
             <p className="mono-label">
               Soul ledger · {repo.slug}
@@ -375,7 +373,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
                 <div>
                   <dt>From</dt>
                   <dd>
-                    {soul.tests} tests in {soul.files} files
+                    {soul.tests} tests, {soul.files} files
                   </dd>
                 </div>
                 <div>

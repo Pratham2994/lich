@@ -23,6 +23,8 @@
   --pencil: #f24c39;
   --pencil-deep: #c42d1d;
   --pencil-ink: #a8261a;
+  /* pencil red dark enough for small text on the cream ledger (4.5:1) */
+  --pencil-ink-dark: #93211a;
   --ink: #0c141a;
   --ink-2: #3d4a52;
   --paper: #dfe6e9;
@@ -89,6 +91,7 @@
   --ink-a48: rgba(12, 20, 26, 0.48);
   --ink-a50: rgba(12, 20, 26, 0.5);
   --ink-a55: rgba(12, 20, 26, 0.55);
+  --ink-a68: rgba(12, 20, 26, 0.68);
   --white-a018: rgba(255, 255, 255, 0.018);
 
   /* Afterlife screens */
@@ -1010,7 +1013,7 @@
   --dur-proof-face-in: 500ms;
   --dur-proof-face-out: 900ms;
   --dur-proof-face-hold: 350ms;
-  --dur-proof-start: 700ms;
+  --dur-proof-start: 250ms;
   --dur-proof-develop: 2200ms;
   --dur-proof-develop-fail: 2600ms;
   --dur-proof-ghost-out: 300ms;

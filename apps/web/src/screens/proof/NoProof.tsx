@@ -17,31 +17,40 @@ const PEGS = [
   { id: "right", x: 412, y: 62, r: 5 },
 ];
 
-export function NoProof({ repo, f }: { repo: RepoView; f: DeadView }) {
+/**
+ * `what` names the screen that has nothing to show: the proof report, or the
+ * live check that runs on the pull request.
+ */
+export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadView; what?: "proof" | "live" }) {
   const heading = useScreenHeading();
-  useGuide("No plate in the tray yet.", "empty", "br");
+  useGuide(what === "live" ? "Nothing on the slab yet." : "No plate in the tray yet.", "empty", "br");
   const base = `${repoPath(repo.owner, repo.name)}/${encodeURIComponent(f.id)}`;
-  // A package that has a proof in the sample: the link points at it.
-  const sample = deadPackages().find((d) => d.id !== f.id && proofFor(d.id) !== null);
+  // Inside the tour, a package that has a sample proof: the link points at it.
+  // A real repo never links into the sample; it links to How it works.
+  const sample = repo.sample ? deadPackages().find((d) => d.id !== f.id && proofFor(d.id) !== null) : undefined;
   return (
     <main className="darkroom dr-none" id="main">
       <div className="dr-none-in">
         <h1 className="dr-title" tabIndex={-1} ref={heading}>
-          No proof yet.
+          {what === "live" ? "No check running." : "No proof yet."}
         </h1>
         <p className="dr-verdict">
-          A proof is made when {f.id} is revived: Lich replays every recorded call against the fixed copy.{" "}
-          {f.advised === "revive"
-            ? `${f.id} has not been revived in this repo yet. Revive it from its drawer and the proof develops here.`
-            : `The recommended fix for ${f.id} is ${f.advised === "replace" ? "Replace" : "Remove"}, which needs no proof.`}
+          {what === "live"
+            ? `The live check runs on the pull request Lich opens when ${f.id} is revived: it replays your recorded calls against the fixed copy.`
+            : `A proof is made when ${f.id} is revived: Lich replays every recorded call against the fixed copy.`}{" "}
+          {nextLine(f, what)}
         </p>
         <div className="dr-actions">
           <a className="btn btn-primary" href={base}>
             Back to {f.id}
           </a>
-          {sample && (
+          {sample ? (
             <a className="btn btn-ghost" href={`${repoPath(SAMPLE_REPO.owner, SAMPLE_REPO.name)}/${encodeURIComponent(sample.id)}/proof`}>
               See the {sample.id} proof
+            </a>
+          ) : (
+            <a className="btn btn-ghost" href="/how-it-works">
+              How the proof works
             </a>
           )}
         </div>
@@ -49,6 +58,16 @@ export function NoProof({ repo, f }: { repo: RepoView; f: DeadView }) {
       <EmptyTray />
     </main>
   );
+}
+
+// What the visitor can do next, from the step the scan advises.
+function nextLine(f: DeadView, what: "proof" | "live"): string {
+  const here = what === "live" ? "the check runs here" : "the proof develops here";
+  if (f.step === "revive") return `${f.id} has not been revived in this repo yet. Revive it from its drawer and ${here}.`;
+  if (f.step === "use-revival") return `A revival of ${f.id} exists. Use it from its drawer and ${here}.`;
+  if (f.step === "fine") return `${f.id} needs nothing done, so there is nothing to check.`;
+  const step = f.stepLabel.charAt(0).toLowerCase() + f.stepLabel.slice(1);
+  return `The advised step for ${f.id} is to ${step}, which needs no ${what === "live" ? "replay" : "proof"}.`;
 }
 
 // The darkroom with nothing developing: pegs on the drying line hold no film

@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { liveSteps, proofFor, soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { repoPath } from "../../router";
-import { useApp, useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, type Mood } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
@@ -71,17 +71,39 @@ export function Live({ route }: ScreenProps) {
   if (read.status === "loading") return null;
   const patient = read.status === "ready" ? read.value : null;
   if (patient === null) return <NotFound />;
-  // A real package has no recorded run to show, so it shows the no-proof state.
-  if (!patient.f.sample) return <NoProof repo={patient.scan.repo} f={patient.f} />;
+  // Only the sample package has a recorded run and proof. A real package, or
+  // a sample package with no revival, shows the no-check state.
+  if (!patient.f.sample || !patient.f.revival || proofFor(patient.f.id) === null) {
+    return <NoProof repo={patient.scan.repo} f={patient.f} what="live" />;
+  }
   const asked = route.query.get("state");
   const result = RESULTS.find((r) => r === asked) ?? null;
-  return <Check key={`${route.key}:${result ?? "run"}`} route={route} patient={patient} fixed={result} />;
+  return <Check key={`${route.key}:${result ?? "run"}`} route={route} patient={patient} fixed={result ?? watched(route.path)} />;
+}
+
+// A check that ran to the end in this tab is not run again on a reload or on
+// the way back: the screen opens on its result.
+const WATCHED_KEY = "lich:live:";
+
+function watched(path: string): Result | null {
+  try {
+    return sessionStorage.getItem(WATCHED_KEY + path) === "pass" ? "pass" : null;
+  } catch {
+    return null;
+  }
+}
+
+function markWatched(path: string): void {
+  try {
+    sessionStorage.setItem(WATCHED_KEY + path, "pass");
+  } catch {
+    // Storage refused the write: the next visit runs the check again.
+  }
 }
 
 function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient: Patient; fixed: Result | null }) {
   const { scan, f, body } = patient;
   const reduced = useReducedMotion();
-  const { toast } = useApp();
   const sample = useSampleLink();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -93,6 +115,7 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
   const [steps, setSteps] = useState<readonly StepState[]>(result ? finalSteps(result) : BLANK);
   const [rec, setRec] = useState(result ? TOTAL : 0);
   const [match, setMatch] = useState(result ? TOTAL : 0);
+  const run = useRef<ReturnType<typeof playCheck> | null>(null);
   const via = route.query.get("via") === "ci" ? "ci" : "laptop";
   const { repo } = scan;
   const slug = repo.slug;
@@ -120,18 +143,25 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
     [],
   );
 
-  // A failed check says so once, with the way to the proof.
-  useEffect(() => {
-    if (result !== "fail") return;
-    toast({ text: "One call disagrees.", action: { label: "See the proof", href: `${base}/proof?state=fail` } });
-  }, [result, toast, base]);
-
   // The body answers the result: it breathes on a pass, the tube stutters on a fail.
   useEffect(() => {
     if (!morgue || !result) return;
     if (result === "fail") morgue.stutter();
     morgue.setBreathing(result === "pass" || result === "no-tests" || result === "mocked");
   }, [morgue, result]);
+
+  // The run ends: every step done, both counters full, and the tab remembers
+  // it. The result block says it, so no Toast repeats it.
+  const path = route.path;
+  const finish = useCallback(() => {
+    run.current?.kill();
+    run.current = null;
+    setSteps(finalSteps("pass"));
+    setRec(TOTAL);
+    setMatch(TOTAL);
+    setResult("pass");
+    markWatched(path);
+  }, [path]);
 
   // The counters tick over as the check runs.
   useLayoutEffect(() => {
@@ -140,15 +170,14 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
       step: (i, s) => setSteps((a) => a.map((x, j) => (j === i ? s : x))),
       recorded: setRec,
       matched: setMatch,
-      finish: () => {
-        setResult("pass");
-        toast({ text: `${formatNumber(TOTAL)} of ${formatNumber(TOTAL)} calls match. Merge when ready.` });
-      },
+      finish,
     });
+    run.current = tl;
     return () => {
       tl.kill();
+      run.current = null;
     };
-  }, [animate, toast]);
+  }, [animate, finish]);
 
   useLayoutEffect(() => {
     if (reduced || !root.current) return;
@@ -325,7 +354,7 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
                   </p>
                   <div className="lv-actions">
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => sample(pr)}>
-                      Open the pull request on GitHub
+                      Open the pull request
                     </button>
                     <a className="btn btn-ghost btn-small" href={`${base}/proof`}>
                       Read the proof report
@@ -349,8 +378,16 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
                 <Arrow />
               </a>
             ) : (
-              <button type="button" className="btn btn-primary btn-big flow-next" disabled>
-                See the soul
+              <button
+                type="button"
+                className="btn btn-primary btn-big flow-next"
+                onClick={() => {
+                  finish();
+                  // The button is replaced by "See the soul": focus moves there, not to the page.
+                  requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".flow-next")?.focus());
+                }}
+              >
+                Skip to the result
                 <Arrow />
               </button>
             )}

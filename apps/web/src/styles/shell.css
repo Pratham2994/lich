@@ -1007,8 +1007,9 @@
   font-weight: var(--weight-700);
 }
 
+/* the steps still to come are quieter than the done ones, but still 4.5:1 */
 .flow-steps .fs-next > span {
-  color: var(--ink-a48);
+  color: var(--ink-a68);
 }
 
 /* The same steps on a dark wall (repos, the scanner). */
@@ -1067,6 +1068,33 @@
 
 .flow-nav .fb-s {
   display: none;
+}
+
+/* In a narrow board or ledger on a wide screen, back and next keep one row,
+   as on a phone: wrapping put them on two rows at opposite ends. The way
+   back then says only "Back"; its full label stays for screen readers. */
+.flow-nav:has(.fb-l) {
+  container-type: inline-size;
+  flex-wrap: nowrap;
+}
+
+.flow-nav:has(.fb-l) .flow-next {
+  min-width: 0;
+}
+
+@container (max-width: 500px) {
+  .flow-nav .fb-l {
+    position: absolute;
+    width: var(--space-1);
+    height: var(--space-1);
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .flow-nav .fb-s {
+    display: inline;
+  }
 }
 
 .flow-back .arrow-ico,
@@ -1610,6 +1638,21 @@
 
   .flow-nav.is-sticky {
     --flow-pad: var(--space-16);
+  }
+
+  /* On a phone the way back is a square arrow (its label stays for screen
+     readers), so the next button keeps its words on one line. */
+  .flow-nav .flow-back {
+    width: var(--space-54);
+    padding: 0;
+  }
+
+  .flow-nav .fb-s {
+    display: none;
+  }
+
+  .flow-nav .flow-next {
+    white-space: nowrap;
   }
 }
 
