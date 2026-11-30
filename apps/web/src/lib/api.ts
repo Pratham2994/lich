@@ -1205,11 +1205,17 @@ async function signedInScan(
 /** The pull request F5 opens for a revival: a new one, or the one already open. */
 export type RevivePull = { url: string; number: number; created: boolean };
 
-/** How Lich opens the pull request: with the revival (none), Kiro in CI ("ci"), or a fix. */
-export type PullMode = "ci" | { fix: FixRequest };
+/** One update for "Update all in one pull request": the package and the scan's command for it. */
+export type UpdateItem = { package: string; command: string };
+
+/** How Lich opens the pull request: with the revival (none), Kiro in CI ("ci"), a fix, or every update. */
+export type PullMode = "ci" | { fix: FixRequest } | { updates: UpdateItem[] };
+
+const modeKey = (mode?: PullMode): string =>
+  mode === undefined ? "" : typeof mode === "string" ? `:${mode}` : "fix" in mode ? `:fix-${mode.fix.kind}` : ":updates";
 
 export const pullKey = (owner: string, repo: string, pkg: string, mode?: PullMode): string =>
-  `pull:${owner}/${repo}/${pkg}${mode === undefined ? "" : typeof mode === "string" ? `:${mode}` : `:fix-${mode.fix.kind}`}`;
+  `pull:${owner}/${repo}/${pkg}${modeKey(mode)}`;
 
 /**
  * Asks Lich to open the revive pull request in the user's repo. The request is
@@ -1218,7 +1224,14 @@ export const pullKey = (owner: string, repo: string, pkg: string, mode?: PullMod
  * request that came back. The server also returns the open one on a repeat call.
  */
 export function openRevivePull(owner: string, repo: string, pkg: string, mode?: PullMode): Promise<RevivePull> {
-  const extra = mode === undefined ? {} : typeof mode === "string" ? { mode } : { mode: "fix", fix: mode.fix };
+  const extra =
+    mode === undefined
+      ? {}
+      : typeof mode === "string"
+        ? { mode }
+        : "fix" in mode
+          ? { mode: "fix", fix: mode.fix }
+          : { mode: "updates", updates: mode.updates };
   return cached(pullKey(owner, repo, pkg, mode), () =>
     call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...extra })),
   );
