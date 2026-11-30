@@ -161,7 +161,6 @@
   background: var(--archive-rv-copybox-bg);
   border: var(--space-1) solid var(--archive-rv-copybox-border);
   font-size: var(--text-13);
-  padding-right: var(--space-13) !important;
 }
 
 @media (max-width: 1366px) { /* --bp-laptop-w */
@@ -327,7 +326,6 @@
     align-items: flex-start;
   }
   .rv-slip .rv-install .copybox pre {
-    padding-right: var(--space-66) !important;
     font-size: var(--text-11);
   }
 }
