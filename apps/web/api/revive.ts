@@ -439,7 +439,12 @@ async function appToken(deps: Deps, env: Env, repoPath: string): Promise<string 
       nextStep: `Give the Lich GitHub App write access to ${missing.join(" and ")} at https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
     });
   }
-  return installationToken(deps, env, installationId);
+  // Write access to this one repo only, with just the permissions the pull request needs.
+  const repo = decodeURIComponent(repoPath.slice(repoPath.lastIndexOf("/") + 1));
+  return installationToken(deps, env, installationId, {
+    repositories: [repo],
+    permissions: { metadata: "read", ...Object.fromEntries(REQUIRED_PERMISSIONS.map((name) => [name, "write" as const])) },
+  });
 }
 
 export function createRevive(deps: Deps): {

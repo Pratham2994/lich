@@ -83,6 +83,13 @@ function notFound(): Response {
   return new Response(null, { status: 404 });
 }
 
+// The token request names the one repo and asks only to read its files.
+const tokenFor = (id: number, repo: string): string =>
+  `POST ${API}/app/installations/${id}/access_tokens\n${JSON.stringify({
+    repositories: [repo],
+    permissions: { contents: "read", metadata: "read" },
+  })}`;
+
 function table(): Record<string, () => Response> {
   return {
     [`GET ${API}/repos/octocat/app`]: () => jsonBody({ full_name: "octocat/app" }),
@@ -91,8 +98,8 @@ function table(): Record<string, () => Response> {
     [`GET ${API}/repos/octocat/hidden`]: notFound,
     [`GET ${API}/repos/octocat/app/installation`]: () => jsonBody({ id: 42 }),
     [`GET ${API}/repos/octocat/empty/installation`]: () => jsonBody({ id: 42 }),
-    [`POST ${API}/app/installations/42/access_tokens`]: () =>
-      jsonBody({ token: "ghs_repo" }),
+    [tokenFor(42, "app")]: () => jsonBody({ token: "ghs_repo" }),
+    [tokenFor(42, "empty")]: () => jsonBody({ token: "ghs_repo" }),
     [`GET ${API}/repos/octocat/app/contents/package-lock.json`]: () =>
       text(LOCKFILE),
     [`GET ${API}/repos/octocat/app/contents/package.json`]: () =>
@@ -100,8 +107,7 @@ function table(): Record<string, () => Response> {
     [`GET ${API}/repos/octocat/empty/contents/package-lock.json`]: notFound,
     [`GET ${API}/repos/lich-test/afterlife/installation`]: () =>
       jsonBody({ id: 7 }),
-    [`POST ${API}/app/installations/7/access_tokens`]: () =>
-      jsonBody({ token: "ghs_afterlife" }),
+    [tokenFor(7, "afterlife")]: () => jsonBody({ token: "ghs_afterlife" }),
     [`GET ${INDEX_URL}`]: () => text(JSON.stringify(INDEX)),
     [`GET ${RAW}/octocat/app/HEAD/package-lock.json`]: () => text(LOCKFILE),
     [`GET ${RAW}/octocat/app/HEAD/package.json`]: () => text(PACKAGE_JSON),
