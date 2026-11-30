@@ -18,6 +18,7 @@ import { emptyScan, failureOf, ScanFailed } from "../scanning/ScanFailed";
 import { useScanLeft } from "../scanning/useScanLeft";
 import { Entry } from "./Entry";
 import { Lightbox } from "./Lightbox";
+import { UpdateAll, updatesOf } from "./UpdateAll";
 import { playArrival } from "./timeline";
 import "./result.css";
 
@@ -127,6 +128,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const first = dead[0];
   const deadIds = dead.map((d) => d.id);
   const plan = planOf(dead);
+  const updates = updatesOf(dead);
   const tierCount = (t: TierView) => all.filter((d) => d.tier === t).length;
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
@@ -325,6 +327,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </ol>
               </section>
             )}
+            {updates.length > 1 && <UpdateAll owner={repo.owner} name={repo.name} list={updates} all={dead} />}
             {TIERS.map(({ tier, title, note }) => {
               const group = all.filter((d) => d.tier === tier);
               if (group.length === 0) return null;

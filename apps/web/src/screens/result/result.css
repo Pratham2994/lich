@@ -888,6 +888,25 @@ details.tier[open] > summary .tier-title::after {
   color: var(--ink);
 }
 
+.update-all .ua-line {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.ua-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.update-all .ua-note {
+  margin: var(--space-12) 0 0;
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+
 .ef-of {
   margin-left: var(--space-4);
   font: var(--weight-500) var(--text-11) / var(--leading-1-1) var(--f-mono);

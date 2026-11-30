@@ -16,6 +16,12 @@ export type FixPlan =
   | { kind: "replace"; pkg: string; target: string }
   | { kind: "remove"; pkg: string; instead?: string };
 
+/** One Update: what "Update all in one pull request" collects from the scan. */
+export type UpdatePlan = Extract<FixPlan, { kind: "update" }>;
+
+/** The most updates one pull request takes; a scan rarely has more than a few dozen. */
+export const MAX_UPDATES = 60;
+
 // npm's rules for a package name, scoped or not; names are lower case and URL safe.
 const PACKAGE_NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]{0,213}$/;
 // A version range the scanner writes: an optional caret and a plain semver version.
@@ -64,6 +70,31 @@ export function updatePlanFromCommand(pkg: string, command: string): FixPlan | u
   if (override && override[1] === pkg) return parseFix(pkg, { kind: "update", how: "override", version: override[2] });
   return undefined;
 }
+
+/**
+ * Reads the list the browser sends for "Update all in one pull request": each item is a package
+ * and the scan's one-line command for it. Undefined unless every item reads back into an update,
+ * no package comes twice and there are 2 to MAX_UPDATES of them.
+ */
+export function parseUpdates(value: unknown): UpdatePlan[] | undefined {
+  if (!Array.isArray(value) || value.length < 2 || value.length > MAX_UPDATES) return undefined;
+  const plans: UpdatePlan[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) return undefined;
+    const { package: pkg, command } = item as Record<string, unknown>;
+    if (typeof pkg !== "string" || typeof command !== "string" || seen.has(pkg)) return undefined;
+    const plan = updatePlanFromCommand(pkg, command);
+    if (plan?.kind !== "update") return undefined;
+    seen.add(pkg);
+    plans.push(plan);
+  }
+  return plans;
+}
+
+/** The branch and title of the pull request that makes every update at once. */
+export const UPDATES_BRANCH = "lich/update-all";
+export const updatesTitle = (plans: readonly UpdatePlan[]): string => `Update ${plans.length} packages`;
 
 /** The pull request's title for a plan. */
 export function fixTitle(plan: FixPlan): string {
@@ -139,6 +170,49 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
         "          fi",
       ]
     : [];
+  return fixWorkflow(branch, env, keyCheck, changeSteps(plan), fixTitle(plan));
+}
+
+// Runs every update in order: overrides go into package.json first, then each npm command, so
+// one npm install at the end settles the overrides. Every value comes from the UPDATES env, read
+// as JSON, and reaches npm as an argument, never through a shell.
+const UPDATES_SCRIPT = [
+  "const { execFileSync } = require('child_process');",
+  "const fs = require('fs');",
+  "const updates = JSON.parse(process.env.UPDATES);",
+  "const npm = (args) => { console.log('npm ' + args.join(' ')); execFileSync('npm', args, { stdio: 'inherit' }); };",
+  "const pins = updates.filter((u) => u.how === 'override');",
+  "if (pins.length > 0) {",
+  "  const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));",
+  "  p.overrides = { ...(p.overrides || {}) };",
+  "  for (const u of pins) p.overrides[u.pkg] = u.version;",
+  "  fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');",
+  "}",
+  "for (const u of updates) {",
+  "  if (u.how === 'update') npm(['update', u.pkg]);",
+  "  if (u.how === 'install') npm(['install', ...(u.dev ? ['--save-dev'] : []), u.spec]);",
+  "}",
+  "if (pins.length > 0) npm(['install']);",
+];
+
+/** The workflow for "Update all in one pull request": every update, then the tests once. */
+export function lichUpdatesYml(plans: readonly UpdatePlan[]): string {
+  const list = plans.map((p) => {
+    if (p.how === "install") return { how: p.how, pkg: p.pkg, spec: p.spec, dev: p.dev };
+    if (p.how === "override") return { how: p.how, pkg: p.pkg, version: p.version };
+    return { how: p.how, pkg: p.pkg };
+  });
+  const change = [
+    `      - name: Update ${plans.length} packages`,
+    "        run: |",
+    "          node <<'NODE'",
+    ...UPDATES_SCRIPT.map((line) => `          ${line}`),
+    "          NODE",
+  ];
+  return fixWorkflow(UPDATES_BRANCH, [`      UPDATES: ${JSON.stringify(JSON.stringify(list))}`], [], change, updatesTitle(plans));
+}
+
+function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: string[], title: string): string {
   return [
     "name: lich-fix",
     "on:",
@@ -167,7 +241,7 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
     "          node-version: ${{ steps.node.outputs.project }}",
     "          cache: npm",
     "      - run: npm ci",
-    ...changeSteps(plan),
+    ...change,
     // A push made with the workflow's own token starts no new run, so the tests run here, and
     // this check shows whether the change keeps them passing.
     "      - name: Run your tests",
@@ -178,7 +252,7 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
     '          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
     "          git add -A -- . ':!.github/workflows'",
     '          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi',
-    `          git commit -m ${JSON.stringify(`${fixTitle(plan)}, as the lich-fix workflow made it`)}`,
+    `          git commit -m ${JSON.stringify(`${title}, as the lich-fix workflow made it`)}`,
     "          git push",
     "",
   ].join("\n");
@@ -192,6 +266,21 @@ export function fixPullBody(plan: FixPlan): string {
       : `This pull request lets Kiro ${plan.kind === "replace" ? `move your code from \`${plan.pkg}\` to \`${plan.target}\`` : `remove \`${plan.pkg}\` from your code`} in your own GitHub Actions, on your own Kiro plan, then runs your tests and commits the change here.\n\n1. Add a repository secret named \`${KIRO_SECRET}\` (Settings, Secrets and variables, Actions). It needs a paid Kiro plan.\n2. Re-run the **lich-fix** check on this pull request.`;
   return [
     what,
+    "",
+    "Read the diff and the test result before you merge. Lich never merges. The workflow file runs only on this branch; you can delete it after the merge. Close this pull request to stop; nothing else changes.",
+  ].join("\n");
+}
+
+/** The description of the pull request that makes every update at once. */
+export function updatesPullBody(plans: readonly UpdatePlan[]): string {
+  const line = (p: UpdatePlan): string =>
+    p.how === "install" ? `- \`${p.pkg}\`: \`npm install ${p.dev ? "-D " : ""}${p.spec}\``
+      : p.how === "override" ? `- \`${p.pkg}\`: an npm override to \`${p.version}\``
+        : `- \`${p.pkg}\`: \`npm update ${p.pkg}\``;
+  return [
+    `This pull request makes ${plans.length} updates the scan found, each in the same major version. The **lich-fix** check runs them in your own GitHub Actions, runs your tests once, and commits \`package.json\` and \`package-lock.json\` here. Nothing to set up.`,
+    "",
+    ...plans.map(line),
     "",
     "Read the diff and the test result before you merge. Lich never merges. The workflow file runs only on this branch; you can delete it after the merge. Close this pull request to stop; nothing else changes.",
   ].join("\n");

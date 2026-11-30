@@ -23,7 +23,20 @@ import {
 } from "./_lib/github.js";
 import { appJwt, installationToken } from "./_lib/github-app.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
-import { fixBranch, fixPullBody, fixTitle, lichFixYml, parseFix, type FixPlan } from "./_lib/lich-fix-yml.js";
+import {
+  fixBranch,
+  fixPullBody,
+  fixTitle,
+  lichFixYml,
+  lichUpdatesYml,
+  parseFix,
+  parseUpdates,
+  updatesPullBody,
+  updatesTitle,
+  UPDATES_BRANCH,
+  type FixPlan,
+  type UpdatePlan,
+} from "./_lib/lich-fix-yml.js";
 import { lichYml } from "./_lib/lich-yml.js";
 import { answer, branchSha, commitAndOpenPull, findOpenPull, isRecord } from "./_lib/pull.js";
 import { KIRO_SECRET, lichReviveYml } from "./_lib/lich-revive-yml.js";
@@ -93,9 +106,11 @@ interface ReviveNames {
   repo: string;
   pkg: string;
   /** "ci": no revival yet, so the pull request adds lich-revive.yml and Kiro writes the fix in CI. */
-  mode?: "ci" | "fix";
+  mode?: "ci" | "fix" | "updates";
   /** With mode "fix": the Update, Replace or Remove the pull request makes, through lich-fix.yml. */
   fix?: FixPlan;
+  /** With mode "updates": every update one pull request makes at once, through lich-fix.yml. */
+  updates?: UpdatePlan[];
 }
 
 async function readNames(request: Request): Promise<ReviveNames | undefined> {
@@ -108,9 +123,17 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return undefined;
   }
-  const { owner, repo, package: pkg, mode, fix } = body as Record<string, unknown>;
-  if (mode !== undefined && mode !== "ci" && mode !== "fix") {
+  const { owner, repo, package: pkg, mode, fix, updates } = body as Record<string, unknown>;
+  if (mode !== undefined && mode !== "ci" && mode !== "fix" && mode !== "updates") {
     return undefined;
+  }
+  if (mode === "updates") {
+    // Several packages in one pull request, so there is no single package name to check.
+    if (typeof owner !== "string" || typeof repo !== "string" || !validRepoName(owner, repo)) {
+      return undefined;
+    }
+    const plans = parseUpdates(updates);
+    return plans === undefined ? undefined : { owner, repo, pkg: "", mode, updates: plans };
   }
   if (
     typeof owner !== "string" ||
@@ -288,7 +311,22 @@ async function revive(
     return reviveInCi(deps, env, names, repoPath, defaultBranch);
   }
   if (names.fix !== undefined) {
-    return fixInCi(deps, env, names.fix, owner, repoPath, defaultBranch);
+    const plan = names.fix;
+    return workflowPull(deps, env, owner, repoPath, defaultBranch, {
+      branch: fixBranch(plan, segmentOf(plan.pkg)),
+      yml: (branch) => lichFixYml(plan, branch),
+      title: fixTitle(plan),
+      body: fixPullBody(plan),
+    });
+  }
+  if (names.updates !== undefined) {
+    const plans = names.updates;
+    return workflowPull(deps, env, owner, repoPath, defaultBranch, {
+      branch: UPDATES_BRANCH,
+      yml: () => lichUpdatesYml(plans),
+      title: updatesTitle(plans),
+      body: updatesPullBody(plans),
+    });
   }
 
   const entryDoc = await readCatalogueFile(deps, env, catalogueEntryPath(pkg));
@@ -402,21 +440,24 @@ async function reviveInCi(
   );
 }
 
-/** An Update, Replace or Remove: the pull request adds lich-fix.yml, which makes the change in CI. */
-async function fixInCi(
+/**
+ * An Update, Replace or Remove, or every update at once: the pull request adds lich-fix.yml,
+ * which makes the change in CI. An open pull request on the same branch is returned as it is.
+ */
+async function workflowPull(
   deps: Deps,
   env: Env,
-  plan: FixPlan,
   owner: string,
   repoPath: string,
   defaultBranch: string,
+  pr: { branch: string; yml: (branch: string) => string; title: string; body: string },
 ): Promise<Response> {
   const app = await appToken(deps, env, repoPath);
   if (app instanceof Response) {
     return app;
   }
   const token = app;
-  const branch = fixBranch(plan, segmentOf(plan.pkg));
+  const { branch } = pr;
   const existing = await findOpenPull(deps, repoPath, owner, branch, token);
   if (existing !== undefined) {
     return answer(existing, false);
@@ -425,9 +466,9 @@ async function fixInCi(
   return commitAndOpenPull(
     deps,
     { repoPath, owner, branch, defaultBranch, baseSha, token },
-    [{ path: ".github/workflows/lich-fix.yml", content: lichFixYml(plan, branch) }],
-    fixTitle(plan),
-    fixPullBody(plan),
+    [{ path: ".github/workflows/lich-fix.yml", content: pr.yml(branch) }],
+    pr.title,
+    pr.body,
   );
 }
 
