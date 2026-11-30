@@ -239,7 +239,8 @@ function fakeGitHub(overrides: Record<string, Answer> = {}) {
   // Token requests are POSTs too, but only calls to the user's repo change it.
   const repoWrites = () =>
     writes.filter((write) => write.url.startsWith(`${USER_REPO}/`));
-  return { deps, repoWrites, unknownRequests };
+  const tokenRequests = () => writes.filter((write) => write.url.endsWith("/access_tokens"));
+  return { deps, repoWrites, tokenRequests, unknownRequests };
 }
 
 function sessionCookie(): string {
@@ -277,6 +278,12 @@ describe("revive route", () => {
       url: PR_URL,
       number: 7,
       created: true,
+    });
+
+    // The token can write to this one repo only, with just what the pull request needs.
+    expect(github.tokenRequests().map((write) => write.body)).toContainEqual({
+      repositories: ["app"],
+      permissions: { metadata: "read", contents: "write", workflows: "write", pull_requests: "write" },
     });
 
     const writes = github.repoWrites();

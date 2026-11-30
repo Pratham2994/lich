@@ -41,20 +41,37 @@ export function appJwt(env: Env, nowMs: number): string {
   return `${signingInput}.${signature}`;
 }
 
+/** What a token may reach: named repos of the installation, with these permissions only. */
+export interface TokenScope {
+  repositories: string[];
+  permissions: Record<string, "read" | "write">;
+}
+
+/** Read access to one repo's files, which is all a scan or a catalogue read needs. */
+export const READ_FILES: Omit<TokenScope, "repositories"> = {
+  permissions: { contents: "read", metadata: "read" },
+};
+
 export async function installationToken(
   deps: Deps,
   env: Env,
   installationId: number,
+  scope?: TokenScope,
 ): Promise<string> {
   // The id goes into the URL path, so only a positive integer is allowed there.
   if (!Number.isSafeInteger(installationId) || installationId <= 0) {
     throw new RangeError("Installation id must be a positive integer");
   }
+  const headers = githubHeaders(appJwt(env, deps.now()));
+  if (scope !== undefined) headers.set("Content-Type", "application/json");
   const response = await deps.fetch(
     `${API_ORIGIN}/app/installations/${installationId}/access_tokens`,
     {
       method: "POST",
-      headers: githubHeaders(appJwt(env, deps.now())),
+      headers,
+      // A scoped token reaches only the named repos with the named permissions, so a leaked
+      // one cannot touch the user's other repos or write where Lich only reads.
+      ...(scope === undefined ? {} : { body: JSON.stringify(scope) }),
     },
   );
   if (!response.ok) {
@@ -76,7 +93,10 @@ export async function installationToken(
   return token;
 }
 
-/** Finds the app installation on one repo and returns a token for it. A repo without the app gives GitHubError(404). */
+/**
+ * Finds the app installation on one repo and returns a token that can only read that repo's
+ * files. A repo without the app gives GitHubError(404).
+ */
 export async function repoInstallationToken(
   deps: Deps,
   env: Env,
@@ -95,5 +115,5 @@ export async function repoInstallationToken(
   if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
     throw new GitHubError(200);
   }
-  return installationToken(deps, env, id);
+  return installationToken(deps, env, id, { repositories: [repo], ...READ_FILES });
 }
