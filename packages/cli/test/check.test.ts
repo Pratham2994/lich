@@ -14,13 +14,17 @@ const cache = path.join(checkerFixtures, "cache");
 let binPath = "";
 let project = "";
 
-function run(...args: string[]) {
-  const result = spawnSync(process.execPath, [binPath, ...args], { encoding: "utf8", shell: false });
+function run(env: NodeJS.ProcessEnv, ...args: string[]) {
+  const result = spawnSync(process.execPath, [binPath, ...args], { encoding: "utf8", shell: false, env });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+// Without --next-node, check looks for the other Node major itself. A LICH_NEXT_NODE that does not
+// exist stops that search, so these runs have no Next_Node on any machine and the verdict is the same.
+const NO_NEXT_NODE: NodeJS.ProcessEnv = { ...process.env, LICH_NEXT_NODE: path.join(tmpdir(), "no-such-node") };
+
 function check(revival: string) {
-  return run("check", "url-regex", "--new", path.join(checkerFixtures, "revivals", revival), "--soul", soulFile, "--tarball-cache", cache, "--cwd", project);
+  return run(NO_NEXT_NODE, "check", "url-regex", "--new", path.join(checkerFixtures, "revivals", revival), "--soul", soulFile, "--tarball-cache", cache, "--cwd", project);
 }
 
 beforeAll(() => {
@@ -115,6 +119,7 @@ describe("lich-cli check", () => {
       const projectDir = mkdtempSync(path.join(work, "project-"));
       copyFileSync(path.join(checkerFixtures, "package-lock.json"), path.join(projectDir, "package-lock.json"));
       const result = run(
+        process.env,
         "check", "url-regex",
         "--new", path.join(checkerFixtures, "revivals", revival),
         "--soul", recordedSoul,
@@ -136,7 +141,7 @@ describe("lich-cli check", () => {
       work = mkdtempSync(path.join(tmpdir(), "lich-recorded-e2e-"));
       const copy = path.join(work, "fixture");
       cpSync(recorderFixture, copy, { recursive: true, filter: (src) => path.basename(src) !== ".lich" });
-      const recorded = run("record", "url-regex", "--cwd", copy);
+      const recorded = run(process.env, "record", "url-regex", "--cwd", copy);
       expect(recorded.status, `${recorded.stdout}\n${recorded.stderr}`).toBe(0);
       recordedSoul = path.join(copy, ".lich", "souls", "url-regex.soul.json");
     }, 300_000);
@@ -180,7 +185,7 @@ describe("lich-cli check", () => {
   });
 
   test("a missing --new is a usage error", () => {
-    const { status, stderr } = run("check", "url-regex", "--cwd", project);
+    const { status, stderr } = run(process.env, "check", "url-regex", "--cwd", project);
     expect(status).toBe(2);
     expect(stderr).toContain("Usage: lich-cli check <package> --new <dir>");
   });

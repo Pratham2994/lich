@@ -10,6 +10,8 @@ import {
 
 const WINDOW_MS = 60_000;
 const MAX_SCANS_PER_WINDOW = 10;
+// The most callers the limiter tracks before it sweeps (see sweep below).
+const MAX_TRACKED_CALLERS = 5_000;
 const MAX_LOCKFILE_BYTES = 5_242_880;
 const MAX_PACKAGES = 3_000;
 
@@ -113,11 +115,25 @@ export function createScanPublic(deps: Deps): {
 } {
   const seen = new Map<string, number[]>();
 
+  // A warm function serves many callers, so the map is swept once it grows:
+  // callers with no scan inside the window go first, then the oldest entries.
+  function sweep(now: number): void {
+    if (seen.size <= MAX_TRACKED_CALLERS) return;
+    for (const [key, times] of seen) {
+      if ((times[times.length - 1] ?? 0) <= now - WINDOW_MS) seen.delete(key);
+    }
+    for (const key of seen.keys()) {
+      if (seen.size <= MAX_TRACKED_CALLERS) break;
+      seen.delete(key);
+    }
+  }
+
   function limited(request: Request): Response | undefined {
     const key =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
     const now = deps.now();
+    sweep(now);
     const recent = (seen.get(key) ?? []).filter((t) => t > now - WINDOW_MS);
     if (recent.length === 0) {
       seen.delete(key);

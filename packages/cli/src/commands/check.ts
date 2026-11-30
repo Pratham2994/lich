@@ -3,6 +3,7 @@ import path from "node:path";
 import { check, extensionsFor, type CheckResult } from "@lich/checker";
 import { checkErrorToCli, loadSoul, mismatchMessage, summaryLine, writeReport } from "../case.js";
 import { nextNodePath, readAttacks, readPins } from "../check-inputs.js";
+import { findNextNode } from "../next-node.js";
 import { CliError } from "../errors.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { readLockfile } from "../lockfile.js";
@@ -72,8 +73,10 @@ const command: CommandModule = {
     const attackOpt = options["attack"];
     const nextNodeOpt = options["nextNode"];
     const attacks = typeof attackOpt === "string" ? readAttacks(path.resolve(projectDir, attackOpt)) : undefined;
+    // Without --next-node, the other Node major is found as doctor and the Power find it
+    // (LICH_NEXT_NODE, then nvm, fnm, Volta or Homebrew), so a plain check can pass.
     const nextNode =
-      typeof nextNodeOpt === "string" ? await nextNodePath(path.resolve(projectDir, nextNodeOpt)) : undefined;
+      typeof nextNodeOpt === "string" ? await nextNodePath(path.resolve(projectDir, nextNodeOpt)) : findNextNode()?.path;
     const locked =
       typeof pinsOpt === "string"
         ? { version: souls[0]?.version ?? "", pins: readPins(path.resolve(projectDir, pinsOpt)) }
