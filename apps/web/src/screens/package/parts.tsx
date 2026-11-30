@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ms } from "../../motion/tokens";
 import { formatNumber } from "../../lib/format";
-import type { CallSite, DeadView, DiffFile, FixKindView, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
+import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
@@ -370,6 +370,23 @@ function Sites({ label, list }: { label: string; list: CallSite[] }) {
   );
 }
 
+/** The same request the lich-fix workflow gives Kiro, for Kiro on the visitor's own laptop. */
+function kiroAsk(pkg: string, fix: Exclude<FixRequest, { kind: "update" }>): string {
+  if (fix.kind === "replace") {
+    return `Replace the npm package ${pkg} with ${fix.target} in this project. Change every place the code imports or calls ${pkg} so it uses ${fix.target} and behaves the same, move the dependency in package.json, and run npm test until it passes. Change nothing else.`;
+  }
+  return fix.instead
+    ? `Remove the npm package ${pkg} from this project and use ${fix.instead} instead. Change every place the code imports or calls ${pkg} so it behaves the same, remove the dependency from package.json, and run npm test until it passes. Change nothing else.`
+    : `Remove the npm package ${pkg} from this project. Rewrite every place the code imports or calls it with plain code that behaves the same, remove the dependency from package.json, and run npm test until it passes. Change nothing else.`;
+}
+
+/** What opening the pull request does, in one sentence, before the visitor asks for it. */
+function pullPromise(fix: FixRequest | undefined): string {
+  if (fix === undefined) return "Lich can open the pull request for you: it adds the override, the lich.yml check and the proof, on a lich/ branch.";
+  if (fix.kind === "update") return "Lich can open the pull request for you: your GitHub Actions run the update and your tests, and the change lands in the pull request. Nothing to set up.";
+  return "Lich can open the pull request for you: Kiro rewrites the calls in your GitHub Actions, on your Kiro plan, and your tests run on the result.";
+}
+
 export function FixDialog({
   f,
   body,
@@ -396,10 +413,13 @@ export function FixDialog({
   const { toast, session } = useApp();
   const titleRef = useRef<HTMLSpanElement>(null);
   const [branch, setBranch] = useState(false);
-  // A real package with a revival, signed in: Lich opens the pull request itself.
-  const canOpenPull = kind === "revive" && f.revival !== null && !f.sample && session.signedIn;
+  // Signed in on a real package, Lich opens the pull request itself: the revive with a revival, or
+  // the update, replace or remove the sheet carries, which lich-fix.yml makes in the user's CI.
+  const fix = sheet?.kind === "redirect" && kind !== "revive" ? sheet.fix : undefined;
+  const live = !f.sample && session.signedIn;
+  const canOpenPull = live && ((kind === "revive" && f.revival !== null) || fix !== undefined);
   const [owner = "", name = ""] = repo.split("/");
-  const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id);
+  const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
   const prev = useRef(kind);
 
   // When one popup hands over to another, focus moves to the new title.
@@ -522,32 +542,43 @@ export function FixDialog({
     ref = `Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
     content = (
       <>
-        {pull ? (
+        {pull && canOpenPull ? (
           <p className="ord-line" role="status">
-            {pull.created ? `Pull request #${pull.number} is open in ${repo}.` : `Pull request #${pull.number} was already open in ${repo}.`} Its
-            lich.yml check replays your tests&rsquo; calls against the revival before you merge.
+            {pull.created ? `Pull request #${pull.number} is open in ${repo}.` : `Pull request #${pull.number} was already open in ${repo}.`}{" "}
+            {fix === undefined
+              ? "Its lich.yml check replays your tests\u2019 calls against the revival before you merge."
+              : fix.kind === "update"
+                ? "Its lich-fix check makes the change and runs your tests."
+                : "Add the KIRO_API_KEY secret, then its lich-fix check lets Kiro rewrite the calls and runs your tests."}
           </p>
         ) : (
           <>
             <p className={r.command ? "ord-line" : "ord-line ord-warn"}>{r.line}</p>
             {canOpenPull ? (
-              <p className="ord-line">
-                Lich can open the pull request for you: it adds the override, the lich.yml check and the proof, on a lich/ branch.
-              </p>
+              <p className="ord-line">{pullPromise(fix)}</p>
             ) : (
               r.command && <CopyBox text={r.command} label={`What to run for ${f.id}`} />
             )}
           </>
         )}
-        <ul className="ord-why">
-          {r.why.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
+        {/* The manual steps are only for when Lich cannot open the pull request itself. */}
+        {!(canOpenPull && fix !== undefined) && (
+          <ul className="ord-why">
+            {r.why.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
+        {fix !== undefined && fix.kind !== "update" && !pull && (
+          <>
+            <p className="ord-line">Or paste this into Kiro on your laptop (free plan):</p>
+            <CopyBox text={kiroAsk(f.id, fix)} label={`Kiro prompt to ${fix.kind} ${f.id}`} />
+          </>
+        )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
       </>
     );
-    actions = pull ? (
+    actions = pull && canOpenPull ? (
       <>
         <a className="btn btn-primary" href={pull.url} target="_blank" rel="noreferrer">
           Open on GitHub

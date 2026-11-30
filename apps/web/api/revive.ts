@@ -23,6 +23,7 @@ import {
 } from "./_lib/github.js";
 import { appJwt, installationToken } from "./_lib/github-app.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
+import { fixBranch, fixPullBody, fixTitle, lichFixYml, parseFix, type FixPlan } from "./_lib/lich-fix-yml.js";
 import { lichYml } from "./_lib/lich-yml.js";
 import { answer, branchSha, commitAndOpenPull, findOpenPull, isRecord } from "./_lib/pull.js";
 import { KIRO_SECRET, lichReviveYml } from "./_lib/lich-revive-yml.js";
@@ -92,7 +93,9 @@ interface ReviveNames {
   repo: string;
   pkg: string;
   /** "ci": no revival yet, so the pull request adds lich-revive.yml and Kiro writes the fix in CI. */
-  mode?: "ci";
+  mode?: "ci" | "fix";
+  /** With mode "fix": the Update, Replace or Remove the pull request makes, through lich-fix.yml. */
+  fix?: FixPlan;
 }
 
 async function readNames(request: Request): Promise<ReviveNames | undefined> {
@@ -105,8 +108,8 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return undefined;
   }
-  const { owner, repo, package: pkg, mode } = body as Record<string, unknown>;
-  if (mode !== undefined && mode !== "ci") {
+  const { owner, repo, package: pkg, mode, fix } = body as Record<string, unknown>;
+  if (mode !== undefined && mode !== "ci" && mode !== "fix") {
     return undefined;
   }
   if (
@@ -124,6 +127,10 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
       return undefined;
     }
     throw error;
+  }
+  if (mode === "fix") {
+    const plan = parseFix(pkg, fix);
+    return plan === undefined ? undefined : { owner, repo, pkg, mode, fix: plan };
   }
   return mode === "ci" ? { owner, repo, pkg, mode } : { owner, repo, pkg };
 }
@@ -280,6 +287,9 @@ async function revive(
   if (names.mode === "ci") {
     return reviveInCi(deps, env, names, repoPath, defaultBranch);
   }
+  if (names.fix !== undefined) {
+    return fixInCi(deps, env, names.fix, owner, repoPath, defaultBranch);
+  }
 
   const entryDoc = await readCatalogueFile(deps, env, catalogueEntryPath(pkg));
   if (
@@ -389,6 +399,35 @@ async function reviveInCi(
     files,
     `Revive ${pkg} with Kiro in CI`,
     ciPullBody(pkg),
+  );
+}
+
+/** An Update, Replace or Remove: the pull request adds lich-fix.yml, which makes the change in CI. */
+async function fixInCi(
+  deps: Deps,
+  env: Env,
+  plan: FixPlan,
+  owner: string,
+  repoPath: string,
+  defaultBranch: string,
+): Promise<Response> {
+  const app = await appToken(deps, env, repoPath);
+  if (app instanceof Response) {
+    return app;
+  }
+  const token = app;
+  const branch = fixBranch(plan, segmentOf(plan.pkg));
+  const existing = await findOpenPull(deps, repoPath, owner, branch, token);
+  if (existing !== undefined) {
+    return answer(existing, false);
+  }
+  const baseSha = await branchSha(deps, repoPath, defaultBranch, token);
+  return commitAndOpenPull(
+    deps,
+    { repoPath, owner, branch, defaultBranch, baseSha, token },
+    [{ path: ".github/workflows/lich-fix.yml", content: lichFixYml(plan, branch) }],
+    fixTitle(plan),
+    fixPullBody(plan),
   );
 }
 
