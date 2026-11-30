@@ -121,7 +121,7 @@ const LICH_YML = [
   "      - uses: Pratham2994/lich/actions/lich-check@v1",
   "        with:",
   '          package: "url-regex"',
-  '          cli-version: "0.0.0"',
+  '          cli-version: "0.1.0"',
   "        env:",
   "          LICH_BASE_REF: ${{ github.base_ref }}",
   "",

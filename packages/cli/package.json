@@ -1,9 +1,22 @@
 {
   "name": "lich-cli",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Gives dead npm packages a second life, with proof.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pratham2994/lich.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://lich-teal.vercel.app",
+  "keywords": [
+    "npm",
+    "dependencies",
+    "deprecated",
+    "security",
+    "revive",
+    "kiro"
+  ],
   "type": "module",
   "bin": {
     "lich-cli": "dist/bin.js"

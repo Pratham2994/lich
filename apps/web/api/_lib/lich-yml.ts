@@ -1,9 +1,9 @@
 // A tag, so a change on main never changes a user's check without a new revival pull request.
 export const ACTION_REF = "Pratham2994/lich/actions/lich-check@v1";
 
-// Pinned so the same pull request gives the same result next week. It must match the
-// lich-cli version on npm; set it to the first real published version when lich-cli ships.
-export const CLI_VERSION = "0.0.0";
+// Pinned so the same pull request gives the same result next week. It must match a
+// lich-cli version published on npm.
+export const CLI_VERSION = "0.1.0";
 
 export const COMMENT_MARKER = "<!-- lich-check -->";
 
