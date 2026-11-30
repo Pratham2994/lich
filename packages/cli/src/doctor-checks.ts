@@ -93,6 +93,10 @@ function testScriptCheck(projectDir: string): DoctorCheck {
   if (typeof test !== "string" || test.trim() === "") {
     return { name: "test script", level: "fail", detail: "package.json has no scripts.test", next };
   }
+  // The script `npm init` writes only fails, so the project has no tests to record from yet.
+  if (/no test specified/.test(test)) {
+    return { name: "test script", level: "fail", detail: "scripts.test is npm's placeholder, so there are no tests to record", next };
+  }
   return { name: "test script", level: "ok", detail: test };
 }
 
