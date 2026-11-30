@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { promptFor } from "../../lib/api";
 import { navigate, repoPath } from "../../router";
-import { useApp, useGuide } from "../../shell/app-state";
+import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
@@ -48,6 +48,7 @@ export function Revive({ route }: ScreenProps) {
 }
 
 function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patient }) {
+  const home = useScanHome();
   const { scan, f, body } = patient;
   const reduced = useReducedMotion();
   const { toast, session } = useApp();
@@ -122,7 +123,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Revival order">
-          <StepLine step={3} links={{ 1: "/repos", 2: resultPath }} />
+          <StepLine step={3} links={{ 1: home.href, 2: resultPath }} />
           <header className="co-head">
             <p className="mono-label">{`Revival order · ${slug} · ${f.id} ${f.version}`}</p>
             <h1 className="co-title co-title-s" tabIndex={-1} ref={heading}>

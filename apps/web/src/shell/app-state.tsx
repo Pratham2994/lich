@@ -247,6 +247,15 @@ export function useApp(): AppState {
   return state;
 }
 
+/**
+ * Where a scan starts for this visitor: the repo list when signed in, the
+ * landing's public scan when signed out (the list needs a sign-in).
+ */
+export function useScanHome(): { href: string; label: string } {
+  const { session } = useApp();
+  return session.signedIn ? { href: "/repos", label: "Your repos" } : { href: "/", label: "Scan another repo" };
+}
+
 /** Sets the screen's one Guide_Note. It follows the screen's state as it changes. */
 export function useGuide(note: string | null, mood: Mood = "idle", corner: Corner = "br"): void {
   const { setGuide } = useApp();

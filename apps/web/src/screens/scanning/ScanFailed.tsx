@@ -4,7 +4,7 @@ import { isSampleSite, type ApiError } from "../../lib/api";
 import type { RepoView, ScanStep, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath, useRoute, type Route } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
@@ -138,6 +138,7 @@ function clock(msLeft: number): string {
 type Props = { scan: ScanView; failure: Failure; error?: ApiError | null };
 
 export function ScanFailed({ scan, failure, error = null }: Props) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -247,8 +248,8 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
                 Scan again
               </a>
             )}
-            <a className="btn btn-ghost" href="/repos">
-              Back to repos
+            <a className="btn btn-ghost" href={home.href}>
+              {home.href === "/repos" ? "Back to repos" : "Scan another repo"}
             </a>
           </div>
           {failure === "rate-limited" && retryAfter !== null && (
@@ -261,7 +262,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
 
         <StepLog steps={steps} done={copy.step} running={false} failed={copy.detail} />
 
-        <WayBack href="/repos" label="Your repos" className="scan-back" />
+        <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
 
       {failure === "no-lockfile" && (

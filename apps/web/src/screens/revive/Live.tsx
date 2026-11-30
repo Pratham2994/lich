@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { liveSteps, proofFor, soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { repoPath } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
@@ -102,6 +102,7 @@ function markWatched(path: string): void {
 }
 
 function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient: Patient; fixed: Result | null }) {
+  const home = useScanHome();
   const { scan, f, body } = patient;
   const reduced = useReducedMotion();
   const sample = useSampleLink();
@@ -252,7 +253,7 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Observation chart">
-          <StepLine step={4} links={{ 1: "/repos", 2: resultPath, 3: base }} />
+          <StepLine step={4} links={{ 1: home.href, 2: resultPath, 3: base }} />
           <header className="co-head">
             <p className="mono-label">{`Observation chart · ${slug} · ${f.id}`}</p>
             <h1 className="co-title co-title-s" tabIndex={-1} ref={heading}>
