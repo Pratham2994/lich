@@ -1,9 +1,11 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import type { Deps } from "../api/_lib/env.js";
 import { cookieKey, SESSION_COOKIE, sealSession } from "../api/_lib/session.js";
 import { createRevive } from "../api/revive.js";
 import { lichReviveYml } from "../api/_lib/lich-revive-yml.js";
+import { createWebhook } from "../api/webhooks/github.js";
 
 const NOW = Date.parse("2026-11-28T00:00:00.000Z");
 const BASE = "https://lich.example";
@@ -240,7 +242,7 @@ function fakeGitHub(overrides: Record<string, Answer> = {}) {
   const repoWrites = () =>
     writes.filter((write) => write.url.startsWith(`${USER_REPO}/`));
   const tokenRequests = () => writes.filter((write) => write.url.endsWith("/access_tokens"));
-  return { deps, repoWrites, tokenRequests, unknownRequests };
+  return { deps, repoWrites, tokenRequests, writes: () => writes, unknownRequests };
 }
 
 function sessionCookie(): string {
@@ -429,5 +431,66 @@ describe("revive route", () => {
     });
     expect(github.repoWrites()).toEqual([]);
     expect(github.unknownRequests).toEqual([]);
+  });
+});
+
+// A soul recorded from the url-regex fixture, as the merged revive pull request committed it.
+const SOUL = readFileSync(new URL("../../../packages/soul-spec/test/fixtures/url-regex.soul.json", import.meta.url), "utf8");
+const MERGE_SHA = "merge0001";
+const SOUL_PULL = "https://github.com/lich-test/afterlife/pull/3";
+
+function mergedReviveEvent(overrides: { private?: boolean; ref?: string } = {}): Request {
+  const body = JSON.stringify({
+    action: "closed",
+    pull_request: {
+      merged: true,
+      merge_commit_sha: MERGE_SHA,
+      head: { ref: overrides.ref ?? "lich/revive-url-regex", repo: { full_name: "octocat/app" } },
+    },
+    repository: { name: "app", full_name: "octocat/app", private: overrides.private ?? false, owner: { login: "octocat" } },
+  });
+  const signature = "sha256=" + createHmac("sha256", env.GITHUB_WEBHOOK_SECRET).update(body).digest("hex");
+  return new Request(`${BASE}/api/webhooks/github`, {
+    method: "POST",
+    headers: { "X-Hub-Signature-256": signature, "X-GitHub-Event": "pull_request" },
+    body,
+  });
+}
+
+describe("soul path", () => {
+  test("a merged revive in a public repo opens an afterlife pull request with its soul", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}/contents/.lich/souls/url-regex.soul.json?ref=${MERGE_SHA}`]: () => text(SOUL),
+      [`GET ${AFTERLIFE}`]: () => json({ full_name: "lich-test/afterlife", default_branch: "main" }),
+      [`GET ${AFTERLIFE}/git/ref/heads/main`]: () => json({ object: { sha: "aft0001" } }),
+      [`GET ${AFTERLIFE}/git/ref/heads/soul/url-regex/octocat--app`]: notFound,
+      [`POST ${AFTERLIFE}/git/blobs`]: () => json({ sha: "soulblob" }, 201),
+      [`POST ${AFTERLIFE}/git/trees`]: () => json({ sha: "soultree" }, 201),
+      [`POST ${AFTERLIFE}/git/commits`]: () => json({ sha: "soulcommit" }, 201),
+      [`POST ${AFTERLIFE}/git/refs`]: () => json({ ref: "refs/heads/soul/url-regex/octocat--app" }, 201),
+      [`POST ${AFTERLIFE}/pulls`]: () => json({ html_url: SOUL_PULL, number: 3 }, 201),
+    });
+    const webhook = createWebhook(github.deps);
+
+    const response = await webhook.fetch(mergedReviveEvent());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ soulPull: SOUL_PULL });
+    const tree = github.writes().find((write) => write.url === `${AFTERLIFE}/git/trees`);
+    expect(tree?.body).toMatchObject({ tree: [{ path: "souls/url-regex/octocat--app.json" }] });
+    // The afterlife token can write to the afterlife only; the user's repo is only read.
+    expect(github.tokenRequests().map((write) => write.body)).toEqual([
+      { repositories: ["app"], permissions: { contents: "read", metadata: "read" } },
+      { repositories: ["afterlife"], permissions: { metadata: "read", contents: "write", pull_requests: "write" } },
+    ]);
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a private repo, or a branch that is not Lich's, sends nothing", async () => {
+    const github = fakeGitHub();
+    const webhook = createWebhook(github.deps);
+    expect((await webhook.fetch(mergedReviveEvent({ private: true }))).status).toBe(204);
+    expect((await webhook.fetch(mergedReviveEvent({ ref: "feature/x" }))).status).toBe(204);
+    expect(github.writes()).toEqual([]);
   });
 });
