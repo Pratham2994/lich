@@ -43,3 +43,28 @@ test("revive with an existing revival opens the pull request and links to its ch
   await expect(page.getByRole("link", { name: "Open on GitHub" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7");
   await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7/checks");
 });
+
+// Signed in, a real package with no revival: "Kiro in your CI" opens the pull
+// request that adds lich-revive.yml, and the screen links to it and its check.
+test("Kiro in your CI opens the pull request that adds lich-revive.yml", async ({ page }) => {
+  let sent = "";
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json", path: ME }));
+  await page.route("**/api/repos", (route) => route.fulfill({ status: 200, contentType: "application/json", path: REPOS }));
+  await page.route("**/api/scan", (route) => route.fulfill({ status: 200, contentType: "application/json", path: SCAN_DEMO }));
+  await page.route("**/api/revive", async (route) => {
+    sent = route.request().postData() ?? "";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://github.com/acme/demo/pull/8", number: 8, created: true }),
+    });
+  });
+
+  await page.goto("/repo/acme/demo");
+  await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
+  await page.goto("/repo/acme/demo/old-widget/revive?path=ci");
+  await page.getByRole("button", { name: "Open the pull request" }).click();
+  await expect(page.getByText("Pull request #8 is open.")).toBeVisible();
+  expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "old-widget", mode: "ci" });
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/8/checks");
+});
