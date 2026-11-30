@@ -57,6 +57,14 @@ function severityOf(a: Advisory): Severity {
 }
 
 const SEVERITY_POINTS: Record<Severity, number> = { critical: 40, high: 30, moderate: 20, low: 10, unknown: 20 };
+/** How a Pulse line names an advisory of each severity. */
+const HOLE_WORDS: Record<Severity, string> = {
+  critical: "Critical security hole",
+  high: "High-risk security hole",
+  moderate: "Medium-risk security hole",
+  low: "Low-risk security hole",
+  unknown: "Security hole",
+};
 const serious = (s: Severity): boolean => s === "critical" || s === "high";
 
 const isMalware = (a: Advisory): boolean => a.id.startsWith("MAL-");
@@ -162,7 +170,8 @@ function pulseOf(state: PackageState, now: Date, wholePackageDeprecated: boolean
           const base = SEVERITY_POINTS[sev];
           add(
             hasFix(a) ? base / 2 : base,
-            `${sev === "unknown" ? "Security advisory" : `${sev[0]?.toUpperCase() ?? ""}${sev.slice(1)} advisory`} ${a.id}, ${hasFix(a) ? `fixed in ${a.fixed}` : "no fix released"}`,
+            // The advisory id is in the link, so the words stay plain.
+            `${HOLE_WORDS[sev]}, ${hasFix(a) ? `fixed in ${a.fixed}` : "no fix"}`,
             osvPage(a.id),
           );
         }
@@ -207,8 +216,14 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
   const worst = advisories.map(severityOf).sort((a, b) => SEVERITY_POINTS[b] - SEVERITY_POINTS[a])[0] ?? "unknown";
   const urgent = serious(worst) && !state.dev;
   const first = advisories[0]?.id ?? "";
+  // Plain words first, the advisory id after it in brackets, so a reader who has never seen a
+  // GHSA id still knows what it is.
   const label =
-    advisories.length === 1 ? `Advisory ${first}` : advisories.length === 2 ? `Advisories ${first} and ${advisories[1]?.id ?? ""}` : `${advisories.length} advisories (${first} and others)`;
+    advisories.length === 1
+      ? `A known security hole (${first})`
+      : advisories.length === 2
+        ? `Two known security holes (${first} and ${advisories[1]?.id ?? ""})`
+        : `${advisories.length} known security holes (${first} and others)`;
   const is = advisories.length === 1 ? "is" : "are";
   const has = advisories.length === 1 ? "has" : "have";
 
@@ -221,13 +236,13 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
     }
     const doc = documented(input);
     if (doc && unmaintained) {
-      return { tier, step: "replace", reason: `${label} ${has} no fix and nobody maintains it. The e18e list suggests ${replacementName(doc)} instead.`, target: { name: replacementName(doc) } };
+      return { tier, step: "replace", reason: `${label} ${has} no fix, and nobody maintains the package. ${replacementName(doc)} is maintained and does the same job.`, target: { name: replacementName(doc) } };
     }
     return {
       tier,
       step: "revive",
       reason: unmaintained
-        ? `${label} ${has} no fix and nobody maintains it. Lich can revive it and prove the fix on your calls.`
+        ? `${label} ${has} no fix, and nobody maintains the package. Lich can revive it and prove the fix on your calls.`
         : `${label} ${has} no fix yet, though the package is still maintained. Revive it now, or watch for a release.`,
     };
   }
@@ -339,7 +354,7 @@ function deprecatedStep(input: VerdictInput, message: string, wholePackage: bool
   }
   const doc = documented(input);
   if (doc) {
-    return { tier: "plan", step: "replace", reason: `Deprecated on npm. The e18e list suggests ${replacementName(doc)} instead.`, target: { name: replacementName(doc) } };
+    return { tier: "plan", step: "replace", reason: `Deprecated on npm. ${replacementName(doc)} is maintained and does the same job.`, target: { name: replacementName(doc) } };
   }
   if (input.revivalExists) {
     return { tier: "dead", step: "use-revival", reason: "Deprecated on npm with nothing to move to. A checked revival already exists.", command: `npx lich-cli revive ${state.name}` };
@@ -368,7 +383,7 @@ export async function decide(input: VerdictInput): Promise<Verdict> {
     decision = builtin
       ? { tier: "plan", step: "remove", reason: `The source repo is archived. Use ${replacementName(builtin)} instead, so the package can go.` }
       : doc
-        ? { tier: "plan", step: "replace", reason: `The source repo is archived. The e18e list suggests ${replacementName(doc)} instead.`, target: { name: replacementName(doc) } }
+        ? { tier: "plan", step: "replace", reason: `The source repo is archived. ${replacementName(doc)} is maintained and does the same job.`, target: { name: replacementName(doc) } }
         : { tier: "fine", step: "watch", reason: "The source repo is archived, so no more fixes will come. It works today; Lich can revive it if it breaks." };
   } else {
     const builtin = builtIn(input);
@@ -378,7 +393,7 @@ export async function decide(input: VerdictInput): Promise<Verdict> {
     if (builtin) {
       decision = { tier: "plan", step: "remove", reason: `${since}. Use ${replacementName(builtin)} instead, so the package can go.` };
     } else if (doc) {
-      decision = { tier: "plan", step: "replace", reason: `${since}. The e18e list suggests ${replacementName(doc)} instead.`, target: { name: replacementName(doc) } };
+      decision = { tier: "plan", step: "replace", reason: `${since}. ${replacementName(doc)} is maintained and does the same job.`, target: { name: replacementName(doc) } };
     } else if (state.name.startsWith("@types/")) {
       decision = { tier: "fine", step: "fine", reason: `${since}, which is normal: type packages for stable libraries rarely change.` };
     } else {

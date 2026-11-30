@@ -440,8 +440,17 @@
 
 .ef-pulse dd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-14);
+  gap: var(--space-6) var(--space-14);
+}
+
+/* How the Pulse was worked out, on its own line under the number and the wedge. */
+.ef-how {
+  flex-basis: 100%;
+  font-size: var(--text-13-5);
+  line-height: var(--leading-1-4);
+  color: var(--ink-2);
 }
 
 .ef-pulse b {
