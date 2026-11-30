@@ -109,7 +109,7 @@ const STUB_STEPS: ScanStep[] = [
   { id: "osv", label: "OSV", detail: "" },
   { id: "npm", label: "npm registry", detail: "" },
   { id: "gh", label: "GitHub", detail: "" },
-  { id: "e18e", label: "e18e lists", detail: "" },
+  { id: "e18e", label: "Known replacements", detail: "" },
 ];
 
 /** A scan with nothing in it, for a repo whose request failed. */

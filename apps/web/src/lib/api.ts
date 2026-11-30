@@ -519,7 +519,7 @@ function scanSteps(packages: number, dead: DeadEntry[]): ScanStep[] {
     },
     {
       id: "e18e",
-      label: "e18e lists",
+      label: "Known replacements",
       detail: `${plural(replacements, "replacement", "replacements")} known.`,
     },
   ];
@@ -957,13 +957,15 @@ function reasonSentence(reason: DeadReason): string {
     case "advisory": {
       const list = reason.advisories;
       const unfixed = list.some((a) => a.fixed === "none");
-      const head = list.length === 1 ? `Security advisory ${list[0]?.id ?? ""}` : `${list.length} security advisories`;
-      return `${head}.${unfixed ? " No fixed version." : ""}`;
+      const head = list.length === 1 ? "A known security hole" : `${list.length} known security holes`;
+      return `${head}, ${unfixed ? "with no fixed version" : "fixed in a later version"}.`;
     }
     case "deprecated": {
-      // npm's own words, quoted, with the sentence closed so the next reason reads apart.
-      const message = (reason.versions[0]?.message ?? "").trim();
-      return message === "" ? "Deprecated on npm." : `Deprecated on npm: “${message.replace(/[.\s]+$/, "")}.”`;
+      // npm's own words only when they are short and say something; a link or a paragraph is
+      // left to the npm page the Pulse line links to.
+      const message = (reason.versions[0]?.message ?? "").trim().replace(/[.\s]+$/, "");
+      const plain = message !== "" && message.length <= 80 && !/https?:\/\//.test(message);
+      return plain ? `Deprecated on npm: “${message}.”` : "Deprecated on npm.";
     }
     case "archived":
       return `Source repo archived${monthYear(reason.archivedAt) ? ` ${monthYear(reason.archivedAt)}` : ""}.`;
@@ -974,7 +976,7 @@ function reasonSentence(reason: DeadReason): string {
     case "node-incompatible":
       return reason.detail;
     case "replaceable":
-      return `Known replacements: ${reason.replacements.map((r) => (r.startsWith("snippet::") ? "a one-line snippet" : r)).join(", ")}.`;
+      return `Other packages do the same job: ${reason.replacements.map((r) => (r.startsWith("snippet::") ? "a one-line snippet" : r)).join(", ")}.`;
   }
 }
 
@@ -1095,7 +1097,7 @@ function realSteps(scan: ScanResult): ScanStep[] {
     },
     {
       id: "e18e",
-      label: "e18e lists",
+      label: "Known replacements",
       detail: answered("replacements")
         ? `${plural(withReason("replaceable"), "replacement", "replacements")} known.`
         : silent,

@@ -88,7 +88,7 @@ const EXPECTED_DEAD: ScanResult["dead"] = [
     "pulseBreakdown": [
       {
         "points": 30,
-        "label": "High advisory GHSA-v4rh-8p82-6h5w, no fix released",
+        "label": "High-risk security hole, no fix",
         "source": "https://osv.dev/vulnerability/GHSA-v4rh-8p82-6h5w"
       },
       {
@@ -99,7 +99,7 @@ const EXPECTED_DEAD: ScanResult["dead"] = [
     ],
     "recommended": {
       "fix": "revive",
-      "reason": "Advisory GHSA-v4rh-8p82-6h5w has no fix and nobody maintains it. Lich can revive it and prove the fix on your calls."
+      "reason": "A known security hole (GHSA-v4rh-8p82-6h5w) has no fix, and nobody maintains the package. Lich can revive it and prove the fix on your calls."
     },
     "revival": {
       "exists": false
@@ -149,7 +149,7 @@ const EXPECTED_DEAD: ScanResult["dead"] = [
     "pulseBreakdown": [
       {
         "points": 10,
-        "label": "Moderate advisory GHSA-w5hq-g745-h8pq, fixed in 11.1.1",
+        "label": "Medium-risk security hole, fixed in 11.1.1",
         "source": "https://osv.dev/vulnerability/GHSA-w5hq-g745-h8pq"
       },
       {
@@ -164,7 +164,7 @@ const EXPECTED_DEAD: ScanResult["dead"] = [
     ],
     "recommended": {
       "fix": "remove",
-      "reason": "Advisory GHSA-w5hq-g745-h8pq is fixed only in 11.1.1, a new major version. crypto.randomUUID does the same job, so the package can go instead."
+      "reason": "A known security hole (GHSA-w5hq-g745-h8pq) is fixed only in 11.1.1, a new major version. crypto.randomUUID does the same job, so the package can go instead."
     },
     "revival": {
       "exists": false

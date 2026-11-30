@@ -1,4 +1,4 @@
-import type { DeadView, FixKindView } from "../../lib/view";
+import type { DeadView, FixKindView, ReasonWord } from "../../lib/view";
 import { Heartbeat } from "./Heartbeat";
 import { StepWedge } from "./StepWedge";
 import { ThumbFilm } from "./ThumbFilm";
@@ -9,10 +9,22 @@ import { ThumbFilm } from "./ThumbFilm";
 
 const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
 
-// X names the maintained package on request's Replace button.
-const FIX_TEXT: Readonly<Record<string, Partial<Record<FixKindView, string>>>> = {
-  request: { replace: "Replace with undici" },
+// The tags in plain words, for a reader who has never met "advisory" or "stale".
+const REASON_TEXT: Readonly<Record<ReasonWord, string>> = {
+  advisory: "security hole",
+  deprecated: "deprecated",
+  archived: "repo archived",
+  stale: "no new releases",
 };
+
+
+/** How the Pulse was worked out, in one line: "100 minus 30 (high-risk security hole, no fix), 15 (...)." */
+function pulseWorking(d: DeadView): string {
+  const lines = d.breakdown.filter((l) => l.points > 0);
+  const parts = lines.map((l) => `${l.points} (${l.label.charAt(0).toLowerCase()}${l.label.slice(1)})`);
+  const half = d.breakdown.some((l) => l.points === 0) ? " Used only in development, so each counts half." : "";
+  return `100 minus ${parts.join(", ")}.${half}`;
+}
 
 type Props = {
   dead: DeadView;
@@ -47,13 +59,13 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
         </div>
         <ul className="entry-tags" aria-label="Reasons">
           {d.reasons.map((r) => (
-            <li key={r}>{r}</li>
+            <li key={r}>{REASON_TEXT[r]}</li>
           ))}
           <li className="tag-plain">{d.direct || d.parent === null ? "direct" : `via ${d.parent}`}</li>
           {d.dev && <li className="tag-plain">development only</li>}
           <li className="tag-plain">
             {d.callSites === null
-              ? "call sites not provable yet"
+              ? "calls in your code not counted"
               : `${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}
           </li>
         </ul>
@@ -67,6 +79,7 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
               <b>{d.pulse}</b>
               <span className="ef-of">of 100</span>
               <StepWedge value={d.pulse} />
+              {d.breakdown.some((l) => l.points > 0) && <span className="ef-how">{pulseWorking(d)}</span>}
             </dd>
           </div>
           <div className="ef-beat">
@@ -96,7 +109,8 @@ export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: P
         {!quiet && (
         <div className="entry-fixes" role="group" aria-label={`Fixes for ${d.id}`}>
           {KINDS.map((k) => {
-            const own = FIX_TEXT[d.id]?.[k];
+            // The advised button says exactly what the recommendation says ("Replace with ofetch").
+            const own = k === d.advised && d.stepLabel !== d.fixes[k].label ? d.stepLabel : undefined;
             // X names the package for screen readers ("Remove left-pad").
             // Where a button has its own words, the name starts with them,
             // so speech control can use what the eye reads.
