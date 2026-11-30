@@ -197,6 +197,11 @@ export type PlanSheet = {
   same?: string;
   patchName: string;
 };
+/** A change Lich can open as a pull request through the lich-fix workflow. */
+export type FixRequest =
+  | { kind: "update"; command: string }
+  | { kind: "replace"; target: string }
+  | { kind: "remove"; instead?: string };
 export type RedirectSheet = {
   kind: "redirect";
   title: string;
@@ -207,6 +212,8 @@ export type RedirectSheet = {
   /** The fix the popup offers instead. Left out where the sheet only informs. */
   instead?: FixKindView;
   insteadLabel?: string;
+  /** Signed in, Lich opens this change as a pull request instead of the user running it. */
+  fix?: FixRequest;
   sites?: { label: string; list: CallSite[] };
 };
 export type ChooseSheet = { kind: "choose" };

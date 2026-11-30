@@ -39,6 +39,7 @@ import { formatNumber } from "./format";
 import type {
   DeadView,
   FixKindView,
+  FixRequest,
   FixSheet,
   HowFacts,
 
@@ -1204,8 +1205,11 @@ async function signedInScan(
 /** The pull request F5 opens for a revival: a new one, or the one already open. */
 export type RevivePull = { url: string; number: number; created: boolean };
 
-export const pullKey = (owner: string, repo: string, pkg: string, mode?: "ci"): string =>
-  `pull:${owner}/${repo}/${pkg}${mode ? `:${mode}` : ""}`;
+/** How Lich opens the pull request: with the revival (none), Kiro in CI ("ci"), or a fix. */
+export type PullMode = "ci" | { fix: FixRequest };
+
+export const pullKey = (owner: string, repo: string, pkg: string, mode?: PullMode): string =>
+  `pull:${owner}/${repo}/${pkg}${mode === undefined ? "" : typeof mode === "string" ? `:${mode}` : `:fix-${mode.fix.kind}`}`;
 
 /**
  * Asks Lich to open the revive pull request in the user's repo. The request is
@@ -1213,9 +1217,10 @@ export const pullKey = (owner: string, repo: string, pkg: string, mode?: "ci"): 
  * it runs, waits on the same request, and a screen opened later shows the pull
  * request that came back. The server also returns the open one on a repeat call.
  */
-export function openRevivePull(owner: string, repo: string, pkg: string, mode?: "ci"): Promise<RevivePull> {
+export function openRevivePull(owner: string, repo: string, pkg: string, mode?: PullMode): Promise<RevivePull> {
+  const extra = mode === undefined ? {} : typeof mode === "string" ? { mode } : { mode: "fix", fix: mode.fix };
   return cached(pullKey(owner, repo, pkg, mode), () =>
-    call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...(mode ? { mode } : {}) })),
+    call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...extra })),
   );
 }
 
@@ -1361,12 +1366,21 @@ const REAL_DRAWERS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12];
 // Every door ends in the change itself: the command to run, and what to check after it.
 const AFTER = "Run it in your project, run your tests, then scan again.";
 
+function removeFix(f: DeadView): FixRequest {
+  // A built-in has a capital or a dot (crypto.randomUUID, structuredClone); a package name has neither.
+  const builtin = f.replacements.find((r) => !r.startsWith("snippet::") && /^[A-Za-z][A-Za-z0-9.]*$/.test(r) && /[A-Z.]/.test(r));
+  return builtin ? { kind: "remove", instead: builtin } : { kind: "remove" };
+}
+
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
   const detail = f.fixes[kind].detail;
   const dev = f.dev ? "-D " : "";
   // The advised step with a command is complete as it is: the command is the change.
   if (kind === f.advised && f.command !== null) {
-    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command };
+    // An update's one command can run in the user's CI, so Lich can open it as a pull request.
+    const fix: FixRequest | undefined =
+      f.command.startsWith("npm ") || f.command.startsWith('"overrides"') ? { kind: "update", command: f.command } : undefined;
+    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
   }
   if (kind === "replace") {
     const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;
@@ -1377,6 +1391,8 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
         line: kind === f.advised && detail ? detail : `${to} can take the place of ${f.id}. Its API differs, so the calls to ${f.id} change too.`,
         why: [...why, "Change each call to the new package, then run your tests.", AFTER],
         command: `npm uninstall ${f.id} && npm install ${dev}${to}`,
+        // Only a replacement the scan named is a package Kiro can move the code to.
+        ...(f.target !== null ? { fix: { kind: "replace" as const, target: f.target } } : {}),
       };
     }
     return {
@@ -1396,6 +1412,8 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
           : `Remove ${f.id} only if nothing in your code needs it any more, or a built-in does its job.`,
       why: [...why, f.direct ? `Delete each import of ${f.id} first.` : `${f.parent ?? "Another package"} pulls it in, so removing it means changing or dropping that package.`, AFTER],
       ...(f.direct ? { command: `npm uninstall ${f.id}` } : {}),
+      // Only a direct dependency can go from package.json; a built-in it names takes its place.
+      ...(f.direct ? { fix: removeFix(f) } : {}),
     };
   }
   return { kind: "redirect", title: `${f.fixes[kind].label} ${f.id}`, line: detail ?? f.advice, why };

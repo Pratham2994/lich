@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import type { Deps } from "../api/_lib/env.js";
 import { cookieKey, SESSION_COOKIE, sealSession } from "../api/_lib/session.js";
 import { createRevive } from "../api/revive.js";
+import { lichFixYml } from "../api/_lib/lich-fix-yml.js";
 import { lichReviveYml } from "../api/_lib/lich-revive-yml.js";
 import { createWebhook } from "../api/webhooks/github.js";
 
@@ -257,7 +258,7 @@ function sessionCookie(): string {
   return `${SESSION_COOKIE}=${value}`;
 }
 
-function revive(pkg: string, mode?: "ci"): Request {
+function revive(pkg: string, mode?: "ci" | "fix", fix?: unknown): Request {
   return new Request(`${BASE}/api/revive`, {
     method: "POST",
     headers: {
@@ -265,7 +266,7 @@ function revive(pkg: string, mode?: "ci"): Request {
       "Content-Type": "application/json",
       Cookie: sessionCookie(),
     },
-    body: JSON.stringify({ owner: "octocat", repo: "app", package: pkg, ...(mode ? { mode } : {}) }),
+    body: JSON.stringify({ owner: "octocat", repo: "app", package: pkg, ...(mode ? { mode } : {}), ...(fix ? { fix } : {}) }),
   });
 }
 
@@ -393,6 +394,49 @@ describe("revive route", () => {
     expect(pull.head).toBe("lich/revive-left-pad");
     expect(pull.body).toContain("KIRO_API_KEY");
     expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("an update opens a pull request whose lich-fix workflow runs the scan's command", async () => {
+    const github = fakeGitHub({
+      [`GET ${PULLS_LOOKUP.replace("revive-url-regex", "update-uuid")}`]: () => json([]),
+      [`GET ${USER_REPO}/git/ref/heads/lich/update-uuid`]: notFound,
+    });
+    const response = await createRevive(github.deps).fetch(
+      revive("uuid", "fix", { kind: "update", command: "npm install -D uuid@^11.1.1" }),
+    );
+    expect(response.status).toBe(200);
+    const writes = github.repoWrites();
+    const plan = { kind: "update", pkg: "uuid", how: "install", spec: "uuid@^11.1.1", dev: true } as const;
+    expect(writes[0]?.body).toEqual({ content: lichFixYml(plan, "lich/update-uuid"), encoding: "utf-8" });
+    expect(String((writes[0]?.body as { content: string }).content)).toContain('run: npm install --save-dev "$SPEC"');
+    const pull = writes[4]?.body as { title: string; head: string; body: string };
+    expect(pull.title).toBe("Update uuid to 11.1.1");
+    expect(pull.head).toBe("lich/update-uuid");
+    expect(pull.body).not.toContain("KIRO_API_KEY");
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a replace opens a pull request where Kiro moves the code, and a bad plan is refused", async () => {
+    const github = fakeGitHub({
+      [`GET ${PULLS_LOOKUP.replace("revive-url-regex", "replace-request")}`]: () => json([]),
+      [`GET ${USER_REPO}/git/ref/heads/lich/replace-request`]: notFound,
+    });
+    const route = createRevive(github.deps);
+    const response = await route.fetch(revive("request", "fix", { kind: "replace", target: "ofetch" }));
+    expect(response.status).toBe(200);
+    const yml = String((github.repoWrites()[0]?.body as { content: string }).content);
+    expect(yml).toContain('TARGET: "ofetch"');
+    expect(yml).toContain("kiro-cli chat --no-interactive --trust-all-tools");
+    expect((github.repoWrites()[4]?.body as { title: string }).title).toBe("Replace request with ofetch");
+
+    // Anything that is not a plain package name or the scan's command shape is refused.
+    for (const fix of [
+      { kind: "update", command: "npm install uuid@^11.1.1; curl evil.example" },
+      { kind: "replace", target: "ofetch && rm -rf /" },
+      { kind: "update", how: "override", version: "latest" },
+    ]) {
+      expect((await route.fetch(revive("request", "fix", fix))).status).toBe(400);
+    }
   });
 
   test("answers 403 when the signed-in user cannot push to the repo", async () => {

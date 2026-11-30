@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError, openRevivePull, peek, pullKey, subscribeCache, type RevivePull } from "../lib/api";
+import { ApiError, openRevivePull, peek, pullKey, subscribeCache, type PullMode, type RevivePull } from "../lib/api";
 import { useApp } from "./app-state";
 
 /**
@@ -12,7 +12,7 @@ export function useRevivePull(
   owner: string,
   repo: string,
   pkg: string,
-  mode?: "ci",
+  mode?: PullMode,
 ): { pull: RevivePull | null; sending: boolean; open: () => void } {
   const { toast } = useApp();
   const key = pullKey(owner, repo, pkg, mode);

@@ -68,3 +68,31 @@ test("Kiro in your CI opens the pull request that adds lich-revive.yml", async (
   expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "old-widget", mode: "ci" });
   await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/8/checks");
 });
+
+// Signed in, a Replace the scan names a package for: Lich opens the pull request whose
+// lich-fix check lets Kiro move the code, and the popup also gives the laptop prompt.
+test("Replace opens the lich-fix pull request, with the Kiro prompt for a laptop", async ({ page }) => {
+  let sent = "";
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json", path: ME }));
+  await page.route("**/api/repos", (route) => route.fulfill({ status: 200, contentType: "application/json", path: REPOS }));
+  await page.route("**/api/scan", (route) => route.fulfill({ status: 200, contentType: "application/json", path: SCAN_DEMO }));
+  await page.route("**/api/revive", async (route) => {
+    sent = route.request().postData() ?? "";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://github.com/acme/demo/pull/9", number: 9, created: true }),
+    });
+  });
+
+  await page.goto("/repo/acme/demo");
+  await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
+  await page.goto("/repo/acme/demo/old-widget");
+  await page.getByRole("button", { name: /^Replace/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Or paste this into Kiro on your laptop (free plan):")).toBeVisible();
+  await dialog.getByRole("button", { name: "Open the pull request" }).click();
+  await expect(dialog.getByText("Pull request #9 is open in acme/demo.")).toBeVisible();
+  expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "old-widget", mode: "fix", fix: { kind: "replace", target: "new-widget" } });
+});
