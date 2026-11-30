@@ -231,9 +231,14 @@ export class FilmView implements Drawable {
     this.dirty = Math.max(this.dirty, frames);
   }
 
-  /** The element whose size the film takes. */
+  /**
+   * The element whose size the film takes: the canvas itself, which the
+   * stylesheet sizes. On a phone the Landing canvas is only the band above
+   * the copy; sizing from its parent drew the whole film squashed into that
+   * band and put the fracture rings on the copy below it.
+   */
   private box(): HTMLElement {
-    return this.canvas.parentElement ?? this.canvas;
+    return this.canvas;
   }
 
   resize(): void {

@@ -279,18 +279,12 @@
     padding: var(--space-12);
   }
 
-  .hero-copy {
-    left: var(--space-32);
-    right: var(--space-32);
-    top: auto;
-    bottom: var(--space-120);
-    translate: none;
-    width: auto;
-    max-width: var(--space-640);
-  }
-
   .headline {
     font-size: clamp(var(--text-46), calc(10.4vw / var(--z)), var(--text-88));
+  }
+
+  .hero-marks .pencil-circle {
+    scale: 0.6;
   }
 
   .hero-stamp {
@@ -302,6 +296,46 @@
 
   .hero-film .edge-side {
     top: var(--space-120);
+  }
+}
+
+/* Phone and tablet held upright: the Skeleton has the top band of the film to
+   itself and the copy follows below it in the flow, so nothing is laid over the
+   bones and the film grows with its copy, however long the copy gets. The film
+   canvas is only that band, and the film is drawn and pointed at in it.
+   --bp-narrow, taller than --bp-landscape */
+@media (max-width: 1023px) and (min-height: 501px) {
+  .hero {
+    height: auto;
+  }
+
+  .hero-film {
+    --hero-band: 46svh;
+    height: auto;
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-32));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: var(--hero-band) var(--space-40) var(--space-62);
+  }
+
+  /* The band fades out at its foot, so the legs do not end on a hard line above the copy. */
+  .hero-film .film-canvas {
+    inset: 0 0 auto;
+    height: calc(var(--hero-band) + var(--space-8));
+    -webkit-mask-image: linear-gradient(to bottom, var(--black) 82%, transparent);
+    mask-image: linear-gradient(to bottom, var(--black) 82%, transparent);
+  }
+
+  .hero-copy {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    translate: none;
+    width: auto;
+    max-width: var(--space-640);
   }
 }
 
@@ -326,35 +360,9 @@
     display: none;
   }
 
-  /* The film grows with its copy: the Skeleton keeps the top of the film and the copy
-     follows below it in the flow, so nothing overflows however long the copy gets. */
-  .hero {
-    height: auto;
-  }
-
   .hero-film {
-    height: auto;
-    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-32));
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 44svh var(--space-16) var(--space-62);
-  }
-
-  /* The Skeleton draws in the top band only, above the copy. */
-  .hero-film .film-canvas {
-    inset: 0 0 auto;
-    height: calc(44svh + var(--space-8));
-  }
-
-  .hero-copy {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    bottom: auto;
-    translate: none;
-    width: auto;
+    --hero-band: 44svh;
+    padding-inline: var(--space-16);
   }
 
   .headline {
@@ -421,7 +429,7 @@
   }
 
   .hero-marks .pencil-circle {
-    scale: 0.6;
+    scale: 0.45;
   }
 
   .hero-marks .note {
@@ -471,13 +479,34 @@
     padding: var(--space-8);
   }
 
+  /* The copy is in the flow on the left and the film grows to hold it, so a
+     long copy scrolls with the page instead of running off the top. */
+  .hero {
+    height: auto;
+  }
+
+  .hero-film {
+    height: auto;
+    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-16));
+    display: flex;
+    align-items: center;
+    padding: var(--space-24);
+  }
+
   .hero-copy {
-    left: var(--space-24);
+    position: relative;
+    left: auto;
     right: auto;
-    top: 50%;
+    top: auto;
     bottom: auto;
-    translate: 0 -50%;
+    translate: none;
     width: 58%;
+  }
+
+  .hero-film .lead-r,
+  .hero-film .edge-side,
+  .lede-more {
+    display: none;
   }
 
   .headline {
@@ -509,11 +538,8 @@
 }
 
 /* Touch lens, at any size: the label sits under its circle, inside the small
-   lens, names only the fracture the lens is on, and drops the long reason. */
-.hero-film.is-touch .hero-marks .pencil-circle {
-  scale: 0.6;
-}
-
+   lens, names only the fracture the lens is on, and drops the long reason. The
+   circle's size follows the screen, in the narrow and phone rules above. */
 .hero-film.is-touch .hero-marks .note {
   left: 0;
   top: var(--space-16);
