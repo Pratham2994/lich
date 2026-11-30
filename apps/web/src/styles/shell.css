@@ -830,81 +830,6 @@
   text-transform: uppercase;
 }
 
-/* ---------- being built ---------- */
-
-.built {
-  min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
-  padding: var(--space-26) var(--space-28) var(--space-28);
-  display: grid;
-  background: var(--bezel);
-}
-
-/* Each Room lights its unexposed film with its own lamp. */
-.built-panel {
-  --light: var(--room-radiology);
-}
-
-.room-morgue .built-panel {
-  --light: var(--room-morgue);
-}
-
-.room-seance .built-panel {
-  --light: var(--room-seance);
-}
-
-.room-darkroom .built-panel {
-  --light: var(--room-darkroom);
-}
-
-.built-film {
-  display: grid;
-  align-items: center;
-  padding: var(--space-60) clamp(var(--space-32), calc(6vw / var(--z)), var(--space-96));
-  background:
-    radial-gradient(ellipse 60% 70% at 70% 50%, var(--bone-a035), transparent 70%),
-    var(--film);
-}
-
-.built-copy {
-  position: relative;
-  max-width: var(--space-820);
-}
-
-.built-floor {
-  position: absolute;
-  right: -40%;
-  top: 50%;
-  margin: 0;
-  translate: 0 -50%;
-  font: var(--weight-800) clamp(var(--text-160), calc(26vw / var(--z)), var(--text-380)) / var(--leading-0-8) var(--f-display);
-  color: var(--bone-a045);
-  pointer-events: none;
-}
-
-.built-line {
-  margin: var(--space-18) 0 0;
-  font-size: var(--text-34);
-  transform: rotate(-2deg);
-}
-
-.built-detail {
-  margin: var(--space-22) 0 var(--space-30);
-  max-width: var(--measure-built-detail);
-  color: var(--bone-2);
-}
-
-.built-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12);
-}
-
-.built-edge {
-  position: absolute;
-  left: var(--space-24);
-  bottom: var(--space-16);
-}
-
 /* ---------- step line and way back ---------- */
 
 /* Five steps of the main path at the top of a sheet: done steps link back,
@@ -1111,15 +1036,6 @@
 
 /* On a sheet that scrolls inside itself, the way on stays at its foot. A
    sheet sets --flow-pad to its own side padding. */
-.flow-nav.is-sticky {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-page-3);
-  margin: var(--space-18) calc(-1 * var(--flow-pad, var(--space-28))) 0;
-  padding: var(--space-14) var(--flow-pad, var(--space-28)) var(--space-16);
-  background: var(--paper);
-  box-shadow: var(--shadow-flow-nav);
-}
 
 .flow-nav .flow-next:disabled {
   opacity: 0.42;
@@ -1652,10 +1568,6 @@
     min-height: var(--space-54);
     padding: 0 var(--space-16);
     font-size: var(--text-17);
-  }
-
-  .flow-nav.is-sticky {
-    --flow-pad: var(--space-16);
   }
 
   /* Text links get a tap area 44 px tall on a phone through an invisible

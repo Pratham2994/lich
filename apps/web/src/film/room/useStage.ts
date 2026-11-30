@@ -43,9 +43,15 @@ export function useStage<T extends Room>(
       });
       const created = make(stage);
       holder.room = created;
-      created.start?.();
       mounted = { room: created, stage };
       setRoom(created);
+      // The room draws and its entrance plays once its shaders are ready, so
+      // the entrance is never half over by its first frame.
+      void stage.prepare().then(() => {
+        if (!live) return;
+        stage.show();
+        created.start?.();
+      });
     };
     const ready = engineModule();
     if (ready) mount(ready);

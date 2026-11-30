@@ -111,20 +111,6 @@
 }
 
 /* On paper the pencil's backing stroke is the paper, not the film. */
-.recommend {
-  position: relative;
-  font-size: var(--text-25);
-  -webkit-text-stroke: var(--space-5) var(--paper);
-  transform: rotate(-3deg);
-}
-
-.recommend .pencil-circle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  overflow: visible;
-}
 
 .consent-title {
   margin: 0;
@@ -215,18 +201,6 @@
 }
 
 /* The unsigned form says it can be picked, so it never reads as disabled. */
-.sig-hint {
-  padding-bottom: var(--space-6);
-  font: var(--weight-700) var(--text-14) / var(--leading-1) var(--f-body);
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: var(--space-4);
-  text-decoration-thickness: var(--space-1-5);
-}
-
-.consent:hover .sig-hint {
-  color: var(--pencil-deep);
-}
 
 /* ---------- the way on and the way back ---------- */
 

@@ -171,7 +171,39 @@ export class StageView implements Drawable {
     });
     this.intersection.observe(opts.canvas);
     this.resize();
-    engine.add(this);
+  }
+
+  /**
+   * Hands the room's shader programs to the GPU, which compiles them in
+   * parallel where the browser allows it. Drawing first would compile them
+   * on the main thread and hold the page for a second or more on a first
+   * visit. The programs are made for the room's own float target, as they
+   * are drawn. Never rejects.
+   */
+  prepare(): Promise<void> {
+    const renderer = this.engine.renderer;
+    // Without the extension the compile would hold the page all the same
+    // (and three.js warns), so the first draw compiles, as before.
+    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return Promise.resolve();
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    let ready: Promise<unknown>;
+    try {
+      ready = renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      ready = Promise.resolve();
+    } finally {
+      renderer.setRenderTarget(before);
+    }
+    return ready.then(
+      () => undefined,
+      () => undefined,
+    );
+  }
+
+  /** Starts drawing the room. A stage disposed meanwhile stays off. */
+  show(): void {
+    if (!this.disposed) this.engine.engine.add(this);
   }
 
   invalidate(frames = 2): void {

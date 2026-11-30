@@ -96,14 +96,6 @@
   width: var(--space-13);
   height: var(--space-13);
 }
-.rv-go {
-  margin-top: var(--space-14);
-  white-space: normal;
-  text-align: left;
-  min-height: var(--space-50);
-  height: auto;
-  padding: var(--space-12) var(--space-18);
-}
 .rv-credit {
   margin: var(--space-14) 0 0;
   font: var(--weight-400) var(--text-19) / var(--leading-1-1) var(--f-hand);

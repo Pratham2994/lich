@@ -932,17 +932,6 @@ export function refreshRepos(): Promise<RepoView[]> {
   return refreshCached("repos", loadRepos);
 }
 
-/** One repo from the list, or null when it is not there or the visitor is signed out. */
-export async function findRepo(owner: string, name: string): Promise<RepoView | null> {
-  try {
-    const repos = await listRepos();
-    return repos.find((r) => r.owner === owner && r.name === name) ?? null;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
-    throw error;
-  }
-}
-
 /** Ends the session. A sample user sends nothing. */
 export async function signOutRemote(): Promise<void> {
   if (!isSampleSite) await call<void>("/api/auth/logout", { method: "POST" });
@@ -1338,16 +1327,6 @@ export function catalogue(): Promise<Catalogue> {
 /** Every revival in the afterlife. */
 export async function revivals(): Promise<RevivalView[]> {
   return (await catalogue()).views;
-}
-
-/** The page of one revival, or null when the catalogue has none by that name. */
-export async function revivalFor(pkg: string): Promise<RevivalDetail | null> {
-  return (await catalogue()).details.get(pkg) ?? null;
-}
-
-/** The revival and project counts, derived from the entries that were read. */
-export async function afterlifeTotals(): Promise<{ revivals: number; projects: number }> {
-  return (await catalogue()).totals;
 }
 
 /** Packages whose catalogue entry failed to load, for one Toast. */

@@ -314,12 +314,6 @@
   font-size: var(--text-12-5);
   color: var(--ink-2);
 }
-.sl-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8) var(--space-22);
-  margin: var(--space-12) 0 var(--space-4);
-}
 /* says the ledger rows can be picked */
 .sl-hint {
   margin: 0 0 var(--space-6);
@@ -336,12 +330,6 @@
 }
 .sl-empty code {
   color: var(--ink);
-}
-.sl-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-10);
-  margin: var(--space-18) 0 var(--space-8);
 }
 .sl-blank {
   list-style: none;
@@ -393,8 +381,10 @@
     inset: auto;
     height: min(calc(56svh / var(--z)), var(--space-560));
   }
+  /* Below the band where the guide note is pinned on a narrow screen, so the
+     note never sits on the word the board spells. */
   .sc-slate {
-    top: var(--space-18);
+    top: var(--space-72);
     max-width: calc(100% - var(--space-40));
     width: max-content;
   }
@@ -425,7 +415,7 @@
     height: var(--space-440);
   }
   .sc-slate {
-    top: var(--space-12);
+    top: var(--space-64);
     max-width: calc(100% - var(--space-24));
   }
   .sc-word {
@@ -470,10 +460,6 @@
   }
   .sl-btn {
     min-height: var(--space-54);
-  }
-  .sl-actions .btn,
-  .sl-links a {
-    min-height: var(--space-44);
   }
 }
 /* On a phone the way on sticks to the foot of the screen: it takes the

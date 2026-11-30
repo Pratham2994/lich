@@ -545,12 +545,6 @@
   font-family: var(--f-mono);
   font-size: var(--text-12-5);
 }
-.co-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8) var(--space-22);
-  margin: var(--space-14) 0 0;
-}
 .text-link-ink {
   color: var(--ink);
   font-weight: var(--weight-700);
@@ -576,9 +570,6 @@
   font-family: var(--f-mono);
   font-size: var(--text-12-5);
   font-weight: var(--weight-500);
-}
-.co-actions {
-  margin: var(--space-18) 0 var(--space-4);
 }
 .co-blank {
   display: grid;
@@ -907,9 +898,6 @@
   .co-after {
     margin-top: var(--space-10);
   }
-  .co-links {
-    margin-top: var(--space-8);
-  }
   .tag {
     padding: var(--space-40) var(--space-18) var(--space-12);
   }
@@ -1036,14 +1024,10 @@
   .fx-line {
     font-size: var(--text-14);
   }
-  .co-links a,
   .co-others a {
     display: inline-flex;
     align-items: center;
     min-height: var(--space-40);
-  }
-  .co-actions .btn {
-    width: 100%;
   }
   /* the toe tag: wider and shorter, two columns, so it fits under the toe */
   .tag-wrap {
@@ -1118,9 +1102,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .ord-choices .btn {
-    width: 100%;
-  }
-  .rv-go .btn {
     width: 100%;
   }
   .lv-actions .btn {
