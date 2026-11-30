@@ -10,8 +10,10 @@ import {
   redirect,
 } from "../_lib/http.js";
 import {
+  SESSION_COOKIE,
   STATE_COOKIE,
   cookieKey,
+  openSession,
   sessionCookie,
   sessionFromTokens,
   type GitHubUser,
@@ -22,15 +24,16 @@ const SERVER_ERROR = {
   nextStep: "Try again later.",
 };
 
-const BAD_REQUEST = {
-  error: "The sign-in answer from GitHub is missing a part or does not match.",
-  nextStep: "Sign in again at /api/auth/login.",
-};
+// The visitor's browser lands here, so a failed sign-in goes to the sign-in screen, which says
+// what happened, instead of showing a JSON body.
+const CANCELLED = "/sign-in?state=cancelled";
+const FAILED = "/sign-in?state=error";
 
-const GITHUB_FAILED = {
-  error: "GitHub did not complete the sign-in.",
-  nextStep: "Try again later, or sign in again at /api/auth/login.",
-};
+/** True when the request already carries a session this server sealed. */
+function signedIn(request: Request, secret: string): boolean {
+  const value = readCookie(request, SESSION_COOKIE);
+  return value !== undefined && value !== "" && openSession(value, cookieKey(secret)) !== undefined;
+}
 
 function stateMatches(given: string, expected: string): boolean {
   const a = Buffer.from(given);
@@ -84,8 +87,13 @@ export function createCallback(deps: Deps): {
           // The code is never exchanged; a fresh login brings back a code with our state.
           return redirect("/api/auth/login", [clearState]);
         }
-        if (query.has("error") || !stateOk || code === null || code === "") {
-          return errorResponse(400, BAD_REQUEST, { "Set-Cookie": clearState });
+        if (query.has("error")) {
+          return redirect(query.get("error") === "access_denied" ? CANCELLED : FAILED, [clearState]);
+        }
+        if (!stateOk || code === null || code === "") {
+          // Back from the repos after signing in walks through GitHub to here again, with the
+          // state already used. A visitor still signed in goes on to the repos.
+          return redirect(signedIn(request, env.cookieSecret) ? "/repos" : FAILED, [clearState]);
         }
 
         let tokens: TokenAnswer;
@@ -97,10 +105,10 @@ export function createCallback(deps: Deps): {
           );
         } catch {
           // GitHubError carries only a status, and fetch errors are dropped, so no token or code leaks.
-          return errorResponse(502, GITHUB_FAILED, { "Set-Cookie": clearState });
+          return redirect(FAILED, [clearState]);
         }
         if (user === undefined) {
-          return errorResponse(502, GITHUB_FAILED, { "Set-Cookie": clearState });
+          return redirect(FAILED, [clearState]);
         }
 
         const session = sessionFromTokens(tokens, user, deps.now());

@@ -15,6 +15,7 @@ import { BlankFilm } from "../../ui/Film";
 import { Arrow } from "../../ui/icons";
 import { NotFound } from "../not-found";
 import { emptyScan, failureOf, ScanFailed } from "../scanning/ScanFailed";
+import { useScanLeft } from "../scanning/useScanLeft";
 import { Entry } from "./Entry";
 import { Lightbox } from "./Lightbox";
 import { playArrival } from "./timeline";
@@ -80,6 +81,7 @@ export function Result({ route }: ScreenProps) {
   const result = useAsync(scanKey(owner, name), () => scanFor(owner, name));
   const scan = result.status === "ready" ? result.value : null;
   const failed = scan !== null && scan.repo.failed !== null;
+  useScanLeft(owner, name, result.status === "loading");
 
   // A repo whose last scan failed has no film to show, so its Scanning_Screen
   // takes this entry's place. Back then skips this address, so it cannot send

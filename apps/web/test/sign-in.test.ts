@@ -251,16 +251,26 @@ describe("sign-in", () => {
     expect(github.refreshCount()).toBe(0);
   });
 
-  test("a callback with a wrong state answers 400 and sets no session cookie", async () => {
+  test("a callback with a wrong state goes to the sign-in error, or on to the repos when signed in", async () => {
     const github = fakeGitHub();
     const response = await createCallback(github.deps).fetch(
       new Request(`${BASE}/api/auth/callback?code=abc&state=wrong`, {
         headers: { Cookie: "__Host-lich_state=right" },
       }),
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe("/sign-in?state=error");
     expect(cookies(response)).toEqual(["__Host-lich_state="]);
     expect(github.calls).toEqual([]);
+
+    // Back from the repos after a sign-in: the used state comes again with a live session.
+    const { callback } = await signIn(github.deps);
+    const session = cookieNamed(callback, "__Host-lich_session");
+    const again = await createCallback(github.deps).fetch(
+      new Request(`${BASE}/api/auth/callback?code=abc&state=used`, { headers: { Cookie: session } }),
+    );
+    expect(again.status).toBe(302);
+    expect(again.headers.get("Location")).toBe("/repos");
   });
 
   test("a callback after an install bounces to login, unless GitHub sent an error", async () => {
@@ -281,7 +291,8 @@ describe("sign-in", () => {
         `${BASE}/api/auth/callback?code=abc&installation_id=1&setup_action=install&error=access_denied`,
       ),
     );
-    expect(cancelled.status).toBe(400);
+    expect(cancelled.status).toBe(302);
+    expect(cancelled.headers.get("Location")).toBe("/sign-in?state=cancelled");
     expect(cookies(cancelled)).toEqual(["__Host-lich_state="]);
     expect(github.calls).toEqual([]);
   });

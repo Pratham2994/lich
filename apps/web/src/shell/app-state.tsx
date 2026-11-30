@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { currentUser } from "../lib/api";
+import { currentUser, evictSession, refreshUser } from "../lib/api";
 import { ms } from "../motion/tokens";
 
 // App-wide state: the visitor's sample Session, the Guide's one note, the
@@ -180,6 +180,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
     );
   }, [signIn]);
+
+  // Back on the tab, the session is asked for again, so a sign-in or sign-out
+  // in another tab shows here before the next action fails on it. Two seconds
+  // apart at most, since focus and visibility fire together.
+  const signedIn = session.signedIn;
+  useEffect(() => {
+    let last = Date.now();
+    const again = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 2000) return;
+      last = Date.now();
+      refreshUser().then(
+        (user) => {
+          // Only the server's "signed out" ends the Session; a Sample_Site's unanswered check leaves it.
+          if (user === null && signedIn) {
+            evictSession();
+            setSession(SIGNED_OUT);
+            toast({ text: "Your GitHub session ended. Sign in again to go on." });
+          } else if (user !== null && !user.sample && !signedIn) {
+            signIn();
+          }
+        },
+        () => {
+          // No answer: the Session stays as it is.
+        },
+      );
+    };
+    window.addEventListener("focus", again);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("focus", again);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [signedIn, signIn, toast]);
 
   const setInstalled = useCallback((installed: boolean) => {
     setSession((s) => (s.installed === installed ? s : { ...s, installed }));
