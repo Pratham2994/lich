@@ -73,6 +73,33 @@ function shouldPinUp(tape: DOMRect | undefined): boolean {
   });
 }
 
+// On a wide screen the note's corner is usually empty, but some screens put a
+// card or a button there. The hand takes such a note down after its rest, as
+// it does on a narrow screen. A few points inside the note are probed: text,
+// a control, or a card's surface under any of them counts. The page's own
+// backdrop (anything nearly as wide as the window) and the 3D scenes do not.
+const PAGE_WIDE = 0.85;
+const PROBE_INSET = 10;
+
+function coversContent(note: DOMRect | undefined): boolean {
+  if (!note || note.width === 0) return false;
+  const l = note.left + PROBE_INSET;
+  const r = note.right - PROBE_INSET;
+  const t = note.top + PROBE_INSET;
+  const b = note.bottom - PROBE_INSET;
+  const points: [number, number][] = [[l, t], [r, t], [(l + r) / 2, (t + b) / 2], [l, b], [r, b]];
+  return points.some(([x, y]) =>
+    document.elementsFromPoint(x, y).some((el) => {
+      if (!el.closest("main") || el.tagName === "MAIN" || el.tagName === "CANVAS") return false;
+      if (el.getBoundingClientRect().width > window.innerWidth * PAGE_WIDE) return false;
+      if (el.matches("a, button, input, textarea, select")) return true;
+      if ([...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "")) return true;
+      const cs = getComputedStyle(el);
+      return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none";
+    }),
+  );
+}
+
 export function Guide() {
   const { guide, toasts } = useApp();
   const reduced = useReducedMotion();
@@ -89,7 +116,8 @@ export function Guide() {
   // On a narrow screen the hand takes a note down a while after writing it.
   // Toasts stay up: they leave on their own timers.
   const [restedKey, setRestedKey] = useState("");
-  const restsAway = narrow && writeKey.startsWith("g");
+  const [covers, setCovers] = useState(false);
+  const restsAway = (narrow || covers) && writeKey.startsWith("g");
   useEffect(() => {
     if (!restsAway) return;
     const timer = window.setTimeout(() => setRestedKey(writeKey), ms("--dur-guide-rest"));
@@ -113,6 +141,7 @@ export function Guide() {
     }
     el.classList.toggle("up", pin);
     setUp(pin);
+    setCovers(!narrow && coversContent(el.querySelector<HTMLElement>(".gd-write")?.getBoundingClientRect()));
 
     // With Toasts only the newest tape is written, so the older ones behind
     // it stay put.
