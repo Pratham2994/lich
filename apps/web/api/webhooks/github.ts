@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { readEnv, type Deps } from "../_lib/env.js";
 import { errorResponse, methodNotAllowed } from "../_lib/http.js";
+import { mergedRevive, shareSoul } from "../_lib/soul-share.js";
 
 const SERVER_ERROR = {
   error: "The server is not set up correctly.",
@@ -48,8 +49,18 @@ export function createWebhook(deps: Deps): {
         if (!signatureMatches(env.webhookSecret, body, header)) {
           return errorResponse(401, BAD_SIGNATURE);
         }
-        // Nothing needs the events yet, so every signed event is accepted and dropped.
-        return new Response(null, { status: 204 });
+        // A merged revive pull request in a public repo sends its soul to the afterlife. Every
+        // other signed event is accepted and dropped.
+        let payload: unknown;
+        try {
+          payload = JSON.parse(body);
+        } catch {
+          return new Response(null, { status: 204 });
+        }
+        const merged = mergedRevive(request.headers.get("X-GitHub-Event"), payload);
+        if (merged === null) return new Response(null, { status: 204 });
+        const url = await shareSoul(deps, env, merged);
+        return Response.json({ soulPull: url }, { status: 200 });
       } catch {
         return errorResponse(500, SERVER_ERROR);
       }
