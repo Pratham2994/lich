@@ -135,7 +135,9 @@ export function createScan(deps: Deps): {
 
         const input: Parameters<typeof runScan>[2] = {
           lockfileText,
-          githubToken: installToken,
+          // The packages' own repos are read with the scan token, as the public scan reads them;
+          // the repo's token can only read the repo itself.
+          githubToken: env.scanToken ?? installToken,
         };
         if (packageJsonText !== undefined) {
           input.packageJsonText = packageJsonText;
