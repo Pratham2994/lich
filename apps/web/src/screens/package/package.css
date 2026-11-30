@@ -827,7 +827,8 @@
 }
 .copybox pre {
   margin: 0 !important;
-  padding: var(--space-10) var(--space-66) var(--space-10) var(--space-13) !important;
+  /* The right padding keeps every line clear of the button: its width, its inset and a gap. */
+  padding: var(--space-10) var(--space-90) var(--space-10) var(--space-13) !important;
   background: var(--ink);
   color: var(--paper);
   border-radius: var(--radius-4);
@@ -835,9 +836,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Centred on the box's height, so it lines up with a one-line command exactly. */
 .copybox-btn {
   position: absolute;
-  top: var(--space-7);
+  top: 50%;
+  translate: 0 -50%;
   right: var(--space-7);
   min-height: var(--space-30);
   padding: 0 var(--space-11);
