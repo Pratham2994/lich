@@ -266,10 +266,23 @@ function withoutForecast(result: ScanResult): ScanResult {
     }
   }
   expect(result.forecastModel?.version).toMatch(/^forecast-/);
+  // The heartbeat is the release history from the saved npm documents: one point per quarter
+  // with a release, dated on the quarter's first day, in order, each counting at least one.
+  for (const d of result.dead) {
+    const points = d.heartbeat?.points ?? [];
+    for (const p of points) {
+      expect(p.date).toMatch(/^\d{4}-(01|04|07|10)-01$/);
+      expect(p.count).toBeGreaterThan(0);
+    }
+    expect(points.map((p) => p.date)).toEqual([...points.map((p) => p.date)].sort());
+  }
   const rest: ScanResult = { ...result, dead: result.dead.map((d) => ({ ...d })) };
   delete rest.forecastModel;
   delete rest.watch;
-  for (const d of rest.dead) delete d.forecast;
+  for (const d of rest.dead) {
+    delete d.forecast;
+    delete d.heartbeat;
+  }
   return rest;
 }
 

@@ -1,5 +1,5 @@
 import { REASON_KINDS_BY_SOURCE, SCAN_RESULT_FORMAT_VERSION, validateScanResult } from "@lich/core";
-import type { DataSource, DeadEntry, DeadReason, NotCheckedEntry, ScanResult } from "@lich/core";
+import type { DataSource, DeadEntry, DeadReason, Heartbeat, NotCheckedEntry, ScanResult } from "@lich/core";
 import { lookupReplacements, type ReplacementLookup } from "./e18e.js";
 import { checkGitHub } from "./github.js";
 import { parseLockfile } from "./lockfile.js";
@@ -109,6 +109,24 @@ async function findRevival(lookup: RevivalLookup | undefined, name: string): Pro
   }
 }
 
+/**
+ * The release history as a heartbeat: one point per quarter that had a
+ * release, dated on the first day of the quarter, counting the versions
+ * published in it. No releases, no heartbeat.
+ */
+function heartbeatOf(releases: PackageState["releases"], now: Date): { heartbeat: Heartbeat } | Record<string, never> {
+  const counts = new Map<string, number>();
+  for (const r of releases ?? []) {
+    const at = new Date(r.at);
+    if (Number.isNaN(at.getTime()) || at > now) continue;
+    const quarter = `${at.getUTCFullYear()}-${String(Math.floor(at.getUTCMonth() / 3) * 3 + 1).padStart(2, "0")}-01`;
+    counts.set(quarter, (counts.get(quarter) ?? 0) + 1);
+  }
+  if (counts.size === 0) return {};
+  const points = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([date, count]) => ({ date, count }));
+  return { heartbeat: { points } };
+}
+
 export async function scan(lockfileText: string, options: ScanOptions = {}): Promise<ScanResult> {
   const now = options.now ?? new Date();
   const ctx: ScanContext = {
@@ -212,6 +230,7 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
         pulse: verdict.pulse,
         pulseBreakdown: verdict.breakdown,
         ...(probability === undefined ? {} : { forecast: { probability: Math.round(probability * 1000) / 1000, modelVersion: FORECAST_VERSION } }),
+        ...heartbeatOf(state.releases, now),
         recommended: {
           fix: verdict.step,
           reason: verdict.reason,

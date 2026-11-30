@@ -154,10 +154,17 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         // Only this repo's dead packages show as broken.
         plain: n === 0 ? true : deadPackages().map((d) => d.id).filter((id) => !deadIds.includes(id)),
       },
-      onFrame: (points) => {
+      onFrame: (points, w) => {
+        // The skull marks the skeleton's middle: a ring left of it writes its
+        // letter on the left, one right of it on the right, so letters on
+        // either side of the spine never meet.
+        const middle = points["skull"]?.x ?? w / 2;
         for (const [id, el] of marks.current) {
           const p = points[id];
-          if (p) el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+          if (!p) continue;
+          el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+          const side = p.x < middle ? "l" : "r";
+          if (el.dataset["side"] !== side) el.dataset["side"] = side;
         }
       },
     }),

@@ -555,6 +555,9 @@ export function buildSkeleton(
 /** Where a real finding sits on the film, by what it is to the project. */
 export type FindingPlace = { id: string; place: "spine" | "rib" | "arm" | "leg" };
 
+// How far a ring on the spine sits off the vertebra's middle, as a share of its width.
+const SPINE_ZIG = 0.55;
+
 const POOL: Record<FindingPlace["place"], keyof Pick<Skeleton, "spine" | "ribs" | "arms" | "legs">> = {
   spine: "spine",
   rib: "ribs",
@@ -579,17 +582,27 @@ export function placeFindings(s: Skeleton, findings: readonly FindingPlace[]): v
   s.placed = [];
   s.group.updateMatrixWorld(true);
 
+  // How many findings go on each kind of bone, so they can be spread along all of it.
+  const counts: Record<FindingPlace["place"], number> = { spine: 0, rib: 0, arm: 0, leg: 0 };
+  for (const f of findings) counts[f.place]++;
+
   const byBone = new Map<THREE.Object3D, string[]>();
   const used: Record<FindingPlace["place"], number> = { spine: 0, rib: 0, arm: 0, leg: 0 };
+  // On the spine the rings sit just left and right of the vertebra in turn, so two
+  // neighbours never draw on top of each other.
+  const zig = new Map<string, number>();
   for (const f of findings) {
     if (s.fractures[f.id]) continue;
     const pool = s[POOL[f.place]];
     if (pool.length === 0) continue;
-    // Spread through the pool: every other bone first, so neighbours do not stack up.
+    // Evenly along the whole pool (the spine from the neck to the lower back), not
+    // bunched at its top. More findings than bones wrap round and share bones.
     const n = used[f.place]++;
-    const step = pool.length > 4 ? 2 : 1;
-    const bone = pool[(n * step + Math.floor((n * step) / pool.length)) % pool.length];
+    const c = counts[f.place];
+    const at = c <= pool.length ? Math.min(pool.length - 1, Math.floor(((n + 0.5) * pool.length) / c)) : n % pool.length;
+    const bone = pool[at];
     if (!bone) continue;
+    if (f.place === "spine") zig.set(f.id, n % 2 === 0 ? -1 : 1);
     byBone.set(bone, [...(byBone.get(bone) ?? []), f.id]);
   }
 
@@ -600,7 +613,8 @@ export function placeFindings(s: Skeleton, findings: readonly FindingPlace[]): v
     ids.forEach((id, k) => {
       // Down the bone's length, top to bottom, for each finding on it.
       const t = (k + 1) / (ids.length + 1);
-      point.set((box.min.x + box.max.x) / 2, box.max.y - t * (box.max.y - box.min.y), box.max.z);
+      const side = (zig.get(id) ?? 0) * SPINE_ZIG * (box.max.x - box.min.x);
+      point.set((box.min.x + box.max.x) / 2 + side, box.max.y - t * (box.max.y - box.min.y), box.max.z);
       const anchor = new THREE.Object3D();
       anchor.position.copy(bone.worldToLocal(point.clone()));
       bone.add(anchor);
