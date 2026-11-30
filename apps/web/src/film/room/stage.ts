@@ -182,6 +182,9 @@ export class StageView implements Drawable {
    */
   prepare(): Promise<void> {
     const renderer = this.engine.renderer;
+    // Without the extension the compile would hold the page all the same
+    // (and three.js warns), so the first draw compiles, as before.
+    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return Promise.resolve();
     const before = renderer.getRenderTarget();
     renderer.setRenderTarget(this.target);
     let ready: Promise<unknown>;

@@ -85,12 +85,6 @@
   color: var(--bone);
 }
 
-.hero-note {
-  margin: var(--space-14) 0 0;
-  font-size: var(--text-14-5);
-  color: var(--bone-3);
-}
-
 .hero-stamp {
   position: absolute;
   z-index: var(--z-page-6);
@@ -416,10 +410,6 @@
     width: 100%;
   }
 
-  .hero-note {
-    display: none;
-  }
-
   .hero-stamp {
     top: var(--space-12);
     right: var(--space-10);
@@ -509,10 +499,6 @@
     min-height: var(--space-44);
     padding: var(--space-10) var(--space-16);
     font-size: var(--text-15);
-  }
-
-  .hero-note {
-    display: none;
   }
 
   .hero-stamp {

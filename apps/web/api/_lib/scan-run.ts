@@ -4,7 +4,7 @@ import type { Deps, Env } from "./env.js";
 import { errorResponse } from "./http.js";
 
 export const LOCKFILE_NEXT_STEP =
-  "commit a package-lock.json; yarn and pnpm lockfiles are not supported yet";
+  "Commit a package-lock.json. Lich cannot read yarn or pnpm lockfiles yet.";
 
 export const SERVER_ERROR = {
   error: "The server is not set up correctly.",

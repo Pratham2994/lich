@@ -440,16 +440,6 @@
 .dre-lip {
   fill: var(--darkroom-dre-lip-fill);
 }
-.dre-note {
-  font: var(--weight-400) var(--text-30) var(--f-hand);
-  fill: var(--pencil);
-}
-.dre-arrow {
-  fill: none;
-  stroke: var(--pencil);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
 @media (max-height: 800px) { /* --bp-short */
   /* a little wider, so the two buttons share a line and the block sits
      clear of the films hanging on the line above it */

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { classes } from "./classes";
 
 // Parts of a film on the lightbox. All of them are decoration: the screen
@@ -12,50 +11,6 @@ export function Clips() {
       <i />
       <i />
     </div>
-  );
-}
-
-type EdgesProps = {
-  top: ReactNode;
-  side?: ReactNode;
-  bottom?: ReactNode;
-  markers?: boolean;
-};
-
-// The print along a film's edges, the notches cut in its corner and the
-// lead R and L markers. Place inside .film.
-export function FilmEdges({ top, side, bottom, markers = true }: EdgesProps) {
-  return (
-    <>
-      <div className="edge edge-top" aria-hidden="true">
-        {top}
-      </div>
-      {Boolean(side) && (
-        <div className="edge edge-side" aria-hidden="true">
-          {side}
-        </div>
-      )}
-      {Boolean(bottom) && (
-        <div className="edge edge-bottom" aria-hidden="true">
-          {bottom}
-        </div>
-      )}
-      <div className="notches" aria-hidden="true">
-        <i />
-        <i className="v" />
-        <i />
-      </div>
-      {markers && (
-        <>
-          <span className="lead lead-r" aria-hidden="true">
-            R
-          </span>
-          <span className="lead lead-l" aria-hidden="true">
-            L
-          </span>
-        </>
-      )}
-    </>
   );
 }
 
