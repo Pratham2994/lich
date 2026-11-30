@@ -773,3 +773,10 @@
     font-size: var(--text-64);
   }
 }
+/* On a phone the way on sticks to the foot of the screen: it takes the
+   print's own colour, not the shell's grey paper. */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .dr-sheet .flow-nav {
+    background: var(--print-2);
+  }
+}

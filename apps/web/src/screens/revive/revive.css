@@ -315,6 +315,15 @@
     margin-bottom: var(--space-2);
   }
 }
+/* Phone and tablet: the board takes the page width. The wide boards above
+   come later in the cascade than the package screen's narrow rule, so they
+   must give their width up here, or a 420 px board runs off a 390 px phone. */
+@media (max-width: 1023px) { /* --bp-narrow */
+  .mg-board-wide,
+  .live .mg-board-wide {
+    width: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lv-mark i {
     animation: none;

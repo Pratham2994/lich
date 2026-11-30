@@ -33,3 +33,30 @@ test("the revive address of a package with a revival opens the plan popup", asyn
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
   await expect(page.getByText("No revival yet.")).toHaveCount(0);
 });
+
+// The live check is a recorded run: the visitor can skip it, and once it has
+// ended a reload opens on the result instead of running it again.
+test.describe("the live check with motion on", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("skips to the result, and a reload keeps the result", async ({ page }) => {
+    await page.goto("/repo/acme/linkboard/url-regex/live");
+    await expect(page.getByRole("heading", { name: "Reviving url-regex." })).toBeVisible();
+    await page.getByRole("button", { name: "Skip to the result" }).click();
+    await expect(page.getByRole("heading", { name: "url-regex is breathing." })).toBeVisible();
+    await expect(page.getByText("12,408 of 12,408 calls match. Merge when ready.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "See the soul" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "url-regex is breathing." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip to the result" })).toHaveCount(0);
+  });
+});
+
+// Only the sample package with a revival has a recorded run. Another one
+// says no check is running, and never borrows url-regex's numbers.
+test("the live check of a package with no revival says no check is running", async ({ page }) => {
+  await page.goto("/repo/acme/linkboard/request/live");
+  await expect(page.getByRole("heading", { name: "No check running." })).toBeVisible();
+  await expect(page.getByText("@lich-afterlife/request")).toHaveCount(0);
+});

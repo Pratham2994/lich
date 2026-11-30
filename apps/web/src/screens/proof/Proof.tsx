@@ -1,11 +1,11 @@
 import { useRef } from "react";
-import { proofFor, sheetFor } from "../../lib/api";
+import { catalogue, proofFor, sheetFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, PackageSheet, ProofView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
 import { useFailToast, useScan } from "../../shell/data";
-import { useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import { useAsync, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
@@ -76,6 +76,10 @@ function Plate({
   const base = `${resultPath}/${encodeURIComponent(f.id)}`;
   const revivePlan = sheet?.sheets.revive;
   const prName = revivePlan?.kind === "plan" ? `Pull request #${revivePlan.pr.number}` : "The pull request";
+  // The public revival page exists only once the afterlife lists the revival:
+  // until then the link would end on "No such patient".
+  const listed = useAsync("catalogue", catalogue);
+  const published = listed.status === "ready" && listed.value.details.has(f.id);
 
   const [note, mood] = guideFor(state, phase, long, total);
   useGuide(note, mood, "br");
@@ -132,7 +136,8 @@ function Plate({
           ) : (
             <div className="dr-slip-row">
               <div aria-live="off">
-                <Count n={count} total={total} label="calls match" />
+                {/* while the plate develops the count is calls replayed, so a glance never reads "0 match" */}
+                <Count n={count} total={total} label={done ? "calls match" : "calls replayed"} />
               </div>
               <p className="sr-only" role="status">
                 {done ? `${formatNumber(matching)} of ${formatNumber(total)} calls match.` : ""}
@@ -283,9 +288,11 @@ function Plate({
                 <a className="text-link-ink" href={base}>
                   Back to {f.id}
                 </a>
-                <a className="text-link-ink" href={`/afterlife/${encodeURIComponent(f.id)}`}>
-                  The public revival page
-                </a>
+                {published && (
+                  <a className="text-link-ink" href={`/afterlife/${encodeURIComponent(f.id)}`}>
+                    The public revival page
+                  </a>
+                )}
               </p>
             </Sheet>
           </>

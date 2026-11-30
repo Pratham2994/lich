@@ -110,6 +110,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback(
     (t: NewToast) => {
+      // The same note already on screen is not stacked again (a double click,
+      // or a screen that mounts twice).
+      const same = toastList.current.find((x) => x.text === t.text && x.action?.label === t.action?.label);
+      if (same) return same.id;
       const id = nextId.current++;
       const next = [...toastList.current, { ...t, id }];
       // At most three on screen: the oldest goes first.
