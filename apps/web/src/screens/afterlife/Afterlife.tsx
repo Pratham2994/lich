@@ -3,7 +3,7 @@ import { aliveAt, catalogue } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalView } from "../../lib/view";
 import { navigate, type Route } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, useScanHome, type Mood } from "../../shell/app-state";
 import { useSkippedToast } from "../../shell/data";
 import { useAsync, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
@@ -59,6 +59,7 @@ function slotStyle(i: number): CSSProperties {
 }
 
 export function Afterlife({ route }: { route: Route }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const root = useRef<HTMLElement>(null);
   const heading = useScreenHeading();
@@ -226,7 +227,7 @@ export function Afterlife({ route }: { route: Route }) {
               <h2 className="ar-none-h">Nothing in the archive by that name.</h2>
               <p>If it is dead in your repo, scan it and revive it. Its film goes on this wall once the proof passes.</p>
               <div className="ar-none-actions">
-                <a className="btn btn-primary" href="/repos">
+                <a className="btn btn-primary" href={home.href}>
                   Scan a repo
                 </a>
                 <button
@@ -288,7 +289,7 @@ export function Afterlife({ route }: { route: Route }) {
                     <li>If every call matches, its film goes up here.</li>
                   </ol>
                   <div className="ar-intake-actions">
-                    <a className="btn btn-primary" href="/repos">
+                    <a className="btn btn-primary" href={home.href}>
                       Scan a repo
                     </a>
                     <a className="ar-intake-link" href="/how-it-works">

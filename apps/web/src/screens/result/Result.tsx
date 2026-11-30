@@ -6,7 +6,7 @@ import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, ScanView, TierView } from "../../lib/view";
 import { navigate, repoPath } from "../../router";
-import { useGuide } from "../../shell/app-state";
+import { useGuide, useScanHome } from "../../shell/app-state";
 import { TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
@@ -109,6 +109,7 @@ export function Result({ route }: ScreenProps) {
 }
 
 function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const touch = useMedia(TOUCH);
   const heading = useScreenHeading(loading);
@@ -240,7 +241,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
 
       <section className="sheet on-paper" aria-labelledby="rs-h">
         <div className="sheet-clip" aria-hidden="true" />
-        <StepLine step={2} links={{ 1: "/repos" }} />
+        <StepLine step={2} links={{ 1: home.href }} />
         <header className="sheet-head">
           <div className="sheet-title">
             <span className="mono-label">Radiologist’s report · {repo.slug}</span>
@@ -293,7 +294,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
               ))}
             </dl>
             <div className="clean-actions">
-              <a className="btn btn-primary" href="/repos">
+              <a className="btn btn-primary" href={home.href}>
                 Scan another repo
               </a>
               <a className="btn btn-ghost" href="/afterlife">
@@ -391,7 +392,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
             buttons, and every card already opens its package. */}
         {!loading && (
           <div className="flow-nav result-end">
-            <WayBack href="/repos" label="Your repos" inRow />
+            <WayBack href={home.href} label={home.label} inRow />
             {first !== undefined && (
               <a className="btn btn-primary btn-big flow-next" href={packagePath(first.id)}>
                 Open {first.id}

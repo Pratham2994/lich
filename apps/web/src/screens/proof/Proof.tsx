@@ -3,7 +3,7 @@ import { catalogue, proofFor, sheetFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { DeadView, PackageSheet, ProofView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { useFailToast, useScan } from "../../shell/data";
 import { useAsync, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
@@ -60,6 +60,7 @@ function Plate({
   state: State;
   sheet: PackageSheet | null;
 }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const sample = useSampleLink();
   const heroRef = useRef<HTMLDivElement>(null);
@@ -114,7 +115,7 @@ function Plate({
         {/* the report's first sheet is pegged to the plate: verdict, count, the way on */}
         <section className="dr-sheet dr-slip on-paper" aria-labelledby="dr-h1">
           <span className="dr-pin" aria-hidden="true" />
-          <StepLine step={5} links={{ 1: "/repos", 2: resultPath, 3: base, 4: `${base}/live` }} />
+          <StepLine step={5} links={{ 1: home.href, 2: resultPath, 3: base, 4: `${base}/live` }} />
           <h1 className="dr-title" id="dr-h1" tabIndex={-1} ref={heading}>
             {loading ? (
               <>Developing the plate.</>

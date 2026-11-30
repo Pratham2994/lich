@@ -3,7 +3,7 @@ import { deadPackages, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { back, navigate, parse, repoPath } from "../../router";
-import { useApp, useGuide } from "../../shell/app-state";
+import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
@@ -61,6 +61,7 @@ export function Package({ route }: ScreenProps) {
 type Found = { f: DeadView; body: PackageSheet };
 
 function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan: ScanView; found: Found | null; pkg: string }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const { toast } = useApp();
   const sample = useSampleLink();
@@ -377,7 +378,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
 
       <div className="mg-board" ref={boardRef}>
         <Board label="Coroner's report">
-          <StepLine step={3} links={{ 1: "/repos", 2: resultPath }} />
+          <StepLine step={3} links={{ 1: home.href, 2: resultPath }} />
           {loading ? (
             <>
               <header className="co-head">

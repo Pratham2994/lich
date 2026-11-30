@@ -8,7 +8,7 @@ import { formatNumber } from "../../lib/format";
 import type { ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath, useRoute, type Route } from "../../router";
-import { useApp, useGuide } from "../../shell/app-state";
+import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { useAsync, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
@@ -58,6 +58,7 @@ export function Scanning({ route }: ScreenProps) {
 const LONG_WAIT_S = 2;
 
 function Reading({ slug }: { slug: string }) {
+  const home = useScanHome();
   const heading = useScreenHeading();
   const reduced = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,7 +105,7 @@ function Reading({ slug }: { slug: string }) {
             : `Reading for ${seconds} s. A large lockfile takes up to about 15 s.`}
         </p>
         <StepLog steps={wait.steps} done={0} running />
-        <WayBack href="/repos" label="Your repos" className="scan-back" />
+        <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
     </main>
   );
@@ -119,6 +120,7 @@ function isHere(route: Route): boolean {
 }
 
 function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const { toastLater } = useApp();
   const heading = useScreenHeading();
@@ -337,7 +339,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
             </a>
           </p>
         )}
-        <WayBack href="/repos" label="Your repos" className="scan-back" />
+        <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
     </main>
   );

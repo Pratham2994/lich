@@ -5,7 +5,7 @@ import { formatNumber } from "../../lib/format";
 import type { DeadView, RepoView, SoulCall, SoulView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
@@ -73,6 +73,7 @@ function stopsFor(c: SoulCall): { word: Stop[]; answer: Stop[]; said: string } {
 type Phase = "idle" | "word" | "answer" | "done" | "hello";
 
 function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; soul: SoulView | null; state: State }) {
+  const home = useScanHome();
   const reduced = useReducedMotion();
   const touch = useMedia(TOUCH);
   const root = useRef<HTMLElement>(null);
@@ -315,7 +316,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
         <section className="sl-book on-paper" aria-labelledby="sl-h">
           <span className="sl-margin" aria-hidden="true" />
           {/* the soul is recorded during the check, so step 4 is current here; the proof is step 5 */}
-          <StepLine step={4} links={{ 1: "/repos", 2: resultPath, 3: base }} />
+          <StepLine step={4} links={{ 1: home.href, 2: resultPath, 3: base }} />
           <header className="sl-head">
             <p className="mono-label">
               Soul ledger · {repo.slug}
