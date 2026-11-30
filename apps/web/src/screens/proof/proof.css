@@ -780,3 +780,7 @@
     background: var(--print-2);
   }
 }
+/* the diff's file line keeps clear of the sentence above it */
+.dr-sheet .dr-p + .diff {
+  margin-top: var(--space-16);
+}

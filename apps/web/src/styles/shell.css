@@ -1073,12 +1073,12 @@
 /* In a narrow board or ledger on a wide screen, back and next keep one row,
    as on a phone: wrapping put them on two rows at opposite ends. The way
    back then says only "Back"; its full label stays for screen readers. */
-.flow-nav:has(.fb-l) {
+.flow-nav:has(.fb-l):has(.flow-next) {
   container-type: inline-size;
   flex-wrap: nowrap;
 }
 
-.flow-nav:has(.fb-l) .flow-next {
+.flow-nav:has(.fb-l):has(.flow-next) .flow-next {
   min-width: 0;
 }
 
@@ -1653,6 +1653,29 @@
 
   .flow-nav .flow-next {
     white-space: nowrap;
+  }
+
+  /* A way back with no next button beside it is a plain link row: it does
+     not stick over the sheet, and it keeps its full label. */
+  .flow-nav:not(:has(.flow-next)) {
+    position: static;
+    margin: var(--space-18) 0 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .flow-nav:not(:has(.flow-next)) .flow-back {
+    width: auto;
+    padding: 0 var(--space-14) 0 var(--space-10);
+  }
+
+  .flow-nav:not(:has(.flow-next)) .fb-l {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
   }
 }
 

@@ -40,6 +40,9 @@ test.describe("the live check with motion on", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("skips to the result, and a reload keeps the result", async ({ page }) => {
+    // With motion on the morgue renders every frame on software WebGL, which a
+    // busy CI runner makes slow.
+    test.setTimeout(120_000);
     await page.goto("/repo/acme/linkboard/url-regex/live");
     await expect(page.getByRole("heading", { name: "Reviving url-regex." })).toBeVisible();
     await page.getByRole("button", { name: "Skip to the result" }).click();
@@ -47,7 +50,8 @@ test.describe("the live check with motion on", () => {
     await expect(page.getByText("12,408 of 12,408 calls match. Merge when ready.")).toBeVisible();
     await expect(page.getByRole("link", { name: "See the soul" })).toBeVisible();
 
-    await page.reload();
+    // The skip is kept for this tab, so a reload opens on the result.
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "url-regex is breathing." })).toBeVisible();
     await expect(page.getByRole("button", { name: "Skip to the result" })).toHaveCount(0);
   });

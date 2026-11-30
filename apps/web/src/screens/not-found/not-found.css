@@ -37,12 +37,13 @@
   background: var(--film);
   border-radius: var(--radius-4);
   display: grid;
-  place-items: end start;
-  padding: var(--space-10);
+  place-items: end center;
+  padding: var(--space-12);
 }
 
 .nf-blank {
-  font: 500 var(--text-9-5) / var(--leading-1) var(--f-mono);
+  font: 500 var(--text-11) / var(--leading-1-3) var(--f-mono);
+  text-align: center;
   letter-spacing: var(--tracking-0-12);
   text-transform: uppercase;
   color: var(--bone-3);

@@ -253,7 +253,7 @@ describe("scan backend", () => {
       new Request(`${BASE}/api/catalogue`),
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=300");
+    expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=300, stale-while-revalidate=86400");
     const body = await response.json();
     expect(validateCatalogueIndex(body).valid).toBe(true);
     expect(body).toEqual(INDEX);

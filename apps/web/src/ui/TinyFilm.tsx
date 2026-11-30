@@ -67,9 +67,6 @@ export function TinyFilm({ variant, dim = false }: { variant: number; dim?: bool
       <rect x="0" y="0" width="120" height="130" rx="4" className="tf-base" />
       <g>{bone?.()}</g>
       <g className="tf-marrow">{bone?.()}</g>
-      <text x="8" y="124" className="tf-edge">
-        LICH · HEALED
-      </text>
     </svg>
   );
 }
