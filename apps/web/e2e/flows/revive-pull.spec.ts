@@ -1,0 +1,45 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "./console.js";
+
+const ME = fileURLToPath(new URL("../fixtures/me.json", import.meta.url));
+const REPOS = fileURLToPath(new URL("../fixtures/repos.json", import.meta.url));
+const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
+
+// The demo scan, with its one dead package swapped for url-regex 5.0.0, which
+// has a revival in the afterlife.
+function scanWithRevival(): string {
+  const scan = JSON.parse(readFileSync(SCAN_DEMO, "utf8")) as { dead: Record<string, unknown>[] };
+  const entry = scan.dead[0] ?? {};
+  scan.dead = [{ ...entry, name: "url-regex", versions: ["5.0.0"], revival: { exists: true, name: "@lich-afterlife/url-regex" } }];
+  return JSON.stringify(scan);
+}
+
+// Signed in, a real package with a revival: Lich opens the pull request through
+// /api/revive, and the popup then links to it and to its check.
+test("revive with an existing revival opens the pull request and links to its check", async ({ page }) => {
+  let sent = "";
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json", path: ME }));
+  await page.route("**/api/repos", (route) => route.fulfill({ status: 200, contentType: "application/json", path: REPOS }));
+  await page.route("**/api/scan", (route) => route.fulfill({ status: 200, contentType: "application/json", body: scanWithRevival() }));
+  await page.route("**/api/revive", async (route) => {
+    sent = route.request().postData() ?? "";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ url: "https://github.com/acme/demo/pull/7", number: 7, created: true }),
+    });
+  });
+
+  await page.goto("/repo/acme/demo");
+  await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
+  await page.goto("/repo/acme/demo/url-regex");
+  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open the pull request" }).click();
+  await expect(page.getByText("Pull request #7 is open in acme/demo.")).toBeVisible();
+  expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "url-regex" });
+  await expect(page.getByRole("link", { name: "Open on GitHub" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7");
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7/checks");
+});

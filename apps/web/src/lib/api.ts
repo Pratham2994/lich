@@ -1203,6 +1203,17 @@ async function signedInScan(
   }
 }
 
+/** The pull request F5 opens for a revival: a new one, or the one already open. */
+export type RevivePull = { url: string; number: number; created: boolean };
+
+/**
+ * Asks Lich to open the revive pull request in the user's repo. The server
+ * returns the open one on a repeat call, so a double click opens one.
+ */
+export function openRevivePull(owner: string, repo: string, pkg: string): Promise<RevivePull> {
+  return call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg }));
+}
+
 function jsonPost(body: unknown): RequestInit {
   return {
     method: "POST",
