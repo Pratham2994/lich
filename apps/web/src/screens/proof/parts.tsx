@@ -60,18 +60,27 @@ export function PlateMarks({ room, show, fail, note }: { room: Darkroom | null; 
   const k = useMedia(PHONE) ? RING_PHONE : 1;
   useLayoutEffect(() => {
     if (!room || !show) return;
+    const place = () => {
+      const el = ref.current;
+      if (!el) return;
+      const p = room.markPoint();
+      el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
+    };
+    // Under reduced motion the plate stands still: place the marks once, and
+    // again only when the window changes size.
+    if (reduced) {
+      place();
+      window.addEventListener("resize", place);
+      return () => window.removeEventListener("resize", place);
+    }
     let raf = 0;
     const tick = () => {
-      const el = ref.current;
-      if (el) {
-        const p = room.markPoint();
-        el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
-      }
+      place();
       raf = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [room, show]);
+  }, [room, show, reduced]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!show || !el || reduced) return;

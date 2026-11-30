@@ -230,8 +230,13 @@
     color var(--dur-150);
 }
 
+.lb-face svg {
+  width: var(--space-20);
+  height: var(--space-20);
+}
+
 .lb-label {
-  font: var(--weight-700) var(--text-11-5) / var(--leading-1-15) var(--f-body);
+  font: var(--weight-700) var(--text-12) / var(--leading-1-15) var(--f-body);
   text-align: center;
   letter-spacing: var(--tracking-0-01);
   max-width: var(--space-76);
@@ -1175,8 +1180,23 @@
   .es-nav {
     min-width: 0;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
-    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+  }
+
+  /* The strip opens scrolled to the current page (EdgeStrip.tsx) and fades
+     only on a side that has more: fade-l and fade-r are set from the scroll. */
+  .es-nav ol {
+    --fl: 0px;
+    --fr: 0px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) var(--fl), var(--black) calc(100% - var(--fr)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, var(--black) var(--fl), var(--black) calc(100% - var(--fr)), transparent 100%);
+  }
+
+  .es-nav ol.fade-l {
+    --fl: var(--space-28);
+  }
+
+  .es-nav ol.fade-r {
+    --fr: var(--space-28);
   }
 
   .stage {
@@ -1322,8 +1342,6 @@
     padding: 0 var(--space-28) 0 var(--space-14);
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
-    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
   }
 
   .es-nav ol::-webkit-scrollbar {

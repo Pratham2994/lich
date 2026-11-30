@@ -16,19 +16,23 @@ const TAG_SITES_SHOWN = 2;
 
 // ---------- small actions ----------
 
-export function useCopy(): (text: string) => void {
+/** Copies the text. It resolves true when the clipboard took it; a failure says so in a Toast. */
+export function useCopy(): (text: string) => Promise<boolean> {
   const { toast } = useApp();
-  return (text: string) => {
-    const ok = () => toast({ text: "Copied." });
-    const fail = () => toast({ text: "That did not work. Nothing changed. Try again." });
+  return async (text: string) => {
     try {
-      navigator.clipboard.writeText(text).then(ok, fail);
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      // No clipboard in this context (an insecure page, say).
-      fail();
+      // No clipboard in this context (an insecure page, say), or the browser refused.
+      toast({ text: "That did not work. Nothing changed. Try again." });
+      return false;
     }
   };
 }
+
+// How long the copy button says "Copied" before it reads "Copy" again.
+const COPIED_MS = 1600;
 
 // GitHub links for the synthetic repo go nowhere real, so they say so.
 export function useSampleLink(): (what: string) => number {
@@ -76,14 +80,28 @@ export function Board({ children, className = "", label }: { children: ReactNode
 
 export function CopyBox({ text, label }: { text: string; label: string }) {
   const copy = useCopy();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(t);
+  }, [copied]);
   return (
     <div className="copybox">
       <pre tabIndex={0} aria-label={label}>
         {text}
       </pre>
-      <button type="button" className="copybox-btn" onClick={() => copy(text)} aria-label={`Copy: ${label}`}>
-        Copy
+      <button
+        type="button"
+        className={copied ? "copybox-btn is-copied" : "copybox-btn"}
+        onClick={() => void copy(text).then(setCopied)}
+        aria-label={`Copy: ${label}`}
+      >
+        {copied ? "Copied" : "Copy"}
       </button>
+      <span className="sr-only" role="status">
+        {copied ? "Copied." : ""}
+      </span>
     </div>
   );
 }

@@ -856,6 +856,11 @@
   color: var(--white);
   font: var(--weight-700) var(--text-13) / var(--leading-1) var(--f-body);
   cursor: pointer;
+  /* wide enough for "Copied", so the button does not jump */
+  min-width: var(--space-72);
+}
+.copybox-btn.is-copied {
+  border-color: var(--white);
 }
 .copybox-btn:hover {
   border-color: var(--white);

@@ -1,3 +1,4 @@
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { deadPackages, scanKey, today, type Catalogue } from "../lib/api";
 import { formatNumber } from "../lib/format";
 import type { RepoView, ScanView } from "../lib/view";
@@ -145,10 +146,27 @@ export function EdgeStrip() {
   const repos = usePeeked<RepoView[]>("repos");
   const catalogue = usePeeked<Catalogue>("catalogue");
   const list = items(route, session, { scan, repos, catalogue });
+  const olRef = useRef<HTMLOListElement>(null);
+  const trail = list.map((x) => x.label).join("|");
+  // On a phone the strip scrolls sideways. It opens scrolled to its end, so
+  // the current page is the part that shows, and it fades only on the side
+  // that has more to see.
+  const fade = useCallback(() => {
+    const el = olRef.current;
+    if (!el) return;
+    el.classList.toggle("fade-l", el.scrollLeft > 1);
+    el.classList.toggle("fade-r", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+  useLayoutEffect(() => {
+    const el = olRef.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    fade();
+  }, [trail, fade]);
   return (
     <header className="edge-strip">
       <nav aria-label="Where you are" className="es-nav">
-        <ol>
+        <ol ref={olRef} onScroll={fade}>
           {list.map((item, i) => (
             // X marks the items after the third with es-extra. No rule
             // styles it: on a narrow screen the strip clips and fades its
