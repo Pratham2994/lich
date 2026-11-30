@@ -71,17 +71,24 @@ function Reading({ slug }: { slug: string }) {
     return () => window.clearInterval(id);
   }, []);
   useGuide("Breathe in. Hold it.", "loading");
-  useFilm(
+  const film = useFilm(
     canvasRef,
     () => ({
       mode: "full",
       reduced,
       frame: machineFrame,
-      pose: { plain: true, rotY: MACHINE_TURN, reveal: WAIT_REVEAL },
+      pose: { plain: true, rotY: MACHINE_TURN, reveal: 1 },
       autoScan: !reduced,
     }),
     [reduced],
   );
+  // The whole Skeleton, under-exposed, while the beam sweeps; the answer then develops it bright,
+  // bone by bone, with the fractures circled.
+  useEffect(() => {
+    if (!film) return;
+    film.state.expose = WAIT_EXPOSE;
+    film.invalidate();
+  }, [film]);
   return (
     <main className="scanning" id="main" tabIndex={-1} aria-busy="true">
       <Machine
@@ -111,8 +118,9 @@ function Reading({ slug }: { slug: string }) {
   );
 }
 
-// The faint film under the waiting beam: enough bone to read as an X-ray, nothing found yet.
-const WAIT_REVEAL = 0.3;
+// The faint film under the waiting beam: the whole body, dim, nothing found yet. Showing only the
+// top of the body read as a broken film.
+const WAIT_EXPOSE = 0.5;
 const noMark = (): void => undefined;
 
 function isHere(route: Route): boolean {
