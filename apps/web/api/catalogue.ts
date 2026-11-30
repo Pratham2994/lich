@@ -29,7 +29,7 @@ const CATALOGUE_FAILED = {
 function json(body: unknown): Response {
   return Response.json(body, {
     status: 200,
-    headers: { "Cache-Control": "public, s-maxage=300" },
+    headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400" },
   });
 }
 

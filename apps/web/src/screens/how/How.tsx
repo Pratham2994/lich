@@ -27,6 +27,18 @@ type Stop = {
   art: ReactNode;
 };
 
+// The Forecast backtest, from ml/backtest.json (the random forest the scanner ships).
+const FORECAST = {
+  trainFrom: "Nov 2022",
+  trainTo: "Nov 2024",
+  testFrom: "30 Nov 2025",
+  precision: 70,
+  recall: 30,
+  ap: "0.60",
+  rule: "0.46",
+  auc: "0.85",
+} as const;
+
 // The lift display shows a floor once this share of its stop is in view.
 const FLOOR_SHOWN = 0.25;
 const FLOOR_THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
@@ -62,8 +74,8 @@ function buildStops(f: HowFacts): Stop[] {
       verb: "Pick a fix",
       id: "fix",
       lines: [
-        "Each dead package gets a drawer, a toe tag and three treatments: Remove it, Replace it, or Revive it.",
-        "Lich recommends one and shows the exact change before anything happens. Nothing is opened until you press the button.",
+        "Each finding gets a drawer, a toe tag and the one step that clears it: update, upgrade, override, remove, replace or revive.",
+        "Lich shows the exact change or command before anything happens. Nothing is opened until you press the button.",
       ],
       facts: ["left-pad: Remove", "request: Replace", "url-regex: Revive"],
       href: "/repo/acme/linkboard/url-regex",
@@ -91,7 +103,7 @@ function buildStops(f: HowFacts): Stop[] {
       id: "prove",
       lines: [
         "Kiro writes the smallest fix it can. Plain code, not a model, replays every recorded call against the fixed copy.",
-        "The old film and the fixed film must line up, except the bug. The attack input went from over 10 s to 2 ms.",
+        "The old film and the fixed film must line up, except the bug. On url-regex 5.0.0 one crafted input runs past the 1 s limit; the fixed copy answers in under 11 ms.",
       ],
       facts: [
         `${calls} of ${calls} match`,
@@ -239,6 +251,57 @@ export function How() {
           <div className="hw-art">{s.art}</div>
         </section>
       ))}
+
+      <section className="hw-faq" aria-labelledby="faq-h">
+        <h2 className="display-3" id="faq-h">
+          Three questions people ask.
+        </h2>
+        <div className="hw-faq-grid">
+          <article aria-labelledby="faq-forecast">
+            <p className="mono-label">Forecast</p>
+            <h3 className="hw-faq-h" id="faq-forecast">
+              Which live packages die next?
+            </h3>
+            <p className="hw-p">
+              A random forest trained on the release history of about 9,700 npm packages, at five cutoffs from {FORECAST.trainFrom} to{" "}
+              {FORECAST.trainTo}. Tested on the year after {FORECAST.testFrom}: when it flags a package, {FORECAST.precision}% of them stop
+              releasing within the year. It finds {FORECAST.recall}% of the ones that do.
+            </p>
+            <ul className="hw-facts">
+              <li>{`average precision ${FORECAST.ap} (plain rule ${FORECAST.rule})`}</li>
+              <li>{`ROC AUC ${FORECAST.auc}`}</li>
+            </ul>
+            <p className="hw-p hw-p-small">
+              It only adds a line to healthy and planned packages. It never changes a verdict.
+            </p>
+          </article>
+          <article aria-labelledby="faq-yml">
+            <p className="mono-label">lich.yml</p>
+            <h3 className="hw-faq-h" id="faq-yml">
+              What is the file in my pull request?
+            </h3>
+            <p className="hw-p">
+              A GitHub Actions workflow. On every pull request it records your tests&rsquo; calls into the package, installs the revival,
+              replays the calls and posts one comment and a check. A red check names the first call that differs.
+            </p>
+            <p className="hw-p hw-p-small">Delete it and the checks stop. Nothing else breaks.</p>
+          </article>
+          <article aria-labelledby="faq-data">
+            <p className="mono-label">Your code</p>
+            <h3 className="hw-faq-h" id="faq-data">
+              What does Lich keep?
+            </h3>
+            <p className="hw-p">
+              A scan reads only <code>package-lock.json</code>. The GitHub App sees only the repos you pick. Calls are recorded on your laptop or
+              in your own CI run, and the fix is written on your own Kiro plan.
+            </p>
+            <p className="hw-p hw-p-small">
+              Nothing from a private repo is shared. A public repo&rsquo;s calls join the shared pile only through a pull request to
+              lich-afterlife that you can see.
+            </p>
+          </article>
+        </div>
+      </section>
 
       <section className="hw-cli" aria-labelledby="cli-h">
         <h2 className="display-3" id="cli-h">

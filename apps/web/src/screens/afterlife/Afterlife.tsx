@@ -84,8 +84,9 @@ export function Afterlife({ route }: { route: Route }) {
   const all = read.status === "ready" ? read.value.views : NO_REVIVALS;
   const totals = read.status === "ready" ? read.value.totals : { revivals: 0, projects: 0 };
   // The real catalogue has no entry yet: no search, no filters, one note.
-  const bare = read.status === "ready" && all.length === 0;
-  const sample = all.some((r) => r.sample);
+  // ?state=empty shows that state on any catalogue.
+  const bare = st === "empty" || (read.status === "ready" && all.length === 0);
+  const sample = !bare && all.some((r) => r.sample);
   const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
   const needle = q.trim().toLowerCase().replace(PREFIX, "");
@@ -143,7 +144,7 @@ export function Afterlife({ route }: { route: Route }) {
           <input
             type="search"
             value={q}
-            placeholder="Package name, for example url-regex"
+            placeholder="Find a package by name"
             spellCheck={false}
             autoComplete="off"
             onChange={(e) => {

@@ -105,7 +105,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
             <Count
               n={count}
               total={detail.calls ?? 0}
-              label={`calls match, from ${detail.projects} ${projectWord(detail.projects)}`}
+              label={`calls ${phase === "set" ? "match" : "replayed"}`}
             />
             <div className="rv-install">
               <p className="mono-label">Install it in package.json</p>

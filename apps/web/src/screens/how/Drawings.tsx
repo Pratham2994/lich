@@ -24,7 +24,9 @@ export function ArtXray() {
         </g>
       ))}
       <path className="ln red" pathLength={1} d="M262 150 c 30 -16 66 -6 70 16 c 4 22 -34 36 -64 30 c -26 -6 -34 -30 -6 -46" />
-      <text x="300" y="232" className="hw-mark">
+      {/* the note sits in the clear corner above the ribs, with a pencil line down to the ring */}
+      <path className="ln red" pathLength={1} d="M356 66 Q 346 108 322 146" />
+      <text x="404" y="54" className="hw-mark" textAnchor="end">
         url-regex
       </text>
     </Film>

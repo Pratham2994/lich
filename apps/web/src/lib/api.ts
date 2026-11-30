@@ -1042,7 +1042,7 @@ function realDeadView(
     reasonText: entry.reasons.map(reasonSentence).join(" "),
     note: null,
     forecast: entry.forecast
-      ? `${Math.round(entry.forecast.probability * 100)}% chance it is deprecated or archived within a year.`
+      ? `${Math.round(entry.forecast.probability * 100)}% chance of no new release, or a deprecation, within a year.`
       : null,
     lastRelease: stale?.kind === "stale" ? monthYear(stale.lastRelease) : null,
     callSites: null,

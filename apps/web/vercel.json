@@ -10,6 +10,69 @@
     }
   },
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sign-in",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/auth/callback",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/install",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tour",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/afterlife",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/afterlife/:pkg",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/scanning",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/:pkg",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/:pkg/revive",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/:pkg/live",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/:pkg/soul",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/:pkg/proof",
+      "destination": "/index.html"
+    }
   ]
 }

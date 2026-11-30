@@ -110,12 +110,6 @@
   stroke-width: 2.4;
 }
 
-.tf-edge {
-  font: var(--weight-500) var(--text-6-5) var(--f-mono);
-  letter-spacing: var(--tracking-0-12);
-  fill: var(--bone-3);
-}
-
 /* The second drawing of the bone is its marrow: a thin dark line down the
    middle, with no metal. */
 .tf-marrow .tf-bone {

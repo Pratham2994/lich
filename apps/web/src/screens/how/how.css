@@ -151,8 +151,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(var(--space-32), calc(5vw / var(--z)), var(--space-80));
-  min-height: calc(86svh / var(--z));
-  padding: var(--space-90) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) var(--space-70);
+  /* each floor is as tall as its content: a fixed share of the screen left
+     empty bands of 200 px and more between floors */
+  padding: var(--space-100) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) var(--space-90);
   border-top: var(--space-1) solid var(--bone-a07);
   overflow: hidden;
 }
@@ -274,10 +275,53 @@
   text-anchor: start;
 }
 
+/* The questions and the terminal sit on the same left edge as the floors. */
+.hw-faq,
 .hw-cli {
-  max-width: var(--space-900);
-  margin: 0 auto;
   padding: var(--space-100) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) 0;
+  border-top: var(--space-1) solid var(--bone-a07);
+}
+
+.hw-faq {
+  padding-bottom: var(--space-100);
+}
+
+.hw-cli > * {
+  max-width: var(--space-720);
+}
+
+.hw-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(var(--space-28), calc(3vw / var(--z)), var(--space-56));
+  margin-top: var(--space-40);
+}
+
+.hw-faq-grid article {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--space-18);
+  border-top: var(--space-2) solid var(--bone-a20);
+}
+
+.hw-faq-grid .mono-label {
+  margin: 0;
+}
+
+.hw-faq-h {
+  margin: var(--space-10) 0 0;
+  font: 800 var(--text-28) / var(--leading-1) var(--f-display);
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.hw-faq-grid .hw-facts {
+  margin: var(--space-16) 0 0;
+}
+
+.hw-p-small {
+  font-size: var(--text-14-5);
+  color: var(--bone-a62);
 }
 
 .hw-cmds {
@@ -351,8 +395,16 @@
   .hw-art svg {
     margin: 0 auto;
   }
+  .hw-faq,
   .hw-cli {
     padding: var(--space-80) var(--space-28) 0;
+  }
+  .hw-faq {
+    padding-bottom: var(--space-80);
+  }
+  .hw-faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-40);
   }
 }
 
@@ -400,8 +452,12 @@
   .hw-floor {
     font-size: var(--text-76);
   }
+  .hw-faq,
   .hw-cli {
     padding: var(--space-64) var(--space-16) 0;
+  }
+  .hw-faq {
+    padding-bottom: var(--space-64);
   }
   .hw-cmds li {
     grid-template-columns: minmax(0, 1fr);
@@ -419,4 +475,11 @@
   .hw-intro {
     margin-block: auto;
   }
+}
+
+/* A floor reached from the directory starts below the top strip, not under it. */
+.hw-stop,
+.hw-faq,
+.hw-cli {
+  scroll-margin-top: var(--edge-top, var(--edge-h));
 }

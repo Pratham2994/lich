@@ -166,7 +166,6 @@
   transition: filter var(--dur-200);
 }
 
-.ar-sheet .tf-edge,
 .ar-sheet .tf-base {
   display: none;
 }
