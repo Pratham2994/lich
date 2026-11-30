@@ -6,6 +6,14 @@ import { CLI_VERSION } from "./lich-yml.js";
 // the project's tests, lets Kiro write the fix headless, checks it, and commits
 // the checked revival, its proof and the override back to the pull request.
 
+/**
+ * A string literal for a GitHub Actions expression. Expressions take single quotes only, and a
+ * quote inside is doubled; a double-quoted string makes the whole workflow file invalid.
+ */
+export function exprString(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
 /** The installer the Kiro docs give for Linux and macOS. */
 export const KIRO_INSTALL = "https://cli.kiro.dev/install";
 
@@ -31,7 +39,7 @@ export function lichReviveYml(pkg: string, branch: string): string {
     "jobs:",
     "  revive:",
     // Only on Lich's own branch, so a copy of this file elsewhere does nothing.
-    `    if: github.head_ref == ${JSON.stringify(branch)} || github.ref_name == ${JSON.stringify(branch)}`,
+    `    if: github.head_ref == ${exprString(branch)} || github.ref_name == ${exprString(branch)}`,
     "    runs-on: ubuntu-latest",
     "    env:",
     `      PACKAGE: ${JSON.stringify(pkg)}`,

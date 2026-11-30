@@ -1,4 +1,4 @@
-import { KIRO_INSTALL, KIRO_SECRET } from "./lich-revive-yml.js";
+import { exprString, KIRO_INSTALL, KIRO_SECRET } from "./lich-revive-yml.js";
 
 // The workflow for "Lich opens the pull request" on an Update or a Replace. Lich cannot run npm
 // on its server, so the pull request it opens adds this workflow, which makes the change in the
@@ -69,7 +69,8 @@ export function updatePlanFromCommand(pkg: string, command: string): FixPlan | u
 export function fixTitle(plan: FixPlan): string {
   switch (plan.kind) {
     case "update":
-      return plan.how === "install" ? `Update ${plan.pkg} to ${plan.spec.slice(plan.spec.lastIndexOf("@") + 1).replace(/^\^/, "")}` : `Update ${plan.pkg}`;
+      // The range takes the newest release in its line, so the title gives the floor.
+      return plan.how === "install" ? `Update ${plan.pkg} to ${plan.spec.slice(plan.spec.lastIndexOf("@") + 1).replace(/^\^/, "")} or later` : `Update ${plan.pkg}`;
     case "replace":
       return `Replace ${plan.pkg} with ${plan.target}`;
     case "remove":
@@ -150,7 +151,7 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
     "jobs:",
     "  fix:",
     // Only on Lich's own branch, so a copy of this file elsewhere does nothing.
-    `    if: github.head_ref == ${JSON.stringify(branch)} || github.ref_name == ${JSON.stringify(branch)}`,
+    `    if: github.head_ref == ${exprString(branch)} || github.ref_name == ${exprString(branch)}`,
     "    runs-on: ubuntu-latest",
     "    env:",
     ...env,

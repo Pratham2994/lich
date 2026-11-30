@@ -410,7 +410,7 @@ describe("revive route", () => {
     expect(writes[0]?.body).toEqual({ content: lichFixYml(plan, "lich/update-uuid"), encoding: "utf-8" });
     expect(String((writes[0]?.body as { content: string }).content)).toContain('run: npm install --save-dev "$SPEC"');
     const pull = writes[4]?.body as { title: string; head: string; body: string };
-    expect(pull.title).toBe("Update uuid to 11.1.1");
+    expect(pull.title).toBe("Update uuid to 11.1.1 or later");
     expect(pull.head).toBe("lich/update-uuid");
     expect(pull.body).not.toContain("KIRO_API_KEY");
     expect(github.unknownRequests).toEqual([]);
