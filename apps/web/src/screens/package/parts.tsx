@@ -2,10 +2,10 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 import { ms } from "../../motion/tokens";
 import { formatNumber } from "../../lib/format";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
-import { ApiError, openRevivePull, type RevivePull } from "../../lib/api";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
+import { useRevivePull } from "../../shell/use-pull";
 import { PencilCircle } from "../../ui/Pencil";
 import "./package.css";
 
@@ -398,23 +398,8 @@ export function FixDialog({
   const [branch, setBranch] = useState(false);
   // A real package with a revival, signed in: Lich opens the pull request itself.
   const canOpenPull = kind === "revive" && f.revival !== null && !f.sample && session.signedIn;
-  const [pull, setPull] = useState<RevivePull | null>(null);
-  const [sending, setSending] = useState(false);
-  const openPull = () => {
-    const [owner = "", name = ""] = repo.split("/");
-    setSending(true);
-    openRevivePull(owner, name, f.id).then(
-      (p) => {
-        setPull(p);
-        setSending(false);
-      },
-      (e: unknown) => {
-        setSending(false);
-        const err = e instanceof ApiError ? e : null;
-        toast({ text: err ? `${err.error} ${err.nextStep}` : "That did not work. Nothing changed. Try again." });
-      },
-    );
-  };
+  const [owner = "", name = ""] = repo.split("/");
+  const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id);
   const prev = useRef(kind);
 
   // When one popup hands over to another, focus moves to the new title.
@@ -422,7 +407,6 @@ export function FixDialog({
     if (kind && prev.current && prev.current !== kind) titleRef.current?.focus();
     prev.current = kind;
     setBranch(false);
-    setPull(null);
   }, [kind]);
 
   const drawer = `Drawer ${String(body.drawer).padStart(2, "0")}`;

@@ -18,6 +18,7 @@ import { Machine, MACHINE_TURN, machineFrame, plainFor } from "./Machine";
 import { emptyScan, failureOf, ScanFailed } from "./ScanFailed";
 import { StepLog } from "./StepLog";
 import { playScan, showFinished } from "./timeline";
+import { useScanLeft } from "./useScanLeft";
 import "./scanning.css";
 
 // 3.5 Scanning: the X-ray machine draws the Skeleton bone by bone as the
@@ -28,6 +29,7 @@ export function Scanning({ route }: ScreenProps) {
   const owner = route.params.owner ?? "";
   const name = route.params.name ?? "";
   const result = useAsync(scanKey(owner, name), () => scanFor(owner, name));
+  useScanLeft(owner, name, result.status === "loading");
 
   if (result.status === "error") {
     // With an error in hand, failureOf always answers.

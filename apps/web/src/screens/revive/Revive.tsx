@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ApiError, openRevivePull, promptFor, type RevivePull } from "../../lib/api";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { promptFor } from "../../lib/api";
 import { navigate, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
+import { useRevivePull } from "../../shell/use-pull";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow, ExtIcon } from "../../ui/icons";
@@ -101,21 +102,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
   };
 
   // A real repo, signed in: Lich opens the pull request that adds lich-revive.yml.
-  const [pull, setPull] = useState<RevivePull | null>(null);
-  const [sending, setSending] = useState(false);
-  const openCiPull = () => {
-    setSending(true);
-    openRevivePull(repo.owner, repo.name, f.id, "ci").then(
-      (p) => {
-        setPull(p);
-        setSending(false);
-      },
-      (e: unknown) => {
-        setSending(false);
-        toast({ text: e instanceof ApiError ? `${e.error} ${e.nextStep}` : "That did not work. Nothing changed. Try again." });
-      },
-    );
-  };
+  const { pull, sending, open: openCiPull } = useRevivePull(repo.owner, repo.name, f.id, "ci");
 
   const openPr = () => {
     toast({

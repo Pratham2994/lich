@@ -832,11 +832,11 @@ export function evictScan(owner: string, name: string): void {
   evict(scanKey(owner, name));
 }
 
-/** Drops the user, the repos and every scan. */
+/** Drops the user, the repos, every scan and every pull request opened. */
 export function evictSession(): void {
   dropKeptScans();
   for (const key of [...promises.keys()]) {
-    if (key === "user" || key === "repos" || key.startsWith("scan:")) evict(key);
+    if (key === "user" || key === "repos" || key.startsWith("scan:") || key.startsWith("pull:")) evict(key);
   }
 }
 
@@ -860,23 +860,30 @@ export function markNoLockfile(owner: string, name: string): void {
 
 /** The signed-in user, or null when signed out. */
 export function currentUser(): Promise<UserView | null> {
-  return cached("user", async () => {
-    try {
-      const me = await call<{ signedIn?: boolean; login?: string }>("/api/auth/me");
-      if (me.signedIn === false || me.login === undefined) return null;
-      return {
-        login: me.login,
-        name: me.login,
-        initials: me.login.slice(0, 2).toUpperCase(),
-        sample: false,
-      };
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) return null;
-      // A Sample_Site has no API, so an unanswered request leaves the sample user.
-      if (isSampleSite) return USER;
-      throw error;
-    }
-  });
+  return cached("user", loadUser);
+}
+
+/** Asks the server again, for when the visitor comes back to the tab: a sign-out elsewhere shows here. */
+export function refreshUser(): Promise<UserView | null> {
+  return refreshCached("user", loadUser);
+}
+
+async function loadUser(): Promise<UserView | null> {
+  try {
+    const me = await call<{ signedIn?: boolean; login?: string }>("/api/auth/me");
+    if (me.signedIn === false || me.login === undefined) return null;
+    return {
+      login: me.login,
+      name: me.login,
+      initials: me.login.slice(0, 2).toUpperCase(),
+      sample: false,
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    // A Sample_Site has no API, so an unanswered request leaves the sample user.
+    if (isSampleSite) return USER;
+    throw error;
+  }
 }
 
 type ApiRepo = { owner: string; name: string; private: boolean };
@@ -1206,12 +1213,19 @@ async function signedInScan(
 /** The pull request F5 opens for a revival: a new one, or the one already open. */
 export type RevivePull = { url: string; number: number; created: boolean };
 
+export const pullKey = (owner: string, repo: string, pkg: string, mode?: "ci"): string =>
+  `pull:${owner}/${repo}/${pkg}${mode ? `:${mode}` : ""}`;
+
 /**
- * Asks Lich to open the revive pull request in the user's repo. The server
- * returns the open one on a repeat call, so a double click opens one.
+ * Asks Lich to open the revive pull request in the user's repo. The request is
+ * held under its key, so a second click, or the same popup opened again while
+ * it runs, waits on the same request, and a screen opened later shows the pull
+ * request that came back. The server also returns the open one on a repeat call.
  */
 export function openRevivePull(owner: string, repo: string, pkg: string, mode?: "ci"): Promise<RevivePull> {
-  return call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...(mode ? { mode } : {}) }));
+  return cached(pullKey(owner, repo, pkg, mode), () =>
+    call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...(mode ? { mode } : {}) })),
+  );
 }
 
 function jsonPost(body: unknown): RequestInit {
