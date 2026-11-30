@@ -30,6 +30,12 @@ function parseCredits(value: unknown): number {
   return n;
 }
 
+
+// A timing as a person reads it: one decimal under 10 ms, whole numbers above.
+function ms(n: number): string {
+  return n < 10 ? n.toFixed(1) : String(Math.round(n));
+}
+
 const command: CommandModule = {
   name: "check",
   description: "Replay a soul against the old and new versions and write the proof report.",
@@ -124,7 +130,7 @@ const command: CommandModule = {
     for (const adv of result.report.advisories) {
       (adv.attackTimings ?? []).forEach((t, i) => {
         const len = t.input.t === "string" ? t.input.v.length : 0;
-        lines.push(`${adv.advisoryId} attack input ${i + 1} (${len} chars): old ${t.oldMs} ms, new ${t.newMs} ms`);
+        lines.push(`${adv.advisoryId} attack input ${i + 1} (${len} chars): old ${ms(t.oldMs)} ms, new ${ms(t.newMs)} ms`);
       });
     }
     if (result.firstDifference !== undefined) {
