@@ -5,7 +5,7 @@ import {
   redirect,
   serialiseCookie,
 } from "../_lib/http.js";
-import { newState, STATE_COOKIE } from "../_lib/session.js";
+import { newState, RETURN_COOKIE, returnPath, STATE_COOKIE } from "../_lib/session.js";
 
 const SERVER_ERROR = {
   error: "The server is not set up correctly.",
@@ -34,9 +34,11 @@ export function createLogin(deps: Deps): {
           redirect_uri: `${env.baseUrl}/api/auth/callback`,
           state,
         });
-        return redirect(`${AUTHORISE_URL}?${query.toString()}`, [
-          serialiseCookie(STATE_COOKIE, state, STATE_MAX_AGE),
-        ]);
+        const cookies = [serialiseCookie(STATE_COOKIE, state, STATE_MAX_AGE)];
+        // A login with no `to` (the one after an app install) keeps the page asked for before it.
+        const to = returnPath(new URL(request.url).searchParams.get("to"));
+        if (to !== undefined) cookies.push(serialiseCookie(RETURN_COOKIE, encodeURIComponent(to), STATE_MAX_AGE));
+        return redirect(`${AUTHORISE_URL}?${query.toString()}`, cookies);
       } catch {
         return errorResponse(500, SERVER_ERROR);
       }

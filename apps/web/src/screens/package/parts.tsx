@@ -162,7 +162,7 @@ export function ToeTag({
               <dd>
                 <ul className="tag-why">
                   {f.breakdown.map((l) => (
-                    <li key={l.label}>
+                    <li key={`${l.points}|${l.label}`}>
                       {l.points > 0 && <b>−{l.points}</b>}{" "}
                       {l.source ? (
                         <a href={l.source} target="_blank" rel="noreferrer">
@@ -171,6 +171,15 @@ export function ToeTag({
                       ) : (
                         l.label
                       )}
+                      {/* The other advisories in a grouped line, each its own link. */}
+                      {l.more.map((src, i) => (
+                        <span key={src}>
+                          {" · "}
+                          <a href={src} target="_blank" rel="noreferrer" aria-label={`Advisory ${i + 2} of ${l.count}`}>
+                            {i + 2}
+                          </a>
+                        </span>
+                      ))}
                     </li>
                   ))}
                 </ul>
@@ -611,7 +620,7 @@ export function FixDialog({
           </button>
         )}
         {offerSignIn && (
-          <a className={r.instead ? "btn btn-ghost" : "btn btn-primary"} href="/sign-in">
+          <a className={r.instead ? "btn btn-ghost" : "btn btn-primary"} href={`/sign-in?to=${encodeURIComponent(location.pathname)}`}>
             Sign in to open it
           </a>
         )}

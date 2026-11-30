@@ -81,7 +81,7 @@ function shouldPinUp(tape: DOMRect | undefined): boolean {
 const PAGE_WIDE = 0.85;
 const PROBE_INSET = 10;
 
-function coversContent(note: DOMRect | undefined): boolean {
+function coversContent(note: DOMRect | undefined, narrow: boolean): boolean {
   if (!note || note.width === 0) return false;
   const l = note.left + PROBE_INSET;
   const r = note.right - PROBE_INSET;
@@ -91,9 +91,13 @@ function coversContent(note: DOMRect | undefined): boolean {
   return points.some(([x, y]) =>
     document.elementsFromPoint(x, y).some((el) => {
       if (!el.closest("main") || el.tagName === "MAIN" || el.tagName === "CANVAS") return false;
+      // On a phone a heading or a line of text spans the whole width, so text counts there
+      // whatever its width; on a wide screen a wide box often has only empty space in the corner.
+      const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
+      if (narrow && (hasText || el.matches("a, button, input, textarea, select"))) return true;
       if (el.getBoundingClientRect().width > window.innerWidth * PAGE_WIDE) return false;
       if (el.matches("a, button, input, textarea, select")) return true;
-      if ([...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "")) return true;
+      if (hasText) return true;
       const cs = getComputedStyle(el);
       return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none";
     }),
@@ -120,9 +124,13 @@ export function Guide() {
   const restsAway = (narrow || covers) && writeKey.startsWith("g");
   useEffect(() => {
     if (!restsAway) return;
-    const timer = window.setTimeout(() => setRestedKey(writeKey), ms("--dur-guide-rest"));
+    // A note over text the visitor needs leaves once it is written and read, not after the full rest.
+    const rest = covers
+      ? ms("--dur-guide-rise") + writeTime(text.length) * 1000 + ms("--dur-guide-covered-read")
+      : ms("--dur-guide-rest");
+    const timer = window.setTimeout(() => setRestedKey(writeKey), rest);
     return () => window.clearTimeout(timer);
-  }, [restsAway, writeKey]);
+  }, [restsAway, writeKey, covers, text.length]);
   const tucked = scrolled || (restsAway && restedKey === writeKey);
 
   const [up, setUp] = useState(false);
@@ -141,7 +149,7 @@ export function Guide() {
     }
     el.classList.toggle("up", pin);
     setUp(pin);
-    setCovers(!narrow && coversContent(el.querySelector<HTMLElement>(".gd-write")?.getBoundingClientRect()));
+    setCovers(coversContent(el.querySelector<HTMLElement>(".gd-write")?.getBoundingClientRect(), narrow));
 
     // With Toasts only the newest tape is written, so the older ones behind
     // it stay put.

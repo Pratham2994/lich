@@ -362,8 +362,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
       </div>
       <p className="sr-only">
         {f
-          ? `A wall of steel drawers. Drawer ${target} is open, with ${f.id} under a sheet.`
-          : `A wall of steel drawers. Drawer ${target} is open and empty.`}
+          ? `Picture of ${f.id} in drawer ${target}, one drawer for each dead package in ${patient}.`
+          : `Picture of an empty drawer ${target}: ${pkg} is not dead.`}
       </p>
       {repo.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
@@ -382,7 +382,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           {loading ? (
             <>
               <header className="co-head">
-                <p className="mono-label">Coroner&rsquo;s report · {patient}</p>
+                <p className="mono-label">{patient}</p>
                 <h1 className="co-title" tabIndex={-1} ref={heading}>
                   Pulling the drawer.
                 </h1>
@@ -404,7 +404,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
             <>
               <header className="co-head">
                 <p className="mono-label">
-                  Coroner&rsquo;s report · {patient} · drawer {String(body.drawer).padStart(2, "0")}
+                  {patient} · {f.direct || f.parent === null ? "direct dependency" : `via ${f.parent}`}
+                  {f.dev ? " · development only" : ""}
                 </p>
                 <h1 className="co-title" tabIndex={-1} ref={heading} data-guide-avoid>
                   {f.id} <span className="co-ver">{f.version}</span>
@@ -433,7 +434,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
               </div>
               {others.length > 0 && (
                 <p className="co-others">
-                  Also in this morgue:{" "}
+                  Also dead in {patient}:{" "}
                   {others.map((d, i) => (
                     <span key={d.id}>
                       {i > 0 && ", "}
@@ -447,9 +448,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           ) : (
             <>
               <header className="co-head">
-                <p className="mono-label">
-                  Coroner&rsquo;s report · {patient} · drawer {String(target).padStart(2, "0")}
-                </p>
+                <p className="mono-label">{patient}</p>
                 <h1 className="co-title" tabIndex={-1} ref={heading}>
                   Empty drawer.
                 </h1>

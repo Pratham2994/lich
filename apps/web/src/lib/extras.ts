@@ -48,7 +48,7 @@ export const DEAD_EXTRAS: Readonly<Record<string, DeadExtra>> = {
     letter: "A",
     note: "Snaps on one long URL.",
     reasonText:
-      "ReDoS advisory GHSA-v4rh-8p82-6h5w (CVE-2020-7661). No fixed version. No release since April 2019.",
+      "Slow-regex security hole (ReDoS) GHSA-v4rh-8p82-6h5w (CVE-2020-7661). No fixed version. No release since April 2019.",
     forecast: "No fix is coming. The last release was in April 2019.",
     lastRelease: "April 2019",
     callSites: 6,
@@ -254,7 +254,7 @@ export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>>
   "url-regex": {
     original: "5.0.0",
     cause:
-      "ReDoS advisory GHSA-v4rh-8p82-6h5w (CVE-2020-7661). No fixed version. No release since April 2019.",
+      "Slow-regex security hole (ReDoS) GHSA-v4rh-8p82-6h5w (CVE-2020-7661). No fixed version. No release since April 2019.",
     fix: "Bounds the user and password part of a URL to 256 characters each, so a long string with an @ can no longer backtrack.",
     releasedOn: "2019-04-21",
     revivedOn: "2026-11-02",
@@ -263,7 +263,7 @@ export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>>
   },
   trim: {
     original: "0.0.1",
-    cause: "ReDoS advisory GHSA-w5p7-h5w8-2hfq (CVE-2020-7753). Deprecated on npm.",
+    cause: "Slow-regex security hole (ReDoS) GHSA-w5p7-h5w8-2hfq (CVE-2020-7753). Deprecated on npm.",
     fix: "Replaces the trailing whitespace regex with a loop from the end of the string.",
     releasedOn: "2013-03-12",
     revivedOn: "2026-11-09",
@@ -284,7 +284,7 @@ export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>>
   },
   "is-svg": {
     original: "4.2.1",
-    cause: "ReDoS advisory GHSA-7r28-3m3f-r2pr (CVE-2021-28092) in 4.2.1, the version these projects pin.",
+    cause: "Slow-regex security hole (ReDoS) GHSA-7r28-3m3f-r2pr (CVE-2021-28092) in 4.2.1, the version these projects pin.",
     fix: "Strips comments with a bounded pattern before the SVG check, so a long run of comment openers stays linear.",
     releasedOn: "2020-01-17",
     revivedOn: "2026-11-13",
@@ -301,7 +301,7 @@ export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>>
   },
   "ansi-html": {
     original: "0.0.7",
-    cause: "ReDoS advisory GHSA-whgm-jr23-g3j9 (CVE-2021-23424) in 0.0.7, the version these projects pin.",
+    cause: "Slow-regex security hole (ReDoS) GHSA-whgm-jr23-g3j9 (CVE-2021-23424) in 0.0.7, the version these projects pin.",
     fix: "Matches one escape code at a time instead of a nested repeat, with the same colours out.",
     releasedOn: "2017-01-02",
     revivedOn: "2026-11-18",
@@ -318,7 +318,7 @@ export const REVIVAL_DETAIL_EXTRAS: Readonly<Record<string, RevivalDetailExtra>>
   },
   "semver-regex": {
     original: "3.1.2",
-    cause: "ReDoS advisory GHSA-44c6-4v22-4mhx (CVE-2021-3795) in 3.1.2, the version these projects pin.",
+    cause: "Slow-regex security hole (ReDoS) GHSA-44c6-4v22-4mhx (CVE-2021-3795) in 3.1.2, the version these projects pin.",
     fix: "Bounds the pre-release and build parts.",
     releasedOn: "2020-12-25",
     revivedOn: "2026-10-21",
@@ -416,8 +416,8 @@ const LICH_YML: DiffLine[] = [
 export const PACKAGE_SHEETS: Record<string, PackageSheet> = {
   'url-regex': {
     drawer: 6,
-    cause: 'ReDoS advisory GHSA-v4rh-8p82-6h5w, CVE-2020-7661. No fixed version.',
-    causeShort: 'ReDoS advisory, no fixed version',
+    cause: 'Slow-regex security hole (ReDoS) GHSA-v4rh-8p82-6h5w, CVE-2020-7661. No fixed version.',
+    causeShort: 'Slow-regex security hole (ReDoS), no fixed version',
     died: 'April 2019, version 5.0.0',
     found: 'Indirect, through get-urls',
     sites: URL_SITES,

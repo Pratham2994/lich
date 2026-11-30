@@ -225,6 +225,13 @@
   color: var(--bone);
 }
 
+/* Says the chips that follow are the sample project's numbers, not live ones. */
+.hw-facts li.hw-facts-note {
+  border-color: transparent;
+  padding-left: 0;
+  color: var(--bone-2);
+}
+
 .hw-art svg {
   display: block;
   width: 100%;

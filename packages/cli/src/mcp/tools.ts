@@ -1,7 +1,7 @@
 // The Lich MCP tools. They call the same case functions as the commands and never import a
 // command module. Answers carry only result fields, never soul calls or the environment.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { attackEntries as entriesOf, attackInputs as inputsOf } from "@lich/checker";
 import type { AdvisoryAttack, AttackMap, JsonValue } from "@lich/checker";
@@ -10,6 +10,7 @@ import { CliError } from "../errors.js";
 import { EXIT } from "../exit-codes.js";
 import { NEXT_NODE_STEP } from "../next-node.js";
 import { casePaths } from "../proof-io.js";
+import { vendorRevival } from "../vendor.js";
 
 export interface ToolResult {
   [key: string]: unknown;
@@ -71,6 +72,12 @@ export const TOOLS = [
   {
     name: "record",
     description: "Run the project's tests again and record a new soul for the package.",
+    inputSchema: { type: "object", properties: { package: PACKAGE_PROP }, required: ["package"] },
+  },
+  {
+    name: "install",
+    description:
+      "After a passing check, put the revival in this project: the fixed copy in .lich/revivals/, the proof in .lich/proof/, and package.json pointing the package at it.",
     inputSchema: { type: "object", properties: { package: PACKAGE_PROP }, required: ["package"] },
   },
 ] as const;
@@ -231,6 +238,18 @@ async function run(projectDir: string, name: string, args: Record<string, unknow
     case "record": {
       const res = await recordInChild(projectDir, pkg);
       return text(`Recorded ${res.calls} calls into ${res.soul}`);
+    }
+    case "install": {
+      // Only a revival the checker passed goes into the project.
+      const paths = casePaths(projectDir, pkg);
+      if (!existsSync(paths.report)) return toolError(`No proof report for ${pkg} yet.\nNext step: call check until it passes.`);
+      const report = JSON.parse(readFileSync(paths.report, "utf8")) as { verdict?: string };
+      if (report.verdict !== "pass") {
+        return toolError(`The last check of ${pkg} did not pass.\nNext step: fix the revival and call check again.`);
+      }
+      const lines = vendorRevival(projectDir, pkg, paths.revival, paths.report);
+      lines.push("Next: run npm install, commit on a new branch and open a pull request. lich.yml checks it on every pull request.");
+      return text(lines.join("\n"));
     }
     default:
       return toolError(`Unknown tool ${name}`);

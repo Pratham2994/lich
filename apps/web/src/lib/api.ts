@@ -378,7 +378,25 @@ function stepLabel(entry: DeadEntry): string {
 }
 
 function breakdownOf(entry: DeadEntry): DeadView["breakdown"] {
-  return (entry.pulseBreakdown ?? []).map((l) => ({ points: l.points, label: l.label, source: l.source ?? null }));
+  const lines: DeadView["breakdown"] = [];
+  const byKey = new Map<string, DeadView["breakdown"][number]>();
+  for (const l of entry.pulseBreakdown ?? []) {
+    const key = `${l.points}|${l.label}`;
+    const same = byKey.get(key);
+    if (same) {
+      same.count += 1;
+      same.points += l.points;
+      if (l.source) same.more.push(l.source);
+      continue;
+    }
+    const line = { points: l.points, label: l.label, source: l.source ?? null, count: 1, more: [] };
+    byKey.set(key, line);
+    lines.push(line);
+  }
+  for (const line of lines) {
+    if (line.count > 1) line.label = `${line.count} × ${line.label.charAt(0).toLowerCase()}${line.label.slice(1)}`;
+  }
+  return lines;
 }
 
 // A Record over every core kind, so a kind core adds later fails the typecheck
@@ -1491,7 +1509,7 @@ export function kiroPrompt(pkg: string): string | null {
 export function promptFor(f: DeadView): string {
   return (
     (f.sample ? kiroPrompt(f.id) : null) ??
-    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
+    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, prove the fixed copy against every recorded call, then install it and open a pull request.`
   );
 }
 

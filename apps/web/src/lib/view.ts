@@ -19,8 +19,12 @@ export type StepView =
 /** The group a finding sits in on the result screen. */
 export type TierView = "dead" | "fix-now" | "plan" | "fine";
 
-/** One line of the Pulse breakdown: points off the health score and the evidence. */
-export type PulseLine = { points: number; label: string; source: string | null };
+/**
+ * One line of the Pulse breakdown: points off the health score and the evidence. Identical
+ * lines (three high-risk holes fixed in the same version) are one line with a count, the
+ * total points, and every advisory's link.
+ */
+export type PulseLine = { points: number; label: string; source: string | null; count: number; more: string[] };
 
 export type ReasonWord = "advisory" | "deprecated" | "archived" | "stale";
 

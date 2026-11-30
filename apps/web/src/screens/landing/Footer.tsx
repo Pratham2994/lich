@@ -28,7 +28,7 @@ export function Footer({ scanHref }: { scanHref: string }) {
         <a href="https://www.npmjs.com/package/lich-cli" target="_blank" rel="noreferrer">
           lich-cli on npm
         </a>
-        <a href="https://kiro.dev/powers/" target="_blank" rel="noreferrer">
+        <a href="https://github.com/Pratham2994/lich/tree/main/packages/lich-power" target="_blank" rel="noreferrer">
           The Lich Power for Kiro
         </a>
         <span>Built with Kiro for Kiroween 2026</span>

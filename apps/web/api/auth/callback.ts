@@ -10,8 +10,10 @@ import {
   redirect,
 } from "../_lib/http.js";
 import {
+  RETURN_COOKIE,
   SESSION_COOKIE,
   STATE_COOKIE,
+  returnPath,
   cookieKey,
   openSession,
   sessionCookie,
@@ -117,7 +119,9 @@ export function createCallback(deps: Deps): {
           cookieKey(env.cookieSecret),
           tokens.refresh_token_expires_in,
         );
-        return redirect("/repos", [clearState, cookie]);
+        // Back to the page the visitor signed in from, such as a fix popup, else the repos.
+        const to = returnPath(readCookie(request, RETURN_COOKIE)) ?? "/repos";
+        return redirect(to, [clearState, clearCookie(RETURN_COOKIE), cookie]);
       } catch (error) {
         // A config error sets no cookie, matching the design's error table.
         if (error instanceof ConfigError) {
