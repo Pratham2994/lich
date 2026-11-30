@@ -27,7 +27,8 @@ const TABS: readonly { id: Way; title: string; plan: string }[] = [
 ];
 
 const KIRO_HOME = "https://kiro.dev/";
-const KIRO_POWERS = "https://kiro.dev/powers/";
+// Kiro imports a Power from a folder of a public repo.
+const POWER_URL = "https://github.com/Pratham2994/lich/tree/main/packages/lich-power";
 const SECRET_NAME = "KIRO_API_KEY";
 
 export function Revive({ route }: ScreenProps) {
@@ -159,24 +160,28 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
             <div className="rv-panel" role="tabpanel" id="panel-laptop" aria-labelledby="tab-laptop">
               <ol className="rv-steps">
                 <li>
-                  Install Kiro and the Lich Power.{" "}
+                  Install Kiro, the AI code editor from AWS, and sign in. The free plan is enough.{" "}
                   <a className="text-link-ink" href={KIRO_HOME} target="_blank" rel="noreferrer">
                     Get Kiro
-                    <ExtIcon />
-                  </a>{" "}
-                  <a className="text-link-ink" href={KIRO_POWERS} target="_blank" rel="noreferrer">
-                    Lich Power
                     <ExtIcon />
                   </a>
                 </li>
                 <li>
-                  Open <code>{slug}</code> in Kiro.
+                  Add the Lich Power, which teaches Kiro these steps. In Kiro open Powers, then Add Custom Power, then Import power from a
+                  repository URL, and paste:
+                  <CopyBox text={POWER_URL} label="Lich Power address" />
+                </li>
+                <li>
+                  Open your copy of <code>{slug}</code> in Kiro. Its tests must pass: Lich checks the fix against the calls they make.
                 </li>
                 <li>
                   Ask Kiro to revive the package. Type this:
                   <CopyBox text={promptFor(f)} label="Prompt for Kiro" />
                 </li>
-                <li>Kiro records the soul, writes the smallest fix and opens the pull request. Then follow the check.</li>
+                <li>
+                  Kiro records those calls, writes the smallest fix, checks it and puts it in your project. Then it opens a pull request: a
+                  proposed change on GitHub. Nothing changes until you merge it.
+                </li>
               </ol>
             </div>
           ) : (

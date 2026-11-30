@@ -87,7 +87,7 @@ describe("the Lich Power", () => {
     await client.connect(transport);
     try {
       const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name).sort()).toEqual(["check", "open_case", "record", "report"]);
+      expect(tools.map((t) => t.name).sort()).toEqual(["check", "install", "open_case", "record", "report"]);
 
       const attackInputs = JSON.parse(readFileSync(path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"), "utf8")) as Record<string, string[]>;
       const opened = await client.callTool({ name: "open_case", arguments: { package: "url-regex", attackInputs } });
@@ -115,6 +115,14 @@ describe("the Lich Power", () => {
       const text = textOf(checked);
       expect(text).toContain("Verdict: pass");
       expect(text).toContain("15 of 15 calls match");
+
+      // A passing revival goes into the project with one override, ready for a pull request.
+      const installed = await client.callTool({ name: "install", arguments: { package: "url-regex" } });
+      expect(installed.isError, textOf(installed)).not.toBe(true);
+      expect(existsSync(path.join(project, ".lich", "revivals", "url-regex", "package.json"))).toBe(true);
+      expect(existsSync(path.join(project, ".lich", "proof", "url-regex.json"))).toBe(true);
+      const manifest = JSON.parse(readFileSync(path.join(project, "package.json"), "utf8")) as { overrides?: Record<string, string> };
+      expect(manifest.overrides?.["url-regex"]).toBe("file:./.lich/revivals/url-regex");
     } finally {
       await client.close();
     }

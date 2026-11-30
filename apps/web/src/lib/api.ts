@@ -1509,7 +1509,7 @@ export function kiroPrompt(pkg: string): string | null {
 export function promptFor(f: DeadView): string {
   return (
     (f.sample ? kiroPrompt(f.id) : null) ??
-    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, and prove the fixed copy against every recorded call.`
+    `Revive ${f.id} with the Lich Power. Record its soul from my tests, write the smallest fix, prove the fixed copy against every recorded call, then install it and open a pull request.`
   );
 }
 

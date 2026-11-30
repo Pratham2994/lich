@@ -326,7 +326,7 @@ export function How() {
           </li>
         </ol>
         <p className="hw-power">
-          <a className="hw-text-link" href="https://kiro.dev/powers" target="_blank" rel="noreferrer">
+          <a className="hw-text-link" href="https://github.com/Pratham2994/lich/tree/main/packages/lich-power" target="_blank" rel="noreferrer">
             Get the Lich Power for Kiro <ExtIcon />
           </a>
         </p>
