@@ -17,6 +17,9 @@ import { classes } from "../../ui/classes";
 // url-regex is the widest break, so X gives it the larger ring.
 const RING_WIDE = { rx: 40, ry: 32 };
 const RING = { rx: 32, ry: 26 };
+// A film with many findings draws smaller rings, so neighbours on the spine and ribs do not overlap.
+const RING_SMALL = { rx: 22, ry: 18 };
+const MANY_FINDINGS = 8;
 // Thin ribs are hard to hit, so a miss is tried again this far to each side.
 const TOLERANCE_FINE = 6;
 const TOLERANCE_TOUCH = 12;
@@ -148,13 +151,13 @@ export function Lightbox({
         >
           <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
           {!loading && (
-            <div className="marks rs-marks" aria-hidden="true">
+            <div className={classes("marks rs-marks", dead.length > MANY_FINDINGS && "is-many")} aria-hidden="true">
               {dead.map((d, i) => {
-                const ring = d.id === "url-regex" ? RING_WIDE : RING;
+                const ring = dead.length > MANY_FINDINGS ? RING_SMALL : d.id === "url-regex" ? RING_WIDE : RING;
                 return (
                   <div
                     key={d.id}
-                    className={classes("mark", `mark-${d.id}`, active === d.id && "is-active")}
+                    className={classes("mark", `mark-${d.id}`, !sample && "is-auto", active === d.id && "is-active")}
                     ref={(el) => markRef(d.id, el)}
                   >
                     <PencilCircle rx={ring.rx} ry={ring.ry} seed={i * 5 + 2} />

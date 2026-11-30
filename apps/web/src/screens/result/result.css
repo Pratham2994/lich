@@ -81,6 +81,38 @@
   top: calc(-1 * var(--space-4));
 }
 
+/* A real scan's rings: the letter sits level with its ring, on the side away
+   from the spine (Result.tsx sets data-side from the skull's position). */
+.rs-marks .mark.is-auto .mark-letter {
+  top: calc(-1 * var(--space-18));
+}
+
+.rs-marks .mark.is-auto[data-side='r'] .mark-letter {
+  left: var(--space-36);
+  right: auto;
+}
+
+.rs-marks .mark.is-auto[data-side='l'] .mark-letter {
+  left: auto;
+  right: var(--space-36);
+}
+
+.rs-marks.is-many .mark-letter {
+  font-size: var(--text-26);
+}
+
+.rs-marks.is-many .mark.is-auto .mark-letter {
+  top: calc(-1 * var(--space-14));
+}
+
+.rs-marks.is-many .mark.is-auto[data-side='r'] .mark-letter {
+  left: var(--space-26);
+}
+
+.rs-marks.is-many .mark.is-auto[data-side='l'] .mark-letter {
+  right: var(--space-26);
+}
+
 .rs-marks .mark .pencil-circle {
   transition: transform var(--dur-250) var(--ease-snap);
 }
@@ -670,6 +702,27 @@
 
   .rs-marks .mark-letter {
     font-size: var(--text-28);
+  }
+
+  /* A crowded film on a phone: smaller rings and letters, set closer in. */
+  .rs-marks.is-many .mark .pencil-circle {
+    scale: 0.62;
+  }
+
+  .rs-marks.is-many .mark-letter {
+    font-size: var(--text-20);
+  }
+
+  .rs-marks.is-many .mark.is-auto .mark-letter {
+    top: calc(-1 * var(--space-11));
+  }
+
+  .rs-marks.is-many .mark.is-auto[data-side='r'] .mark-letter {
+    left: var(--space-16);
+  }
+
+  .rs-marks.is-many .mark.is-auto[data-side='l'] .mark-letter {
+    right: var(--space-16);
   }
 
   .bone-tip {
