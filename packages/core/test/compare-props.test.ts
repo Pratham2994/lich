@@ -858,7 +858,7 @@ test("Property 20: behaviour ids helper is exact", () => {
         expect(() => behaviourIdsOf(soul, bad)).toThrow(RangeError);
       }
     }),
-    { numRuns: 100 },
+    { numRuns: 300 },
   );
   // The property must reach non-empty results, ids found only through the Value_Table, calls with
   // no result and carried ids no later call targets, or it says little about each.
