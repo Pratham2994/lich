@@ -64,3 +64,22 @@ test("the live check of a package with no revival says no check is running", asy
   await expect(page.getByRole("heading", { name: "No check running." })).toBeVisible();
   await expect(page.getByText("@lich-afterlife/request")).toHaveCount(0);
 });
+
+// A popup opened from the page is a step in history: Back closes it and stays
+// on the page, and Forward opens it again.
+test("Back closes the fix popup instead of leaving the package", async ({ page }) => {
+  await page.goto("/repo/acme/linkboard/url-regex");
+  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.goForward();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 import { ms } from "../../motion/tokens";
 import { formatNumber } from "../../lib/format";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
+import { ApiError, openRevivePull, type RevivePull } from "../../lib/api";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
@@ -16,19 +17,23 @@ const TAG_SITES_SHOWN = 2;
 
 // ---------- small actions ----------
 
-export function useCopy(): (text: string) => void {
+/** Copies the text. It resolves true when the clipboard took it; a failure says so in a Toast. */
+export function useCopy(): (text: string) => Promise<boolean> {
   const { toast } = useApp();
-  return (text: string) => {
-    const ok = () => toast({ text: "Copied." });
-    const fail = () => toast({ text: "That did not work. Nothing changed. Try again." });
+  return async (text: string) => {
     try {
-      navigator.clipboard.writeText(text).then(ok, fail);
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      // No clipboard in this context (an insecure page, say).
-      fail();
+      // No clipboard in this context (an insecure page, say), or the browser refused.
+      toast({ text: "That did not work. Nothing changed. Try again." });
+      return false;
     }
   };
 }
+
+// How long the copy button says "Copied" before it reads "Copy" again.
+const COPIED_MS = 1600;
 
 // GitHub links for the synthetic repo go nowhere real, so they say so.
 export function useSampleLink(): (what: string) => number {
@@ -76,14 +81,28 @@ export function Board({ children, className = "", label }: { children: ReactNode
 
 export function CopyBox({ text, label }: { text: string; label: string }) {
   const copy = useCopy();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), COPIED_MS);
+    return () => window.clearTimeout(t);
+  }, [copied]);
   return (
     <div className="copybox">
       <pre tabIndex={0} aria-label={label}>
         {text}
       </pre>
-      <button type="button" className="copybox-btn" onClick={() => copy(text)} aria-label={`Copy: ${label}`}>
-        Copy
+      <button
+        type="button"
+        className={copied ? "copybox-btn is-copied" : "copybox-btn"}
+        onClick={() => void copy(text).then(setCopied)}
+        aria-label={`Copy: ${label}`}
+      >
+        {copied ? "Copied" : "Copy"}
       </button>
+      <span className="sr-only" role="status">
+        {copied ? "Copied." : ""}
+      </span>
     </div>
   );
 }
@@ -374,9 +393,28 @@ export function FixDialog({
   onOpenPr: (k: FixKindView, p: PlanSheet) => void;
   onChoose: (path: "laptop" | "ci") => void;
 }) {
-  const { toast } = useApp();
+  const { toast, session } = useApp();
   const titleRef = useRef<HTMLSpanElement>(null);
   const [branch, setBranch] = useState(false);
+  // A real package with a revival, signed in: Lich opens the pull request itself.
+  const canOpenPull = kind === "revive" && f.revival !== null && !f.sample && session.signedIn;
+  const [pull, setPull] = useState<RevivePull | null>(null);
+  const [sending, setSending] = useState(false);
+  const openPull = () => {
+    const [owner = "", name = ""] = repo.split("/");
+    setSending(true);
+    openRevivePull(owner, name, f.id).then(
+      (p) => {
+        setPull(p);
+        setSending(false);
+      },
+      (e: unknown) => {
+        setSending(false);
+        const err = e instanceof ApiError ? e : null;
+        toast({ text: err ? `${err.error} ${err.nextStep}` : "That did not work. Nothing changed. Try again." });
+      },
+    );
+  };
   const prev = useRef(kind);
 
   // When one popup hands over to another, focus moves to the new title.
@@ -384,6 +422,7 @@ export function FixDialog({
     if (kind && prev.current && prev.current !== kind) titleRef.current?.focus();
     prev.current = kind;
     setBranch(false);
+    setPull(null);
   }, [kind]);
 
   const drawer = `Drawer ${String(body.drawer).padStart(2, "0")}`;
@@ -499,8 +538,23 @@ export function FixDialog({
     ref = `Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
     content = (
       <>
-        <p className={r.command ? "ord-line" : "ord-line ord-warn"}>{r.line}</p>
-        {r.command && <CopyBox text={r.command} label={`What to run for ${f.id}`} />}
+        {pull ? (
+          <p className="ord-line" role="status">
+            {pull.created ? `Pull request #${pull.number} is open in ${repo}.` : `Pull request #${pull.number} was already open in ${repo}.`} Its
+            lich.yml check replays your tests&rsquo; calls against the revival before you merge.
+          </p>
+        ) : (
+          <>
+            <p className={r.command ? "ord-line" : "ord-line ord-warn"}>{r.line}</p>
+            {canOpenPull ? (
+              <p className="ord-line">
+                Lich can open the pull request for you: it adds the override, the lich.yml check and the proof, on a lich/ branch.
+              </p>
+            ) : (
+              r.command && <CopyBox text={r.command} label={`What to run for ${f.id}`} />
+            )}
+          </>
+        )}
         <ul className="ord-why">
           {r.why.map((t) => (
             <li key={t}>{t}</li>
@@ -509,7 +563,25 @@ export function FixDialog({
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
       </>
     );
-    actions = (
+    actions = pull ? (
+      <>
+        <a className="btn btn-primary" href={pull.url} target="_blank" rel="noreferrer">
+          Open on GitHub
+        </a>
+        <a className="btn btn-ghost" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
+          Watch the check
+        </a>
+      </>
+    ) : canOpenPull ? (
+      <>
+        <button type="button" className="btn btn-primary" onClick={openPull} disabled={sending}>
+          {sending ? "Opening the pull request" : "Open the pull request"}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          Cancel
+        </button>
+      </>
+    ) : (
       <>
         {r.instead && (
           <button type="button" className="btn btn-primary" onClick={() => r.instead && onSwitch(r.instead)}>

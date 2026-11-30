@@ -308,7 +308,7 @@ export function How() {
           Or stay in the terminal.
         </h2>
         <p className="hw-p">
-          The same five floors in three commands. The revival runs on your own Kiro plan; Lich never spends its own credits on your fix.
+          The same floors in three commands: scan the project, record the soul from your tests, then revive. Kiro writes the fix on your own plan and Lich checks it; Lich never spends its own credits on your fix.
         </p>
         <ol className="hw-cmds">
           <li>
@@ -316,12 +316,12 @@ export function How() {
             <CopyBox text="npx lich-cli scan" label="Scan command" />
           </li>
           <li>
-            <span className="mono-label">2 · revive</span>
-            <CopyBox text="npx lich-cli revive url-regex" label="Revive command" />
+            <span className="mono-label">2 · record</span>
+            <CopyBox text="npx lich-cli record url-regex" label="Record command" />
           </li>
           <li>
-            <span className="mono-label">3 · verify</span>
-            <CopyBox text="npx lich-cli verify url-regex" label="Verify command" />
+            <span className="mono-label">3 · revive</span>
+            <CopyBox text="npx lich-cli revive url-regex" label="Revive command" />
           </li>
         </ol>
         <p className="hw-power">

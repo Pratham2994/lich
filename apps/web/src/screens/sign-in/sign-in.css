@@ -235,7 +235,7 @@
 }
 
 .bp-room {
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -390,7 +390,7 @@
     left: var(--space-14);
     right: var(--space-14);
     bottom: var(--space-10);
-    font-size: var(--text-9);
+    font-size: var(--text-10);
   }
 
   .cb {

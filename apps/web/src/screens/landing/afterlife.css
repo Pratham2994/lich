@@ -161,7 +161,7 @@
   display: inline-block;
   margin: var(--space-8) 0 0;
   padding: var(--space-3) var(--space-6) var(--space-2);
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1-2) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-2) var(--f-mono);
   letter-spacing: var(--tracking-0-12);
   text-transform: uppercase;
   border: var(--space-1-5) solid currentColor;

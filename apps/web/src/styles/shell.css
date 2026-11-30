@@ -230,8 +230,13 @@
     color var(--dur-150);
 }
 
+.lb-face svg {
+  width: var(--space-20);
+  height: var(--space-20);
+}
+
 .lb-label {
-  font: var(--weight-700) var(--text-11-5) / var(--leading-1-15) var(--f-body);
+  font: var(--weight-700) var(--text-12) / var(--leading-1-15) var(--f-body);
   text-align: center;
   letter-spacing: var(--tracking-0-01);
   max-width: var(--space-76);
@@ -323,7 +328,7 @@
 
 .am-who .mono-label {
   color: var(--ink-2);
-  font-size: var(--text-9-5);
+  font-size: var(--text-10-5);
 }
 
 .am-who b {
@@ -820,7 +825,7 @@
 }
 
 .stamp-sub {
-  font: var(--weight-500) var(--text-8-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-1);
   text-transform: uppercase;
 }
@@ -1175,8 +1180,23 @@
   .es-nav {
     min-width: 0;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
-    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
+  }
+
+  /* The strip opens scrolled to the current page (EdgeStrip.tsx) and fades
+     only on a side that has more: fade-l and fade-r are set from the scroll. */
+  .es-nav ol {
+    --fl: 0px;
+    --fr: 0px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) var(--fl), var(--black) calc(100% - var(--fr)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, var(--black) var(--fl), var(--black) calc(100% - var(--fr)), transparent 100%);
+  }
+
+  .es-nav ol.fade-l {
+    --fl: var(--space-28);
+  }
+
+  .es-nav ol.fade-r {
+    --fr: var(--space-28);
   }
 
   .stage {
@@ -1322,8 +1342,6 @@
     padding: 0 var(--space-28) 0 var(--space-14);
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
-    mask-image: linear-gradient(90deg, var(--black) calc(100% - var(--space-28)), transparent);
   }
 
   .es-nav ol::-webkit-scrollbar {
@@ -1638,6 +1656,37 @@
 
   .flow-nav.is-sticky {
     --flow-pad: var(--space-16);
+  }
+
+  /* Text links get a tap area 44 px tall on a phone through an invisible
+     layer centred on the link, as the landing's links do, so the drawn link
+     and the lines around it keep their size. */
+  a.text-link-ink,
+  a.hw-text-link,
+  a.ar-intake-link,
+  a.rv-text-link {
+    position: relative;
+  }
+
+  a.text-link-ink::before,
+  a.hw-text-link::before,
+  a.ar-intake-link::before,
+  a.rv-text-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--space-44);
+    translate: 0 -50%;
+  }
+
+  button.tag-more {
+    min-height: var(--space-44);
+  }
+
+  .copybox .copybox-btn {
+    min-height: var(--space-40);
   }
 
   /* On a phone the way back is a square arrow (its label stays for screen

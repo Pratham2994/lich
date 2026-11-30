@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { deadPackages, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
-import { navigate, parse, repoPath } from "../../router";
+import { back, navigate, parse, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { useFailToast, useScan } from "../../shell/data";
 import { NARROW, TOUCH, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -260,7 +260,10 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
   };
 
   // Popups live in the address (?fix=), so a link or the state picker can open one.
-  // Always read the current address: a close can follow a navigation.
+  // Opening one from the page adds a history entry, so the browser's Back
+  // closes the popup instead of leaving the page; closing it goes back over
+  // that entry. Always read the current address: a close can follow a navigation.
+  const pushedFix = useRef(false);
   const setFix = (k: FixKindView | null) => {
     const r = parse(window.location);
     if (r.path !== route.path) return;
@@ -269,20 +272,36 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
       navigate(`${base}/revive`);
       return;
     }
-    if (!k && !r.query.get("fix")) return;
-    navigate(queryWith(r, { fix: k, pick: null }), { replace: true });
+    const open = r.query.get("fix");
+    if (!k && !open) return;
+    if (!k && pushedFix.current) {
+      pushedFix.current = false;
+      back();
+      return;
+    }
+    if (k && !open) pushedFix.current = true;
+    navigate(queryWith(r, { fix: k, pick: null }), { replace: Boolean(open) || !k });
   };
 
-  // Drop ?fix= from this history entry before leaving, so Back does not reopen the popup.
-  const closeDialog = () => navigate(queryWith(parse(window.location), { fix: null }), { replace: true });
+  // Leave the page from inside a popup. The popup's own entry is replaced, so
+  // Back from the next screen lands on this page with the popup closed, once.
+  const leaveDialog = (href: string) => {
+    if (pushedFix.current) {
+      pushedFix.current = false;
+      navigate(href, { replace: true });
+      return;
+    }
+    navigate(queryWith(parse(window.location), { fix: null }), { replace: true });
+    navigate(href);
+  };
 
   const onOpenPr = (k: FixKindView, p: PlanSheet) => {
     const n = p.pr.number;
     toast({ text: `Pull request #${n} is open.`, action: { label: "Open on GitHub", onClick: () => sample(`Pull request #${n}`) } });
     if (k === "revive") {
-      closeDialog();
-      navigate(`${base}/live`);
+      leaveDialog(`${base}/live`);
     } else {
+      pushedFix.current = false;
       navigate(queryWith(parse(window.location), { fix: null, state: "opened" }), { replace: true });
     }
   };
@@ -469,10 +488,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           onClose={() => setFix(null)}
           onSwitch={(k) => setFix(k)}
           onOpenPr={onOpenPr}
-          onChoose={(path) => {
-            closeDialog();
-            navigate(`${base}/revive?path=${path}`);
-          }}
+          onChoose={(path) => leaveDialog(`${base}/revive?path=${path}`)}
         />
       )}
     </main>

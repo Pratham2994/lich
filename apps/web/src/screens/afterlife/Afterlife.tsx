@@ -4,7 +4,7 @@ import { formatNumber } from "../../lib/format";
 import type { RevivalView } from "../../lib/view";
 import { navigate, type Route } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
-import { useFailToast, useSkippedToast } from "../../shell/data";
+import { useSkippedToast } from "../../shell/data";
 import { useAsync, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { classes } from "../../ui/classes";
@@ -64,7 +64,7 @@ export function Afterlife({ route }: { route: Route }) {
   const heading = useScreenHeading();
   const st = route.state;
   const read = useAsync("catalogue", catalogue);
-  useFailToast(read);
+  // A failed read shows on the wall itself, so no Toast repeats it.
   useSkippedToast(read.status === "ready");
   const loading = st === "loading" || read.status === "loading";
   const long = useWait(loading) === "long";
@@ -86,18 +86,23 @@ export function Afterlife({ route }: { route: Route }) {
   // The real catalogue has no entry yet: no search, no filters, one note.
   // ?state=empty shows that state on any catalogue.
   const bare = st === "empty" || (read.status === "ready" && all.length === 0);
+  // A failed read is its own state: it never claims the archive is empty.
+  const failed = read.status === "error" && st !== "empty";
   const sample = !bare && all.some((r) => r.sample);
   const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
   const needle = q.trim().toLowerCase().replace(PREFIX, "");
   const shown = all.filter((r) => (status === "all" || r.status === status) && (needle === "" || r.pkg.includes(needle)));
-  const none = !loading && !bare && shown.length === 0;
+  const none = !loading && !bare && !failed && shown.length === 0;
 
   let note = "Every film here has a pulse.";
   let mood: Mood = "idle";
   if (loading) {
     note = long ? "Pulling the films from the shelves." : "Fetching the films.";
     mood = "loading";
+  } else if (failed) {
+    note = "The shelves are stuck.";
+    mood = "error";
   } else if (bare) {
     note = "Nothing on the wall yet.";
     mood = "empty";
@@ -126,7 +131,9 @@ export function Afterlife({ route }: { route: Route }) {
           </h1>
           <p className="ar-lede">
             Every revival Lich has proven, published as <code>@lich-afterlife/&lt;name&gt;</code>.{" "}
-            {bare
+            {failed
+              ? ""
+              : bare
               ? "None yet."
               : `${formatNumber(totals.revivals)} revivals protect ${formatNumber(totals.projects)} projects${
                   souls > 0 ? `, checked against ${formatNumber(souls)} recorded calls` : ""
@@ -136,7 +143,7 @@ export function Afterlife({ route }: { route: Route }) {
         {sample && <SampleStamp className="ar-stamp" tilt={-4} />}
       </header>
 
-      {!bare && (
+      {!bare && !failed && (
       <div className="ar-tools">
         <label className="field ar-search">
           <SearchIcon />
@@ -171,7 +178,22 @@ export function Afterlife({ route }: { route: Route }) {
 
       )}
       <div className="panel ar-wall">
-        {bare ? (
+        {failed ? (
+          <div className="ar-none" role="alert">
+            <div className="film ar-none-film" aria-hidden="true">
+              <span className="ar-none-x hand-note">!</span>
+            </div>
+            <div>
+              <h2 className="ar-none-h">The archive did not answer.</h2>
+              <p>{read.status === "error" ? `${read.error.message} ${read.error.nextStep}` : ""}</p>
+              <div className="ar-none-actions">
+                <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                  Try again
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : bare ? (
           <div className="ar-none" role="status">
             <div className="film ar-none-film" aria-hidden="true">
               <span className="ar-none-x hand-note">?</span>

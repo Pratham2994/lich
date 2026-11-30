@@ -131,7 +131,7 @@
 .sl-head .mono-label {
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--text-9-5);
+  font-size: var(--text-10-5);
 }
 .sl-title {
   margin: var(--space-8) 0 0;
@@ -158,7 +158,7 @@
   min-width: 0;
 }
 .sl-counts dt {
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-3) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -200,7 +200,7 @@
   display: flex;
   justify-content: space-between;
   margin: var(--space-16) 0 var(--space-4);
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);

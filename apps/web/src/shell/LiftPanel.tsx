@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { currentUser } from "../lib/api";
 import { ROUTES, useRoute, type Floor, type Room, type Route } from "../router";
 import { ms } from "../motion/tokens";
@@ -13,7 +13,37 @@ import { useAsync, useReducedMotion } from "./hooks";
 
 const ORDER: readonly Floor[] = ["G", "B1", "B2", "B3", "B4", "B5"];
 
-type Stop = { floor: Floor; label: string; href: string; lit: (route: Route) => boolean };
+type Stop = { floor: Floor; label: string; href: string; icon: ReactNode; lit: (route: Route) => boolean };
+
+// Each button shows what it opens, drawn in one line weight. The floor codes
+// (G, B1, B5) read as noise on a button; the display above keeps them.
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+
+const HOW_ICON = (
+  <Icon>
+    <path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5Z" />
+    <path d="M12 6.5v13" />
+  </Icon>
+);
+
+const SCAN_ICON = (
+  <Icon>
+    <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />
+    <path d="M4 12h16" />
+  </Icon>
+);
+
+const REVIVALS_ICON = (
+  <Icon>
+    <path d="M3 12h4l2-5 4 10 2-5h6" />
+  </Icon>
+);
 
 function inRoom(room: Room): (route: Route) => boolean {
   return (route) => route.room === room;
@@ -82,9 +112,9 @@ export function LiftPanel() {
   // Buttons top to bottom, as in a real lift. The Room names stay in the edge
   // strip; the buttons use plain words.
   const stops: Stop[] = [
-    { floor: "G", label: "How it works", href: "/how-it-works", lit: (r) => r.name === "how" },
-    { floor: "B1", label: "Scan", href: session.signedIn ? "/repos" : "/", lit: inRoom("radiology") },
-    { floor: "B5", label: "Revivals", href: "/afterlife", lit: inRoom("archive") },
+    { floor: "G", label: "How it works", href: "/how-it-works", icon: HOW_ICON, lit: (r) => r.name === "how" },
+    { floor: "B1", label: "Scan", href: session.signedIn ? "/repos" : "/", icon: SCAN_ICON, lit: inRoom("radiology") },
+    { floor: "B5", label: "Revivals", href: "/afterlife", icon: REVIVALS_ICON, lit: inRoom("archive") },
   ];
 
   return (
@@ -112,7 +142,7 @@ export function LiftPanel() {
             <li key={s.label}>
               <a href={s.href} className={lit ? "lift-btn lit" : "lift-btn"} aria-current={lit ? "page" : undefined}>
                 <span className="lb-face" aria-hidden="true">
-                  {s.floor}
+                  {s.icon}
                 </span>
                 <span className="lb-label">{s.label}</span>
               </a>
