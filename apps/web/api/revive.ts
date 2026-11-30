@@ -25,6 +25,7 @@ import {
 import { appJwt, installationToken } from "./_lib/github-app.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
 import { lichYml } from "./_lib/lich-yml.js";
+import { KIRO_SECRET, lichReviveYml } from "./_lib/lich-revive-yml.js";
 import {
   GITHUB_FAILED,
   SERVER_ERROR,
@@ -90,6 +91,8 @@ interface ReviveNames {
   owner: string;
   repo: string;
   pkg: string;
+  /** "ci": no revival yet, so the pull request adds lich-revive.yml and Kiro writes the fix in CI. */
+  mode?: "ci";
 }
 
 async function readNames(request: Request): Promise<ReviveNames | undefined> {
@@ -102,7 +105,10 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return undefined;
   }
-  const { owner, repo, package: pkg } = body as Record<string, unknown>;
+  const { owner, repo, package: pkg, mode } = body as Record<string, unknown>;
+  if (mode !== undefined && mode !== "ci") {
+    return undefined;
+  }
   if (
     typeof owner !== "string" ||
     typeof repo !== "string" ||
@@ -119,7 +125,7 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
     }
     throw error;
   }
-  return { owner, repo, pkg };
+  return mode === "ci" ? { owner, repo, pkg, mode } : { owner, repo, pkg };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -347,6 +353,9 @@ async function revive(
 ): Promise<Response> {
   const { owner, repo, pkg } = names;
   const repoPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  if (names.mode === "ci") {
+    return reviveInCi(deps, env, names, repoPath, defaultBranch);
+  }
 
   const entryDoc = await readCatalogueFile(deps, env, catalogueEntryPath(pkg));
   if (
@@ -373,6 +382,110 @@ async function revive(
     throw new AfterlifeDataError();
   }
 
+  const app = await appToken(deps, env, repoPath);
+  if (app instanceof Response) {
+    return app;
+  }
+  const token = app;
+
+  const segment = segmentOf(pkg);
+  const branch = `lich/revive-${segment}`;
+  const existing = await findOpenPull(deps, repoPath, owner, branch, token);
+  if (existing !== undefined) {
+    return answer(existing, false);
+  }
+
+  const proofText = await readAfterlifeText(deps, env, proofReport);
+  if (proofText === undefined) {
+    throw new AfterlifeDataError();
+  }
+  const facts = readProofFacts(proofText);
+  const attackText = await readAfterlifeText(
+    deps,
+    env,
+    attackPath(pkg, version),
+  );
+
+  const baseSha = await branchSha(deps, repoPath, defaultBranch, token);
+  const packageJsonText = await githubGetRaw(
+    deps,
+    `${repoPath}/contents/package.json?ref=${encodeURIComponent(baseSha)}`,
+    token,
+  );
+  if (packageJsonText === undefined) {
+    return errorResponse(422, NO_PACKAGE_JSON);
+  }
+
+  const revivalAt = `${entry.revival}@${version}`;
+  const edited = editPackageJson(packageJsonText, pkg, `npm:${revivalAt}`);
+  if (edited === undefined) {
+    return errorResponse(422, BAD_PACKAGE_JSON);
+  }
+
+  const files: Array<{ path: string; content: string }> = [
+    { path: "package.json", content: edited },
+    { path: ".github/workflows/lich.yml", content: lichYml(pkg) },
+    { path: `.lich/proof/${segment}.json`, content: proofText },
+  ];
+  if (attackText !== undefined) {
+    files.push({ path: `.lich/attacks/${segment}.json`, content: attackText });
+  }
+  return commitAndOpenPull(deps, { repoPath, owner, branch, defaultBranch, baseSha, token }, files, `Revive ${pkg} with ${revivalAt}`,
+    pullBody(env, pkg, revivalAt, entry, facts, segment));
+}
+
+/**
+ * "Kiro in your CI" for a package with no revival: the pull request adds
+ * lich-revive.yml, which runs Kiro headless on the user's own plan and pushes
+ * the checked fix to the same pull request.
+ */
+async function reviveInCi(
+  deps: Deps,
+  env: Env,
+  names: ReviveNames,
+  repoPath: string,
+  defaultBranch: string,
+): Promise<Response> {
+  const { owner, pkg } = names;
+  const app = await appToken(deps, env, repoPath);
+  if (app instanceof Response) {
+    return app;
+  }
+  const token = app;
+  const branch = `lich/revive-${segmentOf(pkg)}`;
+  const existing = await findOpenPull(deps, repoPath, owner, branch, token);
+  if (existing !== undefined) {
+    return answer(existing, false);
+  }
+  const baseSha = await branchSha(deps, repoPath, defaultBranch, token);
+  const files = [{ path: ".github/workflows/lich-revive.yml", content: lichReviveYml(pkg, branch) }];
+  return commitAndOpenPull(
+    deps,
+    { repoPath, owner, branch, defaultBranch, baseSha, token },
+    files,
+    `Revive ${pkg} with Kiro in CI`,
+    ciPullBody(pkg),
+  );
+}
+
+function ciPullBody(pkg: string): string {
+  return [
+    `Nobody has revived \`${pkg}\` yet, so this pull request lets Kiro write the fix in your own GitHub Actions, on your own Kiro plan.`,
+    "",
+    `1. Add a repository secret named \`${KIRO_SECRET}\` (Settings, Secrets and variables, Actions). Kiro makes the key under Settings, API keys; it needs a paid plan.`,
+    "2. Re-run the **lich-revive** check on this pull request.",
+    "",
+    `The workflow records every call your tests make into \`${pkg}\`, lets Kiro write the smallest fix, and checks it against those calls with plain code, no AI. If every call matches, it commits the fixed copy to \`.lich/revivals/\`, its proof report to \`.lich/proof/\` and an override in \`package.json\` to this pull request. Review it and merge it like any change.`,
+    "",
+    "Lich never spends its own credits on your fix. Close this pull request to stop; nothing else changes.",
+  ].join("\n");
+}
+
+/**
+ * The app's installation token for the repo, or the answer to send when the app is not
+ * installed there or cannot write what the pull request needs.
+ */
+async function appToken(deps: Deps, env: Env, repoPath: string): Promise<string | Response> {
   let installation: unknown;
   try {
     installation = await githubGet<unknown>(
@@ -402,27 +515,27 @@ async function revive(
       nextStep: `Give the Lich GitHub App write access to ${missing.join(" and ")} at https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
     });
   }
-  const token = await installationToken(deps, env, installationId);
+  return installationToken(deps, env, installationId);
+}
 
-  const segment = segmentOf(pkg);
-  const branch = `lich/revive-${segment}`;
-  const existing = await findOpenPull(deps, repoPath, owner, branch, token);
-  if (existing !== undefined) {
-    return answer(existing, false);
-  }
+interface PullTarget {
+  repoPath: string;
+  owner: string;
+  branch: string;
+  defaultBranch: string;
+  baseSha: string;
+  token: string;
+}
 
-  const proofText = await readAfterlifeText(deps, env, proofReport);
-  if (proofText === undefined) {
-    throw new AfterlifeDataError();
-  }
-  const facts = readProofFacts(proofText);
-  const attackText = await readAfterlifeText(
-    deps,
-    env,
-    attackPath(pkg, version),
-  );
-
-  const baseSha = await branchSha(deps, repoPath, defaultBranch, token);
+/** One commit on Lich's branch with these files, then the pull request, or the one already open. */
+async function commitAndOpenPull(
+  deps: Deps,
+  target: PullTarget,
+  files: Array<{ path: string; content: string }>,
+  title: string,
+  body: string,
+): Promise<Response> {
+  const { repoPath, owner, branch, defaultBranch, baseSha, token } = target;
   let branchHead: string | undefined;
   try {
     branchHead = await branchSha(deps, repoPath, branch, token);
@@ -431,30 +544,6 @@ async function revive(
       throw error;
     }
   }
-  const packageJsonText = await githubGetRaw(
-    deps,
-    `${repoPath}/contents/package.json?ref=${encodeURIComponent(baseSha)}`,
-    token,
-  );
-  if (packageJsonText === undefined) {
-    return errorResponse(422, NO_PACKAGE_JSON);
-  }
-
-  const revivalAt = `${entry.revival}@${version}`;
-  const edited = editPackageJson(packageJsonText, pkg, `npm:${revivalAt}`);
-  if (edited === undefined) {
-    return errorResponse(422, BAD_PACKAGE_JSON);
-  }
-
-  const files: Array<{ path: string; content: string }> = [
-    { path: "package.json", content: edited },
-    { path: ".github/workflows/lich.yml", content: lichYml(pkg) },
-    { path: `.lich/proof/${segment}.json`, content: proofText },
-  ];
-  if (attackText !== undefined) {
-    files.push({ path: `.lich/attacks/${segment}.json`, content: attackText });
-  }
-
   const tree: Array<{ path: string; mode: string; type: string; sha: string }> =
     [];
   for (const file of files) {
@@ -480,7 +569,6 @@ async function revive(
     token,
     { base_tree: parent, tree },
   );
-  const title = `Revive ${pkg} with ${revivalAt}`;
   const commit = await githubSend<unknown>(
     deps,
     "POST",
@@ -515,7 +603,7 @@ async function revive(
         title,
         head: branch,
         base: defaultBranch,
-        body: pullBody(env, pkg, revivalAt, entry, facts, segment),
+        body,
       },
     );
     return answer(pullAnswer(pull), true);

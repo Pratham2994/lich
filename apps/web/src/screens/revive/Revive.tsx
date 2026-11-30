@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
-import { promptFor } from "../../lib/api";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ApiError, openRevivePull, promptFor, type RevivePull } from "../../lib/api";
 import { navigate, repoPath } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -49,7 +49,7 @@ export function Revive({ route }: ScreenProps) {
 function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patient }) {
   const { scan, f, body } = patient;
   const reduced = useReducedMotion();
-  const { toast } = useApp();
+  const { toast, session } = useApp();
   const sample = useSampleLink();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -98,6 +98,23 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
     const next: Way = way === "laptop" ? "ci" : "laptop";
     pick(next);
     requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus());
+  };
+
+  // A real repo, signed in: Lich opens the pull request that adds lich-revive.yml.
+  const [pull, setPull] = useState<RevivePull | null>(null);
+  const [sending, setSending] = useState(false);
+  const openCiPull = () => {
+    setSending(true);
+    openRevivePull(repo.owner, repo.name, f.id, "ci").then(
+      (p) => {
+        setPull(p);
+        setSending(false);
+      },
+      (e: unknown) => {
+        setSending(false);
+        toast({ text: e instanceof ApiError ? `${e.error} ${e.nextStep}` : "That did not work. Nothing changed. Try again." });
+      },
+    );
   };
 
   const openPr = () => {
@@ -184,16 +201,43 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                   <CopyBox text={SECRET_NAME} label="Secret name" />
                 </li>
                 <li>
-                  Lich opens a pull request that adds <code>.github/workflows/lich-revive.yml</code>. Kiro writes the fix in CI and pushes it
-                  to the same pull request.
+                  Lich opens a pull request that adds <code>.github/workflows/lich-revive.yml</code>. It records your tests&rsquo; calls, Kiro
+                  writes the fix, Lich checks it against those calls, and the checked fix is pushed to the same pull request.
                 </li>
               </ol>
+              {pull && (
+                <p className="co-cause" role="status">
+                  {pull.created ? `Pull request #${pull.number} is open.` : `Pull request #${pull.number} was already open.`}{" "}
+                  <a className="text-link-ink" href={pull.url} target="_blank" rel="noreferrer">
+                    Open it on GitHub
+                  </a>
+                </p>
+              )}
             </div>
           )}
 
           <div className="flow-nav">
             <WayBack href={base} label={`Back to ${f.id}`} inRow />
-            {!scan.sample ? null : way === "laptop" ? (
+            {!scan.sample ? (
+              way === "ci" && pull ? (
+                <a className="btn btn-primary btn-big flow-next" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
+                  Watch the check
+                  <ExtIcon />
+                </a>
+              ) : way === "ci" ? (
+                session.signedIn ? (
+                  <button type="button" className="btn btn-primary btn-big flow-next" onClick={openCiPull} disabled={sending}>
+                    {sending ? "Opening the pull request" : "Open the pull request"}
+                    <Arrow />
+                  </button>
+                ) : (
+                  <a className="btn btn-primary btn-big flow-next" href="/sign-in">
+                    Sign in to open it
+                    <Arrow />
+                  </a>
+                )
+              ) : null
+            ) : way === "laptop" ? (
               <a className="btn btn-primary btn-big flow-next" href={`${base}/live`}>
                 Watch the check
                 <Arrow />

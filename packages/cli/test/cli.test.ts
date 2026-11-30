@@ -53,7 +53,7 @@ describe("lich-cli", () => {
       scan: "scan [options]",
       record: "record [options] <package>",
       check: "check [options] <package>",
-      revive: "revive <package>",
+      revive: "revive [options] <package>",
       init: "init [options]",
     };
     for (const [name, description] of COMMANDS) {

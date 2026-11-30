@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { Deps } from "../api/_lib/env.js";
 import { cookieKey, SESSION_COOKIE, sealSession } from "../api/_lib/session.js";
 import { createRevive } from "../api/revive.js";
+import { lichReviveYml } from "../api/_lib/lich-revive-yml.js";
 
 const NOW = Date.parse("2026-11-28T00:00:00.000Z");
 const BASE = "https://lich.example";
@@ -253,7 +254,7 @@ function sessionCookie(): string {
   return `${SESSION_COOKIE}=${value}`;
 }
 
-function revive(pkg: string): Request {
+function revive(pkg: string, mode?: "ci"): Request {
   return new Request(`${BASE}/api/revive`, {
     method: "POST",
     headers: {
@@ -261,7 +262,7 @@ function revive(pkg: string): Request {
       "Content-Type": "application/json",
       Cookie: sessionCookie(),
     },
-    body: JSON.stringify({ owner: "octocat", repo: "app", package: pkg }),
+    body: JSON.stringify({ owner: "octocat", repo: "app", package: pkg, ...(mode ? { mode } : {}) }),
   });
 }
 
@@ -358,6 +359,30 @@ describe("revive route", () => {
         "Open the project in Kiro and revive the package with the Lich Power.",
     });
     expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("with no revival, the ci mode opens a pull request that adds lich-revive.yml", async () => {
+    const github = fakeGitHub({
+      [`GET ${PULLS_LOOKUP.replace("revive-url-regex", "revive-left-pad")}`]: () => json([]),
+      [`GET ${USER_REPO}/git/ref/heads/lich/revive-left-pad`]: notFound,
+    });
+    const response = await createRevive(github.deps).fetch(revive("left-pad", "ci"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: PR_URL, number: 7, created: true });
+    const writes = github.repoWrites();
+    expect(writes.map((write) => `${write.method} ${write.url}`)).toEqual([
+      `POST ${USER_REPO}/git/blobs`,
+      `POST ${USER_REPO}/git/trees`,
+      `POST ${USER_REPO}/git/commits`,
+      `POST ${USER_REPO}/git/refs`,
+      `POST ${USER_REPO}/pulls`,
+    ]);
+    expect(writes[0]?.body).toEqual({ content: lichReviveYml("left-pad", "lich/revive-left-pad"), encoding: "utf-8" });
+    const pull = writes[4]?.body as { title: string; head: string; body: string };
+    expect(pull.title).toBe("Revive left-pad with Kiro in CI");
+    expect(pull.head).toBe("lich/revive-left-pad");
+    expect(pull.body).toContain("KIRO_API_KEY");
     expect(github.unknownRequests).toEqual([]);
   });
 

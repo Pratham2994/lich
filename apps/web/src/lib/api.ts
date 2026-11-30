@@ -1210,8 +1210,8 @@ export type RevivePull = { url: string; number: number; created: boolean };
  * Asks Lich to open the revive pull request in the user's repo. The server
  * returns the open one on a repeat call, so a double click opens one.
  */
-export function openRevivePull(owner: string, repo: string, pkg: string): Promise<RevivePull> {
-  return call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg }));
+export function openRevivePull(owner: string, repo: string, pkg: string, mode?: "ci"): Promise<RevivePull> {
+  return call<RevivePull>("/api/revive", jsonPost({ owner, repo, package: pkg, ...(mode ? { mode } : {}) }));
 }
 
 function jsonPost(body: unknown): RequestInit {
