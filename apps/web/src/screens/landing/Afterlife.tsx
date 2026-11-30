@@ -11,6 +11,21 @@ import "./afterlife.css";
 /** Each film hangs at its own small angle, in degrees, so the wall looks clipped up by hand. */
 const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.9, 0.5];
 
+// Before the first revival is published, the wall shows the three empty frames a revival passes
+// through to get here, so the section explains itself instead of standing empty.
+const STEPS = [
+  { title: "A project revives it", line: "Someone scans a repo and picks Revive. Kiro writes the smallest fix." },
+  { title: "Every call is replayed", line: "Lich replays the calls the project's tests made. Same answers, except the bug." },
+  { title: "It goes up on this wall", line: "Published as @lich-afterlife/<name> with its proof. Each new project adds its calls." },
+];
+
+/** Takes the visitor back up to the public scan on the hero, with the field ready to type in. */
+function toScan(): void {
+  const field = document.querySelector<HTMLInputElement>(".public-scan input");
+  window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  field?.focus({ preventScroll: true });
+}
+
 export function Afterlife() {
   const read = useAsync("catalogue", catalogue);
   useFailToast(read);
@@ -28,6 +43,23 @@ export function Afterlife() {
         </p>
       </header>
       <div className="after-wall">
+        {read.status === "ready" && list.length === 0 && (
+          <ol className="after-row is-empty">
+            {STEPS.map((step, i) => {
+              const style: CSSProperties = { ["--r" as string]: `${TILTS[i % TILTS.length] ?? 0}deg` };
+              return (
+                <li key={step.title} className="af af-empty" style={style}>
+                  <span className="af-clip" aria-hidden="true" />
+                  <span className="af-blank" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="af-name">{step.title}</span>
+                  <span className="af-meta">{step.line}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
         <ul className="after-row">
           {list.map((r, i) => {
             const style: CSSProperties = { ["--r" as string]: `${TILTS[i % TILTS.length] ?? 0}deg` };
@@ -50,11 +82,16 @@ export function Afterlife() {
           {read.status === "ready" && list.length === 0 ? (
             <>
               <p>
-                <b>No revivals yet.</b>
+                <b>No revivals yet.</b> The first goes up here when its proof passes.
               </p>
-              <a className="text-link" href="/how-it-works">
-                How it works
-              </a>
+              <span className="after-links">
+                <button type="button" className="text-link" onClick={toScan}>
+                  Scan a repo
+                </button>
+                <a className="text-link" href="/how-it-works">
+                  How it works
+                </a>
+              </span>
             </>
           ) : (
             <>
