@@ -1,7 +1,6 @@
 import { gsap } from "gsap";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 import { shadowMapSize } from "../../film/device";
 import type { StageView } from "../../film/room/stage";
 import { ease, sec } from "../../motion/tokens";
@@ -61,7 +60,10 @@ const colX = (c: number) => -((COLS - 1) / 2) * PX + c * PX;
 const rowY = (r: number) => 1.78 - r * PY;
 export const doorRC = (no: number) => ({ row: Math.floor((no - 1) / COLS), col: (no - 1) % COLS });
 
-let rectInit = false;
+// The tube's own glow on the room: two small lights along its length. A RectAreaLight looked
+// the same here but needs three.js's area-light tables, 110 KB compressed, for one thin tube.
+const TUBE_GLOW = 0.25;
+const TUBE_GLOW_AT = [-0.4, 0.4] as const;
 
 // Typed arrays read as number | undefined under noUncheckedIndexedAccess.
 function at(a: ArrayLike<number>, i: number): number {
@@ -395,7 +397,7 @@ export class Morgue {
   private doorMat: THREE.MeshStandardMaterial;
   private doorHi: THREE.MeshStandardMaterial;
   private tubeMat: THREE.MeshStandardMaterial;
-  private rect: THREE.RectAreaLight;
+  private glow: THREE.PointLight[];
   private spot: THREE.SpotLight;
   private envRT: THREE.WebGLRenderTarget;
   private tl: gsap.core.Timeline | null = null;
@@ -412,10 +414,6 @@ export class Morgue {
   constructor(stage: StageView, opts: MorgueOpts) {
     this.stage = stage;
     this.opts = opts;
-    if (!rectInit) {
-      RectAreaLightUniformsLib.init();
-      rectInit = true;
-    }
     const scene = stage.scene;
     scene.background = new THREE.Color(0x050706);
     scene.fog = new THREE.Fog(0x050706, 5.5, 12);
@@ -668,10 +666,12 @@ export class Morgue {
     }
     this.root.add(fixture);
     this.fixture = fixture;
-    this.rect = new THREE.RectAreaLight(0xd6e6d6, 9, 0.06, 1.2);
-    this.rect.position.set(lx, 2.6, lz);
-    this.rect.rotation.x = -Math.PI / 2;
-    this.root.add(this.rect);
+    this.glow = TUBE_GLOW_AT.map((dz) => {
+      const light = new THREE.PointLight(0xd6e6d6, TUBE_GLOW);
+      light.position.set(lx, 2.55, lz + dz);
+      this.root.add(light);
+      return light;
+    });
     this.spot = new THREE.SpotLight(0xd8e8d8, 9, 0, 1.05, 0.95, 1.6);
     this.spot.position.set(lx, 2.58, lz);
     this.spot.target.position.set(this.focusW.x, 0.6, this.focusW.z);
@@ -814,7 +814,7 @@ export class Morgue {
     if (this.tray) this.tray.position.z = a.slide * OUT;
     const hum = this.opts.reduced ? 1 : 1 - this.hum;
     const lit = a.light * hum;
-    this.rect.intensity = 9 * lit;
+    for (const light of this.glow) light.intensity = TUBE_GLOW * lit;
     this.spot.intensity = 9 * lit;
     this.tubeMat.emissiveIntensity = 0.3 + 3.7 * lit;
   }
