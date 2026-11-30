@@ -776,6 +776,7 @@
   --dur-guide-tap: 180ms;
   --dur-guide-tap-rest: 500ms;
   --dur-guide-rest: 5000ms;
+  --dur-guide-covered-read: 1200ms;
   --dur-lift-step-max: 150ms;
   --dur-lift-tick-total: 520ms;
   --dur-lift-arrow-hold: 260ms;

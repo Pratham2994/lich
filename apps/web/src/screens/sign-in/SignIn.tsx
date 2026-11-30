@@ -46,6 +46,9 @@ export function SignIn({ route }: ScreenProps) {
   const root = useRef<HTMLElement>(null);
   const state: StateName | null = route.state === "cancelled" || route.state === "error" ? route.state : null;
   const s = state === null ? null : STATES[state];
+  // The page the visitor signed in from; the server checks it and sends them back there.
+  const to = route.query.get("to");
+  const loginHref = to ? `/api/auth/login?to=${encodeURIComponent(to)}` : "/api/auth/login";
   const heading = useScreenHeading(state);
   useGuide(s ? s.guide : "Name, repo, lockfile. In that order.", s ? s.mood : "idle");
 
@@ -92,7 +95,7 @@ export function SignIn({ route }: ScreenProps) {
               </dl>
             )}
             <div className="adm-actions">
-              <a className="btn btn-primary btn-big" href={isSampleSite ? "/auth/callback" : "/api/auth/login"}>
+              <a className="btn btn-primary btn-big" href={isSampleSite ? "/auth/callback" : loginHref}>
                 <GithubMark />
                 {s ? s.button : "Sign in with GitHub"}
               </a>

@@ -105,8 +105,8 @@ function Plate({
           <PlateMarks room={room} show={done && !loading} fail={fail} note={fail ? "Here. One call." : "Set. Locked in line."} />
         </div>
         <p className="sr-only">
-          A brass plate frame under a red safelight holds two X-ray films of {f.id}, the old one and the fixed one, laid on top of each other.{" "}
-          {fail ? "They do not line up: one call disagrees." : "As the replay count runs they lock into line."}
+          Picture of the old and the fixed {f.id} laid over each other.{" "}
+          {fail ? "They do not line up: one call gives a different answer." : "They line up as the calls are replayed."}
         </p>
         {repo.sample && <SampleStamp className="dr-stamp" tilt={-5} />}
       </div>
@@ -227,7 +227,7 @@ function Plate({
                   <dd>{proof.projects} projects</dd>
                 </div>
                 <div>
-                  <dt>The pile</dt>
+                  <dt>Shared calls</dt>
                   <dd>{formatNumber(proof.pileCalls)} calls</dd>
                 </div>
               </dl>

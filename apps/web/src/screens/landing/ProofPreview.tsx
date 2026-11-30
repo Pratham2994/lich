@@ -92,7 +92,7 @@ export function ProofPreview() {
             <span className="pp-num" ref={countRef}>
               {formatNumber(total)}
             </span>
-            <span className="pp-of">of {formatNumber(total)} calls match</span>
+            <span className="pp-of">of {formatNumber(total)} calls match, in the url-regex example</span>
           </p>
           <dl className="pp-attack">
             <div>

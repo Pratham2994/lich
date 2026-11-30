@@ -283,7 +283,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
       <p className="sr-only">
         {empty
           ? "A dark table with a talking board and three unlit candles. The planchette rests in the middle."
-          : "A table lit by three candles, with a talking board and a planchette that spells each recorded call and its answer."}
+          : `Picture of a talking board that spells each recorded call into ${dead.id} and its answer.`}
       </p>
       {repo.sample && <SampleStamp className="sc-stamp" tilt={4} />}
 
@@ -366,6 +366,10 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
             </ol>
           ) : soul === null ? null : (
             <>
+              <p className="sl-lede">
+                Every call your tests made into <code>{dead.id}</code>, with what it answered. A fixed copy must give the
+                same answers.
+              </p>
               <dl className="sl-counts">
                 <div>
                   <dt>Calls</dt>

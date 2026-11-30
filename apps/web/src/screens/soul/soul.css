@@ -143,6 +143,14 @@
   color: var(--ink-2);
   vertical-align: 0.9em;
 }
+/* What a soul is, in one line, above its numbers. */
+.sl-lede {
+  margin: var(--space-12) 0 0;
+  font-size: var(--text-13-5);
+  line-height: var(--leading-1-5);
+  color: var(--ink);
+}
+
 .sl-counts {
   display: grid;
   /* the left values are short numbers: the right column gets the room, so

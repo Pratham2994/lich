@@ -22,6 +22,8 @@ type Stop = {
   id: string;
   lines: [string, string];
   facts: string[];
+  /** False when the facts are rules, not numbers from the sample project. */
+  sampleFacts?: false;
   href: string;
   link: string;
   art: ReactNode;
@@ -57,7 +59,7 @@ function buildStops(f: HowFacts): Stop[] {
       id: "scan",
       lines: [
         "Lich reads your package-lock.json through the GitHub App and draws your dependency tree as a skeleton.",
-        "One batched OSV query, the npm registry, archived repos on GitHub and the e18e lists find the dead packages. Each one is a fracture.",
+        "It checks every package for security holes (OSV), deprecation on npm, an archived repo on GitHub and a built-in replacement. Each dead one is a fracture.",
       ],
       facts: [
         `${formatNumber(f.packages)} packages read`,
@@ -123,11 +125,9 @@ function buildStops(f: HowFacts): Stop[] {
         "The revival is published as @lich-afterlife/<name>, with its proof, and installed with one override line.",
         "Every project that installs it adds its own soul to the pile, so the next proof is stricter for everyone.",
       ],
-      facts: [
-        count(f.revivals, "revival", "revivals"),
-        `${formatNumber(f.projects)} projects protected`,
-        `alive at ${count(f.aliveAt, "project", "projects")}`,
-      ],
+      // Real rules, not sample numbers: the afterlife page shows the real count.
+      sampleFacts: false,
+      facts: [`alive once ${count(f.aliveAt, "project passes", "projects pass")} it`, "every soul replayed nightly"],
       href: "/afterlife",
       link: "See every revival",
       art: <ArtWall />,
@@ -239,7 +239,8 @@ export function How() {
             </h2>
             <p className="hw-p">{s.lines[0]}</p>
             <p className="hw-p">{s.lines[1]}</p>
-            <ul className="hw-facts">
+            <ul className="hw-facts" aria-label={s.sampleFacts === false ? "Facts" : "From the sample project"}>
+              {s.sampleFacts !== false && <li className="hw-facts-note">Sample project</li>}
               {s.facts.map((f) => (
                 <li key={f}>{f}</li>
               ))}

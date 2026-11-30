@@ -251,6 +251,28 @@ describe("sign-in", () => {
     expect(github.refreshCount()).toBe(0);
   });
 
+  test("sign-in from a page returns to that page, and only to a page on this site", async () => {
+    const { deps } = fakeGitHub();
+    const back = async (to: string): Promise<string | null> => {
+      const login = await createLogin(deps).fetch(
+        new Request(`${BASE}/api/auth/login?to=${encodeURIComponent(to)}`),
+      );
+      const stateCookie = cookieNamed(login, "__Host-lich_state");
+      const state = stateCookie.slice("__Host-lich_state=".length);
+      const jar = cookies(login).join("; ");
+      const callback = await createCallback(deps).fetch(
+        new Request(`${BASE}/api/auth/callback?code=abc&state=${state}`, {
+          headers: { Cookie: jar },
+        }),
+      );
+      return callback.headers.get("Location");
+    };
+    expect(await back("/repo/me/app/request")).toBe("/repo/me/app/request");
+    for (const bad of ["//evil.example", "/\\evil.example","https://evil.example", "/api/auth/logout"]) {
+      expect(await back(bad)).toBe("/repos");
+    }
+  });
+
   test("a callback with a wrong state goes to the sign-in error, or on to the repos when signed in", async () => {
     const github = fakeGitHub();
     const response = await createCallback(github.deps).fetch(

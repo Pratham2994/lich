@@ -11,6 +11,29 @@ import { readCookie, serialiseCookie } from "./http.js";
 
 export const SESSION_COOKIE = "__Host-lich_session";
 export const STATE_COOKIE = "__Host-lich_state";
+/** The page a visitor asked to sign in from, so the callback sends them back to it. */
+export const RETURN_COOKIE = "__Host-lich_to";
+
+/**
+ * The path to return to after sign-in, or undefined when it is not a plain path on this site.
+ * Only "/x..." passes: never "//host", a backslash, an API route or anything with control characters,
+ * so the value can never send a visitor to another site.
+ */
+export function returnPath(value: string | null | undefined): string | undefined {
+  if (value === null || value === undefined) return undefined;
+  let path: string;
+  try {
+    path = decodeURIComponent(value);
+  } catch {
+    return undefined;
+  }
+  if (path.length > 512 || !path.startsWith("/") || path.startsWith("//")) return undefined;
+  if (path.startsWith("/api/") || path.startsWith("/sign-in") || path.startsWith("/auth/")) return undefined;
+  // No backslash anywhere (browsers read "/\host" as another site) and no control characters.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\]/.test(path)) return undefined;
+  return path;
+}
 
 export interface Session {
   token: string;
