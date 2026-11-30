@@ -20,22 +20,22 @@ import "./hero.css";
 
 // X's framing by the film's own size.
 const FRAME_LANDSCAPE: Frame = { cx: 0.8, cy: 0.53, h: 1.0, wMax: 0.4 };
-// On a phone the canvas is only the band above the copy, so the Skeleton fills it.
-const FRAME_PHONE_SHORT: Frame = { cx: 0.5, cy: 0.52, h: 0.9, wMax: 0.9 };
-const FRAME_PHONE: Frame = { cx: 0.5, cy: 0.52, h: 0.92, wMax: 0.9 };
-const FRAME_TALL: Frame = { cx: 0.5, cy: 0.3, h: 0.52, wMax: 0.9 };
+// Held upright, a phone or tablet draws only in the band above the copy, so the Skeleton fills it.
+const FRAME_BAND_SHORT: Frame = { cx: 0.5, cy: 0.52, h: 0.9, wMax: 0.9 };
+const FRAME_BAND: Frame = { cx: 0.5, cy: 0.52, h: 0.92, wMax: 0.9 };
 const FRAME_WIDE: Frame = { cx: 0.71, cy: 0.53, h: 1.04, wMax: 0.56 };
+// These match --bp-landscape and --bp-narrow in hero.css.
 const LANDSCAPE_MAX_H = 500;
-const PHONE_MAX_W = 560;
-const PHONE_SHORT_MAX_H = 760;
-const TALL_MAX_W = 760;
-const PORTRAIT_MAX_W = 1000;
+const NARROW_MAX_W = 1023;
+const BAND_SHORT_MAX_H = 330;
 
-function frame(w: number, h: number): Frame {
+function frame(_w: number, h: number): Frame {
+  // The screen decides the layout, not the canvas: an upright phone's band is also wider than tall.
+  const sw = window.innerWidth;
+  const sh = window.innerHeight;
   // Phone landscape: the Skeleton stands at the right, clear of the copy.
-  if (h < LANDSCAPE_MAX_H && w > h) return FRAME_LANDSCAPE;
-  if (w < PHONE_MAX_W) return h < PHONE_SHORT_MAX_H ? FRAME_PHONE_SHORT : FRAME_PHONE;
-  if (w < TALL_MAX_W || (w < PORTRAIT_MAX_W && h > w)) return FRAME_TALL;
+  if (sh < LANDSCAPE_MAX_H && sw > sh) return FRAME_LANDSCAPE;
+  if (sw <= NARROW_MAX_W) return h < BAND_SHORT_MAX_H ? FRAME_BAND_SHORT : FRAME_BAND;
   return FRAME_WIDE;
 }
 
