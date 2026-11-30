@@ -355,7 +355,7 @@
   }
 
   .machine-plate {
-    font-size: var(--text-9);
+    font-size: var(--text-10);
   }
 
   .machine-plate b {
@@ -369,7 +369,7 @@
   .machine-film .edge-top {
     left: var(--space-44);
     right: var(--space-14);
-    font-size: var(--text-9);
+    font-size: var(--text-10);
   }
 
   .scan-stamp {

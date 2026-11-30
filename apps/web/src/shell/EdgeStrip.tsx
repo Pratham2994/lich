@@ -61,7 +61,7 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
         : [
             { label: "Lich admissions", href: "/sign-in" },
             { label: "Consent", current: true },
-            { label: "Two forms, sign one" },
+            { label: "One form to sign" },
           ];
     case "repos":
       return [

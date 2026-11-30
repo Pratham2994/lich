@@ -127,6 +127,7 @@
 }
 
 .consent-title {
+  margin: 0;
   font: var(--weight-800) var(--text-44) / var(--leading-0-9) var(--f-display);
   text-transform: uppercase;
 }
@@ -423,4 +424,25 @@
   .inst-head {
     margin-bottom: var(--space-34);
   }
+}
+
+/* One consent form: one column for the heading, the form and the way on,
+   all on the same left edge. */
+.inst-head.is-one,
+.consents.is-one,
+.inst-go.is-one {
+  max-width: var(--space-620);
+}
+
+.inst-head.is-one {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-32);
+}
+
+.consents.is-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.consents.is-one .consent {
+  cursor: default;
 }

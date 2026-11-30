@@ -328,7 +328,7 @@
 
 .am-who .mono-label {
   color: var(--ink-2);
-  font-size: var(--text-9-5);
+  font-size: var(--text-10-5);
 }
 
 .am-who b {
@@ -825,7 +825,7 @@
 }
 
 .stamp-sub {
-  font: var(--weight-500) var(--text-8-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-1);
   text-transform: uppercase;
 }
@@ -1656,6 +1656,37 @@
 
   .flow-nav.is-sticky {
     --flow-pad: var(--space-16);
+  }
+
+  /* Text links get a tap area 44 px tall on a phone through an invisible
+     layer centred on the link, as the landing's links do, so the drawn link
+     and the lines around it keep their size. */
+  a.text-link-ink,
+  a.hw-text-link,
+  a.ar-intake-link,
+  a.rv-text-link {
+    position: relative;
+  }
+
+  a.text-link-ink::before,
+  a.hw-text-link::before,
+  a.ar-intake-link::before,
+  a.rv-text-link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: var(--space-44);
+    translate: 0 -50%;
+  }
+
+  button.tag-more {
+    min-height: var(--space-44);
+  }
+
+  .copybox .copybox-btn {
+    min-height: var(--space-40);
   }
 
   /* On a phone the way back is a square arrow (its label stays for screen

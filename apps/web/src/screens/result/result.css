@@ -298,7 +298,7 @@
   padding: var(--space-3) var(--space-5);
   background: var(--radiology-thumb-edge);
   border-radius: var(--radius-2);
-  font: var(--weight-500) var(--text-8) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-12);
   text-transform: uppercase;
   color: var(--bone-3);
@@ -588,7 +588,7 @@
 }
 
 .ecg-year {
-  font: var(--weight-500) var(--text-9) var(--f-mono);
+  font: var(--weight-500) var(--text-10) var(--f-mono);
   fill: var(--bone-3);
 }
 
@@ -653,7 +653,7 @@
   .rs-film .edge-top {
     left: var(--space-40);
     right: var(--space-40);
-    font-size: var(--text-9);
+    font-size: var(--text-10);
   }
 
   .rs-stamp {

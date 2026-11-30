@@ -161,7 +161,7 @@
   margin: 0 0 var(--space-10);
   padding-bottom: var(--space-8);
   border-bottom: var(--space-1-5) solid var(--ink);
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -186,7 +186,7 @@
   gap: var(--space-2);
 }
 .tag-rows dt {
-  font: var(--weight-500) var(--text-9) / var(--leading-1-3) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-3) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -216,7 +216,7 @@
   border-radius: var(--radius-3);
 }
 .tag-pulse span {
-  font: var(--weight-500) var(--text-8-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -272,7 +272,7 @@
   pointer-events: none;
 }
 .tag-released span {
-  font: var(--weight-500) var(--text-8-5) / var(--leading-1-2) var(--f-mono);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-2) var(--f-mono);
   letter-spacing: var(--tracking-0-1);
 }
 /* ---------- the coroner's clipboard ---------- */
@@ -362,7 +362,7 @@
 .co-head .mono-label {
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--text-9-5);
+  font-size: var(--text-10-5);
 }
 .co-title {
   margin: var(--space-8) 0 0;

@@ -196,7 +196,7 @@
   border-left: var(--space-1) solid var(--morgue-co-others-border-top);
 }
 .dr-nums dt {
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-3) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -272,7 +272,7 @@
 .dr-table th {
   padding: var(--space-6) var(--space-10) var(--space-6) 0;
   text-align: left;
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);
@@ -364,7 +364,7 @@
   border-left: 0;
 }
 .dr-failcall dt {
-  font: var(--weight-500) var(--text-9-5) / var(--leading-1-3) var(--f-mono);
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-3) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--ink-2);

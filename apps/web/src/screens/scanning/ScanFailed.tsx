@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFilm } from "../../film/useFilm";
-import type { ApiError } from "../../lib/api";
+import { isSampleSite, type ApiError } from "../../lib/api";
 import type { RepoView, ScanStep, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath, useRoute, type Route } from "../../router";
@@ -228,7 +228,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
               </button>
             )}
             {failure === "access-lost" && (
-              <a className="btn btn-primary" href="/install">
+              <a className="btn btn-primary" href={isSampleSite ? "/install" : "/api/auth/install"}>
                 Install again
               </a>
             )}
