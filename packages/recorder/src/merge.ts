@@ -18,6 +18,7 @@ import {
 } from "@lich/core";
 import { recorderInfo, soulSource, targetIntegrity } from "./env.js";
 import { mockedStatus } from "./mocks.js";
+import { redactCalls } from "./redact.js";
 import { pathSegment } from "./segment.js";
 import type { LocalCallId, RecorderEvent } from "./writer.js";
 
@@ -69,7 +70,9 @@ export function merge(options: MergeOptions): MergeResult {
 
   const joined = joinCalls(files);
   const status = mockedStatus(events);
-  const notProvable = [...joined.notProvable];
+  // Secrets come out before anything is counted or saved, so no soul file ever holds one.
+  const redacted = redactCalls(joined.calls);
+  const notProvable = [...joined.notProvable, ...redacted.notProvable];
   // The mocked entry is about the Target as a whole, so it names the module's own Export_Path:
   // the validator needs exactly one of `exportPath` or `call` (15.1 to 15.3).
   if (status.entry !== undefined) notProvable.push({ exportPath: [], ...status.entry });
@@ -118,7 +121,7 @@ export function merge(options: MergeOptions): MergeResult {
     source: soulSource(),
     mocked: status.mocked,
     recorder: recorderInfo(options.recorderPackageDir),
-    calls: joined.calls,
+    calls: redacted.calls,
     valueTable: {},
     notProvable,
     checksum: PLACEHOLDER_CHECKSUM,
