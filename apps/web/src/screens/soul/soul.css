@@ -393,8 +393,10 @@
     inset: auto;
     height: min(calc(56svh / var(--z)), var(--space-560));
   }
+  /* Below the band where the guide note is pinned on a narrow screen, so the
+     note never sits on the word the board spells. */
   .sc-slate {
-    top: var(--space-18);
+    top: var(--space-72);
     max-width: calc(100% - var(--space-40));
     width: max-content;
   }
@@ -425,7 +427,7 @@
     height: var(--space-440);
   }
   .sc-slate {
-    top: var(--space-12);
+    top: var(--space-64);
     max-width: calc(100% - var(--space-24));
   }
   .sc-word {
