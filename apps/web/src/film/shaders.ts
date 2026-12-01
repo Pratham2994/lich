@@ -146,8 +146,10 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
     float bone;
     bool inFollow = false;
     if (uSecondMode > 1.5) {
-      float first = texture2D(tBones, vUv + uGhostShift).r;
-      float second = texture2D(tSecond, vUv - uGhostShift).r;
+      // The first exposure stays where it is, under the pencil marks; only the fixed copy slides,
+      // over the same distance the two used to split between them.
+      float first = texture2D(tBones, vUv).r;
+      float second = texture2D(tSecond, vUv - 2.0 * uGhostShift).r;
       // uGhostIn fades the second exposure in over the first, so it never appears at once.
       bone = mix(first, first * uGhostMix * 0.72 + second * (1.0 - uGhostMix * 0.28), uGhostIn);
     } else {
