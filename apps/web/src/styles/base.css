@@ -418,6 +418,46 @@ kbd {
   }
 }
 
+/* ---------- scroll motion ----------
+   Below the first screen, each card develops as it scrolls in, like film in
+   the tray: it rises a little and comes up out of the dark. A film thumbnail
+   comes up from a blank glare. It runs on the scroll itself (a view timeline),
+   so it never lags or replays. A browser without view timelines, or a visitor
+   who asks for reduced motion, sees every card at rest. Elements the screens'
+   own arrival timelines move are left out, so the two never fight. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tier-head,
+    .dr-sheet,
+    .hw-faq article,
+    .hw-cmds li,
+    .hw-facts {
+      animation: scroll-develop linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .entry .thumb {
+      animation: scroll-expose linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@keyframes scroll-develop {
+  from {
+    opacity: 0.15;
+    translate: 0 var(--space-24);
+  }
+}
+
+@keyframes scroll-expose {
+  from {
+    filter: brightness(2.6) contrast(0.4);
+  }
+}
+
 /* ---------- large monitors ----------
    The rooms were drawn for laptop screens. On a big screen the whole page is
    zoomed so the rooms fill it and text keeps its size relative to them.
