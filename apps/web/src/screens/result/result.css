@@ -1,6 +1,20 @@
 /* The result screen: the lightbox with the film on the left, the
-   radiologist's report clipped beside it on the right. Every value is a
+   radiologist's report clipped beside it on the right, one row per finding. Every value is a
    design token. */
+
+/* The report's own sizes and tints, made from the design tokens. */
+.result {
+  --row-letter: var(--space-28);
+  --row-pulse: var(--space-80);
+  --row-fix: var(--space-150);
+  --row-toggle: var(--space-32);
+  --row-h: var(--space-44);
+  --result-film-pinned: var(--space-120);
+  --result-pinned-ring: 0.2;
+  --result-pinned-stamp: 0.4;
+  --result-found: color-mix(in srgb, var(--pencil) 16%, transparent);
+  --result-film-scrim: color-mix(in srgb, var(--wall) 82%, transparent);
+}
 
 .result {
   display: grid;
@@ -267,40 +281,595 @@
   color: var(--ink);
 }
 
-/* ---------- report entries ---------- */
+/* ---------- where to start ---------- */
 
-.entries {
+.next {
+  margin-top: var(--space-16);
+  padding: var(--space-14) var(--space-16) var(--space-16);
+  border-left: var(--space-4) solid var(--pencil-ink);
+  background: var(--ink-a06);
+  max-width: var(--radiology-measure-report);
+}
+
+.next-line {
+  margin: 0;
+  font: var(--weight-700) var(--text-19) / var(--leading-1-35) var(--f-body);
+  color: var(--ink);
+}
+
+/* The letter in a pencil ring, the same mark as on the film. */
+.next-mark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-40);
+  height: var(--space-28);
+  vertical-align: middle;
+}
+
+.next-mark .pencil-circle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+.next-mark .hand-note {
+  position: relative;
+  font-size: var(--text-28);
+  -webkit-text-stroke: var(--space-4) var(--paper);
+  color: var(--pencil-deep);
+}
+
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-18);
+  margin-top: var(--space-12);
+}
+
+.next-link {
+  color: var(--ink);
+  font-weight: var(--weight-700);
+  font-size: var(--text-14-5);
+}
+
+/* ---------- sort and filter ---------- */
+
+.report {
+  container-type: inline-size;
+  margin-top: var(--space-22);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10) var(--space-14);
+  margin-bottom: var(--space-14);
+}
+
+.tool-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.tool-sort .mono-label {
+  color: var(--ink-2);
+}
+
+.tool-sort select {
+  min-height: var(--space-34);
+  padding: 0 var(--space-10);
+  border: var(--space-1-5) solid var(--ink-a55);
+  border-radius: var(--radius-6);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--weight-700) var(--text-14) / var(--leading-1-2) var(--f-body);
+  cursor: pointer;
+}
+
+.tool-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: var(--space-1-5) solid var(--ink-a30);
+  border-radius: var(--radius-6);
+  overflow: hidden;
+}
+
+.tool-seg button {
+  min-height: var(--space-32);
+  padding: 0 var(--space-12);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: var(--weight-700) var(--text-13-5) / var(--leading-1-2) var(--f-body);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-120),
+    color var(--dur-120);
+}
+
+.tool-seg button + button {
+  border-left: var(--space-1-5) solid var(--ink-a18);
+}
+
+.tool-seg button:hover {
+  background: var(--ink-a06);
+  color: var(--ink);
+}
+
+.tool-seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tool-n {
+  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
+  opacity: 0.75;
+}
+
+.tool-count {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+
+.tool-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-700);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- the rows ---------- */
+
+/* One column plan for the head and every row, so pulse and fix line up down the list. The
+   name and its short why share a column, one above the other. */
+.cols,
+.row-line {
+  display: grid;
+  grid-template-columns: var(--row-letter) minmax(0, 1fr) var(--row-pulse) var(--row-fix) var(--row-toggle);
+  grid-template-areas:
+    'letter name pulse fix toggle'
+    'letter why pulse fix toggle';
+  align-items: center;
+  column-gap: var(--space-12);
+}
+
+.cols {
+  padding-bottom: var(--space-6);
+  border-bottom: var(--space-2) solid var(--ink);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.cols {
+  grid-template-areas: 'letter name pulse fix toggle';
+}
+
+.col-name {
+  grid-column: 1 / 3;
+}
+
+.col-pulse {
+  grid-area: pulse;
+  position: relative;
+}
+
+.col-fix {
+  grid-area: fix;
+}
+
+/* "Pulse" explains itself on hover or focus, so the rows need no legend. */
+.tip-word {
+  cursor: help;
+  text-decoration: underline dotted var(--ink-a50);
+  text-underline-offset: var(--space-3);
+}
+
+.tip-word:focus-visible {
+  outline: var(--space-2) solid var(--ink);
+  outline-offset: var(--space-2);
+}
+
+.tip {
+  position: absolute;
+  z-index: var(--z-page-5);
+  right: calc(-1 * var(--space-12));
+  bottom: calc(100% + var(--space-8));
+  width: var(--space-240);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-3);
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--weight-400) var(--text-13) / var(--leading-1-4) var(--f-body);
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 var(--space-4);
+  transition:
+    opacity var(--dur-150),
+    translate var(--dur-150) var(--ease-out);
+}
+
+.tip-word:hover + .tip,
+.tip-word:focus-visible + .tip {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.rows {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.entry {
-  display: grid;
-  grid-template-columns: var(--space-150) minmax(0, 1fr);
-  gap: var(--space-22);
-  padding: var(--space-24) 0 var(--space-26);
-  border-bottom: var(--space-1-5) solid var(--radiology-entry-rule);
+.row {
+  border-bottom: var(--space-1) solid var(--radiology-entry-rule);
   transition: background-color var(--dur-150);
 }
 
-.entry.is-active {
+.row.is-active,
+.row.is-open {
   background: linear-gradient(
     90deg,
     transparent,
-    var(--radiology-entry-active) 10%,
-    var(--radiology-entry-active) 90%,
+    var(--radiology-entry-active) 6%,
+    var(--radiology-entry-active) 94%,
     transparent
   );
 }
 
-.thumb {
+.row.is-found {
+  animation: row-found var(--dur-result-found) var(--ease-out);
+}
+
+@keyframes row-found {
+  0%,
+  30% {
+    background-color: var(--result-found);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+.row-line {
+  min-height: var(--row-h);
+  padding: var(--space-5) 0;
+  cursor: pointer;
+}
+
+.row-letter {
+  grid-area: letter;
+  justify-self: center;
+  font-size: var(--text-26);
+  line-height: var(--leading-1);
+  color: var(--pencil-deep);
+  -webkit-text-stroke: var(--space-4) var(--paper);
+  transition: transform var(--dur-250) var(--ease-snap);
+}
+
+.row.is-active .row-letter {
+  transform: rotate(-6deg) scale(1.12);
+}
+
+.row-name {
+  grid-area: name;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--weight-800) var(--text-20) / var(--leading-1-15) var(--f-display);
+}
+
+.row-name a {
+  text-decoration: none;
+}
+
+.row-name a:hover,
+.row-name a:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: var(--space-2);
+}
+
+.row-ver {
+  font: var(--weight-400) var(--text-12) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.row-why {
+  grid-area: why;
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-13);
+  line-height: var(--leading-1-3);
+  color: var(--ink-2);
+}
+
+.row-tier {
+  margin-right: var(--space-8);
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  border: var(--space-1-5) solid var(--ink-a30);
+  border-radius: var(--radius-2);
+  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.row-tier-dead,
+.row-tier-fix-now {
+  border-color: var(--pencil-deep);
+  color: var(--pencil-ink);
+}
+
+.row-pulse {
+  grid-area: pulse;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.row-pulse > b {
+  min-width: var(--space-24);
+  text-align: right;
+  font: var(--weight-800) var(--text-20) / var(--leading-1) var(--f-display);
+}
+
+.row-pulse .wedge {
+  width: var(--space-40);
+  height: var(--space-6);
+  gap: var(--space-1);
+}
+
+.row-pulse .wedge-tick {
+  top: calc(-1 * var(--space-3));
+  bottom: calc(-1 * var(--space-3));
+  width: var(--space-2);
+}
+
+.row-fix {
+  grid-area: fix;
+  min-width: 0;
+  display: flex;
+}
+
+/* A compact advised button, outlined so a long list does not turn into a column of black
+   bars; the line at the top holds the one solid button. A long one ("Update
+   webpack-dev-middleware") ends in an ellipsis; its full words are its accessible name. */
+.row-fix .btn {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  padding: var(--space-7) var(--space-12);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-13-5);
+  line-height: var(--leading-1-2);
+}
+
+.row-quiet {
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+
+.row-toggle {
+  grid-area: toggle;
   position: relative;
-  width: var(--space-150);
-  height: var(--space-180);
+  width: var(--row-toggle);
+  height: var(--row-toggle);
+  padding: 0;
+  border: var(--space-1-5) solid var(--ink-a30);
+  border-radius: var(--radius-6);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-120),
+    background-color var(--dur-120);
+}
+
+.row-toggle:hover {
+  border-color: var(--ink);
+  background: var(--ink-a06);
+}
+
+/* A plus that turns into a cross when the row is open. */
+.row-toggle i::before,
+.row-toggle i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--space-12);
+  height: var(--space-2);
+  margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-6));
+  background: var(--ink);
+  border-radius: var(--radius-2);
+  transition: transform var(--dur-result-row-open) var(--ease-out);
+}
+
+.row-toggle i::after {
+  transform: rotate(90deg);
+}
+
+.row.is-open .row-toggle i::before {
+  transform: rotate(45deg);
+}
+
+.row.is-open .row-toggle i::after {
+  transform: rotate(135deg);
+}
+
+/* The detail opens by height, so the rows under it move down instead of jumping. */
+.row-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-result-row-open) var(--ease-out);
+}
+
+.row.is-open .row-more {
+  grid-template-rows: 1fr;
+}
+
+.row-more-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row-detail {
+  display: grid;
+  grid-template-columns: var(--space-120) minmax(0, 1fr);
+  gap: var(--space-18);
+  padding: var(--space-6) 0 var(--space-18) calc(var(--row-letter) + var(--space-12));
+}
+
+.row-body {
+  min-width: 0;
+}
+
+.row-reason {
+  margin: 0;
+  font-size: var(--text-15);
+  max-width: var(--radiology-measure-reason);
+}
+
+.row-tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-10) 0 0;
+  padding: 0;
+}
+
+.row-tags li {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: var(--space-4) var(--space-7) var(--space-3);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-1);
+  text-transform: uppercase;
+  border: var(--space-1-5) solid var(--ink-a30);
+  border-radius: var(--radius-3);
+  color: var(--ink-2);
+}
+
+.row-tags li.is-yes {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.row-facts {
+  display: grid;
+  grid-template-columns: var(--space-90) minmax(0, 1fr);
+  gap: var(--space-10) var(--space-16);
+  margin: var(--space-14) 0 0;
+}
+
+.row-facts > div {
+  display: contents;
+}
+
+.row-facts dt {
+  padding-top: var(--space-3);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.row-facts dd {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-4);
+  color: var(--ink-2);
+}
+
+.row-last {
+  display: block;
+  margin-top: var(--space-2);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-2) var(--f-mono);
+  color: var(--ink-2);
+}
+
+.row-advice {
+  margin: var(--space-12) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+  max-width: var(--radiology-measure-report);
+}
+
+.row-advice .hand-note {
+  font-size: var(--text-22);
+  -webkit-text-stroke: var(--space-4) var(--paper);
+  color: var(--pencil-deep);
+}
+
+.row-advice code {
+  color: var(--ink);
+}
+
+.row-cmd {
+  display: block;
+  margin-top: var(--space-8);
+  padding: var(--space-6) var(--space-10);
+  max-width: var(--radiology-measure-report);
+  overflow-x: auto;
+  white-space: pre;
+  font: var(--weight-500) var(--text-13) / var(--leading-1-4) var(--f-mono);
+  color: var(--ink);
+  background: var(--ink-a06);
+  border-radius: var(--radius-3);
+}
+
+.row-doors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+  margin-top: var(--space-14);
+}
+
+.row-doors .btn {
+  min-height: var(--space-34);
+  font-size: var(--text-13-5);
+}
+
+.row-open {
+  color: var(--ink);
+  font-weight: var(--weight-700);
+  font-size: var(--text-14);
+}
+
+.row-detail .thumb {
+  position: relative;
+  width: var(--space-120);
+  height: var(--space-150);
   border-radius: var(--radius-4);
   box-shadow: var(--radiology-thumb-shadow);
-  margin: var(--space-6) 0 0 var(--space-6);
 }
 
 .thumb-mark {
@@ -321,9 +890,9 @@
 .thumb-letter {
   position: absolute;
   z-index: var(--z-page-3);
-  left: var(--space-10);
-  top: var(--space-6);
-  font-size: var(--text-34);
+  left: var(--space-8);
+  top: var(--space-4);
+  font-size: var(--text-28);
 }
 
 .thumb-edge {
@@ -344,172 +913,127 @@
   color: var(--bone-3);
 }
 
-.entry-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-12);
-  flex-wrap: wrap;
-}
-
-.entry-name {
-  margin: 0;
-  font: var(--weight-800) var(--text-34) / var(--leading-0-95) var(--f-display);
-}
-
-.entry-name a {
-  text-decoration: none;
-}
-
-.entry-name a:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--pencil);
-  text-decoration-thickness: var(--space-2);
-}
-
-.entry-ver {
-  font: var(--weight-400) var(--text-13) / var(--leading-1) var(--f-mono);
-  color: var(--ink-2);
-}
-
-.badge-after {
-  padding: var(--space-5) var(--space-8) var(--space-4);
-  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
-  letter-spacing: var(--tracking-0-12);
-  text-transform: uppercase;
-  border-radius: var(--radius-3);
-  white-space: nowrap;
-}
-
-.badge-after.yes {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.badge-after.no {
-  border: var(--space-1-5) dashed var(--ink-a50);
-  color: var(--ink-2);
-}
-
-/* One chip style serves all four reason words, as X draws them. */
-.entry-tags {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  margin: var(--space-12) 0 0;
-  padding: 0;
-}
-
-.entry-tags li {
-  padding: var(--space-4) var(--space-7) var(--space-3);
-  font: var(--weight-500) var(--text-10) / var(--leading-1-1) var(--f-mono);
-  letter-spacing: var(--tracking-0-1);
-  text-transform: uppercase;
-  border: var(--space-1-5) solid var(--pencil-deep);
-  color: var(--pencil-ink);
-  border-radius: var(--radius-3);
-}
-
-.entry-tags li.tag-plain {
-  border-color: var(--ink-a30);
-  color: var(--ink-2);
-}
-
-.entry-reason {
-  margin: var(--space-10) 0 0;
-  font-size: var(--text-15-5);
-  max-width: var(--radiology-measure-reason);
-}
-
-.entry-facts {
-  display: grid;
-  grid-template-columns: var(--space-120) minmax(0, 1fr);
-  gap: var(--space-12) var(--space-22);
+.rows-none {
   margin: var(--space-16) 0 0;
-}
-
-.entry-facts > div {
-  display: contents;
-}
-
-.entry-facts dt {
-  padding-top: var(--space-3);
-  font: var(--weight-500) var(--text-10) / var(--leading-1-6) var(--f-mono);
-  letter-spacing: var(--tracking-0-14);
-  text-transform: uppercase;
+  font-size: var(--text-14-5);
   color: var(--ink-2);
 }
 
-.entry-facts dd {
-  margin: 0;
-  font-size: var(--text-15);
+/* While the film develops: three blank rows. */
+.row.is-blank .row-line {
+  cursor: default;
 }
 
-.ef-pulse dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6) var(--space-14);
+.row.is-blank .row-letter {
+  width: var(--space-16);
+  height: var(--space-16);
+  border-radius: 50%;
+  background: var(--ink-a18);
 }
 
-/* How the Pulse was worked out, on its own line under the number and the wedge. */
-.ef-how {
-  flex-basis: 100%;
-  font-size: var(--text-13-5);
-  line-height: var(--leading-1-4);
+.row.is-blank .mono-label {
+  grid-column: name / toggle;
   color: var(--ink-2);
 }
 
-.ef-pulse b {
-  font: var(--weight-800) var(--text-30) / var(--leading-0-9) var(--f-display);
+/* A narrow report: the name and pulse on the first line, the why under it, then the fix. */
+@container (max-width: 520px) {
+  .cols,
+  .row-line {
+    grid-template-columns: var(--row-letter) minmax(0, 1fr) var(--row-pulse) var(--row-toggle);
+    grid-template-areas:
+      'letter name pulse toggle'
+      'letter why why toggle'
+      '. fix fix fix';
+  }
+
+  .cols {
+    grid-template-areas: 'letter name pulse toggle';
+  }
+
+  .col-fix {
+    display: none;
+  }
+
+  .row-fix {
+    margin-top: var(--space-6);
+  }
+
+  .row-line {
+    padding: var(--space-8) 0;
+  }
+
+  .row-detail {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 0;
+  }
+
+  .row-detail .thumb {
+    width: 100%;
+    height: var(--space-140);
+  }
+
+  .row-facts {
+    grid-template-columns: var(--space-82) minmax(0, 1fr);
+  }
 }
 
-.ef-last {
-  display: block;
-  margin-top: var(--space-2);
-  font: var(--weight-500) var(--text-10) / var(--leading-1-2) var(--f-mono);
-  color: var(--ink-2);
-}
+/* ---------- groups, the plan, the one pull request and the watch list ---------- */
 
-.entry-fixes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
+.group {
   margin-top: var(--space-18);
 }
 
-.entry-advice {
-  margin: var(--space-12) 0 0;
-  font-size: var(--text-14-5);
-  color: var(--ink-2);
-  max-width: var(--radiology-measure-report);
-}
-
-.entry-advice .hand-note {
-  font-size: var(--text-22);
-  -webkit-text-stroke: var(--space-4) var(--paper);
-  color: var(--pencil-deep);
-}
-
-.entry-advice code {
+.group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-10);
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-6);
+  border-bottom: var(--space-1-5) solid var(--ink-a18);
+  font: var(--weight-800) var(--text-18) / var(--leading-1-2) var(--f-display);
+  text-transform: uppercase;
   color: var(--ink);
 }
 
-/* ---------- developing and clean ---------- */
-
-.entry.is-blank .thumb {
-  height: var(--space-180);
+.group-dead .group-head,
+.group-fix-now .group-head {
+  border-bottom-color: var(--pencil-deep);
 }
 
-.blank-lines {
-  display: grid;
-  align-content: center;
-}
-
-.blank-lines .mono-label {
+.group-count {
+  font: var(--weight-500) var(--text-12) / var(--leading-1-1) var(--f-mono);
   color: var(--ink-2);
 }
+
+.group-note {
+  flex: 1 1 var(--space-240);
+  min-width: 0;
+  font: var(--weight-400) var(--text-13-5) / var(--leading-1-4) var(--f-body);
+  text-transform: none;
+  color: var(--ink-2);
+}
+
+details.group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details.group > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.group > summary .group-title::after {
+  content: ' +';
+  color: var(--ink-2);
+}
+
+details.group[open] > summary .group-title::after {
+  content: ' \2212';
+}
+
+/* ---------- developing and clean ---------- */
 
 .clean {
   padding: var(--space-30) 0 0;
@@ -661,6 +1185,185 @@
   fill: var(--ink-2);
 }
 
+.plan {
+  margin-top: var(--space-18);
+  padding: var(--space-12) var(--space-14);
+  border: var(--space-1-5) dashed var(--ink-a30);
+  border-radius: var(--radius-3);
+  max-width: var(--radiology-measure-report);
+}
+
+.plan ol {
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-18);
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.plan b {
+  color: var(--ink);
+}
+
+/* What only Lich does, above the list: the dead packages and a checked revival. */
+
+.update-all .ua-line {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.ua-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+
+.update-all .ua-note {
+  margin: var(--space-12) 0 0;
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+
+.watch-list {
+  margin: var(--space-8) 0 0;
+  padding-left: var(--space-18);
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.watch-list code {
+  color: var(--ink);
+}
+
+.watch-chance {
+  font: var(--weight-500) var(--text-12) / var(--leading-1-1) var(--f-mono);
+  color: var(--pencil-ink);
+}
+
+.watch-note {
+  margin: var(--space-10) 0 0;
+  max-width: var(--radiology-measure-report);
+  font-size: var(--text-13);
+  color: var(--ink-2);
+}
+
+/* One short line under each fact's name, so nobody has to guess what it measures. */
+
+/* The way on and back closes the report, with a rule above it. */
+.result-end {
+  margin-top: var(--space-30);
+  padding-top: var(--space-18);
+  border-top: var(--space-1-5) solid var(--ink-a18);
+}
+
+
+/* ---------- the film and the report as one ---------- */
+
+/* A row in focus knocks its ring and redraws it. */
+.rs-marks .mark[data-knock] .pencil-circle {
+  animation: mark-knock var(--dur-result-knock) var(--ease-out);
+}
+
+.rs-marks .mark[data-knock] .stroke {
+  animation: mark-redraw var(--dur-result-redraw) var(--ease-out);
+}
+
+@keyframes mark-knock {
+  0% {
+    rotate: 0deg;
+  }
+
+  30% {
+    rotate: -9deg;
+  }
+
+  60% {
+    rotate: 6deg;
+  }
+
+  100% {
+    rotate: 0deg;
+  }
+}
+
+@keyframes mark-redraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* What the scan read, along the film's foot. */
+.rs-facts {
+  bottom: var(--space-14);
+  left: var(--space-30);
+  right: var(--space-120);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: 0;
+  /* The facts wrap rather than cut, so they always read whole. */
+  white-space: normal;
+  line-height: var(--leading-1-4);
+}
+
+.rs-facts span + span::before {
+  content: '·';
+  margin-right: var(--space-10);
+  color: var(--bone-3);
+}
+
+.rs-film-open,
+.rs-film-close {
+  position: absolute;
+  z-index: var(--z-page-8);
+  border: 0;
+  cursor: pointer;
+}
+
+.rs-film-open {
+  inset: 0;
+  background: transparent;
+}
+
+.rs-film-open:focus-visible,
+.rs-film-close:focus-visible {
+  outline: var(--space-2) solid var(--bone);
+  outline-offset: calc(-1 * var(--space-4));
+}
+
+.rs-film-close {
+  top: var(--space-8);
+  right: var(--space-8);
+  display: grid;
+  place-items: center;
+  width: var(--space-44);
+  height: var(--space-44);
+  border-radius: 50%;
+  background: var(--radiology-thumb-edge);
+  color: var(--bone);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-marks .mark[data-knock] .pencil-circle,
+  .rs-marks .mark[data-knock] .stroke,
+  .row.is-found {
+    animation: none;
+  }
+
+  .row-more,
+  .row-toggle i::before,
+  .row-toggle i::after,
+  .tip {
+    transition: none;
+  }
+}
+
+
 /* ---------- small screens ---------- */
 
 /* --bp-narrow: the lightbox and the report stack, and the page scrolls. */
@@ -687,26 +1390,84 @@
   }
 }
 
-/* --bp-phone */
+/* --bp-phone: the report comes first. The film is a small strip pinned above it, and a tap
+   opens it over the report at full size. */
 @media (max-width: 640px) {
   .result {
     padding: var(--space-8) var(--space-8) var(--space-40);
-    gap: var(--space-16);
+    gap: var(--space-12);
   }
 
-  /* A shorter film, so the report heading shows in the first screen. */
   .rs-film-col {
-    height: min(var(--space-470), calc(40svh / var(--z)));
-    padding: var(--space-8);
+    position: sticky;
+    top: var(--edge-top);
+    z-index: var(--z-page-8);
+    height: var(--result-film-pinned);
+    padding: var(--space-6);
+  }
+
+  /* Pinned: rings only, small, and one line along the top. */
+  .rs-film-col.is-pinned .clips,
+  .rs-film-col.is-pinned .mark-letter,
+  .rs-film-col.is-pinned .rs-facts,
+  .rs-film-col.is-pinned .lead,
+  .rs-film-col.is-pinned .bone-tip {
+    display: none;
+  }
+
+  .rs-film-col.is-pinned .rs-marks .mark .pencil-circle {
+    scale: var(--result-pinned-ring);
+  }
+
+  .rs-film-col.is-pinned .rs-film .edge-top {
+    top: var(--space-8);
+    left: var(--space-12);
+    right: var(--space-12);
+    flex-direction: row;
+    font-size: var(--text-10);
+  }
+
+  .rs-film-col.is-pinned .rs-stamp {
+    left: var(--space-8);
+    bottom: var(--space-6);
+    scale: var(--result-pinned-stamp);
+  }
+
+  /* Open: the panel leaves its strip, which keeps its height, so the report does not move. */
+  .rs-film-col.is-open::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: var(--result-film-scrim);
+  }
+
+  .rs-film-col.is-open .rs-panel {
+    position: fixed;
+    top: calc(var(--edge-top) + var(--space-8));
+    left: var(--space-8);
+    right: var(--space-8);
+    bottom: calc(var(--lift-h) + var(--space-8));
+    height: auto;
+    padding: var(--space-6);
+    background: var(--bezel);
+    border-radius: var(--radius-12);
+    overscroll-behavior: contain;
   }
 
   /* The patient and the hint stack, so neither is cut. */
-  .rs-film .edge-top {
+  .rs-film-col.is-open .rs-film .edge-top {
     left: var(--space-40);
-    right: var(--space-40);
+    right: var(--space-60);
     font-size: var(--text-10);
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  .rs-film-col.is-open .rs-facts {
+    left: var(--space-14);
+    right: var(--space-14);
+    bottom: var(--space-10);
+    font-size: var(--text-9-5);
   }
 
   .rs-stamp {
@@ -784,33 +1545,8 @@
     text-align: left;
   }
 
-  .entry {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-14);
-    padding: var(--space-22) 0 var(--space-24);
-  }
-
-  .entry .thumb {
-    width: calc(100% - var(--space-12));
-    height: var(--space-150);
-  }
-
-  .entry-name {
-    font-size: var(--text-30);
-  }
-
-  .entry-facts {
-    grid-template-columns: var(--space-82) minmax(0, 1fr);
-    gap: var(--space-10) var(--space-12);
-  }
-
-  .entry-fixes {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .entry-fixes .btn {
-    width: 100%;
+  .next-line {
+    font-size: var(--text-17);
   }
 
   .clean-note {
@@ -825,196 +1561,4 @@
   .clean-actions .btn {
     width: 100%;
   }
-}
-
-/* ---------- verdict groups, the plan and the advised command ---------- */
-
-.tier {
-  margin-top: var(--space-30);
-}
-
-.tier-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-4) var(--space-10);
-  margin: 0 0 var(--space-6);
-  padding-bottom: var(--space-8);
-  border-bottom: var(--space-1-5) solid var(--ink-a18);
-  font: var(--weight-800) var(--text-26) / var(--leading-1) var(--f-display);
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.tier-dead .tier-head,
-.tier-fix-now .tier-head {
-  border-bottom-color: var(--pencil-deep);
-}
-
-.tier-count {
-  font: var(--weight-500) var(--text-13) / var(--leading-1-1) var(--f-mono);
-  color: var(--ink-2);
-}
-
-.tier-note {
-  flex-basis: 100%;
-  font: var(--weight-400) var(--text-14-5) / var(--leading-1-4) var(--f-body);
-  text-transform: none;
-  color: var(--ink-2);
-}
-
-details.tier > summary {
-  cursor: pointer;
-  list-style: none;
-}
-
-details.tier > summary::-webkit-details-marker {
-  display: none;
-}
-
-details.tier > summary .tier-title::after {
-  content: " +";
-  color: var(--ink-2);
-}
-
-details.tier[open] > summary .tier-title::after {
-  content: " −";
-}
-
-.plan {
-  margin-top: var(--space-18);
-  padding: var(--space-12) var(--space-14);
-  border: var(--space-1-5) dashed var(--ink-a30);
-  border-radius: var(--radius-3);
-  max-width: var(--radiology-measure-report);
-}
-
-.plan ol {
-  margin: var(--space-8) 0 0;
-  padding-left: var(--space-18);
-  font-size: var(--text-14-5);
-  color: var(--ink-2);
-}
-
-.plan b {
-  color: var(--ink);
-}
-
-/* What only Lich does, above the list: the dead packages and a checked revival. */
-.only-lich {
-  margin-top: var(--space-18);
-  padding: var(--space-12) var(--space-14);
-  border-left: var(--space-4) solid var(--pencil-ink);
-  background: var(--ink-a06);
-  max-width: var(--radiology-measure-report);
-}
-
-.only-lich.is-quiet {
-  border-left-color: var(--ink-a30);
-}
-
-.only-lich p {
-  margin: var(--space-8) 0 0;
-  font-size: var(--text-14-5);
-  color: var(--ink-2);
-}
-
-.only-lich-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-18);
-}
-
-.only-lich-link {
-  color: var(--ink);
-  font-weight: var(--weight-700);
-}
-
-.update-all .ua-line {
-  margin: var(--space-8) 0 0;
-  font-size: var(--text-14-5);
-  color: var(--ink-2);
-}
-
-.ua-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-  margin-top: var(--space-12);
-}
-
-.update-all .ua-note {
-  margin: var(--space-12) 0 0;
-  font-size: var(--text-13-5);
-  color: var(--ink-2);
-}
-
-.ef-of {
-  margin-left: var(--space-4);
-  font: var(--weight-500) var(--text-11) / var(--leading-1-1) var(--f-mono);
-  color: var(--ink-2);
-}
-
-.entry-cmd {
-  display: block;
-  margin-top: var(--space-8);
-  padding: var(--space-6) var(--space-10);
-  max-width: var(--radiology-measure-report);
-  overflow-x: auto;
-  white-space: pre;
-  font: var(--weight-500) var(--text-13) / var(--leading-1-4) var(--f-mono);
-  color: var(--ink);
-  background: var(--ink-a06);
-  border-radius: var(--radius-3);
-}
-
-.watch-list {
-  margin: var(--space-8) 0 0;
-  padding-left: var(--space-18);
-  font-size: var(--text-14-5);
-  color: var(--ink-2);
-}
-
-.watch-list code {
-  color: var(--ink);
-}
-
-.watch-chance {
-  font: var(--weight-500) var(--text-12) / var(--leading-1-1) var(--f-mono);
-  color: var(--pencil-ink);
-}
-
-.watch-note {
-  margin: var(--space-10) 0 0;
-  max-width: var(--radiology-measure-report);
-  font-size: var(--text-13);
-  color: var(--ink-2);
-}
-
-/* One short line under each fact's name, so nobody has to guess what it measures. */
-.ef-hint {
-  display: block;
-  margin-top: var(--space-2);
-  font: var(--weight-400) var(--text-11) / var(--leading-1-3) var(--f-body);
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ink-2);
-}
-
-/* The way on and back closes the report, with a rule above it. */
-.result-end {
-  margin-top: var(--space-30);
-  padding-top: var(--space-18);
-  border-top: var(--space-1-5) solid var(--ink-a18);
-}
-
-/* The bone legend along the film's foot. */
-.rs-legend {
-  bottom: var(--space-14);
-  left: var(--space-30);
-  right: var(--space-120);
-  /* The legend wraps rather than cut, so it always reads whole. */
-  white-space: normal;
-  line-height: var(--leading-1-4);
 }

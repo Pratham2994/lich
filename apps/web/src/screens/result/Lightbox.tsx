@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import type { FilmView } from "../../film/view";
 import { skeletonTree } from "../../lib/api";
-import type { DeadView } from "../../lib/view";
+import { formatNumber } from "../../lib/format";
+import type { DeadView, ScanFacts } from "../../lib/view";
 import { ms } from "../../motion/tokens";
-import { navigate } from "../../router";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { Clips } from "../../ui/Film";
+import { CloseIcon } from "../../ui/icons";
 import { PencilCircle } from "../../ui/Pencil";
 import { classes } from "../../ui/classes";
 
 // The film on the lightbox, left of the report. A fine pointer reads each
-// bone's name as it moves; a click on a broken one opens that package. On
-// touch a tap shows the name for a moment, and a tap on a broken bone opens
-// it with the click that follows.
+// bone's name as it moves; a click on a broken one finds its row in the
+// report. On touch a tap shows the name for a moment, and a tap on a broken
+// bone finds it with the click that follows. On a phone the film is a small
+// strip pinned above the report, and a tap opens it to full size.
 
 // url-regex is the widest break, so X gives it the larger ring.
 const RING_WIDE = { rx: 40, ry: 32 };
@@ -35,6 +37,31 @@ const PARENT: ReadonlyMap<string, string> = new Map(
   skeletonTree().thoracic.flatMap((v) => v.children.map((child) => [child, v.name] as const)),
 );
 
+// A ring's drawn box leaves room for its wobble; the part that counts as a hit is this share of
+// its width and height, measured from the middle.
+const RING_HIT = 0.4;
+
+/**
+ * The finding whose ring is under the point, nearest first. A real scan places its findings on
+ * bones that carry other names, so the ring, not the bone, says which finding it is.
+ */
+function ringAt(film: HTMLElement, x: number, y: number): string | null {
+  let best: string | null = null;
+  let bestD = Infinity;
+  for (const el of film.querySelectorAll<HTMLElement>(".rs-marks .mark[data-id]")) {
+    const r = el.querySelector(".pencil-circle")?.getBoundingClientRect();
+    if (!r || r.width === 0) continue;
+    const dx = (x - (r.left + r.width / 2)) / (r.width * RING_HIT);
+    const dy = (y - (r.top + r.height / 2)) / (r.height * RING_HIT);
+    const d = dx * dx + dy * dy;
+    if (d <= 1 && d < bestD) {
+      bestD = d;
+      best = el.dataset["id"] ?? null;
+    }
+  }
+  return best;
+}
+
 // The large-monitor root zoom. The film's box is measured in zoomed pixels,
 // but the tip is placed in the film's own CSS pixels.
 function rootZoom(): number {
@@ -50,14 +77,35 @@ type Props = {
   patient: string;
   /** True for the Sample_Patient, which carries the Sample_Stamp. */
   sample: boolean;
-  /** The package route for a dead package. */
-  packagePath: (id: string) => string;
+  /** Brings a finding's row into view in the report. */
+  onPick: (id: string) => void;
   active: string | null;
   setActive: (id: string | null) => void;
   touch: boolean;
   /** The film is still developing: no marks, and nothing to point at yet. */
   loading: boolean;
+  /** What the scan read, for the film's foot. Left out while it develops. */
+  facts: ScanFacts | undefined;
+  /** Phone: the film is a pinned strip until opened. */
+  phone: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
 };
+
+/** The scan facts along the film's foot, only those the scan result gives. */
+function factsLine(f: ScanFacts): string[] {
+  const asked = f.answered.length + f.silent.length;
+  const parts = [f.lockfile, `${formatNumber(f.packages)} packages`];
+  if (asked > 0) {
+    parts.push(
+      f.silent.length === 0
+        ? `${f.answered.length} of ${asked} sources answered`
+        : `${f.answered.length} of ${asked} answered, ${f.silent.join(" and ")} did not`,
+    );
+  }
+  if (f.notChecked > 0) parts.push(`${formatNumber(f.notChecked)} not fully checked`);
+  return parts;
+}
 
 export function Lightbox({
   canvasRef,
@@ -66,11 +114,15 @@ export function Lightbox({
   dead,
   patient,
   sample,
-  packagePath,
+  onPick,
   active,
   setActive,
   touch,
   loading,
+  facts,
+  phone,
+  open,
+  setOpen,
 }: Props) {
   const filmRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -80,11 +132,12 @@ export function Lightbox({
   useEffect(() => () => window.clearTimeout(tipTimer.current), []);
 
   const tipDead = tip !== null && dead.some((d) => d.id === tip);
+  const pinned = phone && !open;
 
   const pickAt = (e: PointerEvent<HTMLDivElement>, tolerance: number) => {
     const film = filmRef.current;
-    if (!view || !film || loading) return;
-    let pkg = view.pick(e.clientX, e.clientY);
+    if (!view || !film || loading || pinned) return;
+    let pkg = ringAt(film, e.clientX, e.clientY) ?? view.pick(e.clientX, e.clientY);
     for (const [dx, dy] of [
       [0, -tolerance],
       [0, tolerance],
@@ -129,14 +182,40 @@ export function Lightbox({
   };
 
   const onClick = () => {
-    if (tip !== null && tipDead) navigate(packagePath(tip));
+    if (pinned || tip === null || !tipDead) return;
+    onPick(tip);
+    // On a phone the open film covers the report, so it closes to show the row.
+    if (phone) setOpen(false);
   };
 
+  // The open film on a phone closes with Escape, as a dialog does.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
+
+  const finding = tip === null ? undefined : dead.find((d) => d.id === tip);
   const parent = tip === null ? undefined : PARENT.get(tip);
-  const where = tip === patient ? "the project" : parent !== undefined ? `child of ${parent}` : "direct dependency";
+  const where =
+    tip === patient
+      ? "the project"
+      : finding !== undefined
+        ? finding.direct || finding.parent === null
+          ? "direct dependency"
+          : `via ${finding.parent}`
+        : parent !== undefined
+          ? `child of ${parent}`
+          : "direct dependency";
 
   return (
-    <section className="rs-film-col" aria-label={`Film of ${patient}`}>
+    <section
+      className={classes("rs-film-col", pinned && "is-pinned", phone && open && "is-open")}
+      aria-label={`Film of ${patient}`}
+    >
       <div className="panel rs-panel">
         <Clips />
         {/* The film is a picture to point at. Every package it shows a
@@ -158,6 +237,7 @@ export function Lightbox({
                   <div
                     key={d.id}
                     className={classes("mark", `mark-${d.id}`, !sample && "is-auto", active === d.id && "is-active")}
+                    data-id={d.id}
                     ref={(el) => markRef(d.id, el)}
                   >
                     <PencilCircle rx={ring.rx} ry={ring.ry} seed={i * 5 + 2} />
@@ -173,17 +253,23 @@ export function Lightbox({
                 <b>{tip}</b>
                 <span>
                   {where}
-                  {tipDead ? (touch ? " · dead, opening" : " · dead, click to open") : ""}
+                  {tipDead ? (touch ? " · finding it in the report" : " · click to find it in the report") : ""}
                 </span>
               </>
             )}
           </div>
           <span className="edge edge-top" aria-hidden="true">
             <span>Patient {patient}</span>
-            <span>{loading ? "Developing" : touch ? "Tap a bone" : "Hover a bone"}</span>
+            <span>{loading ? "Developing" : pinned ? "Tap to open" : touch ? "Tap a ring" : "Hover a bone"}</span>
           </span>
-          {/* What each bone stands for, so a ring on the film says where the package sits. */}
-          <span className="edge rs-legend">Spine: direct · Ribs: their children · Legs: deeper · Arms: dev</span>
+          {/* What the scan read, so the film says what stands behind it. */}
+          {!loading && facts !== undefined && (
+            <p className="edge rs-facts">
+              {factsLine(facts).map((part) => (
+                <span key={part}>{part}</span>
+              ))}
+            </p>
+          )}
           <span className="lead lead-r" aria-hidden="true">
             R
           </span>
@@ -191,6 +277,17 @@ export function Lightbox({
             L
           </span>
           {sample && <SampleStamp className="rs-stamp" tilt={STAMP_TILT} />}
+          {/* The pinned strip is one button: a tap opens the film, it does not pick a bone. */}
+          {pinned && (
+            <button type="button" className="rs-film-open" onClick={() => setOpen(true)}>
+              <span className="sr-only">Open the film</span>
+            </button>
+          )}
+          {phone && open && (
+            <button type="button" className="rs-film-close" onClick={() => setOpen(false)} aria-label="Close the film">
+              <CloseIcon />
+            </button>
+          )}
         </div>
       </div>
     </section>
