@@ -1,6 +1,7 @@
 import type { DeadView } from "../../lib/view";
 import { signInHref } from "../../router";
 import { useApp } from "../../shell/app-state";
+import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { ExtIcon } from "../../ui/icons";
 
@@ -34,7 +35,7 @@ function names(list: readonly DeadView[]): string {
 export function UpdateAll({ owner, name, list, all }: { owner: string; name: string; list: DeadView[]; all: readonly DeadView[] }) {
   const { session } = useApp();
   const slug = `${owner}/${name}`;
-  const { pull, sending, open } = useRevivePull(owner, name, "all-updates", {
+  const { pull, sending, failure, open } = useRevivePull(owner, name, "all-updates", {
     updates: list.map((d) => ({ package: d.id, command: d.command ?? "" })),
   });
   const separate = all.filter((d) => ON_ITS_OWN.has(d.step)).length;
@@ -71,10 +72,11 @@ export function UpdateAll({ owner, name, list, all }: { owner: string; name: str
             review and merge once.
           </p>
           <div className="ua-actions">
-            <button type="button" className="btn btn-primary btn-small" onClick={open} disabled={sending}>
-              {sending ? "Opening the pull request" : `Update all ${list.length} in one pull request`}
+            <button type="button" className="btn btn-primary btn-small" onClick={open} disabled={sending} aria-busy={sending}>
+              {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : `Update all ${list.length} in one pull request`}
             </button>
           </div>
+          {failure && <FailNote failure={failure} />}
         </>
       ) : (
         <>

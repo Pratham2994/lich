@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ApiError, currentUser, signOutRemote } from "../lib/api";
 import { navigate } from "../router";
 import { ExtIcon } from "../ui/icons";
@@ -22,6 +22,7 @@ export function AccountMenu({ button, onClose }: Props) {
   const menu = useRef<HTMLDivElement | null>(null);
   const who = useAsync("user", currentUser);
   const user = who.status === "ready" ? who.value : null;
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     // Opening from the keyboard puts the visitor straight on the first choice.
@@ -47,15 +48,24 @@ export function AccountMenu({ button, onClose }: Props) {
     };
   }, [button, onClose]);
 
+  // The menu stays open, with the button busy, until the server answers.
   const onSignOut = async () => {
-    onClose();
+    if (leaving) return;
+    setLeaving(true);
     try {
       await signOutRemote();
     } catch (error) {
       // Still signed in: the server did not end the session.
-      toast({ text: error instanceof ApiError ? error.error : "Could not sign you out." });
+      setLeaving(false);
+      onClose();
+      toast({
+        text: error instanceof ApiError ? error.error : "Could not sign you out.",
+        tone: "error",
+        action: { label: "Try again", onClick: () => void onSignOut() },
+      });
       return;
     }
+    onClose();
     signOut();
     // Replace, as X does, so Back from the Landing does not reopen a screen
     // that needs the Session just ended.
@@ -76,8 +86,8 @@ export function AccountMenu({ button, onClose }: Props) {
       <a className="am-item" href="https://github.com/settings/installations" target="_blank" rel="noreferrer">
         Manage repos on GitHub <ExtIcon />
       </a>
-      <button type="button" className="am-item" onClick={() => void onSignOut()}>
-        Sign out
+      <button type="button" className="am-item" onClick={() => void onSignOut()} disabled={leaving} aria-busy={leaving}>
+        {leaving ? "Signing out" : "Sign out"}
       </button>
     </div>
   );

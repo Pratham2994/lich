@@ -59,7 +59,7 @@ export function ToastTapes() {
   return (
     <ol className="toasts" aria-label="Notifications">
       {toasts.map((t, i) => (
-        <li key={t.id} className="toast" style={tapeStyle(newest - i)}>
+        <li key={t.id} className={t.tone === "error" ? "toast is-error" : "toast"} style={tapeStyle(newest - i)}>
           <p className="toast-text">{t.text}</p>
           <ToastAction toast={t} dismiss={dismiss} />
           <button type="button" className="toast-x" onClick={() => dismiss(t.id)} aria-label={`Dismiss: ${t.text}`}>

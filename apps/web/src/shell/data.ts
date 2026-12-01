@@ -17,7 +17,7 @@ export function useFailToast(state: Async<unknown>): void {
   const { toast } = useApp();
   const failure = state.status === "error" ? state.error : null;
   useEffect(() => {
-    if (failure) toast({ text: `${failure.error} ${failure.nextStep}` });
+    if (failure) toast({ text: `${failure.error} ${failure.nextStep}`, tone: "error", action: { label: "Reload", onClick: () => location.reload() } });
   }, [failure, toast]);
 }
 
