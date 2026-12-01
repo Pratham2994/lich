@@ -1,12 +1,15 @@
 /* The scanning screen: the X-ray machine on the left, the scanner's log on
    the right. Every value is a design token. */
 
-/* The screen's own values: a colour for each tier, so a ring on the film and
-   its line in the list read as the same finding, and the tube head's size. */
+/* The screen's own values: a mark for each tier, so a ring on the film and
+   its line in the list read as the same finding, and the tube head's size.
+   The rings stay pencil red, as the result film draws them; the tier shows
+   in how heavy the pencil is. */
 .scanning {
   --scan-tier-dead: var(--pencil);
   --scan-tier-fix-now: var(--pencil);
-  --scan-tier-plan: var(--room-seance);
+  --scan-tier-plan: var(--pencil);
+  --scan-tier-plan-fade: 0.62;
   --scan-tier-fine: var(--bone-3);
   --scan-tube-w: var(--space-44);
   --scan-tube-h: var(--space-14);
@@ -109,7 +112,7 @@
   animation: scanning-draw var(--dur-400) var(--ease-out) both;
 }
 
-/* Dead is drawn heaviest; fix now in the same red; plan in amber. */
+/* Dead is drawn heaviest, fix now as the result film draws it, plan light. */
 .smark-dead .stroke {
   stroke: var(--scan-tier-dead);
   stroke-width: 4.2;
@@ -121,6 +124,8 @@
 
 .smark-plan .stroke {
   stroke: var(--scan-tier-plan);
+  stroke-width: 2.4;
+  opacity: var(--scan-tier-plan-fade);
 }
 
 /* The X-ray tube head rides along the top of the film; its box is the film's
@@ -325,6 +330,7 @@
 
 .scan-found .tier-plan {
   color: var(--scan-tier-plan);
+  opacity: var(--scan-tier-plan-fade);
 }
 
 .scan-found .tier-fine {
