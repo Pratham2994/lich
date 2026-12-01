@@ -150,8 +150,6 @@ function Page({ detail }: { detail: RevivalDetail }) {
           </p>
           <h3 className="dr-h3">History</h3>
           <History detail={detail} />
-          <h3 className="dr-h3">Status</h3>
-          <p className="dr-p">{line}</p>
           {status === "retired" && retiredBy !== null && (
             <p className="dr-links">
               <a
