@@ -400,6 +400,15 @@ function breakdownOf(entry: DeadEntry): DeadView["breakdown"] {
   return lines;
 }
 
+// GitHub has a page for a GHSA id; OSV has one for every id it serves.
+function advisoriesOf(entry: DeadEntry): DeadView["advisories"] {
+  const ids = entry.reasons.flatMap((r) => (r.kind === "advisory" ? r.advisories.map((a) => a.id) : []));
+  return [...new Set(ids)].map((id) => ({
+    id,
+    url: id.startsWith("GHSA-") ? `https://github.com/advisories/${id}` : `https://osv.dev/vulnerability/${encodeURIComponent(id)}`,
+  }));
+}
+
 // A Record over every core kind, so a kind core adds later fails the typecheck
 // here until it is given a word or none. The Sample_Data holds no
 // node-incompatible or replaceable reason, so the screens have no word for them.
@@ -445,6 +454,8 @@ function toDeadView(entry: DeadEntry): DeadView {
     id: entry.name,
     letter: more.letter,
     version: entry.versions[0] ?? "",
+    versions: [...entry.versions],
+    advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
     tier: entry.tier,
@@ -1060,6 +1071,8 @@ function realDeadView(
     id: entry.name,
     letter: letterFor(index),
     version: entry.versions[0] ?? "",
+    versions: [...entry.versions],
+    advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
     tier: entry.tier,

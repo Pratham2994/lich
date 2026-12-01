@@ -51,3 +51,17 @@ export function swingTag(tag: Element): void {
     { rotate: 0, duration: sec("--dur-package-tag-swing"), ease: ease("--ease-js-package-tag-swing") },
   );
 }
+
+/**
+ * The tag turns edge-on, `swap` changes what is written on it, and it turns
+ * back: Replace swaps the tag. Returns the tween, so the caller can kill it.
+ */
+export function flipTag(tag: Element, swap: () => void): gsap.core.Timeline {
+  const half = sec("--dur-package-tag-flip");
+  const how = ease("--ease-js-package-tag-flip");
+  return gsap
+    .timeline()
+    .to(tag, { rotateY: 90, duration: half, ease: how })
+    .call(swap)
+    .to(tag, { rotateY: 0, duration: half, ease: how });
+}

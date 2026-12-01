@@ -55,6 +55,8 @@ const FLICKER: readonly (readonly [at: number, light: number])[] = [
 ];
 // The drawer overshoots to this, then the rollers hit the stop.
 const SLIDE_NEAR_END = 0.97;
+// How far the sheet rises off the body when a revive is picked: a hint, not a ghost.
+const SHEET_LIFT = 0.03;
 
 const colX = (c: number) => -((COLS - 1) / 2) * PX + c * PX;
 const rowY = (r: number) => 1.78 - r * PY;
@@ -410,6 +412,7 @@ export class Morgue {
   private toeW = new THREE.Vector3();
   private ray = new THREE.Raycaster();
   private time = 0;
+  private sheetY = 0;
 
   constructor(stage: StageView, opts: MorgueOpts) {
     this.stage = stage;
@@ -707,6 +710,8 @@ export class Morgue {
     scene.environment = this.envRT.texture;
     scene.environmentIntensity = 0.55;
 
+    this.sheetY = this.sheet?.mesh.position.y ?? 0;
+
     // ---------- start state ----------
     const shut = !!opts.shut;
     this.anim.slide = openDrawer && !shut && (opts.reduced || !opts.entrance) ? 1 : 0;
@@ -748,6 +753,19 @@ export class Morgue {
   twitch() {
     if (this.opts.reduced || !this.sheet || !this.opts.occupied) return;
     this.sheet.twitchAt = this.time;
+  }
+
+  /** The sheet rises a little off the body (a revive is picked), or lies back down. */
+  liftSheet(on: boolean) {
+    const mesh = this.sheet?.mesh;
+    if (!mesh || !this.opts.occupied) return;
+    const y = this.sheetY + (on ? SHEET_LIFT : 0);
+    if (this.opts.reduced) {
+      mesh.position.y = y;
+      this.stage.invalidate();
+      return;
+    }
+    gsap.to(mesh.position, { y, duration: sec("--dur-package-lift"), ease: ease("--ease-js-package-breathe") });
   }
 
   /** A short stutter of the tube (for a failed check). */
@@ -850,7 +868,7 @@ export class Morgue {
   dispose() {
     this.tl?.kill();
     gsap.killTweensOf(this.anim);
-    if (this.sheet) gsap.killTweensOf(this.sheet);
+    if (this.sheet) gsap.killTweensOf([this.sheet, this.sheet.mesh.position]);
     this.stage.engine.retire(this.doorHi);
     this.envRT.dispose();
   }

@@ -920,8 +920,11 @@
   --dur-scan-countdown-tick: 1000ms;
   --dur-scan-fail-in: 500ms;
   --dur-scan-fail-stagger: 70ms;
+  --dur-scan-tube-fade: 240ms;
+  --dur-scan-open-in: 400ms;
   --ease-js-scan: none;
   --ease-js-scan-counter: steps(60);
+  --ease-js-scan-tube: sine.inOut;
 
   /* Result */
   --dur-result-panel: 500ms;
@@ -982,6 +985,10 @@
   --dur-package-slide-short: 800ms;
   --dur-package-breathe: 1600ms;
   --dur-package-download-release: 1000ms;
+  --dur-package-choice: 320ms;
+  --dur-package-tag-flip: 260ms;
+  --dur-package-lift: 900ms;
+  --ease-js-package-tag-flip: power2.inOut;
   --ease-js-package-draw: power2.out;
   --ease-js-package-slide: power3.inOut;
   --ease-js-package-breathe: sine.inOut;

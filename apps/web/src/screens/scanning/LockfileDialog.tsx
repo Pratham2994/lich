@@ -40,6 +40,10 @@ export function LockfileDialog({ open, onClose, scanHref }: Props) {
         <li>Scan the repo again.</li>
       </ol>
       <p>This changes no installed packages. It only writes the lockfile.</p>
+      <p>
+        Using yarn or pnpm? Lich reads only package-lock.json. The same command writes one from package.json, and its versions can
+        differ a little from your yarn.lock or pnpm-lock.yaml.
+      </p>
     </Dialog>
   );
 }

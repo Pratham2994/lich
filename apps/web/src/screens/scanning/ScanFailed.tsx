@@ -3,11 +3,12 @@ import { useFilm } from "../../film/useFilm";
 import { isSampleSite, type ApiError } from "../../lib/api";
 import type { RepoView, ScanStep, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
-import { repoPath, useRoute, type Route } from "../../router";
-import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
+import { repoPath, signInHref, useRoute, type Route } from "../../router";
+import { useApp, useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
+import { CopyBox } from "../package/parts";
 import { LockfileDialog } from "./LockfileDialog";
 import { Machine, MACHINE_TURN, machineFrame, plainFor } from "./Machine";
 import { StepLog } from "./StepLog";
@@ -16,7 +17,11 @@ import { playFailNote, showStopped } from "./timeline";
 // A scan that stopped: the film as far as it got, a note saying what went
 // wrong and what to do next, and the step it stopped on crossed out.
 
-export type Failure = "no-lockfile" | "access-lost" | "rate-limited" | "error";
+export type Failure = "no-lockfile" | "access-lost" | "rate-limited" | "error" | "signed-out" | "too-large" | "bad-address";
+
+// The failures the address can ask for with ?state=. The rest come only from
+// a failed request, so they always have its answer to show.
+const STATE_FAILURES: ReadonlySet<string> = new Set(["no-lockfile", "access-lost", "rate-limited", "error"]);
 
 type FailureCopy = {
   title: string;
@@ -64,6 +69,36 @@ const FAILURES: Record<Failure, FailureCopy> = {
     film: { reveal: 0.55, expose: 0.8, fog: 0 },
     edge: "Exposure stopped",
   },
+  "signed-out": {
+    title: "Your GitHub sign-in ran out.",
+    body: "Lich reads private repos as you, so it needs you signed in. Sign in again and the scan starts over.",
+    guide: "Signed out. Sign in, then scan again.",
+    mood: "error",
+    step: 0,
+    detail: "Signed out. 401 from Lich.",
+    film: { reveal: 0, expose: 0.28, fog: 0 },
+    edge: "Exposure stopped",
+  },
+  "too-large": {
+    title: "Too big for the web scan.",
+    body: "The web scan stops at 5 MB or 3,000 packages. The scan on your machine has no such limit.",
+    guide: "Big one. Scan it on your machine.",
+    mood: "empty",
+    step: 0,
+    detail: "Lockfile too large. 413 from Lich.",
+    film: { reveal: 0, expose: 0.5, fog: 0.3 },
+    edge: "Exposure stopped",
+  },
+  "bad-address": {
+    title: "That is not a repo address.",
+    body: "Lich reads addresses like https://github.com/owner/repo.",
+    guide: "Check the address, then scan again.",
+    mood: "error",
+    step: 0,
+    detail: "Not a repo address. 400 from Lich.",
+    film: { reveal: 0, expose: 0, fog: 1 },
+    edge: "Exposure failed",
+  },
   error: {
     title: "Something went wrong in the machine room.",
     body: "Your repo is fine. Lich read nothing and changed nothing. Scanning again usually works.",
@@ -77,14 +112,19 @@ const FAILURES: Record<Failure, FailureCopy> = {
 };
 
 function isFailure(state: string): state is Failure {
-  return Object.hasOwn(FAILURES, state);
+  return STATE_FAILURES.has(state);
 }
 
-// What a failed request means for the screen: no lockfile, access lost, too
-// many scans, or anything else.
+// What a failed request means for the screen. The scan API answers 400 for an
+// address it cannot read, 401 when the sign-in is gone, 403 or 404 when GitHub
+// will not show the repo, 413 for a lockfile past the web limits, 422 when it
+// read no lockfile, and 429 for too many scans. Anything else is the machine.
 function failureOfStatus(status: number): Failure {
+  if (status === 400) return "bad-address";
+  if (status === 401) return "signed-out";
+  if (status === 403 || status === 404) return "access-lost";
+  if (status === 413) return "too-large";
   if (status === 422) return "no-lockfile";
-  if (status === 401 || status === 404) return "access-lost";
   if (status === 429) return "rate-limited";
   return "error";
 }
@@ -142,6 +182,7 @@ type Props = { scan: ScanView; failure: Failure; error?: ApiError | null };
 
 export function ScanFailed({ scan, failure, error = null }: Props) {
   const home = useScanHome();
+  const { session } = useApp();
   const reduced = useReducedMotion();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -193,21 +234,34 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
   }, [reduced]);
 
   const wait = clock(left);
-  // The scan service answers 422 both for a repo it cannot find and for one with no lockfile, so
-  // the screen names every cause. A scan that stopped on the saved repo itself keeps X's copy.
-  const unreadable = failure === "no-lockfile" && error !== null;
+  // The public scan answers 422 for a repo it cannot find, a private one and one with no
+  // lockfile alike, so the screen names every cause and offers each way on. A signed-in scan
+  // reads the repo through the app first, so its 422 can only mean no lockfile.
+  const unreadable = failure === "no-lockfile" && error !== null && !session.signedIn;
+  // GitHub answers 403 or 404 both for a private repo the app is not on and for one that
+  // does not exist, so neither is claimed.
+  const unseen = failure === "access-lost" && error !== null;
   let title = copy.title;
   let body = copy.body;
   if (unreadable) {
     title = "Lich could not read this repo.";
     body =
-      "The repo was not found, it is private, or it has no package-lock.json. Check the address. For a private repo, install the GitHub App.";
+      "The repo was not found, it is private, or it has no package-lock.json. Lich cannot tell which from here. Check the address. For a private repo, install the GitHub App.";
+  } else if (unseen) {
+    title = "Lich cannot see this repo.";
+    body = `GitHub answered ${error.status}. The repo is private and the Lich GitHub App is not installed on it, or the address is wrong. Lich cannot tell these apart.`;
+  } else if (failure === "too-large" && error !== null) {
+    body = `${error.error} ${copy.body}`;
   } else if (failure === "rate-limited") {
     if (retryAfter !== null) body = `Try again in ${retryAfter} s.`;
     else if (error !== null) body = error.nextStep;
-  } else if (error !== null) {
+  } else if (error !== null && failure !== "signed-out" && failure !== "bad-address") {
     body = `${error.error} ${error.nextStep}`;
   }
+  // A failed request gives no word on how far the scan got, so the log claims no step past the
+  // first; only the sample's ?state= shows a scan that got further.
+  const step = error !== null ? 0 : copy.step;
+  const detail = error !== null && !STATUS_DETAIL.has(failure) ? `Stopped. ${error.status === 0 ? "No answer" : error.status} from Lich.` : copy.detail;
 
   return (
     <main className="scanning" id="main" tabIndex={-1} ref={root}>
@@ -244,9 +298,29 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
                 {unreadable ? "Add a lockfile" : "Show how to add one"}
               </button>
             )}
+            {unreadable && (
+              <a className="btn btn-ghost" href={home.href}>
+                Check the address
+              </a>
+            )}
             {failure === "access-lost" && (
               <a className="btn btn-primary" href={isSampleSite ? "/install" : "/api/auth/install"}>
-                Install again
+                {unseen ? "Install the GitHub App" : "Install again"}
+              </a>
+            )}
+            {unseen && (
+              <a className="btn btn-ghost" href={home.href}>
+                Check the address
+              </a>
+            )}
+            {failure === "signed-out" && (
+              <a className="btn btn-primary" href={signInHref()}>
+                Sign in again
+              </a>
+            )}
+            {failure === "bad-address" && (
+              <a className="btn btn-primary" href={home.href}>
+                Check the address
               </a>
             )}
             {failure === "rate-limited" &&
@@ -265,6 +339,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
               </a>
             )}
           </div>
+          {failure === "too-large" && <CopyBox text="npx lich-cli scan" label="Command that scans the project on your machine" />}
           {failure === "rate-limited" && retryAfter !== null && (
             <p className="countdown">
               <span className="mono-label">You can scan again in</span>
@@ -273,7 +348,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
           )}
         </div>
 
-        <StepLog steps={steps} done={copy.step} running={false} failed={copy.detail} />
+        <StepLog steps={steps} done={step} running={false} failed={detail} />
 
         <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
@@ -284,6 +359,9 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
     </main>
   );
 }
+
+// The failures whose log line already names the status the request got.
+const STATUS_DETAIL: ReadonlySet<Failure> = new Set<Failure>(["signed-out", "too-large", "bad-address"]);
 
 // A stopped scan circles nothing, so its rings never need placing.
 function noMark(): void {}

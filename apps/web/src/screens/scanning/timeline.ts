@@ -35,11 +35,13 @@ type ScanPlan = {
   dead: readonly string[];
   packages: number;
   steps: number;
+  /** The X-ray tube head over the film, or null when there is none. */
+  tube: HTMLElement | null;
 };
 
 /** Plays the exposure. Kill the timeline to stop it; the jaw is a child of it. */
 export function playScan(plan: ScanPlan, hooks: ScanHooks): gsap.core.Timeline {
-  const { view, skeleton, dead, packages, steps } = plan;
+  const { view, skeleton, dead, packages, steps, tube } = plan;
   const dur = sec("--dur-scan");
   const tl = gsap.timeline();
   const progress = { p: 0 };
@@ -110,6 +112,27 @@ export function playScan(plan: ScanPlan, hooks: ScanHooks): gsap.core.Timeline {
     0,
   );
   for (let i = 1; i <= steps; i++) tl.call(() => hooks.onStep(i), undefined, (i * dur) / steps);
+
+  // The tube head passes once over the film for each step and reaches the far
+  // side as that step is ticked off; each pass runs back the way the last came.
+  // Its box is the film's width and the head sits at its right end, so
+  // xPercent -100 puts the head at the left edge and 0 at the right.
+  if (tube && steps > 0) {
+    const leg = dur / steps;
+    const fade = sec("--dur-scan-tube-fade");
+    tl.set(tube, { xPercent: -100, autoAlpha: 0 }, 0);
+    tl.to(tube, { autoAlpha: 1, duration: fade }, 0);
+    for (let i = 0; i < steps; i++) {
+      const rightward = i % 2 === 0;
+      tl.fromTo(
+        tube,
+        { xPercent: rightward ? -100 : 0 },
+        { xPercent: rightward ? 0 : -100, duration: leg, ease: ease("--ease-js-scan-tube"), immediateRender: false },
+        i * leg,
+      );
+    }
+    tl.to(tube, { autoAlpha: 0, duration: fade }, dur);
+  }
   tl.call(
     () => {
       if (view) {
