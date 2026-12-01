@@ -44,6 +44,7 @@ test("a double click opens one pull request, and coming back shows it", async ({
 
   await page.goto("/repo/acme/demo/old-widget");
   await toCiPage(page);
+  await page.getByLabel("I added KIRO_API_KEY to acme/demo").check();
   await page.getByRole("button", { name: "Open the pull request" }).dblclick();
   await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", `${PULL.url}/checks`);
   expect(sent).toBe(1);
@@ -70,6 +71,7 @@ test("Back while the pull request opens still says it opened, with the link", as
 
   await page.goto("/repo/acme/demo/old-widget");
   await toCiPage(page);
+  await page.getByLabel("I added KIRO_API_KEY to acme/demo").check();
   await page.getByRole("button", { name: "Open the pull request" }).click();
   await expect(page.getByRole("button", { name: "Opening the pull request" })).toBeDisabled();
   await page.goBack();
