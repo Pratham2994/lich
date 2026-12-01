@@ -854,6 +854,8 @@
   --dur-how-floor: 400ms;
   --dur-how-draw: 900ms;
   --dur-how-draw-stagger: 30ms;
+  --dur-how-try-step: 520ms;
+  --dur-how-try-attack: 1800ms;
   --ease-js-how-lamp: none;
   --ease-js-how-draw: power2.out;
 
