@@ -5,6 +5,7 @@ import { useRoute, type Room, type Route } from "../router";
 import { SCREENS } from "../screens/registry";
 import { useApp } from "./app-state";
 import { useReducedMotion } from "./hooks";
+import { isChunkError, reloadOnce } from "./lazy";
 import { hideVeil, lightChanges, roomLight } from "./veil";
 
 // Page transitions. The new screen mounts at once and takes input at once;
@@ -260,7 +261,9 @@ class PageBoundary extends Component<BoundaryProps, { failed: boolean }> {
     return { failed: true };
   }
 
-  componentDidCatch(): void {
+  componentDidCatch(error: unknown): void {
+    // A screen whose code was replaced by a deploy loads again from a fresh page.
+    if (isChunkError(error)) reloadOnce();
     this.props.onError();
   }
 
