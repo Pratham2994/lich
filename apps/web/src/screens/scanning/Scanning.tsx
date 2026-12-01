@@ -3,9 +3,9 @@ import type { Skeleton } from "../../film/skeleton";
 import { engineModule, loadEngine } from "../../film/load";
 import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
-import { scanFor, scanKey } from "../../lib/api";
+import { peek, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
-import type { ScanView, TierView } from "../../lib/view";
+import type { RepoView, ScanView, TierView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath, useRoute, type Route } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
@@ -54,8 +54,14 @@ export function Scanning({ route }: ScreenProps) {
 
 // The wait for the scan to answer, before the exposure can start: the machine is already on,
 // its beam sweeping a faint film, with the five steps the scan works through and how long it has
-// taken so far. The scan gives no progress until it answers, so no count is shown before then.
+// taken so far. The scan gives no progress until it answers, so no count is shown before then,
+// and every step reads as asked: the server answers them all in one reply.
 const LONG_WAIT_S = 2;
+
+/** The package count from this repo's last scan, when the repo list has one. */
+function lastCount(owner: string, name: string): number {
+  return peek<RepoView[]>("repos")?.find((r) => r.owner === owner && r.name === name)?.packages ?? 0;
+}
 
 function Reading({ slug }: { slug: string }) {
   const home = useScanHome();
@@ -64,6 +70,7 @@ function Reading({ slug }: { slug: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const slash = slug.indexOf("/");
   const wait = emptyScan(slug.slice(0, slash), slug.slice(slash + 1));
+  const known = lastCount(wait.repo.owner, wait.repo.name);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -106,12 +113,16 @@ function Reading({ slug }: { slug: string }) {
         <h1 className="scan-patient" tabIndex={-1} ref={heading}>
           {slug}
         </h1>
-        <p className="mono-label scan-wait">
-          {seconds < LONG_WAIT_S
-            ? "Reading the lockfile."
-            : `Reading for ${seconds} s. A large lockfile can take a minute or two.`}
+        <p className="scan-what">
+          {known > 0
+            ? `${formatNumber(known)} packages at the last scan. Lich checks each one with OSV, npm and GitHub.`
+            : "Lich reads the lockfile, then checks every package in it with OSV, npm and GitHub."}{" "}
+          The answer comes back in one piece.
         </p>
-        <StepLog steps={wait.steps} done={0} running />
+        <p className="mono-label scan-wait">
+          {seconds < LONG_WAIT_S ? "Asking now." : `${seconds} s so far. A large lockfile can take a minute or two.`}
+        </p>
+        <StepLog steps={wait.steps} done={0} running asking />
         <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
     </main>
@@ -139,6 +150,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   // visitor has moved on and the exposure should stop where it is.
   const live = useRoute().key === route.key;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tubeRef = useRef<HTMLDivElement>(null);
   const marks = useRef(new Map<string, HTMLDivElement>());
 
   const { repo, steps } = scan;
@@ -227,7 +239,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
     if (view) placeDead(scan.dead);
     const skeleton: Skeleton | null = view ? (engineModule()?.Engine.get()?.skeleton ?? null) : null;
     const tl = playScan(
-      { view, skeleton, dead: deadIds, packages: repo.packages, steps: steps.length },
+      { view, skeleton, dead: deadIds, packages: repo.packages, steps: steps.length, tube: tubeRef.current },
       {
         onStep: setStepsDone,
         onFound: (id) => setFound((list) => (list.includes(id) ? list : [...list, id])),
@@ -310,6 +322,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
         found={found}
         lit={!done}
         status={done ? "Exposure complete" : "Exposing"}
+        tubeRef={tubeRef}
       />
 
       <section className="scan-side" aria-live="polite">
@@ -332,7 +345,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
             if (!d) return null;
             return (
               <li key={id}>
-                <span className="hand-note">{TIER_WORD[d.tier]}</span>
+                <span className={`hand-note tier-${d.tier}`}>{TIER_WORD[d.tier]}</span>
                 <code>
                   {id} {d.version}
                 </code>
@@ -347,14 +360,14 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
             </li>
           )}
         </ul>
-        {done && (
-          <p className="scan-ready">
-            Film ready.{" "}
-            <a href={resultPath} onClick={openNow}>
-              Open it now
-            </a>
-          </p>
-        )}
+        {/* The result is already in when this screen shows, so the film can be opened at once;
+            the exposure is only the picture of what the scan found. */}
+        <div className="scan-ready">
+          <p className="scan-ready-line">{done ? "Film ready. Taking it to the lightbox." : "The result is in."}</p>
+          <a className="btn btn-primary" href={resultPath} onClick={openNow}>
+            Open the film
+          </a>
+        </div>
         <WayBack href={home.href} label={home.label} className="scan-back" />
       </section>
     </main>

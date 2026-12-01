@@ -1,6 +1,14 @@
 /* The package screen: the drawer wall, the toe tag, the coroner's clipboard
    and the fix sheets, plus the parts the revive and proof screens reuse (the
    copy box and the diff). Every value is a design token. */
+
+/* The screen's own values: the picked row's wash, the tick box and the
+   width of the call-out on a drawer plate. */
+.morgue {
+  --pkg-fx-on: var(--paper-2);
+  --pkg-fx-box: var(--space-26);
+  --pkg-plate-no: var(--space-26);
+}
 /* Shared small parts: the plain text button and the "revival exists" badge. */
 .link-btn {
   background: none;
@@ -139,6 +147,9 @@
   -webkit-mask: radial-gradient(circle at 50% var(--space-22), transparent var(--space-6-5), var(--black) var(--space-7));
   mask: radial-gradient(circle at 50% var(--space-22), transparent var(--space-6-5), var(--black) var(--space-7));
 }
+.tag-wrap {
+  perspective: var(--space-600);
+}
 .tag ::selection {
   background: var(--ink);
   color: var(--paper);
@@ -171,15 +182,47 @@
   font: var(--weight-800) var(--text-36) / var(--leading-0-9) var(--f-display);
   overflow-wrap: anywhere;
 }
-.tag-ver {
-  font: var(--weight-500) var(--text-13) / var(--leading-1) var(--f-mono);
-  color: var(--ink-2);
-  vertical-align: 0.5em;
+.tag-swap {
+  margin: var(--space-4) 0 0;
+  font: var(--weight-400) var(--text-22) / var(--leading-1) var(--f-hand);
+  color: var(--pencil-ink);
+  transform: rotate(-3deg);
+  transform-origin: 0 50%;
 }
 .tag-rows {
   display: grid;
   gap: var(--space-7);
   margin: var(--space-10) 0 0;
+}
+.tag-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-chain li {
+  display: inline-flex;
+  gap: var(--space-6);
+}
+.tag-chain code,
+.tag-rows dd code {
+  font-size: var(--text-12-5);
+}
+.tag-chain li:last-child code {
+  font-weight: var(--weight-700);
+}
+.tag-chain-arrow {
+  color: var(--ink-2);
+}
+.tag-advisories a {
+  color: inherit;
+  font: var(--weight-500) var(--text-12-5) / var(--leading-1-35) var(--f-mono);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: var(--space-2);
+  overflow-wrap: anywhere;
 }
 .tag-rows > div {
   display: grid;
@@ -196,36 +239,6 @@
   margin: 0;
   font-size: var(--text-14);
   line-height: var(--leading-1-35);
-}
-.tag-cause {
-  font: var(--weight-400) var(--text-19) / var(--leading-1-05) var(--f-hand) !important;
-  color: var(--pencil-ink);
-}
-.tag-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-10);
-}
-.tag-pulse {
-  display: grid;
-  gap: var(--space-3);
-  justify-items: center;
-  flex: none;
-  margin: 0;
-  padding: var(--space-4) var(--space-7) var(--space-5);
-  border: var(--space-1-5) solid var(--ink);
-  border-radius: var(--radius-3);
-}
-.tag-pulse span {
-  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
-  letter-spacing: var(--tracking-0-14);
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-.tag-pulse b {
-  font: var(--weight-800) var(--text-26) / var(--leading-1) var(--f-display);
-  color: var(--pencil-ink);
 }
 .tag-sites {
   list-style: none;
@@ -399,18 +412,97 @@
   padding: 0;
 }
 .fx {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-12);
-  align-items: center;
-  padding: var(--space-9) 0 var(--space-10);
+  grid-template-columns: var(--pkg-fx-box) minmax(0, 1fr) auto;
+  gap: var(--space-10);
+  align-items: start;
+  margin: 0 calc(-1 * var(--space-8));
+  padding: var(--space-9) var(--space-8) var(--space-10);
   border-bottom: var(--space-1) dashed var(--ink-a28);
+  border-radius: var(--radius-3);
+  transition: background-color var(--dur-package-choice) var(--ease-out);
 }
-.fx.is-pickable {
+.fx.is-on {
+  background: var(--pkg-fx-on);
+}
+/* The radio covers the whole row, so the row is what is clicked. */
+.fx-input {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-page-1);
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
-.fx.is-pickable:hover .fx-name {
+.fx:has(.fx-input:focus-visible) {
+  outline: var(--space-2) solid var(--ink);
+  outline-offset: var(--space-2);
+}
+.fx:not(.is-on):hover .fx-name {
   color: var(--pencil-deep);
+}
+.fx-pr {
+  position: relative;
+  z-index: var(--z-page-2);
+  align-self: center;
+  min-width: var(--space-92);
+}
+/* A hand-drawn ring; the pencil ticks the picked fix. */
+.fx-box {
+  width: var(--pkg-fx-box);
+  height: var(--pkg-fx-box);
+  margin-top: var(--space-2);
+}
+.fx-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fx-box path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fx-box-edge {
+  stroke: var(--ink-a50);
+  stroke-width: 1.4;
+}
+.fx-box-tick {
+  stroke: var(--pencil-deep);
+  stroke-width: 2.8;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: url(#grease);
+  transition: stroke-dashoffset var(--dur-package-choice) var(--ease-out);
+}
+.fx.is-on .fx-box-tick {
+  stroke-dashoffset: 0;
+}
+.fx.is-on .fx-name {
+  color: var(--pencil-ink);
+}
+/* What each fix costs, in one short run of facts. */
+.fx-cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-14);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--weight-500) var(--text-11) / var(--leading-1-35) var(--f-mono);
+  color: var(--ink-2);
+}
+.fx-cost b {
+  font-weight: var(--weight-700);
+  color: var(--ink);
+}
+/* The proof is a sentence, so it takes its own line under the counts. */
+.fx-cost li:last-child {
+  flex-basis: 100%;
 }
 .fx-name {
   position: relative;
@@ -421,9 +513,6 @@
   margin: 0;
   font: var(--weight-400) var(--text-27) / var(--leading-1) var(--f-hand);
   color: var(--morgue-fx-name-text);
-}
-.is-advised .fx-name {
-  color: var(--pencil-ink);
 }
 .fx-rec {
   position: relative;
@@ -460,61 +549,13 @@
   text-transform: uppercase;
   color: var(--pencil-ink);
 }
-.fx .btn {
-  min-width: var(--space-92);
+.flow-next-name {
+  animation: fx-name-in var(--dur-package-choice) var(--ease-out);
 }
-/* the fix picked on the result screen: once the drawer is out, the china
-   marker circles its button */
-.fx-act {
-  position: relative;
-  display: inline-grid;
-}
-.fx-act .pencil-circle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  overflow: visible;
-  pointer-events: none;
-}
-.fx-act .stroke {
-  fill: none;
-  stroke: var(--pencil-deep);
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: fx-circle var(--dur-600) var(--ease-out) var(--dur-1100) forwards;
-}
-@keyframes fx-circle {
-  to {
-    stroke-dashoffset: 0;
+@keyframes fx-name-in {
+  from {
+    opacity: 0;
   }
-}
-/* stacked: the ring is drawn after the page brings the button into view */
-@media (max-width: 1023px) { /* --bp-narrow */
-  .fx-act .stroke {
-    animation-delay: var(--dur-2300);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fx-act .stroke {
-    stroke-dashoffset: 0;
-    animation: none;
-  }
-}
-.co-after {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-7);
-  margin-top: var(--space-14);
-}
-.co-after p {
-  margin: 0;
-  font-size: var(--text-14);
-  line-height: var(--leading-1-4);
-}
-.co-after.yes p {
-  font-family: var(--f-mono);
-  font-size: var(--text-12-5);
 }
 .text-link-ink {
   color: var(--ink);
@@ -533,14 +574,54 @@
   margin: var(--space-14) 0 0;
   padding-top: var(--space-10);
   border-top: var(--space-1) solid var(--morgue-co-others-border-top);
-  font-size: var(--text-13-5);
+}
+.co-others-h {
+  margin: 0 0 var(--space-8);
+  font: var(--weight-500) var(--text-10) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
   color: var(--ink-2);
 }
-.co-others a {
+.co-others ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A drawer's name plate, as the wall shows it: number, then name. */
+.drawer-plate {
+  display: inline-grid;
+  grid-template-columns: var(--pkg-plate-no) auto;
+  align-items: stretch;
+  min-height: var(--space-32);
+  border: var(--space-1-5) solid var(--ink-a28);
+  border-radius: var(--radius-3);
   color: var(--ink);
-  font-family: var(--f-mono);
-  font-size: var(--text-12-5);
-  font-weight: var(--weight-500);
+  text-decoration: none;
+  font: var(--weight-500) var(--text-12-5) / var(--leading-1) var(--f-mono);
+  transition:
+    border-color var(--dur-150),
+    background-color var(--dur-150);
+}
+.drawer-plate:hover,
+.drawer-plate:focus-visible {
+  border-color: var(--ink);
+  background: var(--pkg-fx-on);
+}
+.dp-no {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-10-5);
+}
+.dp-name {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-10);
+  overflow-wrap: anywhere;
 }
 .co-blank {
   display: grid;
@@ -836,8 +917,14 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tag-wrap,
-  .mg-string {
+  .mg-string,
+  .fx,
+  .fx-box-tick,
+  .drawer-plate {
     transition: none;
+  }
+  .flow-next-name {
+    animation: none;
   }
 }
 /* Short screens: a tighter clipboard and tag, so both end above the guide. */
@@ -845,9 +932,6 @@
   .mg-board {
     width: clamp(var(--space-400), calc(36vw / var(--z)), var(--space-470));
     padding-top: var(--space-18);
-  }
-  .co-others {
-    display: none;
   }
   .co-paper {
     padding: var(--space-28) var(--space-22) var(--space-14);
@@ -872,9 +956,6 @@
   .fx-line {
     font-size: var(--text-12-5);
   }
-  .co-after {
-    margin-top: var(--space-10);
-  }
   .tag {
     padding: var(--space-40) var(--space-18) var(--space-12);
   }
@@ -890,21 +971,9 @@
   .tag-sites code {
     font-size: var(--text-10-5);
   }
-  .tag-cause {
-    font-size: var(--text-17) !important;
-  }
   /* a wider, shorter tag, so it hangs below the toe and the string runs down */
   .tag-wrap {
     width: var(--space-470);
-  }
-  .tag-top {
-    position: relative;
-    padding-right: var(--space-70);
-  }
-  .tag-pulse {
-    position: absolute;
-    right: 0;
-    top: calc(-1 * var(--space-6));
   }
   .tag-released {
     position: absolute;
@@ -916,12 +985,8 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-5) var(--space-18);
   }
-  .tag-rows > div:nth-child(1) {
+  .tag-rows > .tag-row-wide {
     grid-column: 1 / -1;
-  }
-  .tag-rows > div:nth-child(4) {
-    grid-column: 2;
-    grid-row: 2 / span 2;
   }
 }
 /* ---------- small screens (phase 5) ----------
@@ -948,9 +1013,6 @@
   }
   .tag-wrap {
     width: var(--space-300);
-  }
-  .fx .btn {
-    min-height: var(--space-44);
   }
 }
 @media (max-width: 640px) { /* --bp-phone */
@@ -986,26 +1048,21 @@
     font-size: var(--text-44);
   }
   .fx {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4) var(--space-12);
-    padding: var(--space-10) 0 var(--space-12);
+    gap: var(--space-4) var(--space-10);
+    padding: var(--space-10) var(--space-8) var(--space-12);
   }
-  .fx .btn,
-  .fx-act {
-    grid-column: 1;
+  .fx-pr {
+    grid-column: 2;
     justify-self: start;
-    min-width: var(--space-140);
+  }
+  .drawer-plate {
+    min-height: var(--space-44);
   }
   .fx-name {
     font-size: var(--text-26);
   }
   .fx-line {
     font-size: var(--text-14);
-  }
-  .co-others a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--space-40);
   }
   /* the toe tag: wider and shorter, two columns, so it fits under the toe */
   .tag-wrap {
@@ -1017,34 +1074,18 @@
   .tag-name {
     font-size: var(--text-30);
   }
-  .tag-top {
-    position: relative;
-    padding-right: var(--space-66);
-  }
-  .tag-pulse {
-    position: absolute;
-    right: 0;
-    top: calc(-1 * var(--space-4));
-  }
   .tag-rows {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     gap: var(--space-5) var(--space-12);
   }
-  .tag-rows > div:nth-child(1) {
+  .tag-rows > .tag-row-wide {
     grid-column: 1 / -1;
-  }
-  .tag-rows > div:nth-child(4) {
-    grid-column: 2;
-    grid-row: 2 / span 2;
   }
   .tag-rows dd {
     font-size: var(--text-13);
   }
   .tag-sites code {
     font-size: var(--text-10-5);
-  }
-  .tag-cause {
-    font-size: var(--text-17) !important;
   }
   .tag-released {
     position: absolute;
@@ -1101,23 +1142,5 @@
 }
 
 /* The Pulse breakdown on the toe tag: one line per reason, its points first. */
-.tag-why {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: var(--space-3);
-}
 
-.tag-why b {
-  display: inline-block;
-  min-width: var(--space-30);
-  font: var(--weight-500) var(--text-12) / var(--leading-1-3) var(--f-mono);
-  color: var(--pencil-ink);
-}
 
-.tag-why a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: var(--space-2);
-}

@@ -54,6 +54,10 @@ export type DeadView = {
   id: string;
   letter: string;
   version: string;
+  /** Every version the lockfile installs, the first one being `version` */
+  versions: string[];
+  /** The advisories against the installed versions, each with a page to read it on */
+  advisories: { id: string; url: string }[];
   /** Health from 0 to 100, 100 healthy */
   pulse: number;
   /** Every point taken off the health score, with its source */

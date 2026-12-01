@@ -6,7 +6,6 @@ import { signInHref } from "../../router";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
-import { PHONE, useMedia } from "../../shell/hooks";
 import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { PencilCircle } from "../../ui/Pencil";
@@ -113,20 +112,28 @@ export function CopyBox({ text, label }: { text: string; label: string }) {
 
 // ---------- the toe tag ----------
 
+// The tag holds what only the tag has: how the package gets into the repo,
+// the exact versions locked, the advisories and the last release. The pulse
+// and the cause are on the clipboard, so the tag does not repeat them.
 export function ToeTag({
   f,
   body,
   released,
+  swap,
   tagRef,
 }: {
   f: DeadView;
   body: PackageSheet;
   released: number | null;
+  /** Written on the tag once Replace is picked: the package to swap in, or "" when none is named. */
+  swap: string | null;
   tagRef: RefObject<HTMLDivElement | null>;
 }) {
   const [all, setAll] = useState(false);
   const sites = all ? body.sites : body.sites.slice(0, TAG_SITES_SHOWN);
   const more = body.sites.length - sites.length;
+  // The chain runs from a direct dependency down to this package.
+  const chain = f.path.length > 1 ? f.path : [];
   return (
     <div className="tag-wrap" ref={tagRef}>
       <figure className="tag" aria-labelledby="tag-name">
@@ -135,104 +142,101 @@ export function ToeTag({
           <span>Lich morgue</span>
           <span>Drawer {String(body.drawer).padStart(2, "0")}</span>
         </p>
-        <div className="tag-top">
-          <h2 className="tag-name" id="tag-name">
-            {f.id} <span className="tag-ver">{f.version}</span>
-          </h2>
-          <p className="tag-pulse" aria-label={`Pulse ${f.pulse} out of 100`}>
-            <span aria-hidden="true">Pulse</span>
-            <b aria-hidden="true">{f.pulse}</b>
+        <h2 className="tag-name" id="tag-name">
+          {f.id}
+        </h2>
+        {swap !== null && (
+          <p className="tag-swap" role="note">
+            {swap ? `Swap for ${swap}` : "No swap named"}
           </p>
-        </div>
+        )}
         <dl className="tag-rows">
           <div>
-            <dt>Cause of death</dt>
-            <dd className="tag-cause">{body.cause}</dd>
-          </div>
-          {body.died !== null && (
-            <div>
-              <dt>Time of death</dt>
-              <dd>Last release {body.died}</dd>
-            </div>
-          )}
-          <div>
-            <dt>In this repo</dt>
-            <dd>{body.found}</dd>
-          </div>
-          {f.breakdown.length > 0 && (
-            <div>
-              {/* Pulse is health: it starts at 100 and each line below takes points off. */}
-              <dt>Why the Pulse is {f.pulse} (100 is healthy)</dt>
-              <dd>
-                <ul className="tag-why">
-                  {f.breakdown.map((l) => (
-                    <li key={`${l.points}|${l.label}`}>
-                      {l.points > 0 && <b>−{l.points}</b>}{" "}
-                      {l.source ? (
-                        <a href={l.source} target="_blank" rel="noreferrer">
-                          {l.label}
-                        </a>
-                      ) : (
-                        l.label
-                      )}
-                      {/* The other advisories in a grouped line, each its own link. */}
-                      {l.more.map((src, i) => (
-                        <span key={src}>
-                          {" · "}
-                          <a href={src} target="_blank" rel="noreferrer" aria-label={`Advisory ${i + 2} of ${l.count}`}>
-                            {i + 2}
-                          </a>
+            <dt>{chain.length > 0 ? "Pulled in by" : "In this repo"}</dt>
+            <dd>
+              {chain.length > 0 ? (
+                <ol className="tag-chain" aria-label={`Chain from ${chain[0] ?? ""} to ${f.id}`}>
+                  {chain.map((name, i) => (
+                    <li key={`${i}|${name}`}>
+                      {i > 0 && (
+                        <span className="tag-chain-arrow" aria-hidden="true">
+                          {ARROW}
                         </span>
-                      ))}
+                      )}
+                      <code>{name}</code>
                     </li>
                   ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-          {f.forecast !== null && (
-            <div>
-              <dt>Forecast</dt>
-              <dd>{f.forecast}</dd>
-            </div>
-          )}
-          {body.sites.length > 0 && (
-          <div>
-            <dt>
-              Called from {body.sites.length} {body.sites.length === 1 ? "place" : "places"}
-            </dt>
-            <dd>
-              <ul className="tag-sites">
-                {sites.map((s) => {
-                  const parts = s.file.split("/");
-                  return (
-                    <li key={s.file + s.line}>
-                      {/* breaks only after a slash, never inside a name or at the colon */}
-                      <code>
-                        {parts.map((part, j) =>
-                          j < parts.length - 1 ? (
-                            <Fragment key={j}>
-                              <span>{part}/</span>
-                              <wbr />
-                            </Fragment>
-                          ) : (
-                            <span key={j}>
-                              {part}:{s.line}
-                            </span>
-                          ),
-                        )}
-                      </code>
-                    </li>
-                  );
-                })}
-              </ul>
-              {body.sites.length > TAG_SITES_SHOWN && (
-                <button type="button" className="tag-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
-                  {all ? "Show fewer" : `Show ${more} more`}
-                </button>
+                </ol>
+              ) : (
+                body.found
               )}
             </dd>
           </div>
+          <div>
+            <dt>Locked</dt>
+            <dd>
+              <code>{f.versions.length > 0 ? f.versions.join(", ") : f.version}</code>
+              {f.dev ? ", development only" : ""}
+            </dd>
+          </div>
+          {f.advisories.length > 0 && (
+            <div className="tag-row-wide">
+              <dt>{f.advisories.length === 1 ? "Advisory" : "Advisories"}</dt>
+              <dd className="tag-advisories">
+                {f.advisories.map((a, i) => (
+                  <span key={a.id}>
+                    {i > 0 && ", "}
+                    <a href={a.url} target="_blank" rel="noreferrer">
+                      {a.id}
+                    </a>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
+          {body.died !== null && (
+            <div>
+              <dt>Last release</dt>
+              <dd>{body.died}</dd>
+            </div>
+          )}
+          {body.sites.length > 0 && (
+            <div className="tag-row-wide">
+              <dt>
+                Called from {body.sites.length} {body.sites.length === 1 ? "place" : "places"}
+              </dt>
+              <dd>
+                <ul className="tag-sites">
+                  {sites.map((s) => {
+                    const parts = s.file.split("/");
+                    return (
+                      <li key={s.file + s.line}>
+                        {/* breaks only after a slash, never inside a name or at the colon */}
+                        <code>
+                          {parts.map((part, j) =>
+                            j < parts.length - 1 ? (
+                              <Fragment key={j}>
+                                <span>{part}/</span>
+                                <wbr />
+                              </Fragment>
+                            ) : (
+                              <span key={j}>
+                                {part}:{s.line}
+                              </span>
+                            ),
+                          )}
+                        </code>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {body.sites.length > TAG_SITES_SHOWN && (
+                  <button type="button" className="tag-more" onClick={() => setAll((a) => !a)} aria-expanded={all}>
+                    {all ? "Show fewer" : `Show ${more} more`}
+                  </button>
+                )}
+              </dd>
+            </div>
           )}
         </dl>
         {released !== null && (
@@ -246,44 +250,156 @@ export function ToeTag({
   );
 }
 
+/** The package to swap in for a Replace, when the scan names one, or "". */
+export function swapTarget(f: DeadView): string {
+  return f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? "";
+}
+
+// ---------- what each fix costs ----------
+
+type Fact = { key: string; strong?: string; text: string };
+
+const ARROW = "→";
+const MAJOR = /^[\^~>=v ]*(\d+)\./;
+
+function majorOf(version: string): number | null {
+  const m = MAJOR.exec(version);
+  return m?.[1] !== undefined ? Number(m[1]) : null;
+}
+
+// A package.json line in a diff: "name": "^2.1.0",
+const DEP_LINE = /^\s*"([^"]+)":\s*"([^"]+)"/;
+
+/** Every dependency whose major version a plan's package.json change moves: "table-print 2 → 3". */
+function majorJumps(files: readonly DiffFile[]): string[] {
+  const out: string[] = [];
+  for (const file of files) {
+    if (!file.path.endsWith("package.json")) continue;
+    const before = new Map<string, string>();
+    for (const [k, t] of file.lines) {
+      const m = DEP_LINE.exec(t);
+      if (m?.[1] === undefined || m[2] === undefined) continue;
+      if (k === "-") before.set(m[1], m[2]);
+      if (k !== "+") continue;
+      const was = before.get(m[1]);
+      const from = was === undefined ? null : majorOf(was);
+      const to = majorOf(m[2]);
+      if (from !== null && to !== null && from !== to) out.push(`${m[1]} ${from} ${ARROW} ${to}`);
+    }
+  }
+  return out;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+/** The major move the advised command makes to this package itself, when the command names its version. */
+function commandJump(f: DeadView): Fact | null {
+  if (f.command === null) return null;
+  const name = escapeRe(f.id);
+  const m = new RegExp(`(?:^|\\s)${name}@([\\^~]?\\d+\\.[^\\s"]*)|"${name}"\\s*:\\s*"([^"]+)"`).exec(f.command);
+  const next = m?.[1] ?? m?.[2];
+  const from = majorOf(f.version);
+  const to = next === undefined ? null : majorOf(next);
+  if (from === null || to === null) return null;
+  return from === to
+    ? { key: "major", text: "No major version jump" }
+    : { key: "major", strong: `${from} ${ARROW} ${to}`, text: "major version" };
+}
+
+/**
+ * What one fix costs, from the data this page already has: the files the plan touches, the call
+ * sites to change, a major version jump and the proof the fix comes with. A fact with no data
+ * behind it is left out; a real scan does not count call sites.
+ */
+export function fixCost(f: DeadView, body: PackageSheet, kind: FixKindView): Fact[] {
+  const sheet = body.sheets[kind];
+  const facts: Fact[] = [];
+  if (sheet.kind === "plan") {
+    const files = new Set<string>();
+    for (const file of sheet.fullDiff ?? sheet.change) files.add(file.path);
+    for (const c of sheet.contains ?? []) files.add(c.label);
+    for (const site of sheet.sites?.list ?? []) files.add(site.file);
+    if (files.size > 0) facts.push({ key: "files", strong: String(files.size), text: files.size === 1 ? "file" : "files" });
+  }
+  if (kind === "revive") {
+    // A revival goes in as an npm override, so the code keeps its imports and calls.
+    facts.push({ key: "calls", text: "Code unchanged" });
+  } else {
+    const n = (sheet.kind !== "choose" ? sheet.sites?.list.length : undefined) ?? f.callSites;
+    if (n !== null) facts.push({ key: "calls", strong: String(n), text: n === 1 ? "call site to change" : "call sites to change" });
+  }
+  const jumps = sheet.kind === "plan" ? majorJumps(sheet.change) : [];
+  if (jumps.length > 0) {
+    facts.push({ key: "major", strong: jumps.join(", "), text: "major" });
+  } else if (kind === f.advised) {
+    const jump = commandJump(f);
+    if (jump) facts.push(jump);
+  }
+  if (kind === "revive") {
+    facts.push(
+      f.revival
+        ? { key: "proof", text: `Proof: recorded calls replayed, ${formatNumber(f.revival.projects)} projects pass` }
+        : { key: "proof", text: "Proof: Kiro replays your recorded calls" },
+    );
+  } else {
+    facts.push({ key: "proof", text: "Proof: your tests" });
+  }
+  return facts;
+}
+
 // ---------- fix rows on the clipboard ----------
 
+/**
+ * The three treatments as one radio group: the row is the control, and the advised fix starts
+ * ticked in pencil. The one button at the foot of the clipboard acts on the choice.
+ */
 export function FixRows({
   f,
-  onPick,
+  body,
+  choice,
+  onChoose,
   opened,
   openedPr,
   onOpenedPr,
-  picked = null,
 }: {
   f: DeadView;
-  onPick: (k: FixKindView) => void;
+  body: PackageSheet;
+  choice: FixKindView | null;
+  onChoose: (k: FixKindView) => void;
   opened: FixKindView | null;
   openedPr?: number;
   onOpenedPr?: () => void;
-  /** The fix picked on the result screen: its button is circled and primary. */
-  picked?: FixKindView | null;
 }) {
-  // The buttons are wider on a phone, so the ring is too.
-  const wide = useMedia(PHONE);
-  const choose = onPick;
+  const group = `fix-${f.id}`;
   return (
-    <ol className="fx-list">
+    <div className="fx-list" role="radiogroup" aria-label={`Treatment for ${f.id}`}>
       {KINDS.map((k, i) => {
         const adv = k === f.advised;
-        const primary = picked ? k === picked : adv;
-        const cls = `btn btn-small ${primary ? "btn-primary" : "btn-ghost"}`;
+        const on = choice === k;
+        const about = `${group}-${k}-about`;
         return (
-          // The whole row picks the fix too, so nothing on it looks clickable without
-          // being it (the button stays the keyboard way). There is no tick box: it read as a control.
-          <li
-            key={k}
-            className={`fx ${adv ? "is-advised" : ""} ${opened === k ? "" : "is-pickable"} ${picked === k ? "is-picked" : ""}`}
-            onClick={(e) => {
-              const inner = e.target instanceof Element ? e.target.closest("button, a") : null;
-              if (opened !== k && !inner) choose(k);
-            }}
-          >
+          <div key={k} className={`fx ${adv ? "is-advised" : ""} ${on ? "is-on" : ""}`}>
+            {/* The input covers the whole row, so a click anywhere on it picks the fix. The ring is
+                drawn round, not square: one choice of three, not a list to tick. */}
+            <input
+              className="fx-input"
+              type="radio"
+              name={group}
+              value={k}
+              checked={on}
+              onChange={() => onChoose(k)}
+              aria-label={fixName(f.fixes[k].label, f.id)}
+              aria-describedby={about}
+            />
+            <span className="fx-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  className="fx-box-edge"
+                  d="M12 3.6 C17 3.4 20.6 7 20.4 12.2 C20.2 17 16.6 20.5 11.8 20.4 C7 20.3 3.5 16.8 3.7 11.9 C3.9 7.2 7.4 3.8 12.4 3.9"
+                />
+                <path className="fx-box-tick" pathLength={1} d="M7 12.5 l3.6 4 l7.4 -10.5" />
+              </svg>
+            </span>
             <div className="fx-text">
               <h3 className="fx-name">
                 {f.fixes[k].label}
@@ -294,30 +410,32 @@ export function FixRows({
                   </span>
                 )}
               </h3>
-              {f.fixes[k].detail && <p className="fx-line">{f.fixes[k].detail}</p>}
+              <div id={about}>
+                {f.fixes[k].detail && <p className="fx-line">{f.fixes[k].detail}</p>}
+                <ul className="fx-cost">
+                  {fixCost(f, body, k).map((c) => (
+                    <li key={c.key}>
+                      {c.strong !== undefined && <b>{c.strong}</b>} {c.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
               {opened === k && <p className="fx-opened">Pull request open</p>}
             </div>
-            {opened === k ? (
+            {opened === k && (
               <button
                 type="button"
-                className="btn btn-small btn-ghost"
+                className="btn btn-small btn-ghost fx-pr"
                 onClick={onOpenedPr}
                 aria-label={`Open pull request #${openedPr ?? 0} on GitHub`}
               >
                 PR #{openedPr}
               </button>
-            ) : (
-              <span className="fx-act">
-                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`See plan: ${fixName(f.fixes[k].label, f.id)}`}>
-                  See plan
-                </button>
-                {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
-              </span>
             )}
-          </li>
+          </div>
         );
       })}
-    </ol>
+    </div>
   );
 }
 
@@ -696,9 +814,4 @@ function issueUrl(repo: string, f: DeadView, line: string, command: string | und
   ].join("\n");
   const q = new URLSearchParams({ title: `${f.id} ${f.version} needs a fix`, body });
   return `https://github.com/${repo}/issues/new?${q.toString()}`;
-}
-
-export function revivalLine(f: DeadView, revival: DeadView["revival"]): string {
-  if (revival) return `${revival.name} ${revival.version}, protecting ${formatNumber(revival.projects)} projects`;
-  return `Nobody has revived ${f.id} yet.`;
 }

@@ -26,11 +26,12 @@ test("public scan flow: a pasted address scans and shows real data without a sta
   await page.getByRole("link", { name: "Open old-widget" }).click();
   await expect(page).toHaveURL("/repo/acme/demo/old-widget");
   await expect(page.getByRole("heading", { level: 1, name: "old-widget 2.1.0" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Revive old-widget" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Revive old-widget" })).toBeVisible();
   await expect(page.getByText(/not found/i)).toHaveCount(0);
 
   // Signing in from a fix popup comes back to that popup.
-  await page.getByRole("button", { name: "Replace old-widget" }).first().click();
+  await page.getByRole("radio", { name: "Replace old-widget" }).check();
+  await page.getByRole("button", { name: "Replace old-widget", exact: true }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Sign in to open it" }).click();
   await expect(page).toHaveURL("/sign-in?to=%2Frepo%2Facme%2Fdemo%2Fold-widget%3Ffix%3Dreplace");
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();

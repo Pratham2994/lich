@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { deadPackages, fixName, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -13,9 +22,9 @@ import { WayBack } from "../../shell/WayBack";
 import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
 import { Arrow } from "../../ui/icons";
-import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, revivalLine, useSampleLink } from "./parts";
-import type { DoorInfo, MorguePoints } from "./scene";
-import { playClipboard, swingTag } from "./timeline";
+import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, swapTarget, useSampleLink } from "./parts";
+import type { DoorInfo, Morgue, MorguePoints } from "./scene";
+import { flipTag, playClipboard, swingTag } from "./timeline";
 import { useMorgue } from "./useMorgue";
 
 // 3.7 Package detail and 3.8 the fix popups: the morgue. A wall of steel
@@ -30,6 +39,11 @@ const FRAME_START = { fx: 0.36, fy: 0.5, boardLeft: 900, stacked: false };
 const BLANK_ROWS = [1, 2, 3];
 /** The tag may not sit closer than this to the edge of the room. */
 const TAG_MARGIN = 24;
+/** Picking Remove slides the drawer this far back in: half shut. */
+const HALF_SHUT = 0.5;
+/** Once out, the tag stays up until the drawer is nearly shut, so a half-shut drawer keeps it. */
+const TAG_OUT = 0.72;
+const TAG_STAYS = 0.3;
 
 function asKind(value: string | null): FixKindView | null {
   return KINDS.find((k) => k === value) ?? null;
@@ -99,7 +113,16 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
   const resultPath = repoPath(repo.owner, repo.name);
   const base = `${resultPath}/${encodeURIComponent(pkg)}`;
   const target = body ? body.drawer : EMPTY_DRAWER;
-  const others = scan.dead.filter((d) => d.id !== f?.id);
+  // One list of drawer plates for the scene and the clipboard, so a plate in
+  // focus lights the very door the scene drew for it.
+  const doors = useMemo(() => doorsFor(scan), [scan]);
+  const others = doors.filter((d) => d.pkg !== f?.id);
+  // The treatment the foot button acts on: the fix picked on the result
+  // screen, else the advised one.
+  const [choice, setChoice] = useState<FixKindView | null>(picked ?? f?.advised ?? null);
+  const [swap, setSwap] = useState<string | null>(null);
+  const flip = useRef<ReturnType<typeof flipTag> | null>(null);
+  useEffect(() => () => void flip.current?.kill(), []);
 
   let sheet: FixSheet | null = f && body && fix ? body.sheets[fix] : null;
   if (f && fix === "revive" && !revival) sheet = { kind: "choose" };
@@ -145,7 +168,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     const path = pathRef.current;
     const area = root.current;
     if (!tag || !svg || !path || !area) return;
-    const out = p.open > 0.72;
+    const out = p.open > (swung.current ? TAG_STAYS : TAG_OUT);
     tag.classList.toggle("is-out", out);
     svg.classList.toggle("is-out", out);
     const tw = tag.offsetWidth;
@@ -186,7 +209,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     () => ({
       mode: "drawer",
       target,
-      doors: f ? doorsFor(scan) : [...doorsFor(scan), { no: EMPTY_DRAWER, name: pkg }],
+      doors: f ? doors : [...doors, { no: EMPTY_DRAWER, name: pkg }],
       occupied: !!f,
       shut: loading,
       reduced,
@@ -198,12 +221,13 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     [loading],
   );
 
-  // After a pick on the result screen, focus waits on the picked fix's
-  // button. Stacked (phone, tablet): once the drawer is out, the circled
-  // button is brought up into view, unless the visitor has scrolled already.
+  // After a pick on the result screen, the pick is ticked and focus waits on
+  // the foot button that acts on it. Stacked (phone, tablet): once the drawer
+  // is out, that button is brought up into view, unless the visitor has
+  // scrolled already.
   const pickedAtStart = useRef(picked);
   useEffect(() => {
-    const btn = pickedAtStart.current ? root.current?.querySelector<HTMLElement>(".fx.is-picked .btn") : null;
+    const btn = pickedAtStart.current ? root.current?.querySelector<HTMLElement>(".flow-next") : null;
     if (!btn) return;
     btn.focus({ preventScroll: true });
     const timer = window.setTimeout(() => {
@@ -259,6 +283,42 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     morgue?.pointer((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
     aim(e.clientX, e.clientY, (left, top, z) => `translate3d(${left / z + 16}px, ${top / z + 14}px, 0)`);
   };
+
+  // The scene answers the choice: Remove slides the drawer half shut, Replace
+  // turns the tag over to the package that takes its place, Revive lifts the
+  // sheet a little. Picking another fix undoes the move.
+  const choose = (k: FixKindView) => {
+    setChoice(k);
+    morgue?.slideTo(k === "remove" ? HALF_SHUT : 1);
+    morgue?.liftSheet(k === "revive");
+    const next = k === "replace" && f ? swapTarget(f) : null;
+    if (next === swap) return;
+    const tag = tagRef.current?.querySelector(".tag");
+    flip.current?.kill();
+    if (!tag || reduced) {
+      setSwap(next);
+      return;
+    }
+    flip.current = flipTag(tag, () => setSwap(next));
+  };
+
+  // The other dead drawers as plates on the clipboard: a plate in focus or
+  // under the pointer lights its door in the wall, the arrow keys move along
+  // the plates, and Enter or a click opens that drawer.
+  const onPlateKey = (e: ReactKeyboardEvent<HTMLUListElement>) => {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    const list = Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
+    const at = list.findIndex((a) => a === document.activeElement);
+    const next = list[(at + step + list.length) % list.length];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  };
+  const plates = (list: DoorInfo[], label: string) =>
+    list.length > 0 && (
+      <DrawerPlates list={list} label={label} hrefOf={(d) => `${resultPath}/${encodeURIComponent(d.pkg ?? "")}`} morgue={morgue} onKey={onPlateKey} />
+    );
 
   // Popups live in the address (?fix=), so a link or the state picker can open one.
   // Opening one from the page adds a history entry, so the browser's Back
@@ -317,14 +377,17 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           {`See pull request #${plan?.pr.number ?? 0}`}
           <Arrow />
         </button>
-      ) : f.advised === null ? (
+      ) : choice === null ? (
         <a className="btn btn-primary btn-big flow-next" href={resultPath}>
           Back to the film
           <Arrow />
         </a>
       ) : (
-        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
-          {fixName(f.fixes[f.advised].label, f.id)}
+        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => setFix(choice)}>
+          {/* The label changes with the choice; the key lets the new name fade in, not pop. */}
+          <span key={choice} className="flow-next-name">
+            {fixName(f.fixes[choice].label, f.id)}
+          </span>
           <Arrow />
         </button>
       )}
@@ -371,7 +434,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           <svg className="mg-string" aria-hidden="true" ref={svgRef}>
             <path ref={pathRef} />
           </svg>
-          <ToeTag f={f} body={body} released={opened && plan ? plan.pr.number : null} tagRef={tagRef} />
+          <ToeTag f={f} body={body} released={opened && plan ? plan.pr.number : null} swap={swap} tagRef={tagRef} />
         </>
       )}
 
@@ -414,38 +477,24 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                   {/[.!?]["”]?$/.test(body.causeShort) ? "" : "."} Pulse {f.pulse}.
                   {f.callSites !== null
                     ? ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`
-                    : body.sites.length === 0 && " Call sites show after Lich records the soul."}
+                    : body.sites.length === 0 && " Calls not counted for this repo."}
                 </p>
               </header>
-              <h2 className="co-sub">Treatment</h2>
+              <h2 className="co-sub">Treatment: pick one</h2>
               <FixRows
                 f={f}
-                onPick={setFix}
+                body={body}
+                choice={choice}
+                onChoose={choose}
                 opened={opened}
                 {...(plan ? { openedPr: plan.pr.number } : {})}
                 onOpenedPr={() => sample(`Pull request #${plan?.pr.number ?? 0}`)}
-                picked={picked}
               />
-              <div className={`co-after ${revival ? "yes" : "no"}`}>
-                <span className={`badge-after ${revival ? "yes" : "no"}`}>{revival ? "Revival exists" : "No revival yet"}</span>
-                <p>{revivalLine(f, revival)}</p>
-              </div>
               <div className="flow-nav">
                 <WayBack href={resultPath} label={`Back to ${repo.name}`} inRow />
                 {nextButton}
               </div>
-              {others.length > 0 && (
-                <p className="co-others">
-                  Also dead in {patient}:{" "}
-                  {others.map((d, i) => (
-                    <span key={d.id}>
-                      {i > 0 && ", "}
-                      <a href={`${resultPath}/${encodeURIComponent(d.id)}`}>{d.id}</a>
-                    </span>
-                  ))}
-                  .
-                </p>
-              )}
+              {plates(others, `Also dead in ${patient}`)}
             </>
           ) : (
             <>
@@ -462,18 +511,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
               <div className="flow-nav">
                 <WayBack href={resultPath} label={`Back to ${repo.name}`} inRow />
               </div>
-              {scan.dead.length > 0 && (
-                <p className="co-others">
-                  Dead in {patient}:{" "}
-                  {scan.dead.map((d, i) => (
-                    <span key={d.id}>
-                      {i > 0 && ", "}
-                      <a href={`${resultPath}/${encodeURIComponent(d.id)}`}>{d.id}</a>
-                    </span>
-                  ))}
-                  .
-                </p>
-              )}
+              {plates(doors, `Dead in ${patient}`)}
             </>
           )}
         </Board>
@@ -488,11 +526,53 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           repo={patient}
           readOnly={readOnly}
           onClose={() => setFix(null)}
-          onSwitch={(k) => setFix(k)}
+          onSwitch={(k) => {
+            choose(k);
+            setFix(k);
+          }}
           onOpenPr={onOpenPr}
           onChoose={(path) => leaveDialog(`${base}/revive?path=${path}`)}
         />
       )}
     </main>
+  );
+}
+
+function DrawerPlates({
+  list,
+  label,
+  hrefOf,
+  morgue,
+  onKey,
+}: {
+  list: DoorInfo[];
+  label: string;
+  hrefOf: (d: DoorInfo) => string;
+  morgue: Morgue | null;
+  onKey: (e: ReactKeyboardEvent<HTMLUListElement>) => void;
+}) {
+  return (
+    <nav className="co-others" aria-label={label}>
+      <p className="co-others-h" aria-hidden="true">
+        {label}
+      </p>
+      <ul onKeyDown={onKey}>
+        {list.map((d) => (
+          <li key={d.pkg ?? d.no}>
+            <a
+              className="drawer-plate"
+              href={hrefOf(d)}
+              onFocus={() => morgue?.setHover(d)}
+              onBlur={() => morgue?.setHover(null)}
+              onPointerEnter={() => morgue?.setHover(d)}
+              onPointerLeave={() => morgue?.setHover(null)}
+            >
+              <span className="dp-no">{String(d.no).padStart(2, "0")}</span>
+              <span className="dp-name">{d.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
