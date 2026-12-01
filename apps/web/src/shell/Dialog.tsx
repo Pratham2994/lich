@@ -13,6 +13,8 @@ export type DialogProps = {
   variant?: "sheet" | "clipboard" | "form" | "order" | "badge";
 };
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+
 // A popup is paper: a ruled sheet, a clipboard, a form, an order or a badge.
 // It is a native modal dialog, so the browser dims the page, keeps focus
 // inside and closes it on Esc. On a phone the stylesheet turns it into a
@@ -68,6 +70,23 @@ export function Dialog({ open, onClose, labelId, title, formRef, children, actio
       aria-labelledby={labelId}
       onPointerDown={(e) => {
         pressedBackdrop.current = e.target === dialog.current;
+      }}
+      onKeyDown={(e) => {
+        // Tab loops inside the sheet. A modal dialog makes the page inert, but
+        // without this the browser still gives focus to the page body once a round.
+        if (e.key !== "Tab") return;
+        const items = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null);
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first || !last) return;
+        const at = document.activeElement;
+        if (e.shiftKey && (at === first || at === heading.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && at === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }}
       onClick={(e) => {
         // The sheet fills the dialog box, so a click whose target is the
