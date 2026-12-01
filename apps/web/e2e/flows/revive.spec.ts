@@ -10,7 +10,7 @@ test("revive flow: result, package, plan popup, live, proof, then Back and Forwa
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?pick=revive");
 
   // url-regex already has a revival, so Revive opens the plan popup, as in X.
-  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await page.getByRole("button", { name: "See plan: Revive url-regex", exact: true }).first().click();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
   await page.getByRole("button", { name: "Open the pull request" }).click();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/live");
@@ -69,7 +69,7 @@ test("the live check of a package with no revival says no check is running", asy
 // on the page, and Forward opens it again.
 test("Back closes the fix popup instead of leaving the package", async ({ page }) => {
   await page.goto("/repo/acme/linkboard/url-regex");
-  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await page.getByRole("button", { name: "See plan: Revive url-regex", exact: true }).first().click();
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
   await expect(page.getByRole("dialog")).toBeVisible();
 

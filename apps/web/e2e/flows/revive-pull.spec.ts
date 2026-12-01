@@ -34,7 +34,7 @@ test("revive with an existing revival opens the pull request and links to its ch
   await page.goto("/repo/acme/demo");
   await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
   await page.goto("/repo/acme/demo/url-regex");
-  await page.getByRole("button", { name: "Revive url-regex", exact: true }).first().click();
+  await page.getByRole("button", { name: "See plan: Revive url-regex", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
 
   await page.getByRole("button", { name: "Open the pull request" }).click();
@@ -88,7 +88,7 @@ test("Replace opens the lich-fix pull request, with the Kiro prompt for a laptop
   await page.goto("/repo/acme/demo");
   await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
   await page.goto("/repo/acme/demo/old-widget");
-  await page.getByRole("button", { name: /^Replace/ }).first().click();
+  await page.getByRole("button", { name: /^See plan: Replace/ }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Or paste this into Kiro on your laptop (free plan):")).toBeVisible();

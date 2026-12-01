@@ -274,8 +274,8 @@ export function FixRows({
         const primary = picked ? k === picked : adv;
         const cls = `btn btn-small ${primary ? "btn-primary" : "btn-ghost"}`;
         return (
-          // The tick box and the name pick the fix too, so nothing on the row
-          // looks clickable without being it (the button stays the keyboard way).
+          // The whole row picks the fix too, so nothing on it looks clickable without
+          // being it (the button stays the keyboard way). There is no tick box: it read as a control.
           <li
             key={k}
             className={`fx ${adv ? "is-advised" : ""} ${opened === k ? "" : "is-pickable"} ${picked === k ? "is-picked" : ""}`}
@@ -284,23 +284,13 @@ export function FixRows({
               if (opened !== k && !inner) choose(k);
             }}
           >
-            <span className="fx-box" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <rect x="2" y="2" width="20" height="20" rx="1.5" />
-              </svg>
-              {adv && (
-                <svg className="fx-tick" viewBox="0 0 40 34">
-                  <path d="M4 18 C 8 21, 11 25, 14 30 C 20 18, 28 9, 38 2" pathLength={1} />
-                </svg>
-              )}
-            </span>
             <div className="fx-text">
               <h3 className="fx-name">
                 {f.fixes[k].label}
                 {adv && (
                   <span className="fx-rec">
                     recommended
-                    <PencilCircle rx={52} ry={15} seed={13 + i} stroke={2.4} />
+                    <PencilCircle rx={46} ry={15} seed={13 + i} stroke={2.4} />
                   </span>
                 )}
               </h3>
@@ -318,8 +308,8 @@ export function FixRows({
               </button>
             ) : (
               <span className="fx-act">
-                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={fixName(f.fixes[k].label, f.id)}>
-                  {f.fixes[k].label}
+                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`See plan: ${fixName(f.fixes[k].label, f.id)}`}>
+                  See plan
                 </button>
                 {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
               </span>

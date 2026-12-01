@@ -930,6 +930,7 @@
   --dur-result-entry: 500ms;
   --dur-result-entry-stagger: 120ms;
   --dur-result-tip: 2600ms;
+  --dur-result-arrival-cap: 4000ms;
   /* Afterlife screens */
   --dur-nf-lights-out: 80ms;
   --dur-nf-flicker: 50ms;
@@ -962,7 +963,7 @@
   --dur-package-sheet-delay: 150ms;
   --dur-package-fix: 400ms;
   --dur-package-fix-stagger: 90ms;
-  --dur-package-fix-delay: 450ms;
+  --dur-package-fix-delay: 150ms;
   --dur-package-tick-delay: 950ms;
   --dur-package-rec: 450ms;
   --dur-package-rec-delay: 1050ms;

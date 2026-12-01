@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
 import type { FilmView } from "../../film/view";
-import { ease, sec } from "../../motion/tokens";
+import { ease, ms, sec } from "../../motion/tokens";
 
 // The arrival on the lightbox: the film drops onto the panel, a scan line
 // passes over it in steps while it exposes, the pencil circles the breaks
@@ -28,6 +28,8 @@ const LETTERS_AT = 0.95;
 const LETTER_FROM_SCALE = 0.3;
 /** A drawn pencil path is one dash long, so an offset of 1 hides it. */
 const STROKE_HIDDEN = 1;
+/** All rings and letters finish within this many seconds, however many findings there are. */
+const MARKS_BUDGET = 1.6;
 
 /**
  * Plays the arrival inside `root`. Revert the returned context on unmount;
@@ -61,7 +63,9 @@ export function playArrival(root: HTMLElement, view: FilmView): gsap.Context {
       );
     }
     tl.call(() => void (st.scanAuto = true), undefined, AUTO_SCAN_AT);
-    const markStagger = sec("--dur-result-mark-stagger");
+    // A long list of findings would stagger for many seconds, so the stagger shrinks to fit.
+    const markCount = root.querySelectorAll(".rs-marks .mark").length;
+    const markStagger = Math.min(sec("--dur-result-mark-stagger"), MARKS_BUDGET / Math.max(1, markCount));
     tl.from(
       ".rs-marks .pencil-circle .stroke",
       {
@@ -99,5 +103,14 @@ export function playArrival(root: HTMLElement, view: FilmView): gsap.Context {
       },
       ENTRIES_AT,
     );
+    // GSAP times the arrival by frames, and a slow frame (a big film on a weak or software GPU)
+    // stretches it without end, so rings and letters stayed hidden. A wall-clock cap lands it.
+    const cap = window.setTimeout(() => {
+      tl.progress(1, false);
+      st.scanOn = 0;
+      st.expose = 1;
+      st.scanAuto = true;
+    }, ms("--dur-result-arrival-cap"));
+    return () => window.clearTimeout(cap);
   }, root);
 }

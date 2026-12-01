@@ -34,12 +34,6 @@ export function playClipboard(root: HTMLElement): gsap.Context {
       ease: ease("--ease-js-arrive"),
       delay: sec("--dur-package-fix-delay"),
     });
-    gsap.from(".fx-tick path", {
-      strokeDashoffset: STROKE_HIDDEN,
-      duration: sec("--dur-package-fix"),
-      ease: ease("--ease-js-package-draw"),
-      delay: sec("--dur-package-tick-delay"),
-    });
     gsap.from(".fx-rec .stroke", {
       strokeDashoffset: STROKE_HIDDEN,
       duration: sec("--dur-package-rec"),

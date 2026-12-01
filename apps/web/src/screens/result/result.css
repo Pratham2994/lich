@@ -228,6 +228,10 @@
   color: var(--ink-2);
 }
 
+.sheet-scan .btn {
+  white-space: nowrap;
+}
+
 .sheet-date {
   white-space: nowrap;
 }
@@ -324,6 +328,10 @@
 
 .thumb-edge {
   position: absolute;
+  max-width: calc(100% - var(--space-12));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   z-index: var(--z-page-3);
   left: var(--space-6);
   bottom: var(--space-6);
@@ -686,15 +694,19 @@
     gap: var(--space-16);
   }
 
+  /* A shorter film, so the report heading shows in the first screen. */
   .rs-film-col {
-    height: var(--space-470);
+    height: min(var(--space-470), calc(40svh / var(--z)));
     padding: var(--space-8);
   }
 
+  /* The patient and the hint stack, so neither is cut. */
   .rs-film .edge-top {
     left: var(--space-40);
     right: var(--space-40);
     font-size: var(--text-10);
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   .rs-stamp {
@@ -1002,7 +1014,7 @@ details.tier[open] > summary .tier-title::after {
   bottom: var(--space-14);
   left: var(--space-30);
   right: var(--space-120);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* The legend wraps rather than cut, so it always reads whole. */
+  white-space: normal;
+  line-height: var(--leading-1-4);
 }
