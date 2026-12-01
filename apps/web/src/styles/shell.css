@@ -895,7 +895,9 @@
   --tilt: -7deg;
   display: inline-grid;
   justify-items: center;
-  gap: var(--space-3);
+  /* Room between the lines: the ink filter erodes thin type, and a tight gap
+     let the small line run into the big one. */
+  gap: var(--space-6);
   padding: var(--space-7) var(--space-12) var(--space-6);
   border: var(--space-3) solid var(--pencil);
   outline: var(--space-1-5) solid var(--pencil);
@@ -910,14 +912,14 @@
 }
 
 .stamp-main {
-  font: var(--weight-800) var(--text-25) / var(--leading-0-9) var(--f-display);
+  font: var(--weight-800) var(--text-25) / var(--leading-1) var(--f-display);
   letter-spacing: var(--tracking-0-08);
   text-transform: uppercase;
 }
 
 .stamp-sub {
-  font: var(--weight-500) var(--text-10) / var(--leading-1) var(--f-mono);
-  letter-spacing: var(--tracking-0-1);
+  font: var(--weight-700) var(--text-11) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-08);
   text-transform: uppercase;
 }
 

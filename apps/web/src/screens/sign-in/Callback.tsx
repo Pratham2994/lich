@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
-import { currentUser, today } from "../../lib/api";
+import { currentUser, refreshUser, today } from "../../lib/api";
 import { ms } from "../../motion/tokens";
 import { navigate } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
@@ -32,17 +32,34 @@ export function Callback({ route }: ScreenProps) {
   // they came with, and a later change must not restart the wait.
   const arrival = useRef({ next, reduced });
   useEffect(() => {
-    signIn();
     const { next: to, reduced: still } = arrival.current;
     const wait = ms(still ? "--dur-callback-move-on-reduced" : "--dur-callback-move-on");
-    const timer = window.setTimeout(() => {
-      // A page that is leaving stays mounted for its transition. If the
-      // visitor has gone Back or followed the link, the entry is no longer
-      // this one, and replacing it would pull them somewhere they did not ask.
-      if (location.pathname !== route.path) return;
-      navigate(to, { replace: true });
-    }, wait);
-    return () => window.clearTimeout(timer);
+    let timer = 0;
+    let current = true;
+    // Opened by hand, or by Back after a sign-out, this address proves nothing:
+    // only the server's answer marks the visitor signed in. A failed check is
+    // not a yes, so it sends the visitor to sign in again.
+    void refreshUser()
+      .catch(() => null)
+      .then((user) => {
+        if (!current) return;
+        if (user === null) {
+          if (location.pathname === route.path) navigate("/sign-in", { replace: true });
+          return;
+        }
+        signIn();
+        timer = window.setTimeout(() => {
+          // A page that is leaving stays mounted for its transition. If the
+          // visitor has gone Back or followed the link, the entry is no longer
+          // this one, and replacing it would pull them somewhere they did not ask.
+          if (location.pathname !== route.path) return;
+          navigate(to, { replace: true });
+        }, wait);
+      });
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
   }, [signIn, route.path]);
 
   useLayoutEffect(() => {

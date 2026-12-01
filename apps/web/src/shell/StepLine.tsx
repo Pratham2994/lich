@@ -39,7 +39,7 @@ type Props = {
 export function StepLine({ step, links = {}, dark = false, className }: Props) {
   const next = step < 5 ? NAME[(step + 1) as Step] : null;
   return (
-    <div className={classes("flow-steps", dark && "on-dark", className)} data-rd="RD3">
+    <div className={classes("flow-steps", dark && "on-dark", className)} data-rd="RD3" data-guide-avoid>
       <ol aria-label="Steps">
         {STEPS.map((s) => {
           const state = s < step ? "done" : s === step ? "now" : "next";

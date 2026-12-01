@@ -110,7 +110,7 @@ export function ArtWall() {
           <path className="ln" pathLength={1} d={`M${x + 18} 170 C ${x + 30} 130, ${x + 50} 120, ${x + 64} 100`} />
         </g>
       ))}
-      <text x="70" y="250" className="hw-mark">
+      <text x="40" y="250" className="hw-mark">
         @lich-afterlife/url-regex
       </text>
     </Film>

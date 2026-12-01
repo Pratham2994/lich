@@ -64,13 +64,17 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
 // needs. A screen marks such text with data-guide-avoid. A screen with a way
 // back and a next action pins its buttons to the bottom edge on a phone,
 // right where the tape would be, so the note moves up there too, as X does.
-function shouldPinUp(tape: DOMRect | undefined): boolean {
-  if (document.querySelector("main .flow-back, main .flow-next")) return true;
+function hitsAvoided(tape: DOMRect | undefined): boolean {
   if (!tape) return false;
   return Array.from(document.querySelectorAll<HTMLElement>("[data-guide-avoid]")).some((el) => {
     const box = el.getBoundingClientRect();
     return box.width > 0 && overlaps(box, tape);
   });
+}
+
+function shouldPinUp(tape: DOMRect | undefined): boolean {
+  if (document.querySelector("main .flow-back, main .flow-next")) return true;
+  return hitsAvoided(tape);
 }
 
 // On a wide screen the note's corner is usually empty, but some screens put a
@@ -159,7 +163,9 @@ export function Guide() {
       el.classList.remove("up");
       const pin = shouldPinUp(el.querySelector<HTMLElement>(".gd-tape")?.getBoundingClientRect()) || coversContent(writeBox(), true);
       el.classList.toggle("up", pin);
-      const off = pin && coversContent(writeBox(), true);
+      // Up is no refuge when it lands on a marked part too (the step line at
+      // the top of a sheet, the Sample data stamp): then the note is not shown.
+      const off = pin && (coversContent(writeBox(), true) || hitsAvoided(el.querySelector<HTMLElement>(".gd-tape")?.getBoundingClientRect()));
       // A note with nowhere to go is out of view at once, not after a slide.
       if (off) el.classList.add("tucked");
       el.style.transform = "";

@@ -112,6 +112,13 @@
   right: auto;
 }
 
+/* A label that does not fit ends in an ellipsis, never a word cut by the film's edge. */
+.story-edge span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Behind the copy, the film darkens to its own base colour, so the words stay
    clear of the bones in every room. The script sets --base. */
 .story-shade {
@@ -684,10 +691,27 @@
     font-size: var(--text-10);
   }
 
+  /* The call shortens with an ellipsis; the answer after it always shows.
+     Story.tsx sets each row's max-width to the room left inside the film. */
+  /* Smaller, so the note and its arrow end inside the film. */
+  .look-hint {
+    font-size: var(--text-21);
+  }
+
   .soul-stream p {
-    max-width: var(--space-200);
+    display: flex;
+    gap: var(--space-4);
+    overflow: hidden;
+    font-size: var(--text-10);
+  }
+
+  .soul-stream p span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: var(--text-10);
+  }
+
+  .soul-stream p b {
+    flex: none;
   }
 }

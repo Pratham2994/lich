@@ -141,9 +141,12 @@
   overflow: visible;
 }
 
+/* Anchored at the foot, and wrapping, so a long label grows upward inside the film. */
 .adm-edge {
   left: var(--space-24);
+  right: var(--space-24);
   bottom: var(--space-16);
+  white-space: normal;
 }
 
 /* ---------- callback: the wristband ---------- */
