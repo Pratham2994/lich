@@ -124,6 +124,9 @@ export function emptyScan(owner: string, name: string): ScanView {
     dead: null,
     failed: null,
     sample: false,
+    pushedAt: null,
+    language: null,
+    archived: false,
   };
   return { repo, total: 0, dead: [], steps: STUB_STEPS, watch: [], forecastNote: null, sample: false };
 }

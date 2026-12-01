@@ -43,6 +43,11 @@ export type RepoView = {
   dead: string[] | null;
   failed: "no-lockfile" | null;
   sample: boolean;
+  /** When code was last pushed (ISO time), or null when GitHub has none */
+  pushedAt: string | null;
+  /** GitHub's main language, or null */
+  language: string | null;
+  archived: boolean;
 };
 
 export type DeadView = {

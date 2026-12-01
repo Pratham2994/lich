@@ -10,6 +10,11 @@ export interface Repo {
   private: boolean;
   defaultBranch: string;
   installationId: number;
+  /** When code was last pushed, as GitHub's ISO time, or null for an empty repo. */
+  pushedAt: string | null;
+  /** GitHub's main language for the repo, or null when it has none. */
+  language: string | null;
+  archived: boolean;
 }
 
 export interface ReposAnswer {
@@ -92,6 +97,9 @@ function pickRepos(installationId: number): (page: unknown) => Repo[] {
         private: record.private,
         defaultBranch: text(record.default_branch),
         installationId,
+        pushedAt: typeof record.pushed_at === "string" ? record.pushed_at : null,
+        language: typeof record.language === "string" ? record.language : null,
+        archived: record.archived === true,
       };
     });
 }

@@ -87,7 +87,7 @@ export const DEAD_EXTRAS: Readonly<Record<string, DeadExtra>> = {
 // from, so that count lives here instead.
 export type RepoExtra = Pick<
   RepoView,
-  "owner" | "name" | "visibility" | "lastScan" | "failed"
+  "owner" | "name" | "visibility" | "lastScan" | "failed" | "pushedAt" | "language" | "archived"
 > & { packagesWithoutResult: number | null };
 
 // In the order the film cabinet lists them.
@@ -95,6 +95,9 @@ export const REPO_EXTRAS: RepoExtra[] = [
   {
     owner: "acme",
     name: "linkboard",
+    pushedAt: "2026-11-20T10:00:00Z",
+    language: "TypeScript",
+    archived: false,
     visibility: "private",
     lastScan: TODAY,
     failed: null,
@@ -103,6 +106,9 @@ export const REPO_EXTRAS: RepoExtra[] = [
   {
     owner: "acme",
     name: "billing-api",
+    pushedAt: "2025-06-02T09:00:00Z",
+    language: "JavaScript",
+    archived: false,
     visibility: "private",
     lastScan: "24 Nov 2026",
     failed: null,
@@ -111,6 +117,9 @@ export const REPO_EXTRAS: RepoExtra[] = [
   {
     owner: "acme",
     name: "old-admin",
+    pushedAt: "2022-03-14T16:00:00Z",
+    language: "JavaScript",
+    archived: false,
     visibility: "public",
     lastScan: null,
     failed: null,
@@ -119,6 +128,9 @@ export const REPO_EXTRAS: RepoExtra[] = [
   {
     owner: "acme",
     name: "legacy-cron",
+    pushedAt: "2023-09-08T07:00:00Z",
+    language: "Shell",
+    archived: false,
     visibility: "private",
     lastScan: "19 Nov 2026",
     failed: "no-lockfile",
