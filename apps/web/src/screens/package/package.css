@@ -377,7 +377,7 @@
 .co-head .mono-label {
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--text-10-5);
+  font-size: var(--text-11-5);
 }
 .co-title {
   margin: var(--space-8) 0 0;
@@ -615,7 +615,7 @@
   place-items: center;
   background: var(--ink);
   color: var(--paper);
-  font-size: var(--text-10-5);
+  font-size: var(--text-11-5);
 }
 .dp-name {
   display: flex;
@@ -969,7 +969,7 @@
     font-size: var(--text-13);
   }
   .tag-sites code {
-    font-size: var(--text-10-5);
+    font-size: var(--text-11-5);
   }
   /* a wider, shorter tag, so it hangs below the toe and the string runs down */
   .tag-wrap {
@@ -1085,7 +1085,7 @@
     font-size: var(--text-13);
   }
   .tag-sites code {
-    font-size: var(--text-10-5);
+    font-size: var(--text-11-5);
   }
   .tag-released {
     position: absolute;

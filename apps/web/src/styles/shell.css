@@ -328,7 +328,7 @@
 
 .am-who .mono-label {
   color: var(--ink-2);
-  font-size: var(--text-10-5);
+  font-size: var(--text-11-5);
 }
 
 .am-who b {
@@ -1464,7 +1464,7 @@
   }
 
   .lb-label {
-    font-size: var(--text-10-5);
+    font-size: var(--text-11-5);
     max-width: var(--space-72);
     white-space: nowrap;
   }
