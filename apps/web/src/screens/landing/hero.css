@@ -1,17 +1,11 @@
 /* plain-writing: ignore (CSS file) */
-/* The Landing hero: the lightbox and film fill the first viewport, with the
-   copy laid on the film and the lens following the pointer. */
-
-.hero {
-  height: calc(calc(100svh / var(--z)) - var(--edge-h));
-  min-height: var(--space-640);
-  max-height: var(--space-1100);
-  padding: var(--space-16);
-  display: grid;
-  background: var(--bezel);
-}
+/* The Landing film: the lightbox and the X-ray that the story holds on
+   screen, the scanner lens that follows the pointer, the pencil marks on the
+   fractures, and the hero copy. The layout of the stage and the steps is in
+   story.css. */
 
 .hero-panel {
+  height: 100%;
   min-height: 0;
 }
 
@@ -19,18 +13,12 @@
   cursor: crosshair;
 }
 
-.hero-film .hero-copy {
-  cursor: auto;
+/* Over a fracture the lens says it can be opened. */
+.hero-film.is-on-fracture {
+  cursor: pointer;
 }
 
-.hero-copy {
-  position: absolute;
-  z-index: var(--z-page-6);
-  left: clamp(var(--space-32), calc(4.4vw / var(--z)), var(--space-76));
-  top: 50%;
-  translate: 0 -52%;
-  width: min(52%, var(--space-720));
-}
+/* ---------- the hero copy ---------- */
 
 .headline {
   margin: 0;
@@ -60,6 +48,7 @@
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-12);
   margin-top: clamp(var(--space-22), calc(3.4vh / var(--z)), var(--space-34));
 }
@@ -85,49 +74,6 @@
   color: var(--bone);
 }
 
-.hero-stamp {
-  position: absolute;
-  z-index: var(--z-page-6);
-  right: var(--space-30);
-  top: var(--space-30);
-}
-
-.hero-film .edge-side {
-  top: var(--space-150);
-  right: var(--space-16);
-}
-
-.hero-film .lead-r {
-  top: var(--space-22);
-  left: var(--space-22);
-}
-
-/* The fracture marks show only through the lens, and in the wake of the
-   first scan pass: the band just above the scan line. The film's frame
-   callback sets the five custom properties inline. */
-.hero-marks {
-  --by: calc(-1 * var(--space-999));
-  --bh: var(--space-0);
-  --lx: calc(-1 * var(--space-999));
-  --ly: calc(-1 * var(--space-999));
-  --lr: var(--space-0);
-  --band: linear-gradient(
-    to bottom,
-    transparent calc(var(--by) - var(--bh)),
-    var(--black) calc(var(--by) - var(--bh) * 0.7),
-    var(--black) var(--by),
-    transparent calc(var(--by) + var(--space-2))
-  );
-  -webkit-mask-image:
-    radial-gradient(circle var(--lr) at var(--lx) var(--ly), var(--black) 97%, transparent 100%),
-    var(--band);
-  mask-image:
-    radial-gradient(circle var(--lr) at var(--lx) var(--ly), var(--black) 97%, transparent 100%),
-    var(--band);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
 .hero-way {
   margin: 0;
   max-width: var(--space-400);
@@ -136,37 +82,135 @@
   color: var(--bone-3);
 }
 
-.hero-actions {
-  align-items: center;
-}
-
 .hero-actions .hero-way {
   flex: 1 1 var(--space-240);
 }
 
-.hero-film.is-still .hero-marks {
+/* ---------- on the film ---------- */
+
+.hero-stamp {
+  position: absolute;
+  z-index: var(--z-page-6);
+  right: var(--space-30);
+  top: var(--space-40);
+}
+
+.hero-film .edge-side {
+  top: var(--space-170);
+  right: var(--space-16);
+}
+
+.hero-film .lead-r {
+  top: var(--space-22);
+  left: var(--space-22);
+}
+
+/* The edge print names what the film shows at this step. */
+.story-edge {
+  top: var(--space-14);
+  left: var(--space-64);
+  right: auto;
+}
+
+/* Behind the copy, the film darkens to its own base colour, so the words stay
+   clear of the bones in every room. The script sets --base. */
+.story-shade {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-page-1);
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--base, var(--film)) 94%, transparent) 0%,
+    color-mix(in srgb, var(--base, var(--film)) 82%, transparent) 38%,
+    transparent 62%
+  );
+}
+
+/* ---------- pencil marks ---------- */
+
+/* The fracture marks show through the lens and in the wake of the opening
+   scan pass. At rest the whole film shows them faintly, and the lens shows
+   them at full strength. Once the story starts they are always shown. The
+   film's frame callback sets the custom properties inline. */
+.hero-marks {
+  --by: calc(-1 * var(--space-999));
+  --bh: var(--space-0);
+  --lx: calc(-1 * var(--space-999));
+  --ly: calc(-1 * var(--space-999));
+  --lr: var(--space-0);
+  --ring: 1;
+  --notes: 1;
+  --kinds: 0;
+  --set: 0;
+  --lens: radial-gradient(circle var(--lr) at var(--lx) var(--ly), var(--black) 97%, transparent 100%);
+  --band: linear-gradient(
+    to bottom,
+    transparent calc(var(--by) - var(--bh)),
+    var(--black) calc(var(--by) - var(--bh) * 0.7),
+    var(--black) var(--by),
+    transparent calc(var(--by) + var(--space-2))
+  );
+  -webkit-mask-image: var(--lens), var(--band);
+  mask-image: var(--lens), var(--band);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.hero-marks.is-rested {
+  --band: linear-gradient(var(--bone-a25), var(--bone-a25));
+}
+
+.hero-marks.is-open {
   -webkit-mask-image: none;
   mask-image: none;
 }
 
-/* After its one scan the film rests on the annotated frame: the circles and notes stay. */
-.hero-film.is-rested .hero-marks {
-  -webkit-mask-image: none;
-  mask-image: none;
-  animation: hero-marks-in var(--dur-landing-rest-in) var(--ease-out) both;
+.hero-marks .pencil-circle {
+  --ms: var(--ring);
+  transition: scale var(--dur-250) var(--ease-snap);
 }
 
-.hero-film.is-rested .look-hint {
-  display: none;
+.hero-marks .mark {
+  transition: opacity var(--dur-200);
 }
 
-@keyframes hero-marks-in {
+/* The lens on a fracture: its ring grows and its name lights up. */
+.hero-marks .mark.is-hot .pencil-circle {
+  scale: 1.18;
+}
+
+/* The scan line has passed a fracture: its ring is drawn round it once. */
+.hero-marks .mark.is-found .pencil-circle .stroke {
+  animation: mark-found var(--dur-400) var(--ease-out) both;
+}
+
+.hero-marks .mark.is-picked .pencil-circle {
+  animation: mark-picked var(--dur-400) var(--ease-out);
+}
+
+@keyframes mark-found {
   from {
-    opacity: 0;
+    stroke-dashoffset: 1;
   }
   to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mark-picked {
+  from {
+    scale: 1.6;
+    opacity: 0.3;
+  }
+  to {
+    scale: 1.18;
     opacity: 1;
   }
+}
+
+.hero-marks .note {
+  opacity: var(--notes);
 }
 
 .hero-marks .mark-url-regex .note {
@@ -191,6 +235,46 @@
   transform: rotate(-3deg);
 }
 
+/* The fix each fracture gets, written by it as the camera closes in. */
+.hero-marks .note.mark-kind {
+  opacity: var(--kinds);
+  width: auto;
+  white-space: nowrap;
+  font-size: var(--text-34);
+}
+
+.hero-marks .mark-url-regex .note.mark-kind {
+  left: calc(-1 * var(--space-40));
+  top: calc(-1 * var(--space-90));
+}
+
+.hero-marks .mark-request .note.mark-kind {
+  left: var(--space-44);
+  top: calc(-1 * var(--space-46));
+}
+
+.hero-marks .mark-left-pad .note.mark-kind {
+  left: calc(-1 * var(--space-30));
+  top: var(--space-44);
+}
+
+/* The proof done: the break is set. */
+.hero-marks .note.mark-set {
+  opacity: var(--set);
+  left: var(--space-70);
+  top: var(--space-30);
+  width: auto;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+.hero-marks .note.mark-set .pencil-tick {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+/* ---------- the scanner lens ---------- */
+
 /* The ring is drawn at a 150 px radius and scaled to the lens from script. */
 .lens-ring {
   position: absolute;
@@ -203,6 +287,8 @@
   border-radius: 50%;
   border: var(--space-1-5) solid var(--bone-a50);
   box-shadow: var(--radiology-lens-ring-shadow);
+  /* The glass of the lens: clear in the middle, a faint rim of light at its edge. */
+  background: radial-gradient(circle, transparent 62%, var(--bone-a07) 100%);
   pointer-events: none;
   opacity: 0;
   will-change: transform, opacity;
@@ -245,6 +331,80 @@
   right: calc(-1 * var(--space-7));
 }
 
+/* A scan line runs down inside the lens, in the stepped beat of the blank film's line. */
+.lens-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.lens-sweep::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--space-3);
+  background: var(--bone-a45);
+  box-shadow: 0 0 var(--space-14) var(--space-2) var(--bone-a20);
+  animation: lens-sweep var(--dur-1400) var(--ease-scanbar) infinite;
+}
+
+@keyframes lens-sweep {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 calc(var(--space-300) - var(--space-3));
+  }
+}
+
+/* What the bone under the lens is. */
+.lens-read {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-page-5);
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--space-260);
+  padding: var(--space-6) var(--space-10);
+  border: var(--space-1) solid var(--bone-a45);
+  border-radius: var(--radius-3);
+  background: var(--radiology-treat-note);
+  font: var(--weight-500) var(--text-11) / var(--leading-1-35) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-2);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.lens-read:empty {
+  display: none;
+}
+
+.lens-read b {
+  font-weight: var(--weight-700);
+  color: var(--bone);
+}
+
+.lens-read.is-dead {
+  border-color: var(--pencil);
+}
+
+.lens-read.is-dead span:first-of-type {
+  color: var(--pencil);
+}
+
+.lens-read .lens-act {
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+}
+
 .look-hint {
   position: absolute;
   left: 0;
@@ -266,103 +426,127 @@
   overflow: visible;
 }
 
-.hero-film.is-still .look-hint,
-.hero-film.is-still .lens-ring {
+.hero-film.is-rested .look-hint {
   display: none;
+}
+
+/* ---------- the soul's calls ---------- */
+
+.soul-stream {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-page-4);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.soul-stream p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  translate: 0 -50%;
+  font: var(--weight-500) var(--text-12) / var(--leading-1) var(--f-mono);
+  white-space: nowrap;
+  color: var(--room-seance);
+  will-change: transform, opacity;
+}
+
+.soul-stream b {
+  font-weight: var(--weight-700);
+  color: var(--bone);
+}
+
+.soul-stream .is-bug b {
+  color: var(--pencil);
+}
+
+/* ---------- reduced motion: the calm lens ---------- */
+
+.hero-film.is-still .lens-sweep::before {
+  animation: none;
+  translate: 0 calc(var(--space-150) - var(--space-1));
+}
+
+.hero-film.is-still .hero-marks .pencil-circle,
+.hero-film.is-still .hero-marks .mark {
+  transition: none;
+}
+
+.hero-film.is-still .hero-marks .mark .pencil-circle .stroke,
+.hero-film.is-still .hero-marks .mark.is-picked .pencil-circle {
+  animation: none;
+}
+
+/* ---------- touch ---------- */
+
+/* Touch lens: the label sits under its circle, inside the small lens, and
+   drops the long reason; the bone name above says the rest. */
+.hero-film.is-touch .hero-marks .note:not(.mark-kind, .mark-set) {
+  left: 0;
+  top: var(--space-16);
+  width: auto;
+  translate: -50% 0;
+  transform: none;
+  white-space: nowrap;
+  font-size: var(--text-19);
+  -webkit-text-stroke: var(--space-4) var(--film);
+}
+
+.hero-film.is-touch .hero-marks .note span {
+  display: none;
+}
+
+/* Until the story opens the film, a touch shows a fracture's name only once it is tapped. */
+.hero-film.is-touch .hero-marks:not(.is-open) .mark:not(.is-hot) .note:not(.mark-kind, .mark-set) {
+  opacity: 0;
 }
 
 /* --bp-narrow */
 @media (max-width: 1023px) {
-  .hero {
-    max-height: none;
-    min-height: var(--space-600);
-    padding: var(--space-12);
-  }
-
   .headline {
     font-size: clamp(var(--text-46), calc(10.4vw / var(--z)), var(--text-88));
   }
 
   .hero-marks .pencil-circle {
-    scale: 0.6;
+    --ms: calc(var(--ring) * 0.6);
   }
 
+  /* At the foot of the film, clear of the edge print. */
   .hero-stamp {
-    top: var(--space-22);
+    top: auto;
+    bottom: var(--space-14);
     right: var(--space-22);
     /* zoom, not scale: GSAP writes scale inline after the stamp lands */
     zoom: 0.85;
   }
 
   .hero-film .edge-side {
-    top: var(--space-120);
-  }
-}
-
-/* Phone and tablet held upright: the Skeleton has the top band of the film to
-   itself and the copy follows below it in the flow, so nothing is laid over the
-   bones and the film grows with its copy, however long the copy gets. The film
-   canvas is only that band, and the film is drawn and pointed at in it.
-   --bp-narrow, taller than --bp-landscape */
-@media (max-width: 1023px) and (min-height: 501px) {
-  .hero {
-    height: auto;
+    display: none;
   }
 
-  .hero-film {
-    --hero-band: 46svh;
-    height: auto;
-    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-32));
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: var(--hero-band) var(--space-40) var(--space-62);
+  .story-edge {
+    left: var(--space-48);
+    max-width: 70%;
   }
 
-  /* The band fades out at its foot, so the legs do not end on a hard line above the copy. */
-  .hero-film .film-canvas {
-    inset: 0 0 auto;
-    height: calc(var(--hero-band) + var(--space-8));
-    -webkit-mask-image: linear-gradient(to bottom, var(--black) 82%, transparent);
-    mask-image: linear-gradient(to bottom, var(--black) 82%, transparent);
+  .story-edge span + span {
+    display: none;
   }
 
-  .hero-copy {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    bottom: auto;
-    translate: none;
-    width: auto;
-    max-width: var(--space-640);
+  .hero-marks .note.mark-kind {
+    font-size: var(--text-24);
   }
 }
 
 /* --bp-phone */
 @media (max-width: 640px) {
-  .hero {
-    min-height: var(--space-560);
-    padding: var(--space-8);
-  }
-
-  .hero-panel {
-    padding: var(--space-8);
-  }
-
   .hero-film .lead-r {
-    top: var(--space-14);
-    left: var(--space-14);
+    top: var(--space-12);
+    left: var(--space-12);
     font-size: var(--text-18);
-  }
-
-  .hero-film .edge-side {
-    display: none;
-  }
-
-  .hero-film {
-    --hero-band: 44svh;
-    padding-inline: var(--space-16);
+    width: var(--space-26);
+    height: var(--space-26);
   }
 
   .headline {
@@ -387,6 +571,7 @@
 
   .hero-actions {
     flex-direction: column;
+    align-items: stretch;
     gap: var(--space-10);
     margin-top: var(--space-18);
   }
@@ -401,7 +586,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-10);
-    margin-top: var(--space-10);
+    margin-top: var(--space-14);
   }
 
   .public-scan-field {
@@ -419,7 +604,7 @@
   }
 
   .hero-stamp {
-    top: var(--space-12);
+    bottom: var(--space-10);
     right: var(--space-10);
     zoom: 0.62;
   }
@@ -429,7 +614,7 @@
   }
 
   .hero-marks .pencil-circle {
-    scale: 0.45;
+    --ms: calc(var(--ring) * 0.45);
   }
 
   .hero-marks .note {
@@ -459,6 +644,30 @@
     width: auto;
   }
 
+  .hero-marks .note.mark-kind {
+    font-size: var(--text-21);
+  }
+
+  .hero-marks .mark-url-regex .note.mark-kind {
+    left: var(--space-30);
+    top: calc(-1 * var(--space-26));
+  }
+
+  .hero-marks .mark-request .note.mark-kind {
+    left: var(--space-24);
+    top: calc(-1 * var(--space-30));
+  }
+
+  .hero-marks .mark-left-pad .note.mark-kind {
+    left: calc(-1 * var(--space-90));
+    top: var(--space-10);
+  }
+
+  .hero-marks .note.mark-set {
+    left: var(--space-30);
+    top: var(--space-20);
+  }
+
   .lens-ring i:nth-child(1),
   .lens-ring i:nth-child(2) {
     height: var(--space-10);
@@ -468,95 +677,16 @@
   .lens-ring i:nth-child(4) {
     width: var(--space-10);
   }
-}
 
-/* Phone landscape: the first screen keeps the headline, the one line on who
-   it is for and both buttons in view, with the Skeleton on the right.
-   --bp-narrow and --bp-landscape */
-@media (max-width: 1023px) and (max-height: 500px) {
-  .hero {
-    min-height: 0;
-    padding: var(--space-8);
+  .lens-read {
+    max-width: var(--space-200);
+    font-size: var(--text-10);
   }
 
-  /* The copy is in the flow on the left and the film grows to hold it, so a
-     long copy scrolls with the page instead of running off the top. */
-  .hero {
-    height: auto;
+  .soul-stream p {
+    max-width: var(--space-200);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--text-10);
   }
-
-  .hero-film {
-    height: auto;
-    min-height: calc(calc(100svh / var(--z)) - var(--edge-h) - var(--space-16));
-    display: flex;
-    align-items: center;
-    padding: var(--space-24);
-  }
-
-  .hero-copy {
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    bottom: auto;
-    translate: none;
-    width: 58%;
-  }
-
-  .hero-film .lead-r,
-  .hero-film .edge-side,
-  .lede-more {
-    display: none;
-  }
-
-  .headline {
-    font-size: var(--text-44);
-  }
-
-  .lede {
-    margin-top: var(--space-10);
-    font-size: var(--text-14-5);
-    line-height: var(--leading-1-42);
-  }
-
-  .hero-actions {
-    margin-top: var(--space-12);
-    gap: var(--space-10);
-  }
-
-  .hero-actions .btn {
-    min-height: var(--space-44);
-    padding: var(--space-10) var(--space-16);
-    font-size: var(--text-15);
-  }
-
-  .hero-stamp {
-    top: var(--space-10);
-    right: var(--space-14);
-    zoom: 0.55;
-  }
-}
-
-/* Touch lens, at any size: the label sits under its circle, inside the small
-   lens, names only the fracture the lens is on, and drops the long reason. The
-   circle's size follows the screen, in the narrow and phone rules above. */
-.hero-film.is-touch .hero-marks .note {
-  left: 0;
-  top: var(--space-16);
-  width: auto;
-  translate: -50% 0;
-  transform: none;
-  white-space: nowrap;
-  font-size: var(--text-19);
-  -webkit-text-stroke: var(--space-4) var(--film);
-  opacity: 0;
-  transition: opacity var(--dur-200);
-}
-
-.hero-film.is-touch .hero-marks .note span {
-  display: none;
-}
-
-.hero-film.is-touch .hero-marks .mark.is-near .note {
-  opacity: 1;
 }

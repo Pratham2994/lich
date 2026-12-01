@@ -98,7 +98,7 @@ function Chest({ dead }: { dead: string[] }) {
         );
       })}
       <text x="10" y="112" className="jf-edge">
-        VIEW AP
+        FRONT VIEW X-RAY
       </text>
     </svg>
   );
