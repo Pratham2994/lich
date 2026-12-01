@@ -112,7 +112,8 @@ kbd {
 }
 
 .mono-label {
-  font: var(--weight-500) var(--text-10-5) / var(--leading-1-4) var(--f-mono);
+  /* 11.5 px at the smallest, so the labels still read on a projector. */
+  font: var(--weight-500) var(--text-11-5) / var(--leading-1-4) var(--f-mono);
   letter-spacing: var(--tracking-0-14);
   text-transform: uppercase;
   color: var(--bone-3);
