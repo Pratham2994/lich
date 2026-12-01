@@ -1,6 +1,6 @@
 {
   "name": "lich-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Gives dead npm packages a second life, with proof.",
   "license": "MIT",
   "repository": {
@@ -28,6 +28,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "prepublishOnly": "npm run build && node -e \"require('node:fs').accessSync('dist/bin.js')\"",
     "build": "npm run build --workspace @lich/core && npm run build --workspace @lich/recorder && npm run build --workspace @lich/checker && npm run build --workspace @lich/soul-spec && tsup"
   },
   "devDependencies": {
