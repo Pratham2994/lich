@@ -160,7 +160,9 @@ function Jacket({ repo, slot, now, start, developing }: { repo: RepoView; slot: 
     >
       <a href={jacketTarget(repo)} className="jacket-link">
         <span className="jacket-tab">
-          {repo.owner}/<b>{repo.name}</b>
+          <span className="jk-name">
+            {repo.owner}/<b>{repo.name}</b>
+          </span>
           {repo.visibility === "private" && <span className="jk-flag">Private</span>}
           {repo.archived && <span className="jk-flag">Archived</span>}
         </span>

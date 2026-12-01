@@ -210,6 +210,11 @@
   box-shadow: var(--radiology-jacket-tab-shadow);
 }
 
+.jk-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .jacket-tab b {
   font-weight: var(--weight-500);
   color: var(--ink);
