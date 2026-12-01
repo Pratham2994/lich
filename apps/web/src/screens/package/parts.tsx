@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ms } from "../../motion/tokens";
+import { fixName } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { signInHref } from "../../router";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
@@ -153,13 +154,13 @@ export function ToeTag({
             </div>
           )}
           <div>
-            <dt>Found</dt>
+            <dt>In this repo</dt>
             <dd>{body.found}</dd>
           </div>
           {f.breakdown.length > 0 && (
             <div>
               {/* Pulse is health: it starts at 100 and each line below takes points off. */}
-              <dt>Pulse {f.pulse} of 100, healthy is 100</dt>
+              <dt>Why the Pulse is {f.pulse} (100 is healthy)</dt>
               <dd>
                 <ul className="tag-why">
                   {f.breakdown.map((l) => (
@@ -315,7 +316,7 @@ export function FixRows({
               </button>
             ) : (
               <span className="fx-act">
-                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${f.fixes[k].label} ${f.id}`}>
+                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={fixName(f.fixes[k].label, f.id)}>
                   {f.fixes[k].label}
                 </button>
                 {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}

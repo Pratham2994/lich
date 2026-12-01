@@ -58,8 +58,8 @@ function buildStops(f: HowFacts): Stop[] {
       verb: "Scan",
       id: "scan",
       lines: [
-        "Lich reads your package-lock.json through the GitHub App and draws your dependency tree as a skeleton.",
-        "It checks every package for security holes (OSV), deprecation on npm, an archived repo on GitHub and a built-in replacement. Each dead one is a fracture.",
+        "Lich reads your package-lock.json. A public repo needs no account; a private one needs the GitHub App.",
+        "It checks every package for known security holes (OSV), deprecation on npm, an archived repo and years with no release. Each problem shows as a fracture on the X-ray.",
       ],
       facts: [
         `${formatNumber(f.packages)} packages read`,
@@ -76,8 +76,8 @@ function buildStops(f: HowFacts): Stop[] {
       verb: "Pick a fix",
       id: "fix",
       lines: [
-        "Each finding gets a drawer, a toe tag and the one step that clears it: update, upgrade, override, remove, replace or revive.",
-        "Lich shows the exact change or command before anything happens. Nothing is opened until you press the button.",
+        "Each finding gets one recommended fix: update, upgrade, override, remove, replace or revive.",
+        "Lich shows the exact command or change first. Nothing happens until you press the button.",
       ],
       facts: ["left-pad: Remove", "request: Replace", "url-regex: Revive"],
       href: "/repo/acme/linkboard/url-regex",
@@ -90,8 +90,8 @@ function buildStops(f: HowFacts): Stop[] {
       verb: "Record the soul",
       id: "soul",
       lines: [
-        "For a revival, lich.yml runs your own tests and records every call your code makes into the package: the input, the answer, any error.",
-        "That record is the soul. Lich only knows what your tests asked, and it says so when your tests mock the package.",
+        "For a revival, Lich runs your own tests and records every call your code makes into the package: the input, the result and any error.",
+        "That recording is the soul. It covers only what your tests call, and Lich warns you when your tests mock the package.",
       ],
       facts: [`${calls} calls`, `${formatNumber(f.tests)} tests`, `${formatNumber(f.inputs)} distinct inputs`],
       href: "/repo/acme/linkboard/url-regex/soul",
@@ -105,12 +105,12 @@ function buildStops(f: HowFacts): Stop[] {
       id: "prove",
       lines: [
         "Kiro writes the smallest fix it can. Plain code, not a model, replays every recorded call against the fixed copy.",
-        "The old film and the fixed film must line up, except the bug. On url-regex 5.0.0 one crafted input runs past the 1 s limit; the fixed copy answers in under 11 ms.",
+        "Old and fixed copies must give the same answers, except for the bug. On url-regex 5.0.0 one crafted input runs for over 10 s; the fixed copy answers it in 2 ms.",
       ],
       facts: [
         `${calls} of ${calls} match`,
         `souls from ${formatNumber(f.proofProjects)} projects`,
-        `${formatNumber(f.credits)} Kiro credits, yours`,
+        `${formatNumber(f.credits)} Kiro credits, on your plan`,
       ],
       href: "/repo/acme/linkboard/url-regex/proof",
       link: "See a sample proof",
@@ -309,7 +309,7 @@ export function How() {
           Or stay in the terminal.
         </h2>
         <p className="hw-p">
-          The same floors in three commands: scan the project, record the soul from your tests, then revive. Kiro writes the fix on your own plan and Lich checks it; Lich never spends its own credits on your fix.
+          The same steps in three commands: scan, record, revive. Kiro writes the fix on your own Kiro plan, and Lich checks it.
         </p>
         <ol className="hw-cmds">
           <li>

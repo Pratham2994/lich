@@ -1395,7 +1395,12 @@ const SOUL_VIEW: SoulView = { ...SOUL, ledger: SOUL_CALLS };
 const REAL_DRAWERS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12];
 
 // Every door ends in the change itself: the command to run, and what to check after it.
-const AFTER = "Run it in your project, run your tests, then scan again.";
+const AFTER = "Run your tests, then scan again.";
+
+/** A fix's name with its package: "Remove q", or "Update karma-mocha for minimist" when the step names another package. */
+export function fixName(label: string, pkg: string): string {
+  return label.includes(" ") ? `${label} for ${pkg}` : `${label} ${pkg}`;
+}
 
 function removeFix(f: DeadView): FixRequest {
   // A built-in has a capital or a dot (crypto.randomUUID, structuredClone); a package name has neither.
@@ -1411,7 +1416,7 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
     // An update's one command can run in the user's CI, so Lich can open it as a pull request.
     const fix: FixRequest | undefined =
       f.command.startsWith("npm ") || f.command.startsWith('"overrides"') ? { kind: "update", command: f.command } : undefined;
-    return { kind: "redirect", title: `${f.stepLabel} ${f.id}`, line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
+    return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
   }
   if (kind === "replace") {
     const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;
@@ -1420,7 +1425,7 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
         kind: "redirect",
         title: `Replace ${f.id} with ${to}`,
         line: kind === f.advised && detail ? detail : `${to} can take the place of ${f.id}. Its API differs, so the calls to ${f.id} change too.`,
-        why: [...why, "Change each call to the new package, then run your tests.", AFTER],
+        why: [...why, "Change each call to the new package.", AFTER],
         command: `npm uninstall ${f.id} && npm install ${dev}${to}`,
         // Only a replacement the scan named is a package Kiro can move the code to.
         ...(f.target !== null ? { fix: { kind: "replace" as const, target: f.target } } : {}),

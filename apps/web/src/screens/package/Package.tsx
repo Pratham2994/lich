@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { deadPackages, sheetFor } from "../../lib/api";
+import { deadPackages, fixName, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { back, navigate, parse, repoPath } from "../../router";
@@ -323,7 +323,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           </a>
         ) : (
           <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
-            {`${f.fixes[f.advised].label} ${f.id}`}
+            {fixName(f.fixes[f.advised].label, f.id)}
             <Arrow />
           </button>
         )
@@ -411,7 +411,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                   {f.id} <span className="co-ver">{f.version}</span>
                 </h1>
                 <p className="co-cause">
-                  {body.causeShort}. Pulse {f.pulse}.
+                  {body.causeShort}
+                  {/[.!?]["”]?$/.test(body.causeShort) ? "" : "."} Pulse {f.pulse}.
                   {f.callSites !== null && ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`}
                 </p>
               </header>
