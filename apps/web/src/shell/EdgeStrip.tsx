@@ -148,9 +148,9 @@ export function EdgeStrip() {
   const list = items(route, session, { scan, repos, catalogue });
   const olRef = useRef<HTMLOListElement>(null);
   const trail = list.map((x) => x.label).join("|");
-  // On a phone the strip scrolls sideways. It opens scrolled to its end, so
-  // the current page is the part that shows, and it fades only on the side
-  // that has more to see.
+  // On a phone the strip scrolls sideways. It opens scrolled so the current
+  // crumb shows whole, with the crumb before it (the patient, on most pages)
+  // when both fit. It fades only on the side that has more to see.
   const fade = useCallback(() => {
     const el = olRef.current;
     if (!el) return;
@@ -160,7 +160,16 @@ export function EdgeStrip() {
   useLayoutEffect(() => {
     const el = olRef.current;
     if (!el) return;
-    el.scrollLeft = el.scrollWidth;
+    const at = (li: Element) => li.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
+    const pad = parseFloat(getComputedStyle(el).paddingLeft);
+    const marked = el.querySelector('[aria-current="page"]')?.closest("li") ?? el.lastElementChild;
+    if (marked) {
+      const before = marked.previousElementSibling;
+      // Both crumbs fit when the current one still ends inside the strip with
+      // its right padding left over.
+      const both = before && at(marked) + marked.getBoundingClientRect().width - at(before) <= el.clientWidth - 2 * pad;
+      el.scrollLeft = at(both ? before : marked) - pad;
+    }
     fade();
   }, [trail, fade]);
   return (

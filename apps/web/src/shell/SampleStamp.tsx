@@ -18,7 +18,7 @@ export function SampleStamp({
 }) {
   const style: CSSProperties = { ["--tilt" as string]: `${tilt}deg` };
   return (
-    <div className={classes("stamp", className)} style={style} role="note">
+    <div className={classes("stamp", className)} style={style} role="note" data-guide-avoid>
       <span className="stamp-main">{example ? "Example" : "Sample data"}</span>
       <span className="stamp-sub">{example ? "How a step works. Not a scan." : "Synthetic repo. Not a real patient."}</span>
     </div>

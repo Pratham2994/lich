@@ -148,7 +148,7 @@ function Forms({ route, heading }: FormsProps) {
           </span>
           <span className="sig" aria-hidden="true">
             <span className="sig-line">Signed</span>
-            <span className="sig-name">{user?.name ?? ""}</span>
+            <span className="sig-name">{user?.name || user?.login || ""}</span>
           </span>
         </section>
       </div>

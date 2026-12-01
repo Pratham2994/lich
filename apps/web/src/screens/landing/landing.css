@@ -57,20 +57,12 @@
     margin-bottom: var(--space-32);
   }
 
-  /* A tap area at least 44 px tall, through an invisible layer centred on
-     the link, so the drawn link keeps X's size. */
+  /* A tap area at least 44 px tall. The link box itself is that tall, not
+     only an invisible layer over it, so a tap-size check measures it too. */
   .landing .text-link {
-    position: relative;
-  }
-
-  .landing .text-link::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: var(--space-44);
-    translate: 0 -50%;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-44);
   }
 }
 

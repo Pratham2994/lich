@@ -191,7 +191,16 @@ function AccountButton({ route }: { route: Route }) {
         onClick={() => setOpenOn(open ? null : route)}
       >
         <span className="la-face la-avatar" aria-hidden="true">
-          {who.status === "ready" ? (who.value?.initials ?? "") : ""}
+          {who.status === "ready" && who.value ? (
+            who.value.initials
+          ) : (
+            // While the read loads or fails there are no initials. The same
+            // person mark as the Sign in button keeps the circle from being empty.
+            <svg viewBox="0 0 20 20">
+              <circle cx="10" cy="7" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M3.5 17.5c1-3.6 3.6-5.2 6.5-5.2s5.5 1.6 6.5 5.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          )}
         </span>
         <span className="lb-label">Account</span>
       </button>

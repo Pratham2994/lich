@@ -21,6 +21,23 @@ export type LazyScreen = Screen & {
 type Tracked<T> = Promise<T> & ({ status?: undefined } | Settled<T>);
 type Settled<T> = { status: "fulfilled"; value: T } | { status: "rejected"; reason: unknown };
 
+// After a deploy the old chunk files are gone, so an open tab's import fails
+// with a 404. A fresh page load gets the new file names. Reload once per
+// address, guarded in sessionStorage so a chunk that is really missing cannot
+// reload in a loop.
+const RELOAD_KEY = "lich:chunk-reload";
+
+function reloadOnce(): void {
+  try {
+    if (sessionStorage.getItem(RELOAD_KEY) === location.href) return;
+    sessionStorage.setItem(RELOAD_KEY, location.href);
+  } catch {
+    // Without storage there is no guard, so there is no reload.
+    return;
+  }
+  location.reload();
+}
+
 function mark<T>(promise: Tracked<T>, settled: Settled<T>): void {
   const target: { status?: string; value?: T; reason?: unknown } = promise;
   target.status = settled.status;
@@ -52,6 +69,7 @@ export function lazyScreen(load: () => Promise<Screen>): LazyScreen {
         // the fetch settles, and a fresh fetch then would suspend again, so
         // the failure would never reach the error boundary.
         mark(pending, { status: "rejected", reason: error });
+        reloadOnce();
         throw error;
       },
     );

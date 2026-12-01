@@ -127,6 +127,8 @@ function rootZoom(): number {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** Kept clear at the film's right edge for the soul's rows and the look hint, in px. */
+const EDGE_GAP = 10;
 const px = (n: number) => `${n.toFixed(1)}px`;
 
 function place(map: Record<string, HTMLElement | null>, points: Record<string, ScreenPoint>): void {
@@ -281,11 +283,15 @@ export function Story({ scanHref }: { scanHref: string }) {
           if (beat.soul > 0) {
             const rows = sm.children;
             const fall = h * STREAM_FALL;
+            // A row may not run past the film's right edge: on a phone the call
+            // gives way (ellipsis) so the recorded answer stays whole.
+            const room = px(Math.max(0, sm.clientWidth - (a.x + STREAM_DX) - EDGE_GAP));
             for (let i = 0; i < rows.length; i++) {
               const row = rows[i] as HTMLElement;
               const phase = reduced ? (i + 0.5) / rows.length : (((u * STREAM_RATE + i / rows.length) % 1) + 1) % 1;
               // Each call fades in high on the film and fades out as it reaches the break.
               const y = a.y - (1 - phase) * fall;
+              row.style.maxWidth = room;
               row.style.transform = `translate3d(${px(a.x + STREAM_DX)}, ${px(y)}, 0)`;
               row.style.opacity = (Math.min(1, phase * 4) * Math.min(1, (1 - phase) * 5)).toFixed(3);
             }
@@ -416,7 +422,9 @@ export function Story({ scanHref }: { scanHref: string }) {
         const hn = hint.current;
         const ar = points["url-regex"];
         if (hn && ar) {
-          hn.style.transform = `translate3d(${px(ar.x + HINT_DX)}, ${px(ar.y + HINT_DY)}, 0)`;
+          // On a narrow film the note would run past the right edge, so it moves left to end inside it.
+          const hx = Math.min(ar.x + HINT_DX, (hn.parentElement?.clientWidth ?? Infinity) - hn.offsetWidth - EDGE_GAP);
+          hn.style.transform = `translate3d(${px(hx)}, ${px(ar.y + HINT_DY)}, 0)`;
           hn.style.visibility = hero ? "" : "hidden";
         }
 

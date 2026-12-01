@@ -36,6 +36,8 @@
   height: 30%;
   background: var(--film);
   border-radius: var(--radius-4);
+  /* A rim, so the blank film stands out from the dark wall. */
+  box-shadow: inset 0 0 0 var(--space-1) var(--bone-a25);
   display: grid;
   place-items: end center;
   padding: var(--space-12);
@@ -46,7 +48,7 @@
   text-align: center;
   letter-spacing: var(--tracking-0-12);
   text-transform: uppercase;
-  color: var(--bone-3);
+  color: var(--bone-2);
 }
 
 .nf-dark {
@@ -109,6 +111,10 @@
   }
   .nf-film {
     min-width: var(--space-70);
+  }
+  /* The ring is drawn at 220 px tall; on the short phone film it would run out of the bottom. */
+  .nf-found .pencil-circle {
+    zoom: 0.62;
   }
   .nf-found .hand-note {
     font-size: var(--text-24);

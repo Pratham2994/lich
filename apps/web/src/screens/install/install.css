@@ -213,6 +213,15 @@
   gap: var(--space-16) var(--space-28);
 }
 
+/* The way back is as tall as the big button beside it, with the same type, so
+   the two share one height and one baseline. On a phone both shrink together. */
+@media (min-width: 641px) {
+  .inst-go .flow-back {
+    min-height: var(--space-58);
+    font-size: var(--text-18);
+  }
+}
+
 .inst-go p {
   margin: 0;
   max-width: var(--measure-install-go);

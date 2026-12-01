@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, type PointerEvent } from "react";
+import { scanKey } from "../../lib/api";
+import type { RepoView, ScanView } from "../../lib/view";
+import { repoPath, useRoute } from "../../router";
 import { useApp, useGuide } from "../../shell/app-state";
-import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
+import { usePeeked, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { classes } from "../../ui/classes";
 import { PencilCircle } from "../../ui/Pencil";
 import { TinyFilm } from "../../ui/TinyFilm";
@@ -23,8 +26,56 @@ const FILMS: readonly { x: number; y: number; r: number; v: number }[] = [
   { x: 86, y: 58, r: -3, v: 1 },
 ];
 
-export function NotFound() {
+// Every screen that finds nothing renders this one component, with no props, so
+// it reads the address itself to say what is missing and where back leads.
+const PACKAGE_ROUTES: ReadonlySet<string> = new Set(["package", "revive", "live", "soul", "proof"]);
+
+type Missing = { heading: string; detail: string; href: string; label: string };
+
+function useMissing(): Missing {
+  const route = useRoute();
   const { session } = useApp();
+  const { owner = "", name = "", pkg = "" } = route.params;
+  const scan = usePeeked<ScanView>(scanKey(owner, name));
+  const repos = usePeeked<RepoView[]>("repos");
+  const home = session.signedIn ? "/repos" : "/";
+  const generic: Missing = {
+    heading: "No such patient.",
+    detail: "There is no screen or repo at this address. It may have been discharged, or the link has a typo. (Error 404.)",
+    href: home,
+    label: "Back to radiology",
+  };
+  if (route.name === "revival" && pkg) {
+    return {
+      heading: "No such revival.",
+      detail: `The afterlife has no revival named ${pkg}. The link may have a typo.`,
+      href: "/afterlife",
+      label: "Back to the afterlife",
+    };
+  }
+  if (!owner || !name) return generic;
+  const known = scan !== undefined || repos?.some((r) => r.owner === owner && r.name === name) === true;
+  if (known && PACKAGE_ROUTES.has(route.name) && pkg) {
+    return {
+      heading: "No such package.",
+      detail: `${owner}/${name} has no package ${pkg}. The link may have a typo, or the package is not in the lockfile.`,
+      href: repoPath(owner, name),
+      label: `Back to ${owner}/${name}`,
+    };
+  }
+  if (route.name !== "unknown") {
+    return {
+      heading: "No such repo.",
+      detail: `Lich has no film of ${owner}/${name}. Check the name, or scan it from the front page.`,
+      href: home,
+      label: "Back to radiology",
+    };
+  }
+  return generic;
+}
+
+export function NotFound() {
+  const missing = useMissing();
   const reduced = useReducedMotion();
   const heading = useScreenHeading();
   const wall = useRef<HTMLDivElement>(null);
@@ -58,14 +109,14 @@ export function NotFound() {
     <main className="nf" id="main" tabIndex={-1}>
       <div className="nf-copy">
         <h1 className="display-2" tabIndex={-1} ref={heading}>
-          No such patient.
+          {missing.heading}
         </h1>
         <p className="nf-detail">
-          There is no screen or repo at this address. It may have been discharged, or the link has a typo. (Error 404.)
+          {missing.detail}
         </p>
         <div className="nf-actions">
-          <a className="btn btn-primary" href={session.signedIn ? "/repos" : "/"}>
-            Back to radiology
+          <a className="btn btn-primary" href={missing.href}>
+            {missing.label}
           </a>
         </div>
       </div>
