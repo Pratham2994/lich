@@ -429,3 +429,101 @@
 .consents.is-one .consent {
   cursor: default;
 }
+
+/* GitHub's next page beside the form on a wide screen, under it on a narrow one. */
+@media (min-width: 1024px) {
+  .consents.is-one.has-next {
+    max-width: var(--space-1000);
+    grid-template-columns: minmax(0, var(--space-620)) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.inst-next {
+  position: relative;
+  display: grid;
+  gap: var(--space-10);
+  padding: var(--space-26) var(--space-26) var(--space-24);
+  background: var(--paper-2);
+  color: var(--ink);
+  border-radius: var(--radius-3);
+  box-shadow: var(--lobby-consent-shadow);
+  transform: rotate(1.2deg);
+}
+
+.inst-next-h {
+  margin: 0;
+  font: var(--weight-800) var(--text-28) / var(--leading-0-95) var(--f-display);
+  text-transform: uppercase;
+}
+
+.inst-next p {
+  margin: 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-45);
+  color: var(--ink-2);
+}
+
+.inst-pick {
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-14);
+  border: var(--space-1) solid var(--ink-a18);
+  border-radius: var(--radius-4);
+  background: var(--paper);
+  font-size: var(--text-14);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--ink-2);
+}
+
+.pick i {
+  width: var(--space-14);
+  height: var(--space-14);
+  border: var(--space-2) solid var(--ink-a55);
+  border-radius: 50%;
+}
+
+.pick.on {
+  color: var(--ink);
+  font-weight: var(--weight-700);
+}
+
+.pick.on i {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--ink) 0 var(--space-3), transparent var(--space-4));
+}
+
+.pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding-left: var(--space-22);
+}
+
+.pick-list b {
+  padding: var(--space-2) var(--space-8);
+  border-radius: var(--radius-3);
+  background: var(--ink-a07);
+  font: var(--weight-500) var(--text-12) var(--f-mono);
+}
+
+/* The pencil ring around the choice to make. */
+.pick-ring {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  top: calc(var(--space-40) - var(--space-4));
+  width: calc(100% - var(--space-8));
+  height: var(--space-64);
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
