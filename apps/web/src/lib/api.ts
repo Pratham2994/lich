@@ -1236,6 +1236,17 @@ export const pullKey = (owner: string, repo: string, pkg: string, mode?: PullMod
   `pull:${owner}/${repo}/${pkg}${modeKey(mode)}`;
 
 /**
+ * Closes the "Kiro in your CI" pull request Lich opened for the package, then forgets it, so
+ * the revive screen offers both ways again. Resolves with the closed number, or null when none
+ * was open.
+ */
+export async function closeCiPull(owner: string, repo: string, pkg: string): Promise<number | null> {
+  const done = await call<{ closed: number | null }>("/api/revive", jsonPost({ owner, repo, package: pkg, mode: "close-ci" }));
+  evict(pullKey(owner, repo, pkg, "ci"));
+  return done.closed;
+}
+
+/**
  * Asks Lich to open the revive pull request in the user's repo. The request is
  * held under its key, so a second click, or the same popup opened again while
  * it runs, waits on the same request, and a screen opened later shows the pull

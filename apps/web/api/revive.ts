@@ -20,6 +20,7 @@ import {
   GitHubError,
   githubGet,
   githubGetRaw,
+  githubSend,
 } from "./_lib/github.js";
 import { appJwt, installationToken } from "./_lib/github-app.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
@@ -105,8 +106,9 @@ interface ReviveNames {
   owner: string;
   repo: string;
   pkg: string;
-  /** "ci": no revival yet, so the pull request adds lich-revive.yml and Kiro writes the fix in CI. */
-  mode?: "ci" | "fix" | "updates";
+  /** "ci": no revival yet, so the pull request adds lich-revive.yml and Kiro writes the fix in CI.
+   *  "close-ci": closes that pull request, for a visitor who opened it by mistake or has no key. */
+  mode?: "ci" | "close-ci" | "fix" | "updates";
   /** With mode "fix": the Update, Replace or Remove the pull request makes, through lich-fix.yml. */
   fix?: FixPlan;
   /** With mode "updates": every update one pull request makes at once, through lich-fix.yml. */
@@ -124,7 +126,7 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
     return undefined;
   }
   const { owner, repo, package: pkg, mode, fix, updates } = body as Record<string, unknown>;
-  if (mode !== undefined && mode !== "ci" && mode !== "fix" && mode !== "updates") {
+  if (mode !== undefined && mode !== "ci" && mode !== "close-ci" && mode !== "fix" && mode !== "updates") {
     return undefined;
   }
   if (mode === "updates") {
@@ -155,7 +157,7 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
     const plan = parseFix(pkg, fix);
     return plan === undefined ? undefined : { owner, repo, pkg, mode, fix: plan };
   }
-  return mode === "ci" ? { owner, repo, pkg, mode } : { owner, repo, pkg };
+  return mode === "ci" || mode === "close-ci" ? { owner, repo, pkg, mode } : { owner, repo, pkg };
 }
 
 function segmentOf(pkg: string): string {
@@ -310,6 +312,9 @@ async function revive(
   if (names.mode === "ci") {
     return reviveInCi(deps, env, names, repoPath, defaultBranch);
   }
+  if (names.mode === "close-ci") {
+    return closeCiPull(deps, env, names, repoPath);
+  }
   if (names.fix !== undefined) {
     const plan = names.fix;
     return workflowPull(deps, env, owner, repoPath, defaultBranch, {
@@ -437,6 +442,26 @@ async function reviveInCi(
     files,
     `Revive ${pkg} with Kiro in CI`,
     ciPullBody(pkg),
+  );
+}
+
+/**
+ * Closes the open "Kiro in your CI" pull request for the package, so a visitor who opened it
+ * by mistake, or has no paid Kiro plan, can take it back from Lich. The branch stays, so the
+ * pull request can be reopened on GitHub. With none open there is nothing to close.
+ */
+async function closeCiPull(deps: Deps, env: Env, names: ReviveNames, repoPath: string): Promise<Response> {
+  const app = await appToken(deps, env, repoPath);
+  if (app instanceof Response) {
+    return app;
+  }
+  const existing = await findOpenPull(deps, repoPath, names.owner, `lich/revive-${segmentOf(names.pkg)}`, app);
+  if (existing !== undefined) {
+    await githubSend<unknown>(deps, "PATCH", `${repoPath}/pulls/${existing.number}`, app, { state: "closed" });
+  }
+  return Response.json(
+    { closed: existing?.number ?? null },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }
 
