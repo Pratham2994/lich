@@ -162,7 +162,7 @@ function Plate({
                     </button>
                   ) : (
                     <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => sample(prName)}>
-                      Open the pull request
+                      See the pull request
                       <Arrow />
                     </button>
                   )}

@@ -1,4 +1,4 @@
-import { deadPackages, proofFor } from "../../lib/api";
+import { deadPackages, peek, proofFor, pullKey, type RevivePull } from "../../lib/api";
 import type { DeadView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
@@ -18,12 +18,19 @@ const PEGS = [
 ];
 
 /**
- * `what` names the screen that has nothing to show: the proof report, or the
- * live check that runs on the pull request.
+ * `what` names the screen that has nothing to show: the proof report, the
+ * live check that runs on the pull request, or the recorded soul.
  */
-export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadView; what?: "proof" | "live" }) {
+type What = "proof" | "live" | "soul";
+
+const TITLE: Record<What, string> = { proof: "No proof yet.", live: "No check running.", soul: "No soul recorded." };
+
+export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadView; what?: What }) {
   const heading = useScreenHeading();
-  useGuide(what === "live" ? "Nothing on the slab yet." : "No plate in the tray yet.", "empty", "br");
+  useGuide(what === "live" ? "Nothing on the slab yet." : what === "soul" ? "The ledger is blank." : "No plate in the tray yet.", "empty", "br");
+  // For a real repo the live check runs on GitHub: if Lich opened the CI pull request in this
+  // tab, the way to watch it is that pull request's checks.
+  const pull = what === "live" && !repo.sample ? peek<RevivePull>(pullKey(repo.owner, repo.name, f.id, "ci")) : undefined;
   const base = `${repoPath(repo.owner, repo.name)}/${encodeURIComponent(f.id)}`;
   // Inside the tour, a package that has a sample proof: the link points at it.
   // A real repo never links into the sample; it links to How it works.
@@ -32,18 +39,33 @@ export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadVi
     <main className="darkroom dr-none" id="main">
       <div className="dr-none-in">
         <h1 className="dr-title" tabIndex={-1} ref={heading}>
-          {what === "live" ? "No check running." : "No proof yet."}
+          {TITLE[what]}
         </h1>
         <p className="dr-verdict">
           {what === "live"
-            ? `The live check runs on the pull request Lich opens when ${f.id} is revived: it replays your recorded calls against the fixed copy.`
-            : `A proof is made when ${f.id} is revived: Lich replays every recorded call against the fixed copy.`}{" "}
-          {nextLine(f, what)}
+            ? pull
+              ? `The check for ${f.id} runs on GitHub, on pull request #${pull.number}: it replays your recorded calls against the fixed copy.`
+              : `The live check runs on the pull request that reviving ${f.id} opens: it replays your recorded calls against the fixed copy.`
+            : what === "soul"
+              ? `A soul is recorded when ${f.id} is revived: Lich runs your tests and writes down every call they make into it.`
+              : `A proof is made when ${f.id} is revived: Lich replays every recorded call against the fixed copy.`}{" "}
+          {pull ? "Watch it there; this page shows the sample's live check only." : nextLine(f, what)}
         </p>
         <div className="dr-actions">
-          <a className="btn btn-primary" href={base}>
-            Back to {f.id}
-          </a>
+          {pull ? (
+            <a className="btn btn-primary" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
+              Watch the check on GitHub
+            </a>
+          ) : (
+            <a className="btn btn-primary" href={base}>
+              Back to {f.id}
+            </a>
+          )}
+          {pull && (
+            <a className="btn btn-ghost" href={base}>
+              Back to {f.id}
+            </a>
+          )}
           {sample ? (
             <a className="btn btn-ghost" href={`${repoPath(SAMPLE_REPO.owner, SAMPLE_REPO.name)}/${encodeURIComponent(sample.id)}/proof`}>
               See the {sample.id} proof
@@ -61,13 +83,13 @@ export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadVi
 }
 
 // What the visitor can do next, from the step the scan advises.
-function nextLine(f: DeadView, what: "proof" | "live"): string {
-  const here = what === "live" ? "the check runs here" : "the proof develops here";
+function nextLine(f: DeadView, what: What): string {
+  const here = what === "live" ? "the check runs on its pull request" : what === "soul" ? "the soul is recorded" : "the proof develops here";
   if (f.step === "revive") return `${f.id} has not been revived in this repo yet. Revive it from its drawer and ${here}.`;
   if (f.step === "use-revival") return `A revival of ${f.id} exists. Use it from its drawer and ${here}.`;
   if (f.step === "fine") return `${f.id} needs nothing done, so there is nothing to check.`;
   const step = f.stepLabel.charAt(0).toLowerCase() + f.stepLabel.slice(1);
-  return `The advised step for ${f.id} is to ${step}, which needs no ${what === "live" ? "replay" : "proof"}.`;
+  return `The advised step for ${f.id} is to ${step}, which needs no ${what === "live" ? "replay" : what === "soul" ? "soul" : "proof"}.`;
 }
 
 // The darkroom with nothing developing: pegs on the drying line hold no film

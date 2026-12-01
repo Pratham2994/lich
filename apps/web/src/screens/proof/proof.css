@@ -343,6 +343,12 @@
   gap: var(--space-8) var(--space-24);
   margin: var(--space-22) 0 0;
 }
+/* Each link is a 24 px tap target at least. */
+.dr-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-24);
+}
 .dr-failcall {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

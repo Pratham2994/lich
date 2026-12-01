@@ -14,6 +14,7 @@ import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { Arrow } from "../../ui/icons";
 import { NotFound } from "../not-found";
+import { NoProof } from "../proof/NoProof";
 import { Seance, type Stop } from "./scene";
 import { playLedger } from "./timeline";
 import "./soul.css";
@@ -54,7 +55,8 @@ export function Soul({ route }: ScreenProps) {
   // The sample soul belongs to the sample package only. A real package has
   // none recorded here, so it shows the empty ledger.
   const soul = dead.sample ? soulFor(pkg) : null;
-  if (dead.sample && soul === null) return <NotFound />;
+  // A sample package with no recorded soul gets the same empty state as a missing proof.
+  if (dead.sample && soul === null) return <NoProof repo={scan.repo} f={dead} what="soul" />;
   const q = route.state;
   const asked: State = q === "loading" || q === "empty" || q === "mocked" || q === "ai-tests" ? q : null;
   const state: State = soul === null ? "empty" : asked;
@@ -316,7 +318,7 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
         <section className="sl-book on-paper" aria-labelledby="sl-h">
           <span className="sl-margin" aria-hidden="true" />
           {/* the soul is recorded during the check, so step 4 is current here; the proof is step 5 */}
-          <StepLine step={4} links={{ 1: home.href, 2: resultPath, 3: base }} />
+          <StepLine step={5} links={{ 1: home.href, 2: resultPath, 3: base, 4: `${base}/live` }} />
           <header className="sl-head">
             <p className="mono-label">
               Soul ledger · {repo.slug}
@@ -410,13 +412,6 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
                 </div>
               )}
 
-              <div className="flow-nav">
-                <WayBack href={base} label={`Back to ${dead.id}`} inRow />
-                <a className="btn btn-primary btn-big flow-next" href={`${base}/proof`}>
-                  See the proof
-                  <Arrow />
-                </a>
-              </div>
               <h2 className="sl-sub">
                 <span>Recorded calls</span>
                 <span>Times</span>
@@ -448,6 +443,14 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
               <p className="sl-foot">
                 Recorded {soul.recorded} by <code>lich.yml</code>. Total {formatNumber(total)}.
               </p>
+              {/* After the calls, held at the foot of the ledger while it scrolls, so it never sits mid-list. */}
+              <div className="flow-nav sl-nav">
+                <WayBack href={base} label={`Back to ${dead.id}`} inRow />
+                <a className="btn btn-primary btn-big flow-next" href={`${base}/proof`}>
+                  See the proof
+                  <Arrow />
+                </a>
+              </div>
             </>
           )}
         </section>
