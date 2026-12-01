@@ -63,6 +63,7 @@ test("Kiro in your CI opens the pull request that adds lich-revive.yml", async (
   await page.goto("/repo/acme/demo");
   await expect(page).toHaveURL("/repo/acme/demo", { timeout: 20_000 });
   await page.goto("/repo/acme/demo/old-widget/revive?path=ci");
+  await page.getByLabel("I added KIRO_API_KEY to acme/demo").check();
   await page.getByRole("button", { name: "Open the pull request" }).click();
   await expect(page.getByText("Pull request #8 is open.")).toBeVisible();
   expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "old-widget", mode: "ci" });

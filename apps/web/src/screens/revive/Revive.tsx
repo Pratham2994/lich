@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
-import { promptFor } from "../../lib/api";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ApiError, closeCiPull, promptFor } from "../../lib/api";
 import { navigate, repoPath, signInHref } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -106,6 +106,28 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
 
   // A real repo, signed in: Lich opens the pull request that adds lich-revive.yml.
   const { pull, sending, failure, open: openCiPull } = useRevivePull(repo.owner, repo.name, f.id, "ci");
+  // The CI way only works with a paid Kiro key in the repo's secrets, and Lich cannot read
+  // secrets, so the visitor confirms it before the pull request opens.
+  const [haveKey, setHaveKey] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeFailure, setCloseFailure] = useState<string | null>(null);
+  const secretsHref = `https://github.com/${repo.owner}/${repo.name}/settings/secrets/actions/new`;
+  const closePull = () => {
+    if (closing) return;
+    setClosing(true);
+    setCloseFailure(null);
+    closeCiPull(repo.owner, repo.name, f.id).then(
+      (n) => {
+        setClosing(false);
+        setHaveKey(false);
+        toast({ text: n === null ? "That pull request was already closed." : `Pull request #${n} is closed. Nothing else changed.` });
+      },
+      (e: unknown) => {
+        setClosing(false);
+        setCloseFailure(e instanceof ApiError ? `${e.error} ${e.nextStep}` : "The pull request did not close. Close it on GitHub instead.");
+      },
+    );
+  };
 
   const openPr = () => {
     toast({
@@ -193,19 +215,57 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                   On GitHub, open <code>{slug}</code>, then Settings, Secrets and variables, Actions, and add a repository secret with this
                   name:
                   <CopyBox text={SECRET_NAME} label="Secret name" />
+                  {!scan.sample && (
+                    <a className="text-link-ink" href={secretsHref} target="_blank" rel="noreferrer">
+                      Open the secrets page of {slug}
+                      <ExtIcon />
+                    </a>
+                  )}
                 </li>
                 <li>
                   Lich opens a pull request that adds <code>.github/workflows/lich-revive.yml</code>. It records your tests&rsquo; calls, Kiro
                   writes the fix, Lich checks it against those calls, and the checked fix is pushed to the same pull request.
                 </li>
               </ol>
-              {pull && (
-                <p className="co-cause" role="status">
-                  {pull.created ? `Pull request #${pull.number} is open.` : `Pull request #${pull.number} was already open.`}{" "}
-                  <a className="text-link-ink" href={pull.url} target="_blank" rel="noreferrer">
-                    Open it on GitHub
-                  </a>
-                </p>
+              {pull ? (
+                <div className="rv-open" role="status">
+                  <p className="co-cause">
+                    {pull.created ? `Pull request #${pull.number} is open.` : `Pull request #${pull.number} was already open.`}{" "}
+                    <a className="text-link-ink" href={pull.url} target="_blank" rel="noreferrer">
+                      Open it on GitHub
+                    </a>
+                  </p>
+                  <p className="rv-hint">
+                    If its check stops with &ldquo;Add a repository secret&rdquo;, add {SECRET_NAME} and re-run the check on GitHub. Opened it by
+                    mistake, or no paid plan? Close it here and use your laptop. Nothing else in {slug} changes.
+                  </p>
+                  <div className="rv-open-actions">
+                    <button type="button" className="btn btn-ghost btn-small" onClick={closePull} disabled={closing} aria-busy={closing}>
+                      {closing ? "Closing the pull request" : "Close this pull request"}
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => pick("laptop")}>
+                      Use my laptop instead
+                    </button>
+                  </div>
+                  {closeFailure && <FailNote failure={{ text: closeFailure, signIn: false }} />}
+                </div>
+              ) : (
+                !scan.sample &&
+                session.signedIn && (
+                  <div className="rv-confirm">
+                    <label className="rv-check">
+                      <input type="checkbox" checked={haveKey} onChange={(e) => setHaveKey(e.target.checked)} />
+                      I added {SECRET_NAME} to {slug}
+                    </label>
+                    <p className="rv-hint">
+                      No paid Kiro plan?{" "}
+                      <button type="button" className="text-link-ink rv-switch" onClick={() => pick("laptop")}>
+                        Use Kiro on your laptop
+                      </button>
+                      . It is free.
+                    </p>
+                  </div>
+                )
               )}
               {failure && !pull && <FailNote failure={failure} />}
             </div>
@@ -221,7 +281,14 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                 </a>
               ) : way === "ci" ? (
                 session.signedIn ? (
-                  <button type="button" className="btn btn-primary btn-big flow-next" onClick={openCiPull} disabled={sending} aria-busy={sending}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-big flow-next"
+                    onClick={openCiPull}
+                    disabled={sending || !haveKey}
+                    aria-busy={sending}
+                    title={haveKey ? undefined : `Tick "I added ${SECRET_NAME}" first`}
+                  >
                     {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
                     <Arrow />
                   </button>

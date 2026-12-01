@@ -79,6 +79,48 @@
   font: var(--weight-400) var(--text-24) / var(--leading-1) var(--f-hand);
   color: var(--pencil-ink);
 }
+/* The CI way: the key check before the pull request opens, and the way back after. */
+.rv-confirm,
+.rv-open {
+  margin-top: var(--space-14);
+}
+.rv-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: var(--space-44);
+  font-size: var(--text-15);
+  font-weight: var(--weight-700);
+  cursor: pointer;
+}
+.rv-check input {
+  width: var(--space-20);
+  height: var(--space-20);
+  margin: 0;
+  accent-color: var(--pencil);
+  cursor: pointer;
+}
+.rv-hint {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-45);
+  color: var(--ink-2);
+}
+.rv-switch {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-700);
+  cursor: pointer;
+}
+.rv-open-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  margin-top: var(--space-12);
+}
+
 .rv-steps code {
   font-size: var(--text-12-5);
 }
