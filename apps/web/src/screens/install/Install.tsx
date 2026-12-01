@@ -64,8 +64,41 @@ type FormsProps = {
   heading: RefObject<HTMLHeadingElement | null>;
 };
 
+// GitHub's next page, drawn small, so the choice there is no surprise: all repos, or only some.
+function NextOnGitHub() {
+  return (
+    <aside className="inst-next on-paper" aria-labelledby="inst-next-h">
+      <span className="mono-label">Next, on GitHub</span>
+      <h2 className="inst-next-h" id="inst-next-h">
+        GitHub asks which repos.
+      </h2>
+      <div className="inst-pick" aria-hidden="true">
+        <span className="pick">
+          <i />
+          All repositories
+        </span>
+        <span className="pick on">
+          <i />
+          Only select repositories
+        </span>
+        <span className="pick-list">
+          <b>linkboard</b>
+          <b>billing-api</b>
+        </span>
+        <svg className="pick-ring" viewBox="0 0 240 64" preserveAspectRatio="none">
+          <path d="M14 34 C 18 10, 120 4, 220 14 C 238 18, 236 50, 200 56 C 130 64, 30 62, 10 44 C 6 38, 10 30, 24 26" />
+        </svg>
+      </div>
+      <p>Pick only the repos you want scanned. You can add more later from the film cabinet.</p>
+    </aside>
+  );
+}
+
 function Forms({ route, heading }: FormsProps) {
   const reduced = useReducedMotion();
+  const { session } = useApp();
+  // Already installed: the form is for adding repos, so it says that and offers the cabinet first.
+  const again = session.installed;
   const root = useRef<HTMLElement>(null);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef<number | null>(null);
@@ -117,14 +150,15 @@ function Forms({ route, heading }: FormsProps) {
       <header className="inst-head is-one">
         <StepLine step={1} dark />
         <h1 className="display-3" tabIndex={-1} ref={heading}>
-          What may Lich do?
+          {again ? "Add more repos?" : "What may Lich do?"}
         </h1>
         <p>
-          One set of permissions, only on the repos you pick. GitHub asks which repos next, and you can change them later in
-          your GitHub settings.
+          {again
+            ? "Lich is already installed. The same permissions cover any repo you add on GitHub."
+            : "One set of permissions, only on the repos you pick. GitHub asks which repos next, and you can change them later in your GitHub settings."}
         </p>
       </header>
-      <div className="consents is-one">
+      <div className="consents is-one has-next">
         <section className="consent on-paper on" aria-labelledby="consent-title">
           <span className="consent-clip" aria-hidden="true" />
           <span className="consent-top">
@@ -151,13 +185,20 @@ function Forms({ route, heading }: FormsProps) {
             <span className="sig-name">{user?.name || user?.login || ""}</span>
           </span>
         </section>
+        <NextOnGitHub />
       </div>
       <div className="inst-go is-one">
         <button type="button" className="btn btn-primary btn-big" onClick={toGitHub} disabled={leaving}>
           <GithubMark />
-          {leaving ? "Opening GitHub" : "Continue to GitHub"}
+          {leaving ? "Opening GitHub" : again ? "Add repos on GitHub" : "Continue to GitHub"}
         </button>
-        <WayBack href="/" label="Back to the front page" />
+        {again ? (
+          <a className="btn btn-ghost btn-big" href="/repos">
+            Open the film cabinet
+          </a>
+        ) : (
+          <WayBack href="/" label="Back to the front page" />
+        )}
         <p>
           {isSampleSite
             ? "This is the tour: GitHub is skipped and you come straight back."
@@ -166,6 +207,12 @@ function Forms({ route, heading }: FormsProps) {
       </div>
     </main>
   );
+}
+
+// A few names, then how many more, so 48 repos do not become a paragraph.
+function namesOf(names: readonly string[]): string {
+  const shown = names.slice(0, 4).join(", ");
+  return names.length > 4 ? `${shown} and ${names.length - 4} more` : shown;
 }
 
 function Filed({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
@@ -185,11 +232,11 @@ function Filed({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
       <div className="inst-done-slip on-paper">
         <span className="mono-label">Lich admissions · Consent filed · {today()}</span>
         <h1 className="inst-done-h" tabIndex={-1} ref={heading}>
-          Installed on {repos.length} repos.
+          {found.status !== "ready" ? "Installed." : `Installed on ${repos.length} ${repos.length === 1 ? "repo" : "repos"}.`}
         </h1>
         <p>
-          GitHub sent you back with the app installed on {repos.map((r) => r.name).join(", ")}. Lich has not read
-          anything yet. It reads a lockfile only when you scan.
+          {repos.length > 0 ? `GitHub sent you back with the app installed on ${namesOf(repos.map((r) => r.name))}. ` : ""}
+          Lich has not read anything yet. It reads a lockfile only when you scan.
         </p>
         <div className="inst-done-actions">
           <a className="btn btn-primary btn-big" href="/repos">
