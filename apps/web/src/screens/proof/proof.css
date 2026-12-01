@@ -780,3 +780,212 @@
 .dr-sheet .dr-p + .diff {
   margin-top: var(--space-16);
 }
+/* ---------- the report as a reviewer's questions ---------- */
+.dr-qs {
+  /* The replay grid's squares and its tip, on the print. */
+  --rg-empty: var(--ink-a08);
+  --rg-same: var(--ink-2);
+  --rg-diff: var(--pencil);
+  --rg-fail: var(--pencil-deep);
+  --rg-tip-shadow: 0 2px 4px rgba(0, 0, 0, 0.25), 0 10px 24px rgba(0, 0, 0, 0.3);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-40);
+}
+.darkroom .dr-qs > .dr-sheet {
+  width: min(100%, var(--space-880));
+  margin: 0 auto;
+  scroll-margin-top: calc(var(--edge-h) + var(--space-34));
+}
+/* The contents rail sits in the free column on the right of the report and
+   stays in view while the questions scroll past. */
+.dr-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + var(--space-32));
+  width: var(--space-240);
+}
+.dr-rail ol {
+  position: sticky;
+  top: calc(var(--edge-h) + var(--space-40));
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dr-rail a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-10);
+  min-height: var(--space-36);
+  padding: var(--space-8) var(--space-10);
+  border-left: var(--space-2) solid transparent;
+  color: var(--bone-2);
+  font-size: var(--text-14);
+  line-height: var(--leading-1-3);
+  text-decoration: none;
+  transition: color var(--dur-150), border-color var(--dur-150), background-color var(--dur-150);
+}
+.dr-rail a:hover {
+  color: var(--bone);
+  background: var(--bone-a07);
+}
+.dr-rail a.on {
+  color: var(--bone);
+  border-left-color: var(--pencil);
+}
+.dr-rail-n {
+  flex: none;
+  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
+  color: var(--bone-3);
+}
+.dr-rail a.on .dr-rail-n {
+  color: var(--pencil);
+}
+.dr-copy {
+  flex: none;
+}
+.dr-share {
+  margin-top: var(--space-12);
+}
+.dr-share .btn {
+  width: 100%;
+}
+/* The replay grid: one square per recorded call. */
+.rg {
+  margin: var(--space-18) 0 0;
+}
+.rg-box {
+  position: relative;
+}
+.rg-canvas {
+  display: block;
+  max-width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.rg-canvas:focus-visible {
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-4);
+}
+.rg-tip {
+  position: absolute;
+  z-index: var(--z-page-3);
+  width: max-content;
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-3);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--rg-tip-shadow);
+  translate: -50% -100%;
+  pointer-events: none;
+  animation: rg-tip-in var(--dur-proof-tip) var(--ease-out) both;
+}
+.rg-tip.is-below {
+  translate: -50% 0;
+}
+@keyframes rg-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+.rg-call {
+  display: block;
+  font-size: var(--text-12);
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.rg-ans {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--space-2) var(--space-18);
+  margin: var(--space-8) 0 0;
+}
+.rg-ans dt {
+  font: var(--weight-500) var(--text-10) / var(--leading-1-3) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--bone-3);
+}
+.rg-ans dd {
+  margin: var(--space-2) 0 0;
+  font: var(--weight-500) var(--text-13) / var(--leading-1-3) var(--f-mono);
+}
+.rg-ans dd.is-red {
+  color: var(--pencil);
+}
+.rg-what {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-13);
+  line-height: var(--leading-1-4);
+}
+.rg-tip > .rg-what:first-child {
+  margin: 0;
+}
+.rg-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-18);
+  margin-top: var(--space-12);
+  font: var(--weight-500) var(--text-11) / var(--leading-1-4) var(--f-mono);
+  color: var(--ink-2);
+}
+.rg-cap span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.rg-key {
+  width: var(--space-10);
+  height: var(--space-10);
+  background: var(--rg-same);
+}
+.rg-key.is-diff {
+  background: var(--rg-diff);
+}
+.rg-key.is-fail {
+  background: var(--rg-fail);
+}
+.rg-hint {
+  margin-left: auto;
+}
+/* The last step: the revival in the afterlife. */
+.dr-next-h {
+  margin: 0;
+  font: var(--weight-800) var(--text-36) / var(--leading-1-05) var(--f-display);
+}
+.dr-next-h code {
+  font: var(--weight-500) 0.78em / var(--leading-1) var(--f-mono);
+  overflow-wrap: anywhere;
+}
+.dr-next-go {
+  margin-top: var(--space-20);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-tip {
+    animation: none;
+  }
+}
+@media (max-width: 1023px) { /* --bp-narrow */
+  .dr-rail {
+    display: none;
+  }
+  .rg-hint {
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .dr-qs {
+    gap: var(--space-30);
+  }
+  .dr-next-h {
+    font-size: var(--text-28);
+  }
+  .dr-next-go .btn {
+    width: 100%;
+  }
+}

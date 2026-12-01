@@ -140,6 +140,12 @@ export type RevivalView = {
   souls: number | null;
   sample: boolean;
   status: "alive" | "not alive" | "retired";
+  /** The day of the last nightly check, as "27 Nov 2026", or null */
+  checkedOn: string | null;
+  /** True when that check ran today or last night */
+  checkedLastNight: boolean;
+  /** The day the revival was published, as "2026-11-02", or null when the catalogue does not give it */
+  revivedAt: string | null;
 };
 
 /** The skeleton bone the revival's plate shows. */
@@ -174,6 +180,8 @@ export type RevivalDetail = {
   beatRevival: number;
   /** The proof report in a sample repo, for the one revival that has it. */
   proofHref: string | null;
+  /** The day of the last nightly check, as "27 Nov 2026", or null */
+  checkedOn: string | null;
 };
 /** The numbers the how-it-works screen states. */
 export type HowFacts = {
@@ -275,6 +283,8 @@ export type SoulCall = {
   result: string;
   answer: SoulAnswer;
   note: string;
+  /** Other recorded calls of the same shape, with what each returned */
+  more?: { example: string; result: string }[];
 };
 export type SoulFacts = {
   pkg: string;

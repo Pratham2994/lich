@@ -718,6 +718,8 @@ export const PROOF: ProofView = {
 }
 
 // ---- The soul of url-regex in acme/linkboard ----
+// A call's `more` lists other calls of its shape from the same recording: the rows the proof
+// replays (REPLAY_ROWS), so the soul and the proof show the same calls.
 export const SOUL_CALLS: SoulCall[] = [
   {
     id: 'test',
@@ -729,6 +731,7 @@ export const SOUL_CALLS: SoulCall[] = [
     result: 'true',
     answer: { kind: 'yes' },
     note: 'Is there a link anywhere in this text?',
+    more: [{ example: "urlRegex().test('not a link')", result: 'false' }],
   },
   {
     id: 'match',
@@ -751,6 +754,7 @@ export const SOUL_CALLS: SoulCall[] = [
     result: 'false',
     answer: { kind: 'no' },
     note: 'Is the whole field one link? A trailing space says no.',
+    more: [{ example: "urlRegex({ exact: true }).test('acme.io')", result: 'true' }],
   },
   {
     id: 'exec',
@@ -784,6 +788,7 @@ export const SOUL_CALLS: SoulCall[] = [
     result: 'false',
     answer: { kind: 'no' },
     note: 'Strict mode wants a protocol. acme.io has none.',
+    more: [{ example: "urlRegex({ strict: true }).test('ftp://x')", result: 'true' }],
   },
   {
     id: 'flags',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStage } from "../../film/room/useStage";
 import { soulFor } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
@@ -12,8 +12,10 @@ import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
-import { Arrow } from "../../ui/icons";
+import { classes } from "../../ui/classes";
+import { Arrow, SearchIcon } from "../../ui/icons";
 import { NotFound } from "../not-found";
+import { download } from "../package/parts";
 import { NoProof } from "../proof/NoProof";
 import { Seance, type Stop } from "./scene";
 import { playLedger } from "./timeline";
@@ -63,6 +65,50 @@ export function Soul({ route }: ScreenProps) {
   return <Table key={route.key + (state ?? "")} repo={scan.repo} dead={dead} soul={soul} state={state} />;
 }
 
+// The ledger's kinds, in the order the kind sort lists them.
+type Kind = "call" | "read" | "throws";
+const KINDS: readonly Kind[] = ["call", "read", "throws"];
+const KIND_LABEL: Record<Kind, string> = { call: "call", read: "property read", throws: "throws" };
+const kindOf = (c: SoulCall): Kind => (c.answer.kind === "throws" ? "throws" : c.what);
+
+type Sort = "count" | "kind";
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "count", label: "Most often" },
+  { id: "kind", label: "By kind" },
+];
+const ORDER: Record<Sort, (a: SoulCall, b: SoulCall) => number> = {
+  count: (a, b) => b.count - a.count,
+  kind: (a, b) => KINDS.indexOf(kindOf(a)) - KINDS.indexOf(kindOf(b)) || b.count - a.count,
+};
+
+const KB = 1024;
+function sizeText(bytes: number): string {
+  return bytes < KB ? `${bytes} bytes` : `${(bytes / KB).toFixed(1)} KB`;
+}
+
+/** The soul as a file: its facts and every call shape with its count and recorded examples. */
+function soulFile(soul: SoulView, repo: RepoView): string {
+  const file = {
+    package: soul.pkg,
+    version: soul.version,
+    repo: repo.slug,
+    run: soul.run,
+    recorded: soul.recorded,
+    node: soul.node,
+    calls: soul.calls,
+    tests: soul.tests,
+    files: soul.files,
+    inputs: soul.inputs,
+    ledger: soul.ledger.map((c) => ({
+      call: c.name,
+      kind: kindOf(c),
+      count: c.count,
+      recorded: [{ example: c.example, result: c.result }, ...(c.more ?? [])],
+    })),
+  };
+  return JSON.stringify(file, null, 2) + "\n";
+}
+
 function stopsFor(c: SoulCall): { word: Stop[]; answer: Stop[]; said: string } {
   const word = c.spell.split("");
   const a = c.answer;
@@ -87,6 +133,8 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
   const [word, setWord] = useState("");
   const [said, setSaid] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
+  const [sort, setSort] = useState<Sort>("count");
+  const [q, setQ] = useState("");
   const lastAct = useRef(performance.now());
   const helloed = useRef(false);
   const helloTimer = useRef<number | null>(null);
@@ -99,6 +147,14 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
   const ledger = soul?.ledger ?? [];
   const total = ledger.reduce((n, c) => n + c.count, 0);
   const first = ledger[0];
+  const needle = q.trim().toLowerCase();
+  const rows = ledger
+    .filter((c) => needle === "" || `${c.name} ${c.example} ${c.note} ${KIND_LABEL[kindOf(c)]}`.toLowerCase().includes(needle))
+    .sort(ORDER[sort]);
+  const file = useMemo(() => {
+    const text = soul === null ? "" : soulFile(soul, repo);
+    return { text, size: sizeText(new Blob([text]).size) };
+  }, [soul, repo]);
 
   let note: string;
   let mood: Mood;
@@ -417,32 +473,105 @@ function Table({ repo, dead, soul, state }: { repo: RepoView; dead: DeadView; so
                 <span>Times</span>
               </h2>
               <p className="sl-hint">Pick a call. The board spells what it answered.</p>
-              <ul className="sl-list">
-                {ledger.map((c) => {
-                  const on = c.id === picked;
-                  return (
-                    <li key={c.id} className={`sl-row ${on ? "on" : ""}`}>
-                      <button type="button" className="sl-btn" aria-pressed={on} onClick={() => ask(c, true)} disabled={!seance}>
-                        <svg className="sl-tick" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M4 13 l5 6 l11 -15" pathLength={1} />
-                        </svg>
-                        <code className="sl-name">{c.name}</code>
-                        <span className="sl-what">{c.what === "read" ? "property read" : "call"}</span>
-                        <span className="sl-count">{formatNumber(c.count)}</span>
-                      </button>
-                      {on && (
-                        <p className="sl-note">
-                          {c.note} <span className="sl-eg">Example: </span>
-                          <code>{c.example}</code>
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="sl-tools">
+                <label className="sl-search">
+                  <SearchIcon />
+                  <span className="sr-only">Search the recorded calls</span>
+                  <input
+                    type="search"
+                    value={q}
+                    placeholder="Find a call"
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                </label>
+                <div className="sl-sort" role="radiogroup" aria-label="Order of the calls">
+                  {SORTS.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={sort === s.id}
+                      className={classes("sl-sort-btn", sort === s.id && "on")}
+                      onClick={() => setSort(s.id)}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {rows.length === 0 ? (
+                <p className="sl-none" role="status">
+                  No recorded call matches &ldquo;{q.trim()}&rdquo;.{" "}
+                  <button type="button" className="sl-clear" onClick={() => setQ("")}>
+                    Show every call
+                  </button>
+                </p>
+              ) : (
+                <ul className="sl-list">
+                  {rows.map((c) => {
+                    const on = c.id === picked;
+                    const kind = kindOf(c);
+                    const seen = [{ example: c.example, result: c.result }, ...(c.more ?? [])];
+                    return (
+                      <li key={c.id} className={`sl-row ${on ? "on" : ""}`}>
+                        <button
+                          type="button"
+                          className="sl-btn"
+                          aria-pressed={on}
+                          aria-expanded={on}
+                          onClick={() => ask(c, true)}
+                          disabled={!seance}
+                        >
+                          <svg className="sl-tick" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 13 l5 6 l11 -15" pathLength={1} />
+                          </svg>
+                          <code className="sl-name">{c.name}</code>
+                          <span className={classes("sl-what", kind === "throws" && "is-throw")}>{KIND_LABEL[kind]}</span>
+                          <span className="sl-count">{formatNumber(c.count)}</span>
+                        </button>
+                        {on && (
+                          <div className="sl-card">
+                            <p className="sl-card-why">{c.note}</p>
+                            <p className="sl-card-share">
+                              {formatNumber(c.count)} of {formatNumber(total)} recorded calls,{" "}
+                              {Math.max(1, Math.round((c.count / Math.max(1, total)) * 100))}%
+                              {c.count / Math.max(1, total) < 0.01 ? " or less" : ""}.
+                            </p>
+                            <ol className="sl-seen" aria-label={`Recorded examples of ${c.name}`}>
+                              {seen.map((s) => (
+                                <li key={s.example}>
+                                  <span className="sl-seen-k">In</span>
+                                  <code>{s.example}</code>
+                                  <span className="sl-seen-k">{kind === "throws" ? "Threw" : "Out"}</span>
+                                  <code className={kind === "throws" ? "sl-throw" : undefined}>{s.result}</code>
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <p className="sl-foot">
                 Recorded {soul.recorded} by <code>lich.yml</code>. Total {formatNumber(total)}.
               </p>
+              <div className="sl-file">
+                <button
+                  type="button"
+                  className="btn btn-ghost sl-file-btn"
+                  onClick={() => download("soul.json", file.text)}
+                >
+                  Download soul.json <span className="sl-file-size">{file.size}</span>
+                </button>
+                <p className="sl-file-note">
+                  Every call shape with its count and recorded examples. Secrets are redacted before a soul is saved:
+                  tokens, keys and passwords in URLs. Paths, emails and test data stay, since the proof replays them.
+                </p>
+              </div>
               {/* After the calls, held at the foot of the ledger while it scrolls, so it never sits mid-list. */}
               <div className="flow-nav sl-nav">
                 <WayBack href={base} label={`Back to ${dead.id}`} inRow />

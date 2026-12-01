@@ -1,4 +1,9 @@
 .archive {
+  /* The light box behind a film when it is pointed at, and how far the wall dims around it. */
+  --ar-glow: #fbfdfe;
+  --ar-glow-halo: 0 0 var(--space-30) rgba(255, 255, 255, 0.95), 0 0 var(--space-6) rgba(255, 255, 255, 0.9);
+  --ar-wall-dim: 0.84;
+  --ar-lamp-flash: 0 0 0 var(--space-4) rgba(242, 76, 57, 0.35);
   min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
   padding: var(--space-26) clamp(var(--space-24), calc(3.4vw / var(--z)), var(--space-52)) var(--space-200);
   background: var(--wall);
@@ -22,6 +27,18 @@
 
 .ar-lede code {
   color: var(--bone);
+}
+
+/* The one honest line while the wall hangs the sample afterlife. */
+.ar-honest {
+  margin: var(--space-10) 0 0;
+  max-width: var(--radiology-measure-reason);
+  color: var(--bone-2);
+}
+
+.ar-honest b {
+  color: var(--bone);
+  font-weight: var(--weight-700);
 }
 
 .ar-stamp {
@@ -53,6 +70,45 @@
 
 .ar-search input::-webkit-search-cancel-button {
   filter: grayscale(1) brightness(1.6);
+}
+
+.ar-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-18);
+}
+
+.ar-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.ar-sort .mono-label {
+  color: var(--bone-3);
+}
+
+.ar-sort select {
+  min-height: var(--space-44);
+  padding: 0 var(--space-12);
+  background: var(--bezel-lo);
+  border: var(--space-1-5) solid var(--bezel-hi);
+  border-radius: var(--radius-6);
+  color: var(--bone);
+  font: var(--weight-700) var(--text-15) / var(--leading-1) var(--f-body);
+  cursor: pointer;
+  transition: border-color var(--dur-150);
+}
+
+.ar-sort select:hover {
+  border-color: var(--bone-3);
+}
+
+.ar-sort select:focus-visible {
+  border-color: var(--bone-2);
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-2);
 }
 
 .ar-filter {
@@ -104,6 +160,44 @@
   max-width: var(--space-1300);
   margin: var(--space-22) auto 0;
   padding: var(--space-40) var(--space-34) var(--space-34);
+  transition: background-color var(--dur-archive-wall-dim) var(--ease-out);
+}
+
+/* Pointing at a film dims the rest of the wall a little, so its own light box reads as on. */
+.ar-wall:has(.ar-link:hover),
+.ar-wall:has(.ar-link:focus-visible) {
+  --lit: var(--ar-wall-dim);
+}
+
+.ar-glow {
+  position: absolute;
+  z-index: 0;
+  top: calc(-1 * var(--space-10));
+  left: calc(-1 * var(--space-10));
+  right: calc(-1 * var(--space-10));
+  height: calc(var(--space-158) + var(--space-20));
+  border-radius: var(--radius-8);
+  background: var(--ar-glow);
+  box-shadow: var(--ar-glow-halo);
+  opacity: 0;
+  transition: opacity var(--dur-archive-lightbox) var(--ease-out);
+  pointer-events: none;
+}
+
+.ar-link:hover .ar-glow,
+.ar-link:focus-visible .ar-glow {
+  opacity: 1;
+  animation: ar-lightbox-on var(--dur-archive-lightbox) linear;
+}
+
+/* A light box tube: two quick flickers, then steady. */
+@keyframes ar-lightbox-on {
+  0% { opacity: 0; }
+  20% { opacity: 0.85; }
+  35% { opacity: 0.25; }
+  55% { opacity: 1; }
+  70% { opacity: 0.6; }
+  100% { opacity: 1; }
 }
 
 .ar-films {
@@ -152,6 +246,7 @@
 
 .ar-sheet {
   position: relative;
+  z-index: var(--z-page-1);
   display: block;
   overflow: hidden;
   border-radius: var(--radius-5);
@@ -235,10 +330,9 @@
 }
 
 .ar-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-14);
+  position: relative;
+  display: grid;
+  gap: var(--space-8);
   margin-top: var(--space-14);
   padding: 0 var(--space-2);
   font: 500 var(--text-12) / var(--leading-1-4) var(--f-mono);
@@ -250,8 +344,22 @@
   font-weight: var(--weight-500);
 }
 
+.ar-facts,
+.ar-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-14);
+}
+
+.ar-checked {
+  color: var(--ink-2);
+}
+
 .ar-status {
-  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
   padding: var(--space-3) var(--space-7);
   border: var(--space-1-5) solid var(--ink);
   border-radius: var(--radius-3);
@@ -269,6 +377,45 @@
 .ar-status.retired {
   border-style: dashed;
   color: var(--ink-2);
+}
+
+/* The status lamp: lit for alive, an empty ring otherwise. */
+.ar-lamp {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.not-alive .ar-lamp,
+.retired .ar-lamp {
+  background: transparent;
+  border: var(--space-1-5) solid currentColor;
+}
+
+/* Checked last night: the lamp blinks once, after its film has landed on the wall. */
+.ar-lamp.is-fresh {
+  animation: ar-lamp-blink var(--dur-archive-lamp) var(--ease-out) both;
+  animation-delay: calc(var(--dur-archive-films-delay) + var(--dur-archive-films) + var(--at, 0) * var(--dur-archive-films-stagger));
+}
+
+@keyframes ar-lamp-blink {
+  0%, 100% { opacity: 1; box-shadow: none; }
+  25% { opacity: 0.1; box-shadow: none; }
+  50% { opacity: 1; box-shadow: var(--ar-lamp-flash); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-glow,
+  .ar-wall {
+    transition: none;
+  }
+  .ar-link:hover .ar-glow,
+  .ar-link:focus-visible .ar-glow,
+  .ar-lamp.is-fresh {
+    animation: none;
+  }
 }
 
 .ar-film.is-blank .ar-blank {
@@ -381,10 +528,22 @@ html[data-screen='afterlife']:has(.ar-films li:nth-child(5)) .gd-note {
     flex-basis: 100%;
     max-width: none;
   }
+  .ar-order {
+    width: 100%;
+  }
   .ar-filter {
     width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+  .ar-sort {
+    width: 100%;
+  }
+  .ar-sort select {
+    flex: 1;
+  }
+  .ar-glow {
+    height: calc(var(--space-120) + var(--space-20));
   }
   .ar-tab {
     flex: 1 0 auto;

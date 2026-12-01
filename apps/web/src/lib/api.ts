@@ -586,6 +586,31 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
 const LANDING_DEAD: DeadView[] =
   SCAN_VIEWS.get("acme/linkboard")?.dead ?? [];
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "2026-11-02" as "2 Nov 2026", or as "Nov 2026" when `short` is set.
+function dateText(iso: string, short: boolean): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const m = MONTHS[(month ?? 1) - 1];
+  return short ? `${m} ${year}` : `${day} ${m} ${year}`;
+}
+// The sample site's own day, as an ISO day: TODAY in extras.ts.
+const SAMPLE_DAY = "2026-11-27";
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** The day of an ISO time as text, or null when it is not a date. */
+function dayText(iso: string): string | null {
+  return Number.isNaN(Date.parse(iso)) ? null : dateText(iso.slice(0, 10), false);
+}
+/** True when the check ran on today's date or yesterday's, in UTC: the nightly job runs at 03:17 UTC. */
+function ranLastNight(iso: string): boolean {
+  const at = Date.parse(iso.slice(0, 10));
+  // isSampleSite is declared further down, after the sample views are built, so this reads the flag itself.
+  const sample = import.meta.env.VITE_SAMPLE_SITE === "1";
+  const now = Date.parse(sample ? SAMPLE_DAY : new Date().toISOString().slice(0, 10));
+  if (Number.isNaN(at)) return false;
+  const days = (now - at) / DAY_MS;
+  return days >= 0 && days <= 1;
+}
+
 const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
   const more = extra(REVIVAL_EXTRAS, r.original);
   return {
@@ -595,16 +620,12 @@ const REVIVAL_VIEWS: RevivalView[] = REVIVALS.map((r) => {
     souls: more.souls,
     sample: true,
     status: more.retired ? "retired" : r.alive ? "alive" : "not alive",
+    checkedOn: dayText(r.lastCheckedAt),
+    checkedLastNight: ranLastNight(r.lastCheckedAt),
+    revivedAt: extra(REVIVAL_DETAIL_EXTRAS, r.original).revivedOn,
   };
 });
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-// "2026-11-02" as "2 Nov 2026", or as "Nov 2026" when `short` is set.
-function dateText(iso: string, short: boolean): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  const m = MONTHS[(month ?? 1) - 1];
-  return short ? `${m} ${year}` : `${day} ${m} ${year}`;
-}
 // The quarter of a date, counted from 2014 Q1 and held to the 52 of a Heartbeat.
 function quarterOf(iso: string): number {
   const [year, month] = iso.split("-").map(Number);
@@ -639,6 +660,7 @@ const REVIVAL_DETAILS: ReadonlyMap<string, RevivalDetail> = new Map(
         beatRevival: quarterOf(more.revivedOn),
         proofHref:
           r.original === "url-regex" ? "/repo/acme/linkboard/url-regex/proof" : null,
+        checkedOn: view.checkedOn,
       },
     ];
   }),
@@ -1363,6 +1385,9 @@ function realRevival(entry: RevivalRecord): { view: RevivalView; detail: Revival
     souls: null,
     sample: false,
     status,
+    checkedOn: dayText(entry.lastCheckedAt),
+    checkedLastNight: ranLastNight(entry.lastCheckedAt),
+    revivedAt: null,
   };
   const stale = entry.deadReasons.find((r) => r.kind === "stale");
   const detail: RevivalDetail = {
@@ -1385,6 +1410,7 @@ function realRevival(entry: RevivalRecord): { view: RevivalView; detail: Revival
     beatFrom: stale?.kind === "stale" ? quarterOf(stale.lastRelease.slice(0, 10)) : 51,
     beatRevival: 51,
     proofHref: null,
+    checkedOn: view.checkedOn,
   };
   return { view, detail };
 }
@@ -1420,6 +1446,14 @@ async function loadCatalogue(): Promise<Catalogue> {
  */
 export function exampleRevival(pkg: string): RevivalDetail | null {
   return REVIVAL_DETAILS.get(pkg) ?? null;
+}
+
+/**
+ * The sample afterlife, stamped as sample data. The wall shows it while the real catalogue is
+ * still empty, so a visitor sees what a film looks like before the first proof passes.
+ */
+export function exampleCatalogue(): Catalogue {
+  return SAMPLE_CATALOGUE;
 }
 
 export function catalogue(): Promise<Catalogue> {
