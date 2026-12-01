@@ -193,8 +193,16 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
   }, [reduced]);
 
   const wait = clock(left);
+  // The scan service answers 422 both for a repo it cannot find and for one with no lockfile, so
+  // the screen names every cause. A scan that stopped on the saved repo itself keeps X's copy.
+  const unreadable = failure === "no-lockfile" && error !== null;
+  let title = copy.title;
   let body = copy.body;
-  if (failure === "rate-limited") {
+  if (unreadable) {
+    title = "Lich could not read this repo.";
+    body =
+      "The repo was not found, it is private, or it has no package-lock.json. Check the address. For a private repo, install the GitHub App.";
+  } else if (failure === "rate-limited") {
     if (retryAfter !== null) body = `Try again in ${retryAfter} s.`;
     else if (error !== null) body = error.nextStep;
   } else if (error !== null) {
@@ -223,12 +231,17 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
           {repo.slug}
         </h1>
         <div className="scan-fail">
-          <h2 className="display-3">{copy.title}</h2>
+          <h2 className="display-3">{title}</h2>
           <p className="scan-fail-body">{body}</p>
           <div className="scan-fail-actions">
+            {unreadable && (
+              <a className="btn btn-primary" href={isSampleSite ? "/install" : "/api/auth/install"}>
+                Install the GitHub App
+              </a>
+            )}
             {failure === "no-lockfile" && (
-              <button type="button" className="btn btn-primary" onClick={() => setOpenOn(live)}>
-                Show how to add one
+              <button type="button" className={unreadable ? "btn btn-ghost" : "btn btn-primary"} onClick={() => setOpenOn(live)}>
+                {unreadable ? "Add a lockfile" : "Show how to add one"}
               </button>
             )}
             {failure === "access-lost" && (
@@ -251,9 +264,6 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
                 Scan again
               </a>
             )}
-            <a className="btn btn-ghost" href={home.href}>
-              {home.href === "/repos" ? "Back to repos" : "Scan another repo"}
-            </a>
           </div>
           {failure === "rate-limited" && retryAfter !== null && (
             <p className="countdown">

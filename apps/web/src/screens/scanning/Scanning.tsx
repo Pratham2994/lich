@@ -5,7 +5,7 @@ import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import { scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
-import type { ScanView } from "../../lib/view";
+import type { ScanView, TierView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { navigate, parse, repoPath, useRoute, type Route } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
@@ -109,7 +109,7 @@ function Reading({ slug }: { slug: string }) {
         <p className="mono-label scan-wait">
           {seconds < LONG_WAIT_S
             ? "Reading the lockfile."
-            : `Reading for ${seconds} s. A large lockfile takes up to about 15 s.`}
+            : `Reading for ${seconds} s. A large lockfile can take a minute or two.`}
         </p>
         <StepLog steps={wait.steps} done={0} running />
         <WayBack href={home.href} label={home.label} className="scan-back" />
@@ -122,6 +122,9 @@ function Reading({ slug }: { slug: string }) {
 // top of the body read as a broken film.
 const WAIT_EXPOSE = 0.5;
 const noMark = (): void => undefined;
+
+// Each finding is named for its tier, so the list agrees with the report.
+const TIER_WORD: Record<TierView, string> = { dead: "Dead", "fix-now": "Fix now", plan: "Plan", fine: "Fine" };
 
 function isHere(route: Route): boolean {
   return parse(window.location).key === route.key;
@@ -243,7 +246,12 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   // after "Scan again" the history is as long as before it.
   const moveOn = useCallback(() => {
     if (!isHere(route)) return;
-    navigate(resultPath, { replace: true });
+    // The result's chunk loads first, so the address never runs ahead of a page still on screen.
+    void import("../result")
+      .catch(() => undefined)
+      .then(() => {
+        if (isHere(route)) navigate(resultPath, { replace: true });
+      });
   }, [resultPath, route]);
 
   useEffect(() => {
@@ -258,13 +266,13 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
   const leaveEarly = useCallback(() => {
     if (doneRef.current || leftRef.current) return;
     leftRef.current = true;
-    const n = scan.dead.length;
+    const n = scan.dead.filter((d) => d.tier !== "fine").length;
     const verdict = n === 0 ? "clean film" : `${n} ${n === 1 ? "fracture" : "fractures"} found`;
     toastLater(ms("--dur-scan-left-toast"), {
       text: `${repo.slug}: ${verdict}.`,
       action: { label: "See the film", href: resultPath },
     });
-  }, [repo.slug, resultPath, scan.dead.length, toastLater]);
+  }, [repo.slug, resultPath, scan.dead, toastLater]);
 
   useEffect(() => {
     if (!live) leaveEarly();
@@ -318,13 +326,13 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
 
         <StepLog steps={steps} done={stepsDone} running={!done} />
 
-        <ul className="scan-found" aria-label="Fractures found">
+        <ul className="scan-found" aria-label="Findings">
           {found.map((id) => {
             const d = scan.dead.find((x) => x.id === id);
             if (!d) return null;
             return (
               <li key={id}>
-                <span className="hand-note">Fracture</span>
+                <span className="hand-note">{TIER_WORD[d.tier]}</span>
                 <code>
                   {id} {d.version}
                 </code>

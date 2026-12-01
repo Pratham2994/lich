@@ -70,6 +70,18 @@
 .machine-film .edge-top {
   left: var(--space-64);
   right: var(--space-24);
+  justify-content: space-between;
+}
+
+/* A long patient name ends in an ellipsis, never mid-word; the status always shows. */
+.machine-film .edge-top span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.machine-film .edge-top span:last-child {
+  flex: none;
 }
 
 /* A ring waits unseen until its bone shows, then draws itself in. */
@@ -162,7 +174,8 @@
   color: var(--bone);
 }
 
-.sl-wait {
+.sl-wait,
+.sl-skip {
   opacity: 0.55;
 }
 

@@ -43,7 +43,7 @@ export function ThumbFilm({ id, letter, dead, reduced }: Props) {
         <PencilCircle rx={CIRCLE.rx} ry={CIRCLE.ry} seed={letter.charCodeAt(0)} stroke={CIRCLE.stroke} />
       </div>
       <span className="thumb-letter hand-note">{letter}</span>
-      <span className="thumb-edge">Detail · {id}</span>
+      <span className="thumb-edge">{id}</span>
     </div>
   );
 }

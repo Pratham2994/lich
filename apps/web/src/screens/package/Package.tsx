@@ -10,9 +10,9 @@ import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
-import { Arrow } from "../../ui/icons";
 import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
+import { Arrow } from "../../ui/icons";
 import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, revivalLine, useSampleLink } from "./parts";
 import type { DoorInfo, MorguePoints } from "./scene";
 import { playClipboard, swingTag } from "./timeline";
@@ -307,6 +307,9 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     }
   };
 
+
+  // The one clear way on: the advised fix, the pull request once it is open, or back to the film
+  // when nothing is advised. The rows above only show each plan.
   const nextButton = f && (
     <>
       {opened ? (
@@ -314,23 +317,19 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           {`See pull request #${plan?.pr.number ?? 0}`}
           <Arrow />
         </button>
+      ) : f.advised === null ? (
+        <a className="btn btn-primary btn-big flow-next" href={resultPath}>
+          Back to the film
+          <Arrow />
+        </a>
       ) : (
-
-        f.advised === null ? (
-          <a className="btn btn-primary btn-big flow-next" href={resultPath}>
-            Back to the film
-            <Arrow />
-          </a>
-        ) : (
-          <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
-            {fixName(f.fixes[f.advised].label, f.id)}
-            <Arrow />
-          </button>
-        )
+        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
+          {fixName(f.fixes[f.advised].label, f.id)}
+          <Arrow />
+        </button>
       )}
     </>
   );
-
   return (
     <main className={`morgue ${loading ? "is-loading" : ""}`} id="main" ref={root}>
       <div
@@ -413,7 +412,9 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                 <p className="co-cause">
                   {body.causeShort}
                   {/[.!?]["”]?$/.test(body.causeShort) ? "" : "."} Pulse {f.pulse}.
-                  {f.callSites !== null && ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`}
+                  {f.callSites !== null
+                    ? ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`
+                    : body.sites.length === 0 && " Call sites show after Lich records the soul."}
                 </p>
               </header>
               <h2 className="co-sub">Treatment</h2>

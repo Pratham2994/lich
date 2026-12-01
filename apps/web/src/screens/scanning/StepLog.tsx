@@ -5,12 +5,13 @@ import { PencilTick } from "../../ui/Pencil";
 // spinner on the step being read and the rest waiting. A stopped scan
 // crosses out the step it stopped on and says why.
 
-type StepState = "done" | "run" | "wait" | "failed";
+type StepState = "done" | "run" | "wait" | "skip" | "failed";
 
 // The words X gives each state, for screen readers.
-const DETAIL: Record<"run" | "wait", string> = {
+const DETAIL: Record<"run" | "wait" | "skip", string> = {
   run: "Reading",
   wait: "Waiting",
+  skip: "Skipped",
 };
 
 type Props = {
@@ -25,7 +26,8 @@ type Props = {
 
 function stateOf(i: number, done: number, running: boolean, failed: string | undefined): StepState {
   if (i < done) return "done";
-  if (i > done) return "wait";
+  // After a stop the later steps never run, so they read as skipped, not as waiting for ever.
+  if (i > done) return failed !== undefined ? "skip" : "wait";
   if (failed !== undefined) return "failed";
   return running ? "run" : "wait";
 }
