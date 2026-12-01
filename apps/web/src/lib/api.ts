@@ -1378,6 +1378,14 @@ async function loadCatalogue(): Promise<Catalogue> {
   return { views, details, totals: { revivals: views.length, projects }, skipped };
 }
 
+/**
+ * The example revival with this name, from the sample afterlife, or null. The example patient on
+ * the live site links to it, so its page opens, stamped as sample data, until a real one exists.
+ */
+export function exampleRevival(pkg: string): RevivalDetail | null {
+  return REVIVAL_DETAILS.get(pkg) ?? null;
+}
+
 export function catalogue(): Promise<Catalogue> {
   return cached("catalogue", loadCatalogue);
 }
