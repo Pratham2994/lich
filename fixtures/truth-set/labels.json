@@ -16,21 +16,9 @@
       "tier": "dead",
       "step": "revive"
     },
-    "lodash": {
-      "tier": "fix-now",
-      "step": "update"
-    },
     "form-data": {
       "tier": "fix-now",
       "step": "override"
-    },
-    "moment": {
-      "tier": "fix-now",
-      "step": "update"
-    },
-    "minimist": {
-      "tier": "fix-now",
-      "step": "update"
     },
     "tmp": {
       "tier": "fix-now",
@@ -145,6 +133,10 @@
     "webpack-merge": {
       "tier": "fine",
       "step": "fine"
+    },
+    "cross-spawn": {
+      "tier": "plan",
+      "step": "update"
     }
   }
 }
