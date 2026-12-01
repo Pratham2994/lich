@@ -592,9 +592,19 @@ export function FixDialog({
         )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
         {offerSignIn && (
-          <p className="ord-line ord-signin">
-            Is {repo} yours? Sign in with GitHub and Lich opens this fix as a pull request for you. Your tests run on it before you merge.
-          </p>
+          <>
+            <p className="ord-line ord-signin">
+              <b>Your repo?</b> Sign in with GitHub and Lich opens this fix as a pull request. Your tests run on it in GitHub Actions
+              before you merge.
+            </p>
+            <p className="ord-line">
+              <b>Not yours?</b> Lich opens pull requests only in repos you own.{" "}
+              <a className="text-link-ink" href={issueUrl(repo, f, r.line, r.command)} target="_blank" rel="noreferrer">
+                Tell the maintainers in a GitHub issue
+              </a>
+              , with what Lich found and the fix.
+            </p>
+          </>
         )}
       </>
     );
@@ -682,6 +692,20 @@ export function FixDialog({
       {failure && canOpenPull && !pull && <FailNote failure={failure} />}
     </Dialog>
   );
+}
+
+/** A new GitHub issue in someone else's repo, filled in with the finding and its fix. Only public facts go in it. */
+function issueUrl(repo: string, f: DeadView, line: string, command: string | undefined): string {
+  const body = [
+    `A Lich scan of this repo found that ${f.id} ${f.version} needs a fix.`,
+    "",
+    line,
+    ...(command ? ["", "The change:", "", "```", command, "```"] : []),
+    "",
+    `The scan: ${location.origin}/repo/${repo}/${encodeURIComponent(f.id)}`,
+  ].join("\n");
+  const q = new URLSearchParams({ title: `${f.id} ${f.version} needs a fix`, body });
+  return `https://github.com/${repo}/issues/new?${q.toString()}`;
 }
 
 export function revivalLine(f: DeadView, revival: DeadView["revival"]): string {
