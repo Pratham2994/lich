@@ -1,42 +1,64 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
 import { deadPackages, evictScan, scanFor, scanKey } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
-import type { DeadView, ScanView, TierView } from "../../lib/view";
+import type { DeadView, ScanView } from "../../lib/view";
+import { ms } from "../../motion/tokens";
 import { navigate, repoPath } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
-import { TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
+import { PHONE, TOUCH, useAsync, useMedia, useReducedMotion, useScreenHeading, useWait } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
-import { BlankFilm } from "../../ui/Film";
 import { Arrow } from "../../ui/icons";
+import { PencilCircle } from "../../ui/Pencil";
 import { NotFound } from "../not-found";
 import { emptyScan, failureOf, ScanFailed } from "../scanning/ScanFailed";
 import { useScanLeft } from "../scanning/useScanLeft";
 import { Entry } from "./Entry";
 import { Lightbox } from "./Lightbox";
+import {
+  FIX_GROUPS,
+  fixOf,
+  groupsOf,
+  matches,
+  NO_FILTER,
+  reportOrder,
+  SORTS,
+  startReason,
+  TIERS,
+  type Filter,
+  type FixGroup,
+  type Scope,
+  type SortKey,
+} from "./order";
 import { UpdateAll, updatesOf } from "./UpdateAll";
-import { playArrival } from "./timeline";
+import { closeFilm, openFilm, playArrival } from "./timeline";
 import "./result.css";
 
 const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-
-// The groups in the order they show, each with what it asks of the reader.
-const TIERS: readonly { tier: TierView; title: string; note: string }[] = [
-  { tier: "dead", title: "Dead", note: "No fix exists and nobody maintains it. Revive it or replace it." },
-  { tier: "fix-now", title: "Fix now", note: "Malware, or a serious advisory in code that ships." },
-  { tier: "plan", title: "Plan", note: "A fix or a replacement exists. Schedule it." },
-  { tier: "fine", title: "Fine", note: "Quiet but working. Nothing to do." },
-];
 
 // The url-regex revival in the tour: the one place a checked revival can be seen, stamped as sample data.
 const EXAMPLE_PROOF = "/repo/acme/linkboard/url-regex/proof";
 
 // Only a package that goes away takes the packages under it along. A revival keeps them.
 const BREAKING: ReadonlySet<DeadView["step"]> = new Set(["replace", "remove"]);
+
+// A short report reads at a glance; sorting and filtering earn their row from this many findings.
+const TOOLS_FROM = 6;
+
+// The ring around the letter in the line that says where to start.
+const START_RING = { rx: 17, ry: 15, stroke: 2.6 };
 
 // One change that clears several findings: replacing a package also clears the findings
 // it pulls in, and one parent update can clear several of its children.
@@ -66,7 +88,8 @@ function planOf(list: readonly DeadView[]): PlanItem[] {
 
 // 3.6 Scan result: the lightbox board. The film on the left, slowly turning
 // with each fracture circled and lettered; the radiologist's report clipped
-// beside it on the right, one entry per dead package.
+// beside it on the right, one row per finding. The two work as one: a row in
+// focus lights its bone, and a click on a bone finds its row.
 
 // X's framing: a tall film gives the Skeleton a little more width.
 const TALL = 0.9;
@@ -112,33 +135,51 @@ export function Result({ route }: ScreenProps) {
   return <Board key={route.key} scan={scan ?? emptyScan(owner, name)} loading={loading} />;
 }
 
+/** The film's panel and the strip it is pinned in on a phone. */
+function filmParts(root: HTMLElement | null): { panel: HTMLElement | null; strip: HTMLElement | null } {
+  return {
+    panel: root?.querySelector<HTMLElement>(".rs-panel") ?? null,
+    strip: root?.querySelector<HTMLElement>(".rs-film-col") ?? null,
+  };
+}
+
 function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const home = useScanHome();
   const { toast } = useApp();
   const reduced = useReducedMotion();
   const touch = useMedia(TOUCH);
+  const phone = useMedia(PHONE);
   const heading = useScreenHeading(loading);
   const wait = useWait(loading);
   const root = useRef<HTMLElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const marks = useRef(new Map<string, HTMLDivElement>());
   const [active, setActive] = useState<string | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const [sort, setSort] = useState<SortKey>("tier");
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [found, setFound] = useState<string | null>(null);
+  const [filmOpen, setFilmOpenNow] = useState(false);
 
   const { repo, dead: all } = scan;
   // Fine packages sit in their own folded group and never count as fractures.
   const dead = all.filter((d) => d.tier !== "fine");
-  const fine = all.filter((d) => d.tier === "fine");
+  // The report's own order, which the rings on the film follow too.
+  const ordered = reportOrder(dead);
   const n = dead.length;
-  const first = dead[0];
+  const first = ordered[0];
   const deadIds = dead.map((d) => d.id);
   const plan = planOf(dead);
   const updates = updatesOf(dead);
   const gone = all.filter((d) => d.tier === "dead");
-  const goneFirst = gone[0];
   const updateAll = updates.length > 1 && <UpdateAll owner={repo.owner} name={repo.name} list={updates} all={dead} />;
-  const tierCount = (t: TierView) => all.filter((d) => d.tier === t).length;
+  const tierCount = (t: DeadView["tier"]) => all.filter((d) => d.tier === t).length;
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
+  const groups = groupsOf(all, sort, filter);
+  const shownCount = groups.reduce((sum, g) => sum + g.rows.length, 0);
+  const filtered = filter.scope !== "all" || filter.fix !== "all";
 
   // The count in words up to ten, as X writes it, and in digits above that.
   const count = n <= 10 ? COUNT_WORDS[n] ?? formatNumber(n) : formatNumber(n);
@@ -193,7 +234,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     // Placed again only when the film or the list of findings changes.
   }, [view, loading, placedFor]);
 
-  // The bone under the pointer, or the entry in focus, lights on the film.
+  // The bone under the pointer, or the row in focus, lights on the film.
   useEffect(() => {
     if (!view) return;
     view.pose.hover = active;
@@ -221,6 +262,96 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     else marks.current.delete(id);
   }, []);
 
+  // A row under the pointer or in focus gives its ring a small knock and redraws it, so the eye
+  // finds the bone. It is a data attribute, not a class, because React rewrites the mark's class
+  // as the row lights; it comes off and back on, so the next entry starts the motion again.
+  const knock = useCallback(
+    (id: string) => {
+      const el = marks.current.get(id);
+      if (!el || reduced) return;
+      delete el.dataset["knock"];
+      void el.offsetWidth;
+      el.dataset["knock"] = "";
+    },
+    [reduced],
+  );
+  const onEnter = useCallback(
+    (id: string) => {
+      setActive(id);
+      knock(id);
+    },
+    [knock],
+  );
+  const onLeave = useCallback(() => setActive(null), []);
+  const onToggle = useCallback((id: string) => {
+    setOpened((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  // A click on a ringed bone brings its row into view. A filter that hides it is cleared first.
+  const onPick = useCallback(
+    (id: string) => {
+      const d = all.find((x) => x.id === id);
+      if (!d) return;
+      if (!matches(d, filter)) setFilter(NO_FILTER);
+      setFound(id);
+    },
+    [all, filter],
+  );
+  useEffect(() => {
+    if (found === null) return;
+    const row = reportRef.current?.querySelector<HTMLElement>(`.row[data-id="${CSS.escape(found)}"]`);
+    if (row) {
+      row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      row.querySelector<HTMLElement>("[data-row-link]")?.focus({ preventScroll: true });
+    }
+    const t = window.setTimeout(() => setFound(null), ms("--dur-result-found"));
+    return () => window.clearTimeout(t);
+  }, [found, filter, reduced]);
+
+  // Up and Down step through the rows, A, B, C, as they show.
+  const onReportKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const target = e.target as HTMLElement;
+    if (target.closest("select")) return;
+    const rows = [...(reportRef.current?.querySelectorAll<HTMLElement>(".row") ?? [])].filter(
+      (el) => el.offsetParent !== null,
+    );
+    if (rows.length === 0) return;
+    const at = rows.findIndex((el) => el.contains(target));
+    const next = at === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)));
+    const link = rows[next]?.querySelector<HTMLElement>("[data-row-link]");
+    if (!link) return;
+    e.preventDefault();
+    link.focus({ preventScroll: true });
+    rows[next]?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  };
+
+  // Phone: the pinned film opens over the report and closes back into its strip.
+  const setFilmOpen = useCallback(
+    (open: boolean) => {
+      const { panel, strip } = filmParts(root.current);
+      if (open || reduced || !panel || !strip) {
+        setFilmOpenNow(open);
+        return;
+      }
+      closeFilm(panel, strip.getBoundingClientRect(), () => setFilmOpenNow(false));
+    },
+    [reduced],
+  );
+  useLayoutEffect(() => {
+    const { panel, strip } = filmParts(root.current);
+    if (!filmOpen || reduced || !panel || !strip) return;
+    const tween = openFilm(panel, strip.getBoundingClientRect());
+    return () => void tween.kill();
+  }, [filmOpen, reduced]);
+  useEffect(() => {
+    if (!phone) setFilmOpenNow(false);
+  }, [phone]);
+
   // A new scan of the same repo takes this entry's place, and the finished
   // scan puts the result back in it, so Back still leads to the repos.
   const scanAgain = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -234,20 +365,60 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
     navigate(`${resultPath}/scanning`, { replace: true });
   };
 
+  // The filters offer only the choices this scan has, each with its count.
+  const scopes: { scope: Scope; label: string; count: number }[] = [
+    { scope: "all", label: "All", count: all.length },
+    { scope: "direct", label: "Direct", count: all.filter((d) => d.direct).length },
+    { scope: "indirect", label: "Indirect", count: all.filter((d) => !d.direct).length },
+  ];
+  const fixes: { fix: FixGroup | "all"; label: string; count: number }[] = [
+    { fix: "all", label: "Any fix", count: all.length },
+    ...FIX_GROUPS.filter((g) => g.fix !== "none")
+      .map((g) => ({ fix: g.fix, label: g.title, count: all.filter((d) => fixOf(d) === g.fix).length }))
+      .filter((g) => g.count > 0),
+  ];
+  const showScopes = scopes.every((s) => s.count > 0);
+  const showFixes = fixes.length > 2;
+
+  const rowsOf = (rows: readonly DeadView[]) => (
+    <ol className="rows">
+      {rows.map((d) => (
+        <Entry
+          key={d.id}
+          dead={d}
+          href={packagePath(d.id)}
+          repoDead={deadIds}
+          active={active === d.id}
+          onEnter={onEnter}
+          onLeave={onLeave}
+          open={opened.has(d.id)}
+          onToggle={onToggle}
+          showTier={sort !== "tier"}
+          found={found === d.id}
+          reduced={reduced}
+        />
+      ))}
+    </ol>
+  );
+
   return (
     <main className="result" id="main" tabIndex={-1} ref={root}>
       <Lightbox
         canvasRef={canvasRef}
         markRef={markRef}
         view={view}
-        dead={dead}
+        dead={ordered}
         patient={repo.slug}
         sample={scan.sample}
-        packagePath={packagePath}
+        onPick={onPick}
         active={active}
         setActive={setActive}
         touch={touch}
         loading={loading}
+        facts={scan.facts}
+        phone={phone}
+        open={filmOpen}
+        setOpen={setFilmOpen}
       />
 
       <section className="sheet on-paper" aria-labelledby="rs-h">
@@ -277,18 +448,18 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         </header>
 
         {loading ? (
-          <div className="entries" aria-busy="true">
+          <ol className="rows" aria-busy="true">
             {Array.from({ length: BLANK_ENTRIES }, (_, i) => (
-              <div key={i} className="entry is-blank">
-                <BlankFilm className="thumb" />
-                <div className="blank-lines">
+              <li key={i} className="row is-blank">
+                <div className="row-line">
+                  <span className="row-letter" aria-hidden="true" />
                   <span className="mono-label">
                     Developing film {i + 1} of {BLANK_ENTRIES}
                   </span>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         ) : first === undefined ? (
           <div className="clean">
             <p className="clean-sum">
@@ -315,53 +486,143 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
           </div>
         ) : (
           <>
-            <p className="sheet-sum">
+            <p className="sheet-sum sheet-lead">
               {formatNumber(repo.packages)} packages read.{" "}
               {TIERS.filter((t) => tierCount(t.tier) > 0)
                 .map((t) => `${formatNumber(tierCount(t.tier))} ${t.title.toLowerCase()}`)
                 .join(", ")}
-              . <b>Pulse</b> is health from 0 to 100: 100 is healthy.
+              .
             </p>
-            {/* What only Lich does comes first: an update bot handles the rest. */}
-            {goneFirst !== undefined && !scan.sample ? (
-              <section className="only-lich" aria-labelledby="only-lich-h">
-                <h2 id="only-lich-h" className="mono-label">
-                  Only Lich
-                </h2>
-                <p>
-                  {gone.length === 1
-                    ? `${goneFirst.id} is dead: nobody maintains it, and no update fixes it.`
-                    : `${COUNT_WORDS[gone.length] ?? formatNumber(gone.length)} packages are dead: nobody maintains them, and no update fixes them.`}{" "}
-                  An update bot stops here. Lich replaces a dead package, or revives it: a fixed copy, checked against every call your own
-                  tests make.
+
+            {/* One line that says what to do first, and the way to do it. */}
+            <section className="next sheet-lead" aria-label="Where to start">
+              {gone.length === 0 && updates.length > 1 ? (
+                <p className="next-line">
+                  Nothing to revive. One pull request updates {formatNumber(updates.length)} of {formatNumber(n)}.
                 </p>
-                <p className="only-lich-links">
-                  <a className="btn btn-primary btn-small" href={packagePath(goneFirst.id)}>
-                    Start with {goneFirst.id}
-                  </a>
-                  <a className="only-lich-link" href={EXAMPLE_PROOF}>
-                    See a checked revival (example)
-                  </a>
-                </p>
-              </section>
-            ) : (
-              !scan.sample && (
-                <section className="only-lich is-quiet" aria-labelledby="only-lich-h">
-                  <h2 id="only-lich-h" className="mono-label">
-                    No dead packages
-                  </h2>
-                  <p>
-                    Every finding here has a fix on npm, so an update bot could open most of them. Lich&rsquo;s own work is the
-                    package with no fix at all: it revives it and checks the fix against every call your tests make.
+              ) : (
+                <>
+                  <p
+                    className="next-line"
+                    onPointerEnter={() => onEnter(first.id)}
+                    onPointerLeave={onLeave}
+                  >
+                    {gone.length === 0 && "Nothing to revive. "}Start with{" "}
+                    <span className="next-mark">
+                      <PencilCircle rx={START_RING.rx} ry={START_RING.ry} stroke={START_RING.stroke} seed={7} />
+                      <span className="hand-note">{first.letter}</span>
+                    </span>
+                    : {startReason(first)}
                   </p>
-                  <p className="only-lich-links">
-                    <a className="only-lich-link" href={EXAMPLE_PROOF}>
-                      See a checked revival (example)
+                  <div className="next-actions">
+                    <a className="btn btn-primary btn-small" href={first.advised ? `${packagePath(first.id)}?pick=${first.advised}` : packagePath(first.id)}>
+                      Start with {first.id}
                     </a>
-                  </p>
-                </section>
-              )
-            )}
+                    {!scan.sample && gone.length > 0 && (
+                      <a className="next-link" href={EXAMPLE_PROOF}>
+                        See a checked revival (example)
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+            {gone.length === 0 && updateAll}
+
+            <div className="report" ref={reportRef} onKeyDown={onReportKey}>
+              {all.length >= TOOLS_FROM && (
+                <div className="tools sheet-lead">
+                  <label className="tool-sort">
+                    <span className="mono-label">Sort</span>
+                    <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                      {SORTS.map((s) => (
+                        <option key={s.key} value={s.key}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {showScopes && (
+                    <div className="tool-seg" role="group" aria-label="Where it sits">
+                      {scopes.map((s) => (
+                        <button
+                          key={s.scope}
+                          type="button"
+                          aria-pressed={filter.scope === s.scope}
+                          onClick={() => setFilter((f) => ({ ...f, scope: s.scope }))}
+                        >
+                          {s.label} <span className="tool-n">{formatNumber(s.count)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {showFixes && (
+                    <div className="tool-seg" role="group" aria-label="Advised fix">
+                      {fixes.map((f) => (
+                        <button
+                          key={f.fix}
+                          type="button"
+                          aria-pressed={filter.fix === f.fix}
+                          onClick={() => setFilter((cur) => ({ ...cur, fix: f.fix }))}
+                        >
+                          {f.label} <span className="tool-n">{formatNumber(f.count)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {filtered && (
+                    <p className="tool-count" role="status">
+                      {formatNumber(shownCount)} of {formatNumber(all.length)} shown.{" "}
+                      <button type="button" className="tool-clear" onClick={() => setFilter(NO_FILTER)}>
+                        Show all
+                      </button>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="cols sheet-lead">
+                <span className="col-name">Finding</span>
+                <span className="col-pulse">
+                  <span className="tip-word" tabIndex={0} aria-describedby="pulse-tip">
+                    Pulse
+                  </span>
+                  <span className="tip" role="tooltip" id="pulse-tip">
+                    Health from 0 to 100. 100 is healthy, and each problem the scan finds takes points off.
+                  </span>
+                </span>
+                <span className="col-fix">Advised fix</span>
+              </div>
+
+              {groups.length === 0 && <p className="rows-none">No finding matches these filters.</p>}
+              {groups.map((g) =>
+                g.title === "" ? (
+                  <div key={g.key} className="group">
+                    {rowsOf(g.rows)}
+                  </div>
+                ) : g.folded ? (
+                  <details key={g.key} className={`group group-${g.key}`}>
+                    <summary className="group-head">
+                      <span className="group-title">{g.title}</span>{" "}
+                      <span className="group-count">{formatNumber(g.rows.length)}</span>
+                      {g.note !== null && <span className="group-note">{g.note}</span>}
+                    </summary>
+                    {rowsOf(g.rows)}
+                  </details>
+                ) : (
+                  <section key={g.key} className={`group group-${g.key}`} aria-label={g.title}>
+                    <h2 className="group-head">
+                      <span className="group-title">{g.title}</span>{" "}
+                      <span className="group-count">{formatNumber(g.rows.length)}</span>
+                      {g.note !== null && <span className="group-note">{g.note}</span>}
+                    </h2>
+                    {rowsOf(g.rows)}
+                  </section>
+                ),
+              )}
+            </div>
+
+            {gone.length > 0 && updateAll}
             {plan.length > 0 && (
               <section className="plan" aria-labelledby="plan-h">
                 <h2 id="plan-h" className="mono-label">
@@ -376,64 +637,12 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </ol>
               </section>
             )}
-            {gone.length === 0 && updateAll}
-            {TIERS.map(({ tier, title, note }) => {
-              const group = all.filter((d) => d.tier === tier);
-              if (group.length === 0) return null;
-              const entries = (
-                <ol className="entries">
-                  {group.map((d) => (
-                    <Entry
-                      key={d.id}
-                      dead={d}
-                      href={packagePath(d.id)}
-                      repoDead={deadIds}
-                      active={active === d.id}
-                      setActive={setActive}
-                      reduced={reduced}
-                    />
-                  ))}
-                </ol>
-              );
-              if (tier === "dead") {
-                // Dead first, then the one pull request for every plain update.
-                return (
-                  <Fragment key={tier}>
-                    <section className={`tier tier-${tier}`} aria-label={title}>
-                      <h2 className="tier-head">
-                        <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(group.length)}</span>
-                        <span className="tier-note">{note}</span>
-                      </h2>
-                      {entries}
-                    </section>
-                    {updateAll}
-                  </Fragment>
-                );
-              }
-              return tier === "fine" ? (
-                <details key={tier} className={`tier tier-${tier}`}>
-                  <summary className="tier-head">
-                    <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(fine.length)}</span>
-                    <span className="tier-note">{note}</span>
-                  </summary>
-                  {entries}
-                </details>
-              ) : (
-                <section key={tier} className={`tier tier-${tier}`} aria-label={title}>
-                  <h2 className="tier-head">
-                    <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(group.length)}</span>
-                    <span className="tier-note">{note}</span>
-                  </h2>
-                  {entries}
-                </section>
-              );
-            })}
             {(scan.watch.length > 0 || scan.forecastNote) && (
-              <section className="tier tier-watch" aria-label="Watch">
-                <h2 className="tier-head">
-                  <span className="tier-title">Watch</span>{" "}
-                  <span className="tier-count">{formatNumber(scan.watch.length)}</span>
-                  <span className="tier-note">
+              <section className="group group-watch" aria-label="Watch">
+                <h2 className="group-head">
+                  <span className="group-title">Watch</span>{" "}
+                  <span className="group-count">{formatNumber(scan.watch.length)}</span>
+                  <span className="group-note">
                     {scan.watch.length > 0
                       ? "Healthy today, but Forecast expects these direct dependencies to stop getting releases within a year."
                       : "Forecast expects none of your healthy direct dependencies to stop getting releases within a year."}
@@ -455,8 +664,8 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         )}
 
         {/* Hidden while the film develops. It sits at the end of the report, not stuck to the
-            screen: a sticky bar hung over the middle of the list and covered each card's own
-            buttons, and every card already opens its package. */}
+            screen: a sticky bar hung over the middle of the list and covered each row's own
+            buttons, and every row already opens its package. */}
         {!loading && (
           <div className="flow-nav result-end">
             <WayBack href={home.href} label={home.label} inRow />

@@ -933,6 +933,12 @@
   --dur-result-entry-stagger: 120ms;
   --dur-result-tip: 2600ms;
   --dur-result-arrival-cap: 4000ms;
+  --dur-result-knock: 420ms;
+  --dur-result-redraw: 360ms;
+  --dur-result-row-open: 260ms;
+  --dur-result-found: 1200ms;
+  --dur-result-film-open: 380ms;
+  --dur-result-film-close: 260ms;
   /* Afterlife screens */
   --dur-nf-lights-out: 80ms;
   --dur-nf-flicker: 50ms;
