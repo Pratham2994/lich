@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { aliveAt, catalogue } from "../../lib/api";
+import { aliveAt, catalogue, exampleRevival } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalDetail } from "../../lib/view";
 import type { Route } from "../../router";
@@ -33,7 +33,9 @@ export function Revival({ route }: { route: Route }) {
   const read = useAsync("catalogue", catalogue);
   useFailToast(read);
   if (read.status === "loading") return null;
-  const detail = read.status === "ready" ? (read.value.details.get(route.params.pkg ?? "") ?? null) : null;
+  const pkg = route.params.pkg ?? "";
+  // A real revival wins; the example patient's revival opens as the stamped example until then.
+  const detail = read.status === "ready" ? (read.value.details.get(pkg) ?? exampleRevival(pkg)) : null;
   if (detail === null) return <NotFound />;
   return <Page key={detail.pkg} detail={detail} />;
 }

@@ -201,9 +201,12 @@ export function Afterlife({ route }: { route: Route }) {
             </div>
             <div>
               <h2 className="ar-none-h">No revivals yet.</h2>
-              <p>A film goes on this wall once a revival passes its proof.</p>
+              <p>A film goes on this wall once a revival passes its proof. Until the first one, the example shows what it looks like.</p>
               <div className="ar-none-actions">
-                <a className="btn btn-primary" href="/how-it-works">
+                <a className="btn btn-primary" href="/afterlife/url-regex">
+                  See the example revival
+                </a>
+                <a className="btn btn-ghost" href="/how-it-works">
                   How it works
                 </a>
               </div>
