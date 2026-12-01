@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { aliveAt, catalogue } from "../../lib/api";
+import { aliveAt, catalogue, exampleCatalogue } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalView } from "../../lib/view";
 import { navigate, type Route } from "../../router";
@@ -15,8 +15,11 @@ import { playFilms } from "./timeline";
 import "./afterlife.css";
 
 // The afterlife catalogue: the film archive. A lit wall of healed films, one
-// per revival, each labelled in grease pencil. Search and a status filter live
-// in the address, so a filtered wall can be shared.
+// per revival, each labelled in grease pencil with its status, the projects
+// that pass it, its recorded calls and the last nightly check. Search, the
+// status filter and the sort live in the address, so a wall can be shared.
+// Until the first real revival is published, the wall hangs the sample
+// afterlife under the SAMPLE stamp and says so in one line.
 
 type Status = RevivalView["status"];
 type Filter = "all" | Status;
@@ -26,6 +29,22 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "not alive", label: "Not alive" },
   { id: "retired", label: "Retired" },
 ];
+
+type Sort = "projects" | "newest" | "name";
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "projects", label: "Most projects" },
+  { id: "newest", label: "Newest" },
+  { id: "name", label: "Name" },
+];
+const DEFAULT_SORT: Sort = "projects";
+
+const byName = (a: RevivalView, b: RevivalView) => a.pkg.localeCompare(b.pkg);
+const ORDER: Record<Sort, (a: RevivalView, b: RevivalView) => number> = {
+  projects: (a, b) => b.projects - a.projects || byName(a, b),
+  // A film without a publish date goes after the dated ones.
+  newest: (a, b) => (b.revivedAt ?? "").localeCompare(a.revivedAt ?? "") || byName(a, b),
+  name: byName,
+};
 
 // Each film hangs at its own angle and height, as in X.
 const TILT = [-1.2, 0.9, -0.5, 1.4, -0.8, 0.4];
@@ -42,10 +61,11 @@ function searchFor(state: string | null, q: string | null): string {
   return state === "nomatch" ? NO_MATCH_SEARCH : (q ?? "");
 }
 
-function addr(q: string, status: Filter): string {
+function addr(q: string, status: Filter, sort: Sort): string {
   const p = new URLSearchParams();
   if (q) p.set("q", q);
   if (status !== "all") p.set("status", status);
+  if (sort !== DEFAULT_SORT) p.set("sort", sort);
   const s = p.toString();
   return "/afterlife" + (s ? `?${s}` : "");
 }
@@ -54,8 +74,9 @@ function hang(tilt: string, drop: string): CSSProperties {
   return { ["--r" as string]: tilt, ["--d" as string]: drop };
 }
 
-function slotStyle(i: number): CSSProperties {
-  return hang(`${TILT[i % TILT.length]}deg`, `${DROP[i % DROP.length]}px`);
+function slotStyle(i: number, at = 0): CSSProperties {
+  // --at is the film's place in the arrival, so its status lamp blinks once it has landed.
+  return { ...hang(`${TILT[i % TILT.length]}deg`, `${DROP[i % DROP.length]}px`), ["--at" as string]: at };
 }
 
 export function Afterlife({ route }: { route: Route }) {
@@ -82,19 +103,26 @@ export function Afterlife({ route }: { route: Route }) {
   const sp = route.query.get("status");
   const status: Filter = FILTERS.find((f) => f.id === sp)?.id ?? "all";
 
-  const all = read.status === "ready" ? read.value.views : NO_REVIVALS;
-  const totals = read.status === "ready" ? read.value.totals : { revivals: 0, projects: 0 };
-  // The real catalogue has no entry yet: no search, no filters, one note.
+  // The real catalogue has no entry yet: the sample afterlife hangs in its place, stamped.
   // ?state=empty shows that state on any catalogue.
-  const bare = st === "empty" || (read.status === "ready" && all.length === 0);
+  const example = st === "empty" || (read.status === "ready" && read.value.views.length === 0);
+  const shelf = example ? exampleCatalogue() : read.status === "ready" ? read.value : null;
+  const all = shelf?.views ?? NO_REVIVALS;
+  const totals = shelf?.totals ?? { revivals: 0, projects: 0 };
   // A failed read is its own state: it never claims the archive is empty.
   const failed = read.status === "error" && st !== "empty";
-  const sample = !bare && all.some((r) => r.sample);
+  const sample = all.some((r) => r.sample);
   const souls = all.reduce((n, r) => n + (r.souls ?? 0), 0);
 
+  // Newest is offered only when the films carry a publish date to sort by.
+  const sorts = SORTS.filter((s) => s.id !== "newest" || all.some((r) => r.revivedAt !== null));
+  const sort: Sort = sorts.find((s) => s.id === route.query.get("sort"))?.id ?? DEFAULT_SORT;
+
   const needle = q.trim().toLowerCase().replace(PREFIX, "");
-  const shown = all.filter((r) => (status === "all" || r.status === status) && (needle === "" || r.pkg.includes(needle)));
-  const none = !loading && !bare && !failed && shown.length === 0;
+  const shown = all
+    .filter((r) => (status === "all" || r.status === status) && (needle === "" || r.pkg.includes(needle)))
+    .sort(ORDER[sort]);
+  const none = !loading && !failed && shown.length === 0;
 
   let note = "Every film here has a pulse.";
   let mood: Mood = "idle";
@@ -104,24 +132,26 @@ export function Afterlife({ route }: { route: Route }) {
   } else if (failed) {
     note = "The shelves are stuck.";
     mood = "error";
-  } else if (bare) {
-    note = "Nothing on the wall yet.";
-    mood = "empty";
   } else if (none) {
     note = "Not on file. Check the spelling.";
+    mood = "empty";
+  } else if (example) {
+    note = "Sample films, until a real one.";
     mood = "empty";
   }
   useGuide(note, mood, "br");
 
-  // The films are clipped up one by one, again when the status changes.
+  // The films are clipped up one by one, again when the status or the order changes.
   useLayoutEffect(() => {
     const el = root.current;
     if (reduced || loading || el === null) return;
     const ctx = playFilms(el);
     return () => ctx.revert();
-  }, [reduced, loading, status]);
+  }, [reduced, loading, status, sort]);
 
   const count = (f: Filter): number => all.filter((r) => f === "all" || r.status === f).length;
+  const go = (next: { q?: string; status?: Filter; sort?: Sort }) =>
+    navigate(addr(next.q ?? q.trim(), next.status ?? status, next.sort ?? sort), { replace: true });
 
   return (
     <main className="archive" id="main" tabIndex={-1} ref={root}>
@@ -132,51 +162,66 @@ export function Afterlife({ route }: { route: Route }) {
           </h1>
           <p className="ar-lede">
             Every revival Lich has proven, published as <code>@lich-afterlife/&lt;name&gt;</code>.{" "}
-            {failed
+            {failed || example
               ? ""
-              : bare
-              ? "None yet."
               : `${formatNumber(totals.revivals)} revivals protect ${formatNumber(totals.projects)} projects${
                   souls > 0 ? `, checked against ${formatNumber(souls)} recorded calls` : ""
                 }.`}
           </p>
+          {example && !failed && (
+            <p className="ar-honest" role="note">
+              <b>0 real revivals yet.</b> The first goes up when its proof passes. Until then the wall shows the sample
+              afterlife.
+            </p>
+          )}
         </div>
-        {sample && <SampleStamp className="ar-stamp" tilt={-4} />}
+        {sample && !failed && <SampleStamp className="ar-stamp" tilt={-4} />}
       </header>
 
-      {!bare && !failed && (
-      <div className="ar-tools">
-        <label className="field ar-search">
-          <SearchIcon />
-          <span className="sr-only">Search the archive</span>
-          <input
-            type="search"
-            value={q}
-            placeholder="Find a package by name"
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(e) => {
-              setQ(e.target.value);
-              navigate(addr(e.target.value.trim(), status), { replace: true });
-            }}
-          />
-        </label>
-        <div className="ar-filter" role="radiogroup" aria-label="Status">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="radio"
-              aria-checked={status === f.id}
-              className={classes("ar-tab", status === f.id && "on")}
-              onClick={() => navigate(addr(q.trim(), f.id), { replace: true })}
-            >
-              {f.label} <b>{formatNumber(count(f.id))}</b>
-            </button>
-          ))}
+      {!failed && (
+        <div className="ar-tools">
+          <label className="field ar-search">
+            <SearchIcon />
+            <span className="sr-only">Search the archive</span>
+            <input
+              type="search"
+              value={q}
+              placeholder="Find a package by name"
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => {
+                setQ(e.target.value);
+                go({ q: e.target.value.trim() });
+              }}
+            />
+          </label>
+          <div className="ar-order">
+            <div className="ar-filter" role="radiogroup" aria-label="Status">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={status === f.id}
+                  className={classes("ar-tab", status === f.id && "on")}
+                  onClick={() => go({ status: f.id })}
+                >
+                  {f.label} <b>{formatNumber(count(f.id))}</b>
+                </button>
+              ))}
+            </div>
+            <label className="ar-sort">
+              <span className="mono-label">Sort</span>
+              <select value={sort} onChange={(e) => go({ sort: e.target.value as Sort })}>
+                {sorts.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
-      </div>
-
       )}
       <div className="panel ar-wall">
         {failed ? (
@@ -191,24 +236,6 @@ export function Afterlife({ route }: { route: Route }) {
                 <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
                   Try again
                 </button>
-              </div>
-            </div>
-          </div>
-        ) : bare ? (
-          <div className="ar-none" role="status">
-            <div className="film ar-none-film" aria-hidden="true">
-              <span className="ar-none-x hand-note">?</span>
-            </div>
-            <div>
-              <h2 className="ar-none-h">No revivals yet.</h2>
-              <p>A film goes on this wall once a revival passes its proof. Until the first one, the example shows what it looks like.</p>
-              <div className="ar-none-actions">
-                <a className="btn btn-primary" href="/afterlife/url-regex">
-                  See the example revival
-                </a>
-                <a className="btn btn-ghost" href="/how-it-works">
-                  How it works
-                </a>
               </div>
             </div>
           </div>
@@ -248,12 +275,14 @@ export function Afterlife({ route }: { route: Route }) {
           </div>
         ) : (
           <ul className="ar-films">
-            {shown.map((r) => {
+            {shown.map((r, at) => {
               const i = all.indexOf(r);
               const slug = r.status.replace(" ", "-");
               return (
-                <li key={r.pkg} className={classes("ar-film", `s-${slug}`)} style={slotStyle(i)}>
+                <li key={r.pkg} className={classes("ar-film", `s-${slug}`)} style={slotStyle(i, at)}>
                   <a href={`/afterlife/${r.pkg}`} className="ar-link">
+                    {/* The light box behind the film, switched on while the film is pointed at. */}
+                    <span className="ar-glow" aria-hidden="true" />
                     <span className="ar-clip" aria-hidden="true" />
                     <span className="ar-sheet">
                       <TinyFilm variant={i} dim={r.status === "not alive"} />
@@ -267,13 +296,31 @@ export function Afterlife({ route }: { route: Route }) {
                       )}
                     </span>
                     <span className="ar-meta">
-                      <span>
-                        Protects <b>{formatNumber(r.projects)}</b> {r.projects === 1 ? "project" : "projects"}
+                      <span className="ar-facts">
+                        <span>
+                          <b>{formatNumber(r.projects)}</b> {r.projects === 1 ? "project passes" : "projects pass"}
+                        </span>
+                        <span>
+                          {r.souls === null ? (
+                            "Calls not counted yet"
+                          ) : (
+                            <>
+                              <b>{formatNumber(r.souls)}</b> recorded calls
+                            </>
+                          )}
+                        </span>
                       </span>
-                      <span>
-                        {r.souls === null ? "Calls not provable yet" : (<><b>{formatNumber(r.souls)}</b> calls in its souls</>)}
+                      <span className="ar-check">
+                        <span className={classes("ar-status", slug)}>
+                          <i className={classes("ar-lamp", r.checkedLastNight && "is-fresh")} aria-hidden="true" />
+                          {r.status}
+                        </span>
+                        {r.checkedOn !== null && (
+                          <span className="ar-checked">
+                            {r.checkedLastNight ? "Checked last night" : `Checked ${r.checkedOn}`}
+                          </span>
+                        )}
                       </span>
-                      <span className={classes("ar-status", slug)}>{r.status}</span>
                     </span>
                   </a>
                 </li>

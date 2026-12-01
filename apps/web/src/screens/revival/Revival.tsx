@@ -3,11 +3,12 @@ import { aliveAt, catalogue, exampleRevival } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RevivalDetail } from "../../lib/view";
 import type { Route } from "../../router";
-import { useGuide, type Mood } from "../../shell/app-state";
+import { useGuide, useScanHome, type Mood } from "../../shell/app-state";
 import { useFailToast } from "../../shell/data";
 import { useAsync, useScreenHeading } from "../../shell/hooks";
 import { SampleStamp } from "../../shell/SampleStamp";
 import { WayBack } from "../../shell/WayBack";
+import { Arrow } from "../../ui/icons";
 import { NotFound } from "../not-found";
 import { CopyBox, Diff } from "../package/parts";
 import { Count, PlateMarks, Sheet, usePlate, usePlateFrame } from "../proof/parts";
@@ -15,9 +16,10 @@ import { History } from "./History";
 import "./revival.css";
 
 // The public page of one revival: the plate with the old film ghosted over
-// the fixed one, the numbers, the souls from independent projects, the diff,
-// the spec, the history as a second Heartbeat strip, the override to install
-// it, and its status.
+// the fixed one, its status, the original and revival versions, the line to
+// install it, the numbers, the history as a second Heartbeat strip, how a
+// project adds its soul, the diff and the spec. The catalogue holds no nightly
+// results yet, only the date of the last check, so the page shows that date.
 
 const STAMP_TILT = -5;
 const NOT_PROVABLE = "not provable yet";
@@ -50,6 +52,7 @@ function statusLine(d: RevivalDetail, needs: number): string {
 
 function Page({ detail }: { detail: RevivalDetail }) {
   const { pkg, status, retiredBy } = detail;
+  const home = useScanHome();
   const heading = useScreenHeading();
   const heroRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -61,6 +64,8 @@ function Page({ detail }: { detail: RevivalDetail }) {
   });
   const line = statusLine(detail, aliveAt());
   const callsText = detail.calls === null ? NOT_PROVABLE : formatNumber(detail.calls);
+  // npm installs the revival under the original's name, so no import changes.
+  const install = `npm install ${pkg}@npm:@lich-afterlife/${pkg}@${detail.version}`;
   const override = `"overrides": {\n  "${pkg}": "npm:@lich-afterlife/${pkg}@${detail.version}"\n}`;
   const [note, mood] = GUIDE[status];
   useGuide(note, mood, "br");
@@ -102,6 +107,35 @@ function Page({ detail }: { detail: RevivalDetail }) {
               <b>{status}</b>
               <span>{line}</span>
             </p>
+            <dl className="rv-vers">
+              <div>
+                <dt>Original</dt>
+                <dd>
+                  <code>
+                    {pkg} {detail.original}
+                  </code>
+                  {detail.releasedOn !== null && <span>Released {detail.releasedOn}</span>}
+                </dd>
+              </div>
+              <div>
+                <dt>Revival</dt>
+                <dd>
+                  <code>
+                    {detail.name} {detail.version}
+                  </code>
+                  {detail.revivedOn !== null && <span>Revived {detail.revivedOn}</span>}
+                </dd>
+              </div>
+              {detail.checkedOn !== null && (
+                <div>
+                  <dt>Last nightly check</dt>
+                  <dd>
+                    <code>{detail.checkedOn}</code>
+                    <span>Every soul replayed</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
           </div>
           <div className="dr-slip-row">
             <Count
@@ -110,7 +144,9 @@ function Page({ detail }: { detail: RevivalDetail }) {
               label={`calls ${phase === "set" ? "match" : "replayed"}`}
             />
             <div className="rv-install">
-              <p className="mono-label">Install it in package.json</p>
+              <p className="mono-label">Install it</p>
+              <CopyBox text={install} label={`The install line for ${pkg}`} />
+              <p className="mono-label rv-deep">Pulled in by another package? Add an override to package.json</p>
               <CopyBox text={override} label={`The override for ${pkg}`} />
               {status === "retired" && retiredBy !== null && (
                 <p className="rv-retired">
@@ -164,6 +200,26 @@ function Page({ detail }: { detail: RevivalDetail }) {
               </a>
             </p>
           )}
+        </Sheet>
+
+        <Sheet title="Add your soul" id="rv-join">
+          <p className="dr-p">Every project that joins gives the next fix more calls to pass. A project joins in two steps.</p>
+          <ol className="rv-join">
+            <li>
+              <b>Revive {pkg} from your repo with Lich.</b> <code>lich.yml</code> records every call your tests make into
+              it. That record is your soul.
+            </li>
+            <li>
+              <b>Merge the Lich pull request.</b> In a public repo, Lich sends the soul to the afterlife, and the nightly
+              check at 03:17 UTC replays it against every later version. Private repos keep their souls.
+            </li>
+          </ol>
+          <div className="rv-join-go">
+            <a className="btn btn-primary" href={home.href}>
+              Scan a repo
+              <Arrow />
+            </a>
+          </div>
         </Sheet>
 
         <Sheet title="The fix" id="rv-fix" className="dr-fix">

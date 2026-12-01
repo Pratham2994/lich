@@ -7,6 +7,9 @@
   --candle: var(--room-seance);
   --ledger: var(--seance-seance-ledger);
   --ledger-2: var(--seance-seance-ledger-2);
+  /* The search field and the call card sit a shade lighter than the ledger paper. */
+  --sl-field: rgba(255, 252, 244, 0.5);
+  --sl-card: rgba(255, 252, 244, 0.42);
   position: relative;
   min-height: calc(calc(100svh / var(--z)) - var(--edge-h));
   background: var(--seance-seance-bg);
@@ -326,6 +329,172 @@
 .sl-eg {
   font-weight: var(--weight-700);
   color: var(--ink);
+}
+/* Search and order above the calls. */
+.sl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0 0 var(--space-8);
+}
+.sl-search {
+  display: flex;
+  flex: 1 1 var(--space-150);
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  min-height: var(--space-38);
+  padding: 0 var(--space-10);
+  border: var(--space-1-5) solid var(--ink-a42);
+  border-radius: var(--radius-4);
+  background: var(--sl-field);
+  transition: border-color var(--dur-150);
+}
+.sl-search:focus-within {
+  border-color: var(--ink);
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-2);
+}
+.sl-search svg {
+  flex: none;
+  width: var(--space-16);
+  height: var(--space-16);
+}
+.sl-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: var(--weight-500) var(--text-13) / var(--leading-1) var(--f-mono);
+  outline: none;
+}
+.sl-search input::placeholder {
+  color: var(--ink-2);
+}
+.sl-sort {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--space-1-5) solid var(--ink-a42);
+  border-radius: var(--radius-4);
+}
+.sl-sort-btn {
+  min-height: var(--space-30);
+  padding: 0 var(--space-10);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-2);
+  color: var(--ink-2);
+  font: var(--weight-700) var(--text-13) / var(--leading-1) var(--f-body);
+  cursor: pointer;
+  transition: background-color var(--dur-150), color var(--dur-150);
+}
+.sl-sort-btn:hover {
+  background: var(--ink-a06);
+  color: var(--ink);
+}
+.sl-sort-btn.on {
+  background: var(--ink);
+  color: var(--ledger);
+}
+.sl-none {
+  margin: var(--space-10) 0;
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
+.sl-clear {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-700);
+  text-decoration: underline;
+  text-decoration-color: var(--pencil);
+  text-underline-offset: var(--space-3);
+  cursor: pointer;
+}
+.sl-what.is-throw {
+  color: var(--pencil-ink-dark);
+}
+/* The card under an asked call: what it is for, its share, and what was recorded. */
+.sl-card {
+  margin: 0 0 var(--space-10);
+  padding: var(--space-10) var(--space-12) var(--space-12);
+  border: var(--space-1) solid var(--ink-a28);
+  border-radius: var(--radius-3);
+  background: var(--sl-card);
+  animation: sl-card-in var(--dur-soul-card) var(--ease-out) both;
+}
+@keyframes sl-card-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-6));
+  }
+}
+.sl-card-why {
+  margin: 0;
+  font-size: var(--text-13-5);
+  line-height: var(--leading-1-45);
+  color: var(--ink);
+}
+.sl-card-share {
+  margin: var(--space-4) 0 0;
+  font: var(--weight-500) var(--text-11) / var(--leading-1-4) var(--f-mono);
+  color: var(--ink-2);
+}
+.sl-seen {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-10) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sl-seen li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding-top: var(--space-8);
+  border-top: var(--space-1) dashed var(--ink-a28);
+}
+.sl-seen-k {
+  font: var(--weight-500) var(--text-10-5) / var(--leading-1-6) var(--f-mono);
+  letter-spacing: var(--tracking-0-14);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sl-seen code {
+  font-size: var(--text-12);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.sl-seen .sl-throw {
+  color: var(--pencil-ink-dark);
+}
+.sl-file {
+  margin: var(--space-14) 0 0;
+  padding-top: var(--space-12);
+  border-top: var(--space-1) solid var(--morgue-rv-steps-border-bottom);
+}
+.sl-file-btn {
+  gap: var(--space-8);
+}
+.sl-file-size {
+  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
+  color: var(--ink-2);
+}
+.sl-file-note {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-12-5);
+  line-height: var(--leading-1-45);
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-card {
+    animation: none;
+  }
 }
 .sl-foot {
   margin: var(--space-12) 0 0;

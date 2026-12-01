@@ -23,11 +23,12 @@ test("afterlife flow: landing, catalogue, one revival, back, and an unknown path
 });
 
 // Until the first real revival is published the catalogue is empty: the wall
-// says so, offers no search or filters, and points to How it works.
-test("the afterlife with no revivals says so and points to How it works", async ({ page }) => {
+// says so in one line and hangs the sample afterlife, stamped, whose films open.
+test("the afterlife with no real revivals hangs the sample films and says so", async ({ page }) => {
   await page.goto("/afterlife?state=empty");
-  await expect(page.getByRole("heading", { name: "No revivals yet." })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await page.locator(".ar-none-actions").getByRole("link", { name: "How it works" }).click();
-  await expect(page).toHaveURL("/how-it-works");
+  await expect(page.getByText("0 real revivals yet.")).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await page.locator('a.ar-link[href="/afterlife/trim"]').click();
+  await expect(page).toHaveURL("/afterlife/trim");
+  await expect(page.locator("h1.rv-title")).toContainText("@lich-afterlife/trim");
 });

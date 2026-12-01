@@ -954,6 +954,9 @@
   --dur-archive-films: 500ms;
   --dur-archive-films-stagger: 60ms;
   --dur-archive-films-delay: 100ms;
+  --dur-archive-lightbox: 280ms;
+  --dur-archive-wall-dim: 300ms;
+  --dur-archive-lamp: 900ms;
 
 
   /* ---------- Motion: Morgue ---------- */
@@ -1010,6 +1013,7 @@
   --dur-soul-wobble: 70ms;
   --dur-soul-pause: 200ms;
   --dur-soul-pause-last: 100ms;
+  --dur-soul-card: 260ms;
   --ease-js-soul-candle: power2.out;
   --ease-js-soul-loop: power1.inOut;
   --ease-js-soul-glide: power2.inOut;
@@ -1028,6 +1032,7 @@
   --dur-proof-ghost-out: 300ms;
   --dur-proof-note: 600ms;
   --dur-proof-note-delay: 250ms;
+  --dur-proof-tip: 120ms;
   --ease-js-proof-in: power2.in;
   --ease-js-proof-out: power2.out;
   --ease-js-proof-note: steps(14);
