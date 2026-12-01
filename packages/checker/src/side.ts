@@ -312,6 +312,12 @@ class SideProcess implements LiveProcess {
       }
       this.#deliver({ kind: "message", message });
     });
+    // A process that lost its channel can never reply, so it is killed and the call ends through
+    // the crash path. On Windows a raw line on fd 3 breaks the pipe's framing, and Node drops the
+    // channel instead of passing the line to `message`. After an exit the kill does nothing.
+    child.on("disconnect", () => {
+      if (this.#exit === undefined && child.pid !== undefined) child.kill("SIGKILL");
+    });
     this.exited = new Promise((resolve) => {
       const done = (info: ExitInfo): void => {
         if (this.#exit !== undefined) return;
