@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { placeDead } from "../../film/place";
 import { useFilm } from "../../film/useFilm";
 import type { Frame } from "../../film/view";
@@ -31,6 +31,9 @@ const TIERS: readonly { tier: TierView; title: string; note: string }[] = [
   { tier: "plan", title: "Plan", note: "A fix or a replacement exists. Schedule it." },
   { tier: "fine", title: "Fine", note: "Quiet but working. Nothing to do." },
 ];
+
+// The url-regex revival in the tour: the one place a checked revival can be seen, stamped as sample data.
+const EXAMPLE_PROOF = "/repo/acme/linkboard/url-regex/proof";
 
 // Only a package that goes away takes the packages under it along. A revival keeps them.
 const BREAKING: ReadonlySet<DeadView["step"]> = new Set(["replace", "remove"]);
@@ -129,6 +132,9 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const deadIds = dead.map((d) => d.id);
   const plan = planOf(dead);
   const updates = updatesOf(dead);
+  const gone = all.filter((d) => d.tier === "dead");
+  const goneFirst = gone[0];
+  const updateAll = updates.length > 1 && <UpdateAll owner={repo.owner} name={repo.name} list={updates} all={dead} />;
   const tierCount = (t: TierView) => all.filter((d) => d.tier === t).length;
   const resultPath = repoPath(repo.owner, repo.name);
   const packagePath = useCallback((id: string) => `${resultPath}/${encodeURIComponent(id)}`, [resultPath]);
@@ -313,6 +319,46 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 .join(", ")}
               . <b>Pulse</b> is health from 0 to 100: 100 is healthy.
             </p>
+            {/* What only Lich does comes first: an update bot handles the rest. */}
+            {goneFirst !== undefined && !scan.sample ? (
+              <section className="only-lich" aria-labelledby="only-lich-h">
+                <h2 id="only-lich-h" className="mono-label">
+                  Only Lich
+                </h2>
+                <p>
+                  {gone.length === 1
+                    ? `${goneFirst.id} is dead: nobody maintains it, and no update fixes it.`
+                    : `${COUNT_WORDS[gone.length] ?? formatNumber(gone.length)} packages are dead: nobody maintains them, and no update fixes them.`}{" "}
+                  An update bot stops here. Lich replaces a dead package, or revives it: a fixed copy, checked against every call your own
+                  tests make.
+                </p>
+                <p className="only-lich-links">
+                  <a className="btn btn-primary btn-small" href={packagePath(goneFirst.id)}>
+                    Start with {goneFirst.id}
+                  </a>
+                  <a className="only-lich-link" href={EXAMPLE_PROOF}>
+                    See a checked revival (example)
+                  </a>
+                </p>
+              </section>
+            ) : (
+              !scan.sample && (
+                <section className="only-lich is-quiet" aria-labelledby="only-lich-h">
+                  <h2 id="only-lich-h" className="mono-label">
+                    No dead packages
+                  </h2>
+                  <p>
+                    Every finding here has a fix on npm, so an update bot could open most of them. Lich&rsquo;s own work is the
+                    package with no fix at all: it revives it and checks the fix against every call your tests make.
+                  </p>
+                  <p className="only-lich-links">
+                    <a className="only-lich-link" href={EXAMPLE_PROOF}>
+                      See a checked revival (example)
+                    </a>
+                  </p>
+                </section>
+              )
+            )}
             {plan.length > 0 && (
               <section className="plan" aria-labelledby="plan-h">
                 <h2 id="plan-h" className="mono-label">
@@ -327,7 +373,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </ol>
               </section>
             )}
-            {updates.length > 1 && <UpdateAll owner={repo.owner} name={repo.name} list={updates} all={dead} />}
+            {gone.length === 0 && updateAll}
             {TIERS.map(({ tier, title, note }) => {
               const group = all.filter((d) => d.tier === tier);
               if (group.length === 0) return null;
@@ -346,6 +392,21 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                   ))}
                 </ol>
               );
+              if (tier === "dead") {
+                // Dead first, then the one pull request for every plain update.
+                return (
+                  <Fragment key={tier}>
+                    <section className={`tier tier-${tier}`} aria-label={title}>
+                      <h2 className="tier-head">
+                        <span className="tier-title">{title}</span> <span className="tier-count">{formatNumber(group.length)}</span>
+                        <span className="tier-note">{note}</span>
+                      </h2>
+                      {entries}
+                    </section>
+                    {updateAll}
+                  </Fragment>
+                );
+              }
               return tier === "fine" ? (
                 <details key={tier} className={`tier tier-${tier}`}>
                   <summary className="tier-head">

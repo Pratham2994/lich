@@ -108,10 +108,10 @@ function maintained(state: PackageState, now: Date): boolean {
 }
 
 // A deprecation message that names the package to use instead: "use X instead", "moved to X",
-// "renamed to X", "replaced by X", "is now X", "please use X". Only an npm-shaped name counts.
+// "renamed to X", "replaced by X", "is now X", "is now published under X", "please use X". Only an npm-shaped name counts.
 const NAME = String.raw`(@[a-z0-9-~][a-z0-9-._~]*\/[a-z0-9-~][a-z0-9-._~]*|[a-z0-9-~][a-z0-9-._~]*)`;
 const SUCCESSOR = new RegExp(
-  String.raw`(?:use|moved to|renamed to|replaced by|is now|switch to|migrate to|in favou?r of)\s+(?:the\s+)?(?:package\s+)?[\x60"'“]?` +
+  String.raw`(?:use|moved to|renamed to|replaced by|is now(?:\s+(?:published|released|available))?(?:\s+(?:under|as))?|published (?:under|as)|switch to|migrate to|in favou?r of)\s+(?:the\s+)?(?:package\s+)?[\x60"'“]?` +
     NAME +
     String.raw`[\x60"'”]?`,
   "i",

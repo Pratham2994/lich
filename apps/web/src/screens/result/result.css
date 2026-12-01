@@ -888,6 +888,37 @@ details.tier[open] > summary .tier-title::after {
   color: var(--ink);
 }
 
+/* What only Lich does, above the list: the dead packages and a checked revival. */
+.only-lich {
+  margin-top: var(--space-18);
+  padding: var(--space-12) var(--space-14);
+  border-left: var(--space-4) solid var(--pencil-ink);
+  background: var(--ink-a06);
+  max-width: var(--radiology-measure-report);
+}
+
+.only-lich.is-quiet {
+  border-left-color: var(--ink-a30);
+}
+
+.only-lich p {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-14-5);
+  color: var(--ink-2);
+}
+
+.only-lich-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-18);
+}
+
+.only-lich-link {
+  color: var(--ink);
+  font-weight: var(--weight-700);
+}
+
 .update-all .ua-line {
   margin: var(--space-8) 0 0;
   font-size: var(--text-14-5);
