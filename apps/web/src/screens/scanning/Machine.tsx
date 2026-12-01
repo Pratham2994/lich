@@ -31,9 +31,12 @@ export function plainFor(dead: readonly string[]): true | string[] {
     .filter((id) => !dead.includes(id));
 }
 
-// url-regex is the widest break, so X gives it the larger ring.
-const RING_WIDE = { rx: 36, ry: 29 };
-const RING = { rx: 30, ry: 24 };
+// The rings are the result film's own sizes, so the lightbox continues this
+// picture: url-regex is the widest break, and a crowded film gets small rings.
+const RING_WIDE = { rx: 40, ry: 32 };
+const RING = { rx: 32, ry: 26 };
+const RING_SMALL = { rx: 22, ry: 18 };
+const MANY_FINDINGS = 8;
 
 type Props = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -49,9 +52,13 @@ type Props = {
   lit: boolean;
   /** The right-hand edge print: "Exposing", "Exposure complete" and the like. */
   status: string;
+  /** The X-ray tube head over the film, which passes once per source as it answers. */
+  tubeRef?: RefObject<HTMLDivElement | null>;
 };
 
-export function Machine({ canvasRef, markRef, patient, sample, dead, found, lit, status }: Props) {
+export function Machine({ canvasRef, markRef, patient, sample, dead, found, lit, status, tubeRef }: Props) {
+  // A fine package is not a fracture, so it gets no ring, as on the result film.
+  const marked = dead.filter((d) => d.tier !== "fine");
   return (
     <section className="machine" aria-label="X-ray machine">
       <div className="machine-top" aria-hidden="true">
@@ -65,12 +72,12 @@ export function Machine({ canvasRef, markRef, patient, sample, dead, found, lit,
         <div className="film machine-film">
           <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
           <div className="marks" aria-hidden="true">
-            {dead.map((d, i) => {
-              const ring = d.id === "url-regex" ? RING_WIDE : RING;
+            {marked.map((d, i) => {
+              const ring = marked.length > MANY_FINDINGS ? RING_SMALL : d.id === "url-regex" ? RING_WIDE : RING;
               return (
                 <div
                   key={d.id}
-                  className={classes("mark smark", found.includes(d.id) && "on")}
+                  className={classes("mark smark", `smark-${d.tier}`, found.includes(d.id) && "on")}
                   ref={(el) => markRef(d.id, el)}
                 >
                   <PencilCircle rx={ring.rx} ry={ring.ry} seed={i * 5 + 2} />
@@ -78,6 +85,14 @@ export function Machine({ canvasRef, markRef, patient, sample, dead, found, lit,
               );
             })}
           </div>
+          {tubeRef && (
+            <div className="tube-track" aria-hidden="true">
+              <div className="tube" ref={tubeRef}>
+                <span className="tube-head" />
+                <span className="tube-beam" />
+              </div>
+            </div>
+          )}
           <span className="edge edge-top" aria-hidden="true">
             <span>Patient {patient}</span>
             <span>{status}</span>

@@ -1,6 +1,18 @@
 /* The scanning screen: the X-ray machine on the left, the scanner's log on
    the right. Every value is a design token. */
 
+/* The screen's own values: a colour for each tier, so a ring on the film and
+   its line in the list read as the same finding, and the tube head's size. */
+.scanning {
+  --scan-tier-dead: var(--pencil);
+  --scan-tier-fix-now: var(--pencil);
+  --scan-tier-plan: var(--room-seance);
+  --scan-tier-fine: var(--bone-3);
+  --scan-tube-w: var(--space-44);
+  --scan-tube-h: var(--space-14);
+  --scan-beam-w: var(--space-64);
+}
+
 .scanning {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(var(--space-400), 0.95fr);
@@ -95,6 +107,59 @@
 
 .smark.on .stroke {
   animation: scanning-draw var(--dur-400) var(--ease-out) both;
+}
+
+/* Dead is drawn heaviest; fix now in the same red; plan in amber. */
+.smark-dead .stroke {
+  stroke: var(--scan-tier-dead);
+  stroke-width: 4.2;
+}
+
+.smark-fix-now .stroke {
+  stroke: var(--scan-tier-fix-now);
+}
+
+.smark-plan .stroke {
+  stroke: var(--scan-tier-plan);
+}
+
+/* The X-ray tube head rides along the top of the film; its box is the film's
+   width and the head sits at its right end, so the timeline moves the box. */
+.tube-track {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-page-5);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tube {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.tube-head {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--scan-tube-w) / 2);
+  width: var(--scan-tube-w);
+  height: var(--scan-tube-h);
+  border-radius: 0 0 var(--radius-3) var(--radius-3);
+  background: linear-gradient(180deg, var(--bezel-hi), var(--bezel));
+  box-shadow: inset 0 calc(-1 * var(--space-2)) 0 var(--bone-a45);
+}
+
+.tube-beam {
+  position: absolute;
+  top: var(--scan-tube-h);
+  bottom: 0;
+  right: calc(-1 * var(--scan-beam-w) / 2);
+  width: var(--scan-beam-w);
+  background: linear-gradient(180deg, var(--bone-a20), var(--bone-a07) 40%, transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
 }
 
 @keyframes scanning-draw {
@@ -207,6 +272,23 @@
   }
 }
 
+/* Asked, no answer yet: a slow pulse, since nothing is being read in turn. */
+.sl-ask .sl-mark i {
+  display: block;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin-left: var(--space-5);
+  border-radius: 50%;
+  background: var(--bone-2);
+  animation: scanning-ask var(--dur-1400) var(--ease-spin) infinite alternate;
+}
+
+@keyframes scanning-ask {
+  from {
+    opacity: 0.25;
+  }
+}
+
 .sl-failed .sl-detail {
   color: var(--pencil);
 }
@@ -233,6 +315,22 @@
   -webkit-text-stroke: var(--space-5) var(--wall);
 }
 
+.scan-found .tier-dead {
+  color: var(--scan-tier-dead);
+}
+
+.scan-found .tier-fix-now {
+  color: var(--scan-tier-fix-now);
+}
+
+.scan-found .tier-plan {
+  color: var(--scan-tier-plan);
+}
+
+.scan-found .tier-fine {
+  color: var(--scan-tier-fine);
+}
+
 .scan-found code {
   color: var(--bone);
   font-size: var(--text-13);
@@ -245,15 +343,37 @@
   }
 }
 
-.scan-ready {
-  margin: var(--space-26) 0 0;
+.scan-what {
+  max-width: var(--radiology-measure-fail);
+  margin: 0 0 var(--space-10);
   color: var(--bone-2);
 }
 
-.scan-ready a {
-  position: relative;
-  color: var(--bone);
-  font-weight: var(--weight-700);
+.scan-wait {
+  margin: 0 0 var(--space-18);
+}
+
+/* The way to the film, there from the moment the result is in. */
+.scan-ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-10) var(--space-18);
+  margin: var(--space-26) 0 0;
+  animation: scanning-found-in var(--dur-scan-open-in) var(--ease-out);
+}
+
+.scan-ready-line {
+  margin: 0;
+  color: var(--bone-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-ready,
+  .scan-found li,
+  .sl-ask .sl-mark i {
+    animation: none;
+  }
 }
 
 .scan-back {
@@ -332,17 +452,6 @@
     padding: var(--space-4) var(--space-8) 0;
   }
 
-  /* "Open it now" sits in a line of text, so an invisible strip gives it a
-     tap area of the full height without moving the text. */
-  .scan-ready a::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: var(--space-44);
-    transform: translateY(-50%);
-  }
 }
 
 /* --bp-phone */
@@ -420,7 +529,8 @@
     grid-column: 2;
   }
 
-  .scan-fail-actions .btn {
+  .scan-fail-actions .btn,
+  .scan-ready .btn {
     width: 100%;
   }
 

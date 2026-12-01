@@ -25,7 +25,8 @@ function gate(): { wait: Promise<void>; open: () => void } {
 
 /** From the old-widget package, the in-app way to the "Kiro in your CI" page, so the page load stays. */
 async function toCiPage(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "See plan: Revive old-widget", exact: true }).first().click();
+  await page.getByRole("radio", { name: "Revive old-widget" }).check();
+  await page.getByRole("button", { name: "Revive old-widget", exact: true }).click();
   await page.getByRole("tab", { name: /Kiro in your CI/ }).click();
   await expect(page).toHaveURL("/repo/acme/demo/old-widget/revive?path=ci");
 }
