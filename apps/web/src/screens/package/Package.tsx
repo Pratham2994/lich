@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { deadPackages, sheetFor } from "../../lib/api";
+import { deadPackages, fixName, sheetFor } from "../../lib/api";
 import type { DeadView, FixKindView, FixSheet, PackageSheet, PlanSheet, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { back, navigate, parse, repoPath } from "../../router";
@@ -12,6 +12,7 @@ import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
 import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
+import { Arrow } from "../../ui/icons";
 import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, revivalLine, useSampleLink } from "./parts";
 import type { DoorInfo, MorguePoints } from "./scene";
 import { playClipboard, swingTag } from "./timeline";
@@ -306,6 +307,29 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
     }
   };
 
+
+  // The one clear way on: the advised fix, the pull request once it is open, or back to the film
+  // when nothing is advised. The rows above only show each plan.
+  const nextButton = f && (
+    <>
+      {opened ? (
+        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => sample(`Pull request #${plan?.pr.number ?? 0}`)}>
+          {`See pull request #${plan?.pr.number ?? 0}`}
+          <Arrow />
+        </button>
+      ) : f.advised === null ? (
+        <a className="btn btn-primary btn-big flow-next" href={resultPath}>
+          Back to the film
+          <Arrow />
+        </a>
+      ) : (
+        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => f.advised && setFix(f.advised)}>
+          {fixName(f.fixes[f.advised].label, f.id)}
+          <Arrow />
+        </button>
+      )}
+    </>
+  );
   return (
     <main className={`morgue ${loading ? "is-loading" : ""}`} id="main" ref={root}>
       <div
@@ -408,6 +432,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
               </div>
               <div className="flow-nav">
                 <WayBack href={resultPath} label={`Back to ${repo.name}`} inRow />
+                {nextButton}
               </div>
               {others.length > 0 && (
                 <p className="co-others">
