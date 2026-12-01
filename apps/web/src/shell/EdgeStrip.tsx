@@ -42,7 +42,7 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
     case "landing":
       return [
         { label: "Lich radiology", current: true },
-        { label: "View AP" },
+        { label: "Front view X-ray" },
         { label: date },
         { label: "Ready for a patient" },
       ];
@@ -86,7 +86,7 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
         radiology,
         ...cabinet,
         patient(true),
-        { label: "View AP" },
+        { label: "Front view X-ray" },
         { label: repo?.lastScan ?? date },
         ...(repo?.packages ? [{ label: `${formatNumber(repo.packages)} packages` }] : []),
       ];
