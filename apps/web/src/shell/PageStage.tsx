@@ -29,7 +29,7 @@ const DRAWER_OUT_SHARE = 0.35;
 const DRAWER_IN_MAX_PX = 140;
 const DRAWER_IN_SHARE = 0.1;
 
-const FAILED = "That did not work. Nothing changed. Try again.";
+const FAILED = "This page hit an error. Nothing changed.";
 
 /** film: same Room. drawer: both screens in the morgue. room: a Room change. */
 type Kind = "film" | "drawer" | "room";
@@ -236,7 +236,7 @@ export function PageStage() {
             aria-hidden={e.leaving !== undefined ? "true" : undefined}
             style={e.leaving ? leavingStyle(e.leaving) : undefined}
           >
-            <PageBoundary onError={() => toast({ text: FAILED })}>
+            <PageBoundary onError={() => toast({ text: FAILED, tone: "error", action: { label: "Reload", onClick: () => location.reload() } })}>
               <Suspense fallback={null}>
                 <Screen route={e.route} />
               </Suspense>

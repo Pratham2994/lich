@@ -592,6 +592,97 @@
   }
 }
 
+/* An error tape lands like a film caught in the light: it jolts, a red line
+   runs down it once, and its edge stays red. Under reduced motion it simply
+   appears, with the red edge. */
+.toast.is-error {
+  box-shadow: inset var(--space-4) 0 0 var(--pencil-ink);
+  animation:
+    tape-on var(--dur-260) var(--ease-out),
+    tape-jolt var(--dur-400) var(--ease-scanbar) var(--dur-260);
+}
+
+.toast.is-error::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--space-2);
+  background: var(--pencil-ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: tape-burn var(--dur-700) var(--ease-scanbar) var(--dur-260);
+}
+
+@keyframes tape-jolt {
+  25% {
+    translate: calc(-1 * var(--space-4)) 0;
+  }
+  50% {
+    translate: var(--space-3) 0;
+  }
+  75% {
+    translate: calc(-1 * var(--space-2)) 0;
+  }
+}
+
+@keyframes tape-burn {
+  from {
+    top: 0;
+    opacity: 1;
+  }
+  to {
+    top: 100%;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast.is-error,
+  .toast.is-error::before {
+    animation: none;
+  }
+}
+
+/* The same failure said beside its button, inside a popup or a panel: red
+   pencil on a red-edged strip, landing with the error tape's jolt. */
+.fail-note {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+  margin: var(--space-12) 0 0;
+  padding: var(--space-8) var(--space-14);
+  box-shadow: inset var(--space-4) 0 0 var(--pencil-ink);
+  background: var(--ink-a06);
+  font: var(--weight-400) var(--text-19) / var(--leading-1-1) var(--f-hand);
+  color: var(--pencil-ink);
+  animation: tape-jolt var(--dur-400) var(--ease-scanbar);
+}
+
+.fail-note::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--space-2);
+  background: var(--pencil-ink);
+  opacity: 0;
+  pointer-events: none;
+  animation: tape-burn var(--dur-700) var(--ease-scanbar);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fail-note,
+  .fail-note::before {
+    animation: none;
+  }
+}
+
 /* Older tapes sit behind, a little darker. */
 .toast:not(:last-child) {
   opacity: 0.82;

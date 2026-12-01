@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ms } from "../../motion/tokens";
+import { fixName } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { signInHref } from "../../router";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
+import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { PencilCircle } from "../../ui/Pencil";
 import "./package.css";
@@ -21,16 +23,17 @@ const TAG_SITES_SHOWN = 2;
 /** Copies the text. It resolves true when the clipboard took it; a failure says so in a Toast. */
 export function useCopy(): (text: string) => Promise<boolean> {
   const { toast } = useApp();
-  return async (text: string) => {
+  const copy = async (text: string): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
       // No clipboard in this context (an insecure page, say), or the browser refused.
-      toast({ text: "That did not work. Nothing changed. Try again." });
+      toast({ text: "The browser did not copy it.", tone: "error", action: { label: "Try again", onClick: () => void copy(text) } });
       return false;
     }
   };
+  return copy;
 }
 
 // How long the copy button says "Copied" before it reads "Copy" again.
@@ -153,13 +156,13 @@ export function ToeTag({
             </div>
           )}
           <div>
-            <dt>Found</dt>
+            <dt>In this repo</dt>
             <dd>{body.found}</dd>
           </div>
           {f.breakdown.length > 0 && (
             <div>
               {/* Pulse is health: it starts at 100 and each line below takes points off. */}
-              <dt>Pulse {f.pulse} of 100, healthy is 100</dt>
+              <dt>Why the Pulse is {f.pulse} (100 is healthy)</dt>
               <dd>
                 <ul className="tag-why">
                   {f.breakdown.map((l) => (
@@ -315,7 +318,7 @@ export function FixRows({
               </button>
             ) : (
               <span className="fx-act">
-                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={`${f.fixes[k].label} ${f.id}`}>
+                <button type="button" className={cls} onClick={() => onPick(k)} aria-label={fixName(f.fixes[k].label, f.id)}>
                   {f.fixes[k].label}
                 </button>
                 {picked === k && <PencilCircle rx={wide ? 82 : 56} ry={wide ? 30 : 26} seed={21} stroke={2.6} />}
@@ -431,7 +434,7 @@ export function FixDialog({
   // Signed out, the same fix could be a pull request Lich opens, so the popup says how to get that.
   const offerSignIn = !f.sample && !session.signedIn && fix !== undefined;
   const [owner = "", name = ""] = repo.split("/");
-  const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
+  const { pull, sending, failure, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
   const prev = useRef(kind);
 
   // When one popup hands over to another, focus moves to the new title.
@@ -589,9 +592,19 @@ export function FixDialog({
         )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
         {offerSignIn && (
-          <p className="ord-line ord-signin">
-            Is {repo} yours? Sign in with GitHub and Lich opens this fix as a pull request for you. Your tests run on it before you merge.
-          </p>
+          <>
+            <p className="ord-line ord-signin">
+              <b>Your repo?</b> Sign in with GitHub and Lich opens this fix as a pull request. Your tests run on it in GitHub Actions
+              before you merge.
+            </p>
+            <p className="ord-line">
+              <b>Not yours?</b> Lich opens pull requests only in repos you own.{" "}
+              <a className="text-link-ink" href={issueUrl(repo, f, r.line, r.command)} target="_blank" rel="noreferrer">
+                Tell the maintainers in a GitHub issue
+              </a>
+              , with what Lich found and the fix.
+            </p>
+          </>
         )}
       </>
     );
@@ -606,8 +619,8 @@ export function FixDialog({
       </>
     ) : canOpenPull ? (
       <>
-        <button type="button" className="btn btn-primary" onClick={openPull} disabled={sending}>
-          {sending ? "Opening the pull request" : "Open the pull request"}
+        <button type="button" className="btn btn-primary" onClick={openPull} disabled={sending} aria-busy={sending}>
+          {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onClose}>
           Cancel
@@ -676,8 +689,23 @@ export function FixDialog({
       actions={actions}
     >
       {content}
+      {failure && canOpenPull && !pull && <FailNote failure={failure} />}
     </Dialog>
   );
+}
+
+/** A new GitHub issue in someone else's repo, filled in with the finding and its fix. Only public facts go in it. */
+function issueUrl(repo: string, f: DeadView, line: string, command: string | undefined): string {
+  const body = [
+    `A Lich scan of this repo found that ${f.id} ${f.version} needs a fix.`,
+    "",
+    line,
+    ...(command ? ["", "The change:", "", "```", command, "```"] : []),
+    "",
+    `The scan: ${location.origin}/repo/${repo}/${encodeURIComponent(f.id)}`,
+  ].join("\n");
+  const q = new URLSearchParams({ title: `${f.id} ${f.version} needs a fix`, body });
+  return `https://github.com/${repo}/issues/new?${q.toString()}`;
 }
 
 export function revivalLine(f: DeadView, revival: DeadView["revival"]): string {

@@ -183,6 +183,7 @@
 }
 .tag-rows > div {
   display: grid;
+  align-content: start;
   gap: var(--space-2);
 }
 .tag-rows dt {

@@ -81,19 +81,9 @@
   }
 }
 
-/* The sections under the first screen skip layout and paint until they come
+/* The sections after the scroll story skip layout and paint until they come
    near the viewport, so the Landing mounts without one long layout of the
    whole page. Each reserves about its own height meanwhile. */
-.landing > .treat {
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--space-1140);
-}
-
-.landing > .proof-prev {
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--space-900);
-}
-
 .landing > .after {
   content-visibility: auto;
   contain-intrinsic-size: auto var(--space-800);

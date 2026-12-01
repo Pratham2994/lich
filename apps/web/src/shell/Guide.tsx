@@ -80,6 +80,8 @@ function shouldPinUp(tape: DOMRect | undefined): boolean {
 // backdrop (anything nearly as wide as the window) and the 3D scenes do not.
 const PAGE_WIDE = 0.85;
 const PROBE_INSET = 10;
+/** On a narrow screen the note's place is checked again at these times, in ms, while the screen settles. */
+const RECHECK_MS = [400, 1000, 2000];
 
 function coversContent(note: DOMRect | undefined, narrow: boolean): boolean {
   if (!note || note.width === 0) return false;
@@ -95,11 +97,15 @@ function coversContent(note: DOMRect | undefined, narrow: boolean): boolean {
       // whatever its width; on a wide screen a wide box often has only empty space in the corner.
       const hasText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
       if (narrow && (hasText || el.matches("a, button, input, textarea, select"))) return true;
-      if (el.getBoundingClientRect().width > window.innerWidth * PAGE_WIDE) return false;
+      const box = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const surface = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none";
+      // A card or a film as wide as a phone is still content; only a page-high backdrop is not.
+      if (narrow && surface && box.height < window.innerHeight * PAGE_WIDE) return true;
+      if (box.width > window.innerWidth * PAGE_WIDE) return false;
       if (el.matches("a, button, input, textarea, select")) return true;
       if (hasText) return true;
-      const cs = getComputedStyle(el);
-      return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none";
+      return surface;
     }),
   );
 }
@@ -131,7 +137,10 @@ export function Guide() {
     const timer = window.setTimeout(() => setRestedKey(writeKey), rest);
     return () => window.clearTimeout(timer);
   }, [restsAway, writeKey, covers, text.length]);
-  const tucked = scrolled || (restsAway && restedKey === writeKey);
+  // On a narrow screen a note with no free spot, bottom or top, is not shown at all: it
+  // must never sit over a heading or text, even for the few seconds before it rests.
+  const [blocked, setBlocked] = useState(false);
+  const tucked = scrolled || blocked || (restsAway && restedKey === writeKey);
 
   const [up, setUp] = useState(false);
 
@@ -142,14 +151,37 @@ export function Guide() {
     // Measure the tape where it would sit, in the bottom corner, then pin it
     // up if it would cover something. The class is set here as well as in
     // the markup, so the timeline below measures the note in its final place.
-    let pin = false;
-    if (narrow && !hasToast) {
+    // A tucked note is moved out of view, so it is measured with no transform and no transition.
+    const writeBox = () => el.querySelector<HTMLElement>(".gd-write")?.getBoundingClientRect();
+    const place = (): boolean => {
+      el.style.transition = "none";
+      el.style.transform = "none";
       el.classList.remove("up");
-      pin = shouldPinUp(el.querySelector<HTMLElement>(".gd-tape")?.getBoundingClientRect());
+      const pin = shouldPinUp(el.querySelector<HTMLElement>(".gd-tape")?.getBoundingClientRect()) || coversContent(writeBox(), true);
+      el.classList.toggle("up", pin);
+      const off = pin && coversContent(writeBox(), true);
+      // A note with nowhere to go is out of view at once, not after a slide.
+      if (off) el.classList.add("tucked");
+      el.style.transform = "";
+      void el.offsetWidth;
+      el.style.transition = "";
+      setUp(pin);
+      setBlocked(off);
+      return off;
+    };
+    const placing = narrow && !hasToast;
+    let off = false;
+    if (placing) {
+      off = place();
+    } else {
+      el.classList.remove("up");
+      setUp(false);
+      setBlocked(false);
     }
-    el.classList.toggle("up", pin);
-    setUp(pin);
-    setCovers(coversContent(el.querySelector<HTMLElement>(".gd-write")?.getBoundingClientRect(), narrow));
+    setCovers(!off && coversContent(writeBox(), narrow));
+    // A screen's text can still be sliding in when the note is placed, so the place is checked
+    // again while it settles. Once a note has nowhere to go it stays out of view.
+    const checks = placing && !off ? RECHECK_MS.map((t) => window.setTimeout(() => !el.classList.contains("tucked") && place(), t)) : [];
 
     // With Toasts only the newest tape is written, so the older ones behind
     // it stay put.
@@ -157,7 +189,7 @@ export function Guide() {
       el.querySelector<HTMLElement>(".gd-tapes .toast:last-child .toast-text") ?? el.querySelector<HTMLElement>(".gd-write");
     const slot = el.querySelector<HTMLElement>(".gd-write");
     const hand = el.querySelector<HTMLElement>(".gd-hand");
-    if (!note || !slot || !hand) return;
+    if (!note || !slot || !hand) return () => checks.forEach((t) => window.clearTimeout(t));
     const mark = el.querySelector<SVGPathElement>(".gd-mark path");
     // The hand rests at the end of the slot; it starts at the first letter.
     const from = slot.getBoundingClientRect().right - note.getBoundingClientRect().left;
@@ -211,7 +243,10 @@ export function Guide() {
         });
       }
     }, el);
-    return () => ctx.revert();
+    return () => {
+      for (const t of checks) window.clearTimeout(t);
+      ctx.revert();
+    };
   }, [writeKey, text, mood, hasToast, reduced, narrow]);
 
   return (

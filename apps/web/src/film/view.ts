@@ -17,6 +17,24 @@ import {
 /** Where the Skeleton sits in the film: centre and height as fractions of the canvas. */
 export type Frame = { cx: number; cy: number; h: number; wMax?: number };
 
+/**
+ * A camera move on a full film, read each frame: 0 keeps the film's own
+ * framing, 1 is a close-up on the middle of `target`. With `to` and `mix` the
+ * close-up slides from one set of fractures to another.
+ */
+export type Aim = {
+  amount: number;
+  target: string[];
+  to?: string[];
+  mix?: number;
+  /** How much of the scene the close-up spans, in scene units */
+  span: number;
+  /** Where the close-up sits in the film */
+  frame: Frame;
+  /** Scene units the camera sinks, so the Skeleton rises out of the top of the film */
+  rise: number;
+};
+
 /** A point in CSS pixels from the canvas's top left corner. */
 export type ScreenPoint = { x: number; y: number };
 
@@ -109,6 +127,10 @@ export type FilmState = {
   beamFrom: number;
   ghost: { x: number; y: number };
   ghostMix: number;
+  /** Whether a ghost second exposure is drawn; a film that uses it only for a while turns it off between */
+  secondOn: boolean;
+  /** A camera move a screen drives each frame, or null for the fixed framing */
+  aim: Aim | null;
   tint: THREE.Color;
   base: THREE.Color;
 };
@@ -153,6 +175,8 @@ export class FilmView implements Drawable {
     beamFrom: 0,
     ghost: { x: 0, y: 0 },
     ghostMix: 0,
+    secondOn: true,
+    aim: null,
     tint: new THREE.Color(1, 1, 1),
     base: new THREE.Color(...FILM_BASE),
   };
@@ -184,6 +208,8 @@ export class FilmView implements Drawable {
   private drawn = false;
   private resolveReady: (() => void) | null = null;
   private readonly point = new THREE.Vector3();
+  private readonly aimFrom = new THREE.Vector3();
+  private readonly aimTo = new THREE.Vector3();
 
   constructor(engine: Engine, canvas: HTMLCanvasElement, opts: FilmOptions) {
     this.engine = engine;
@@ -289,17 +315,65 @@ export class FilmView implements Drawable {
       cam.position.set(target.x, target.y + CLOSEUP_LIFT, target.z + distance);
       cam.lookAt(target.x, target.y + CLOSEUP_LIFT, target.z);
     } else {
-      const size = skeleton.box.getSize(new THREE.Vector3());
-      const centre = skeleton.box.getCenter(new THREE.Vector3());
-      let distance = size.y / frame.h / (2 * tanHalf);
-      const widthMax = frame.wMax ?? WIDTH_MAX;
-      const seenWidth = 2 * distance * tanHalf * cam.aspect;
-      if (size.x / seenWidth > widthMax) distance = size.x / widthMax / (2 * tanHalf * cam.aspect);
-      cam.position.set(0, centre.y, distance + CAMERA_BACK);
-      cam.lookAt(0, centre.y, 0);
+      const { y, z } = this.fullCamera(frame);
+      cam.position.set(0, y, z);
+      cam.lookAt(0, y, 0);
     }
     // Moves the projection, not the camera, so the film keeps its perspective.
     cam.setViewOffset(w, h, (0.5 - frame.cx) * w, (0.5 - frame.cy) * h, w, h);
+    cam.updateProjectionMatrix();
+  }
+
+  /** The full film's camera height and distance, so the Skeleton fits `frame`. */
+  private fullCamera(frame: Frame): { y: number; z: number } {
+    const cam = this.camera;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const box = this.engine.skeleton.box;
+    const size = box.getSize(this.aimFrom);
+    const sizeX = size.x;
+    const sizeY = size.y;
+    const centreY = box.getCenter(this.aimFrom).y;
+    let distance = sizeY / frame.h / (2 * tanHalf);
+    const widthMax = frame.wMax ?? WIDTH_MAX;
+    const seenWidth = 2 * distance * tanHalf * cam.aspect;
+    if (sizeX / seenWidth > widthMax) distance = sizeX / widthMax / (2 * tanHalf * cam.aspect);
+    return { y: centreY, z: distance + CAMERA_BACK };
+  }
+
+  /** The middle of some fractures in the current pose, written into `out`. */
+  private middleOf(ids: string[], out: THREE.Vector3): THREE.Vector3 {
+    out.set(0, 0, 0);
+    let found = 0;
+    for (const id of ids) {
+      const fracture = this.engine.skeleton.fractures[id];
+      if (!fracture) continue;
+      out.add(fracture.anchor.getWorldPosition(this.point));
+      found++;
+    }
+    return found ? out.divideScalar(found) : out;
+  }
+
+  /** Blends the full framing with a close-up, as `state.aim` says. Runs after the pose is set. */
+  private aimCamera(aim: Aim): void {
+    const cam = this.camera;
+    const w = this.cssW;
+    const h = this.cssH;
+    const own = this.opts.frame(w, h);
+    const full = this.fullCamera(own);
+    const target = this.middleOf(aim.target, this.aimTo);
+    if (aim.to && aim.mix) target.lerp(this.middleOf(aim.to, this.aimFrom), aim.mix);
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const near = aim.span / (aim.frame.h * 2 * tanHalf);
+    const a = aim.amount;
+    const x = target.x * a;
+    const y = full.y + (target.y + CLOSEUP_LIFT - full.y) * a - aim.rise;
+    const lookZ = target.z * a;
+    const z = full.z + (lookZ + near - full.z) * a;
+    cam.position.set(x, y, z);
+    cam.lookAt(x, y, lookZ);
+    const cx = own.cx + (aim.frame.cx - own.cx) * a;
+    const cy = own.cy + (aim.frame.cy - own.cy) * a;
+    cam.setViewOffset(w, h, (0.5 - cx) * w, (0.5 - cy) * h, w, h);
     cam.updateProjectionMatrix();
   }
 
@@ -358,6 +432,7 @@ export class FilmView implements Drawable {
     const st = this.state;
 
     engine.applyPose(this.pose);
+    if (st.aim) this.aimCamera(st.aim);
     r.setRenderTarget(this.bones);
     r.clear();
     r.render(engine.skeletonScene, this.camera);
@@ -370,7 +445,7 @@ export class FilmView implements Drawable {
 
     let secondMode = 0;
     const second = this.opts.second;
-    if (this.second && second) {
+    if (this.second && second && st.secondOn) {
       const rect = second.mode === "follow" ? this.followRect() : null;
       if (second.mode === "ghost" || rect) {
         engine.applyPose({ ...this.pose, ...second.pose, heal: { ...this.pose.heal, ...second.pose.heal } });
