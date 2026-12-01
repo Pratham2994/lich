@@ -127,6 +127,8 @@ export type FilmState = {
   beamFrom: number;
   ghost: { x: number; y: number };
   ghostMix: number;
+  /** How far the ghost has faded in over the first exposure, 0 to 1 */
+  ghostIn: number;
   /** Whether a ghost second exposure is drawn; a film that uses it only for a while turns it off between */
   secondOn: boolean;
   /** A camera move a screen drives each frame, or null for the fixed framing */
@@ -175,6 +177,7 @@ export class FilmView implements Drawable {
     beamFrom: 0,
     ghost: { x: 0, y: 0 },
     ghostMix: 0,
+    ghostIn: 1,
     secondOn: true,
     aim: null,
     tint: new THREE.Color(1, 1, 1),
@@ -478,6 +481,7 @@ export class FilmView implements Drawable {
     u.uFog.value = st.fog;
     u.uGhostShift.value.set(st.ghost.x, st.ghost.y);
     u.uGhostMix.value = st.ghostMix;
+    u.uGhostIn.value = st.ghostIn;
     u.uLens.value.set(st.lens.x, st.lens.y, st.lens.r * this.pixelRatio);
     u.uLensOn.value = st.lens.on;
     u.uBoneUnderSkin.value = st.boneUnderSkin;
