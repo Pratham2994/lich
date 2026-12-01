@@ -376,6 +376,13 @@
 }
 
 @media (max-width: 1023px) { /* --bp-narrow */
+  /* A thumb needs 44 px: the floor links grow to that height without moving their text. */
+  .hw-text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-44);
+  }
+
   .how {
     padding-bottom: var(--space-150);
   }
