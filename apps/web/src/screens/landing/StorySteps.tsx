@@ -216,7 +216,7 @@ export function StorySteps({ scanHref, heading, steps, recordedRef, matchedRef, 
           </p>
           <div className="step-actions">
             <button type="button" className="btn btn-primary" onClick={toScan}>
-              Scan a public repo
+              Scan your repo
             </button>
           </div>
         </div>

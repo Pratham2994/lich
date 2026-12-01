@@ -96,6 +96,8 @@ const RING_RADIUS = 150;
 const RING_FADE_GAIN = 1.2;
 /** The bone name sits off the lens's lower right edge, at this share of its radius. */
 const READ_AT = 0.74;
+/** Room the bone name needs on the lens's right, px. */
+const READ_ROOM = 270;
 /** The skull turns towards a pointer up to this far away, px, by up to these angles. */
 const LOOK_RANGE = 360;
 const LOOK_YAW = 0.7;
@@ -376,7 +378,10 @@ export function Story({ scanHref }: { scanHref: string }) {
         }
         const rd = readout.current;
         if (rd) {
-          rd.style.transform = `translate3d(${px(L.x + lensR * READ_AT)}, ${px(L.y + lensR * READ_AT)}, 0)`;
+          // Near the right edge of the film the bone name goes to the lens's left, so it is never cut off.
+          const left = L.x + lensR * READ_AT + READ_ROOM > w;
+          const rx = left ? L.x - lensR * READ_AT : L.x + lensR * READ_AT;
+          rd.style.transform = `translate3d(${px(rx)}, ${px(L.y + lensR * READ_AT)}, 0)${left ? " translateX(-100%)" : ""}`;
           rd.style.opacity = String(Math.min(1, L.on * RING_FADE_GAIN));
         }
         // The bone under the lens glows.
