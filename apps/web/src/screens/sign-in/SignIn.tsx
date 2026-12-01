@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isSampleSite, today } from "../../lib/api";
 import { useGuide, type Mood } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
@@ -50,6 +50,14 @@ export function SignIn({ route }: ScreenProps) {
   const to = route.query.get("to");
   const loginHref = to ? `/api/auth/login?to=${encodeURIComponent(to)}` : "/api/auth/login";
   const heading = useScreenHeading(state);
+  // GitHub can take a moment to answer, so the button says it is on its way. Back from
+  // GitHub can show this page from the browser's cache, so a shown page starts idle.
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    const reset = () => setLeaving(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
   useGuide(s ? s.guide : "Name, repo, lockfile. In that order.", s ? s.mood : "idle");
 
   useLayoutEffect(() => {
@@ -95,9 +103,14 @@ export function SignIn({ route }: ScreenProps) {
               </dl>
             )}
             <div className="adm-actions">
-              <a className="btn btn-primary btn-big" href={isSampleSite ? "/auth/callback" : loginHref}>
+              <a
+                className="btn btn-primary btn-big"
+                href={isSampleSite ? "/auth/callback" : loginHref}
+                aria-busy={leaving}
+                onClick={() => setLeaving(true)}
+              >
                 <GithubMark />
-                {s ? s.button : "Sign in with GitHub"}
+                {leaving ? "Opening GitHub" : s ? s.button : "Sign in with GitHub"}
               </a>
               <WayBack href="/" label="Back to the front page" />
             </div>

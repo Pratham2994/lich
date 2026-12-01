@@ -215,6 +215,78 @@ kbd {
   transform: none;
 }
 
+/* A button waiting on the network stays solid, never just dimmed: a red lamp
+   pulses beside its words and an X-ray scan line sweeps across it, so a click
+   never looks ignored. Under reduced motion the lamp is lit and still. */
+.btn[aria-busy='true'],
+.am-item[aria-busy='true'] {
+  --busy-line: var(--ink-a42);
+  --busy-glow: var(--ink-a18);
+  position: relative;
+  overflow: hidden;
+  opacity: 1;
+  cursor: progress;
+  transform: none;
+}
+
+.on-paper .btn-primary[aria-busy='true'],
+.btn-ghost[aria-busy='true'] {
+  --busy-line: var(--bone-a62);
+  --busy-glow: var(--bone-a20);
+}
+
+.on-paper .btn-ghost[aria-busy='true'] {
+  --busy-line: var(--ink-a42);
+  --busy-glow: var(--ink-a18);
+}
+
+.btn[aria-busy='true']::before,
+.am-item[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin-right: var(--space-4);
+  border-radius: 50%;
+  background: var(--pencil-ink);
+  animation: busy-lamp var(--dur-700) var(--ease-out) infinite alternate;
+}
+
+.btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--space-2);
+  background: var(--busy-line);
+  box-shadow: 0 0 var(--space-12) var(--space-2) var(--busy-glow);
+  animation: busy-scan var(--dur-1400) var(--ease-scanbar) infinite;
+}
+
+@keyframes busy-lamp {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes busy-scan {
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn[aria-busy='true']::before,
+  .am-item[aria-busy='true']::before {
+    animation: none;
+  }
+
+  .btn[aria-busy='true']::after {
+    display: none;
+  }
+}
+
 .gh {
   width: var(--space-21);
   height: var(--space-21);

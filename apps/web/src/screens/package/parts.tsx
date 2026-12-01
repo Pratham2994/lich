@@ -5,6 +5,7 @@ import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, P
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { PHONE, useMedia } from "../../shell/hooks";
+import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { PencilCircle } from "../../ui/Pencil";
 import "./package.css";
@@ -20,16 +21,17 @@ const TAG_SITES_SHOWN = 2;
 /** Copies the text. It resolves true when the clipboard took it; a failure says so in a Toast. */
 export function useCopy(): (text: string) => Promise<boolean> {
   const { toast } = useApp();
-  return async (text: string) => {
+  const copy = async (text: string): Promise<boolean> => {
     try {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
       // No clipboard in this context (an insecure page, say), or the browser refused.
-      toast({ text: "That did not work. Nothing changed. Try again." });
+      toast({ text: "The browser did not copy it.", tone: "error", action: { label: "Try again", onClick: () => void copy(text) } });
       return false;
     }
   };
+  return copy;
 }
 
 // How long the copy button says "Copied" before it reads "Copy" again.
@@ -430,7 +432,7 @@ export function FixDialog({
   // Signed out, the same fix could be a pull request Lich opens, so the popup says how to get that.
   const offerSignIn = !f.sample && !session.signedIn && fix !== undefined;
   const [owner = "", name = ""] = repo.split("/");
-  const { pull, sending, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
+  const { pull, sending, failure, open: openPull } = useRevivePull(owner, name, f.id, fix ? { fix } : undefined);
   const prev = useRef(kind);
 
   // When one popup hands over to another, focus moves to the new title.
@@ -605,8 +607,8 @@ export function FixDialog({
       </>
     ) : canOpenPull ? (
       <>
-        <button type="button" className="btn btn-primary" onClick={openPull} disabled={sending}>
-          {sending ? "Opening the pull request" : "Open the pull request"}
+        <button type="button" className="btn btn-primary" onClick={openPull} disabled={sending} aria-busy={sending}>
+          {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onClose}>
           Cancel
@@ -675,6 +677,7 @@ export function FixDialog({
       actions={actions}
     >
       {content}
+      {failure && canOpenPull && !pull && <FailNote failure={failure} />}
     </Dialog>
   );
 }

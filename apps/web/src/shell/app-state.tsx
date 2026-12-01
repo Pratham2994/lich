@@ -20,7 +20,8 @@ export type Mood = "idle" | "loading" | "empty" | "error" | "success";
 export type Corner = "br" | "bl";
 export type GuideNote = { note: string; mood: Mood; corner: Corner; key: number };
 export type ToastAction = { label: string; href?: string; onClick?: () => void };
-export type Toast = { id: number; text: string; action?: ToastAction };
+/** An error tape is marked as one: it lands with its own film-burn animation and carries one next step. */
+export type Toast = { id: number; text: string; action?: ToastAction; tone?: "error" };
 export type NewToast = Omit<Toast, "id">;
 
 type AppState = {
@@ -196,7 +197,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (user === null && signedIn) {
             evictSession();
             setSession(SIGNED_OUT);
-            toast({ text: "Your GitHub session ended. Sign in again to go on." });
+            toast({ text: "Your GitHub session ended. Sign in again to go on.", tone: "error", action: { label: "Sign in", href: "/sign-in" } });
           } else if (user !== null && !user.sample && !signedIn) {
             signIn();
           }

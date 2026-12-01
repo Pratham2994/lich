@@ -5,6 +5,7 @@ import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
 import { SampleStamp } from "../../shell/SampleStamp";
+import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
@@ -104,7 +105,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
   };
 
   // A real repo, signed in: Lich opens the pull request that adds lich-revive.yml.
-  const { pull, sending, open: openCiPull } = useRevivePull(repo.owner, repo.name, f.id, "ci");
+  const { pull, sending, failure, open: openCiPull } = useRevivePull(repo.owner, repo.name, f.id, "ci");
 
   const openPr = () => {
     toast({
@@ -206,6 +207,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                   </a>
                 </p>
               )}
+              {failure && !pull && <FailNote failure={failure} />}
             </div>
           )}
 
@@ -219,8 +221,8 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                 </a>
               ) : way === "ci" ? (
                 session.signedIn ? (
-                  <button type="button" className="btn btn-primary btn-big flow-next" onClick={openCiPull} disabled={sending}>
-                    {sending ? "Opening the pull request" : "Open the pull request"}
+                  <button type="button" className="btn btn-primary btn-big flow-next" onClick={openCiPull} disabled={sending} aria-busy={sending}>
+                    {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
                     <Arrow />
                   </button>
                 ) : (
