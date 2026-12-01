@@ -213,9 +213,10 @@
   opacity: var(--notes);
 }
 
+/* Above and left of its ring, so a narrow film never cuts it at the edge. */
 .hero-marks .mark-url-regex .note {
-  left: var(--space-56);
-  top: calc(-1 * var(--space-18));
+  left: calc(-1 * var(--space-170));
+  top: calc(-1 * var(--space-100));
   width: var(--space-170);
   white-space: normal;
   transform: rotate(-4deg);

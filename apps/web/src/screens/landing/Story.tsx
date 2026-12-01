@@ -410,7 +410,10 @@ export function Story({ scanHref }: { scanHref: string }) {
         v.pose.skullPitch = L.pitch;
         const hn = hint.current;
         const ar = points["url-regex"];
-        if (hn && ar) hn.style.transform = `translate3d(${px(ar.x + HINT_DX)}, ${px(ar.y + HINT_DY)}, 0)`;
+        if (hn && ar) {
+          hn.style.transform = `translate3d(${px(ar.x + HINT_DX)}, ${px(ar.y + HINT_DY)}, 0)`;
+          hn.style.visibility = hero ? "" : "hidden";
+        }
 
         // The opening scan done, the film rests: bones dim under the skin for the lens to find.
         const passDone = st.beamFrom > 0 && now - st.beamFrom > ms("--dur-film-scan-sweep") + ms("--dur-film-skin-close");

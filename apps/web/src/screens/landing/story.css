@@ -34,7 +34,7 @@
   min-height: var(--stage-h);
   display: flex;
   align-items: center;
-  padding: var(--space-40) var(--film-inset);
+  padding: calc(var(--film-inset) + var(--space-40)) var(--film-inset) calc(var(--film-inset) + var(--space-20));
   padding-left: calc(var(--film-inset) + clamp(var(--space-32), calc(4.4vw / var(--z)), var(--space-76)));
   scroll-margin-top: var(--edge-top, var(--edge-h));
 }
@@ -88,7 +88,7 @@
 .step-sheet li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--space-120);
-  gap: var(--space-2) var(--space-16);
+  gap: var(--space-10) var(--space-16);
   padding-bottom: var(--space-10);
   border-bottom: var(--space-1) solid var(--bone-a20);
 }
@@ -262,6 +262,38 @@
   flex-wrap: wrap;
   gap: var(--space-12);
   margin-top: var(--space-26);
+}
+
+/* ---------- short screens: a laptop at 768 or 720 px tall ---------- */
+
+/* --bp-short */
+@media (max-height: 800px) {
+  .step-h {
+    margin-bottom: var(--space-14);
+  }
+
+  .step-sheet {
+    gap: var(--space-6);
+    margin-top: var(--space-16);
+  }
+
+  /* The Pulse line under the findings is said again on every result page. */
+  .step-note {
+    display: none;
+  }
+
+  .step-count {
+    margin-top: var(--space-16);
+  }
+
+  .step-fixes {
+    gap: var(--space-10);
+    margin-top: var(--space-16);
+  }
+
+  .hero-stamp {
+    zoom: 0.8;
+  }
 }
 
 /* ---------- phone landscape: the desktop layout, tighter ---------- */
