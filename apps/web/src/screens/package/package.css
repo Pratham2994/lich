@@ -957,8 +957,9 @@
   .mg-scene {
     height: var(--space-560);
   }
+  /* Short enough that the board's heading shows in the first screen of a phone. */
   .slab .mg-scene {
-    height: var(--space-330);
+    height: var(--space-260);
   }
   /* no toe tag (empty drawer, loading): the scene needs less room */
   .morgue:not(:has(.tag-wrap)) .mg-scene {

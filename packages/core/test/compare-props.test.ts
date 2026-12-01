@@ -200,6 +200,8 @@ function sameStructure(x: unknown, y: unknown): boolean {
       [...a].forEach((item, i) => stack.push([item, bItems[i]]));
     } else if (Array.isArray(a) || isPlainObject(a)) {
       if (Array.isArray(a) !== Array.isArray(b) || Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+      // ownKeys leaves out an array's length, so [,] and [] would look alike; their lengths differ.
+      if (Array.isArray(a) && Array.isArray(b) && a.length !== b.length) return false;
       const keys = ownKeys(a);
       if (keys.length !== ownKeys(b).length) return false;
       for (const key of keys) {

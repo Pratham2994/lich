@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isSampleSite, today } from "../../lib/api";
+import { TOUR_PATH } from "../../router";
 import { useGuide, type Mood } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
-import { WayBack } from "../../shell/WayBack";
 import type { ScreenProps } from "../../shell/lazy";
 import { classes } from "../../ui/classes";
 import { Clips } from "../../ui/Film";
@@ -40,6 +40,21 @@ const STATES: Record<StateName, StateCopy> = {
     mood: "error",
   },
 };
+
+// The heading says why this visitor is signing in, from the page they came from.
+function reasonFor(to: string | null): string {
+  if (to === null) return "Sign in to scan a repo.";
+  const [path = "", query = ""] = to.split("?");
+  const parts = path.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+  if (parts[0] === "repos") return "Sign in to open your film cabinet.";
+  if (parts[0] === "repo" && parts.length >= 3) {
+    const slug = `${parts[1]}/${parts[2]}`;
+    const pkg = parts[3];
+    if (pkg && pkg !== "scanning") return query.includes("fix=") || parts[4] === "revive" ? `Sign in to open the pull request for ${pkg}.` : `Sign in to fix ${pkg} in ${slug}.`;
+    return `Sign in to scan ${slug}.`;
+  }
+  return "Sign in to scan a repo.";
+}
 
 export function SignIn({ route }: ScreenProps) {
   const reduced = useReducedMotion();
@@ -80,7 +95,7 @@ export function SignIn({ route }: ScreenProps) {
             </header>
             <StepLine step={1} />
             <h1 className="adm-title" id="adm-h" tabIndex={-1} ref={heading}>
-              {s ? s.title : "Sign in to scan a repo."}
+              {s ? s.title : reasonFor(to)}
             </h1>
             {s ? (
               <p className="adm-state-body">{s.body}</p>
@@ -112,10 +127,13 @@ export function SignIn({ route }: ScreenProps) {
                 <GithubMark />
                 {leaving ? "Opening GitHub" : s ? s.button : "Sign in with GitHub"}
               </a>
-              <WayBack href="/" label="Back to the front page" />
+              <a className="btn btn-ghost btn-big" href={TOUR_PATH}>
+                Take the tour, no sign-in
+              </a>
             </div>
             <p className="adm-small">
-              GitHub asks you to confirm. Lich sees your GitHub name, nothing else from your account.
+              Next, GitHub shows one page: Authorize Lich. Lich gets your GitHub name and nothing else from your account.
+              Repos come later, when you pick them.
             </p>
             {s && (
               <div className="adm-stamp stamp" aria-hidden="true">
