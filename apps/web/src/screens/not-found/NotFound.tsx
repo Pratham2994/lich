@@ -7,6 +7,7 @@ import { usePeeked, useReducedMotion, useScreenHeading } from "../../shell/hooks
 import { classes } from "../../ui/classes";
 import { PencilCircle } from "../../ui/Pencil";
 import { TinyFilm } from "../../ui/TinyFilm";
+import { PublicScan } from "../landing/PublicScan";
 import { EMPTY, LEAN, playTorch, showFound } from "./timeline";
 import "./not-found.css";
 
@@ -30,7 +31,16 @@ const FILMS: readonly { x: number; y: number; r: number; v: number }[] = [
 // it reads the address itself to say what is missing and where back leads.
 const PACKAGE_ROUTES: ReadonlySet<string> = new Set(["package", "revive", "live", "soul", "proof"]);
 
-type Missing = { heading: string; detail: string; href: string; label: string };
+type Missing = {
+  heading: string;
+  detail: string;
+  href: string;
+  label: string;
+  /** The repo's dead packages, when the missing one is likely a typo of one of them. */
+  near?: readonly { href: string; label: string }[];
+  /** A lost visitor can still start where Lich starts: a scan box. */
+  scan?: boolean;
+};
 
 function useMissing(): Missing {
   const route = useRoute();
@@ -44,6 +54,7 @@ function useMissing(): Missing {
     detail: "There is no screen or repo at this address. It may have been discharged, or the link has a typo. (Error 404.)",
     href: home,
     label: "Back to radiology",
+    scan: true,
   };
   if (route.name === "revival" && pkg) {
     return {
@@ -61,14 +72,16 @@ function useMissing(): Missing {
       detail: `${owner}/${name} has no package ${pkg}. The link may have a typo, or the package is not in the lockfile.`,
       href: repoPath(owner, name),
       label: `Back to ${owner}/${name}`,
+      near: scan?.dead.slice(0, 6).map((d) => ({ href: `${repoPath(owner, name)}/${encodeURIComponent(d.id)}`, label: d.id })),
     };
   }
   if (route.name !== "unknown") {
     return {
       heading: "No such repo.",
-      detail: `Lich has no film of ${owner}/${name}. Check the name, or scan it from the front page.`,
+      detail: `Lich has no film of ${owner}/${name}. Check the name, or scan it below.`,
       href: home,
       label: "Back to radiology",
+      scan: true,
     };
   }
   return generic;
@@ -119,6 +132,26 @@ export function NotFound() {
             {missing.label}
           </a>
         </div>
+        {missing.near && missing.near.length > 0 && (
+          <div className="nf-near">
+            <p className="mono-label">Dead in this repo</p>
+            <ul>
+              {missing.near.map((n) => (
+                <li key={n.href}>
+                  <a className="nf-near-link" href={n.href}>
+                    {n.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {missing.scan && (
+          <div className="nf-scan">
+            <p className="mono-label">Or scan a public repo</p>
+            <PublicScan />
+          </div>
+        )}
       </div>
       <div className="nf-wall" ref={wall} onPointerMove={onMove} aria-hidden="true">
         {FILMS.map((f) => (
