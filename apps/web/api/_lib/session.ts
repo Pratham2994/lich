@@ -17,22 +17,27 @@ export const RETURN_COOKIE = "__Host-lich_to";
 /**
  * The path to return to after sign-in, or undefined when it is not a plain path on this site.
  * Only "/x..." passes: never "//host", a backslash, an API route or anything with control characters,
- * so the value can never send a visitor to another site.
+ * so the value can never send a visitor to another site. The value is the path as the address
+ * writes it, so a scoped package keeps its "%2F" and stays one part of the path.
  */
-export function returnPath(value: string | null | undefined): string | undefined {
-  if (value === null || value === undefined) return undefined;
-  let path: string;
-  try {
-    path = decodeURIComponent(value);
-  } catch {
-    return undefined;
-  }
+export function returnPath(path: string | null | undefined): string | undefined {
+  if (path === null || path === undefined) return undefined;
   if (path.length > 512 || !path.startsWith("/") || path.startsWith("//")) return undefined;
   if (path.startsWith("/api/") || path.startsWith("/sign-in") || path.startsWith("/auth/")) return undefined;
   // No backslash anywhere (browsers read "/\host" as another site) and no control characters.
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f\\]/.test(path)) return undefined;
   return path;
+}
+
+/** The return path kept in the cookie, which holds it URI-encoded. */
+export function returnPathFromCookie(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  try {
+    return returnPath(decodeURIComponent(value));
+  } catch {
+    return undefined;
+  }
 }
 
 export interface Session {

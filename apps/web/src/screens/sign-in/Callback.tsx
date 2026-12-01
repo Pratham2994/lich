@@ -23,7 +23,10 @@ export function Callback({ route }: ScreenProps) {
   useGuide("Printing your wristband.", "loading");
   const who = useAsync("user", currentUser);
   const user = who.status === "ready" ? who.value : null;
-  const next = session.installed ? "/repos" : "/install";
+  // The page the visitor signed in from, as the server's callback does: only a plain path on this site.
+  const asked = route.query.get("to");
+  const back = asked && /^\/(?!\/|api\/|sign-in|auth\/)[^\\]*$/.test(asked) ? asked : null;
+  const next = back ?? (session.installed ? "/repos" : "/install");
 
   // Read once, on arrival: where the visitor goes is settled by the Session
   // they came with, and a later change must not restart the wait.
@@ -85,7 +88,7 @@ export function Callback({ route }: ScreenProps) {
           </div>
         </div>
         <p className="cb-next">
-          Next: <a href={next}>{session.installed ? "your repos" : "choose what Lich may do"}</a>
+          Next: <a href={next}>{back ? "the page you came from" : session.installed ? "your repos" : "choose what Lich may do"}</a>
         </p>
       </div>
     </main>

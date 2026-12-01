@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ms } from "../../motion/tokens";
 import { formatNumber } from "../../lib/format";
+import { signInHref } from "../../router";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
@@ -620,7 +621,7 @@ export function FixDialog({
           </button>
         )}
         {offerSignIn && (
-          <a className={r.instead ? "btn btn-ghost" : "btn btn-primary"} href={`/sign-in?to=${encodeURIComponent(location.pathname)}`}>
+          <a className={r.instead ? "btn btn-ghost" : "btn btn-primary"} href={signInHref()}>
             Sign in to open it
           </a>
         )}
