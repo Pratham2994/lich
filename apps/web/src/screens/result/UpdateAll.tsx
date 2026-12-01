@@ -1,4 +1,5 @@
 import type { DeadView } from "../../lib/view";
+import { signInHref } from "../../router";
 import { useApp } from "../../shell/app-state";
 import { useRevivePull } from "../../shell/use-pull";
 import { ExtIcon } from "../../ui/icons";
@@ -82,7 +83,7 @@ export function UpdateAll({ owner, name, list, all }: { owner: string; name: str
             you merge once.
           </p>
           <div className="ua-actions">
-            <a className="btn btn-primary btn-small" href="/sign-in">
+            <a className="btn btn-primary btn-small" href={signInHref()}>
               Sign in to open it
             </a>
           </div>

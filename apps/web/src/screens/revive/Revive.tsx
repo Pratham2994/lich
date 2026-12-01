@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { promptFor } from "../../lib/api";
-import { navigate, repoPath } from "../../router";
+import { navigate, repoPath, signInHref } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
 import { NARROW, useMedia, useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import type { ScreenProps } from "../../shell/lazy";
@@ -224,7 +224,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                     <Arrow />
                   </button>
                 ) : (
-                  <a className="btn btn-primary btn-big flow-next" href="/sign-in">
+                  <a className="btn btn-primary btn-big flow-next" href={signInHref()}>
                     Sign in to open it
                     <Arrow />
                   </a>

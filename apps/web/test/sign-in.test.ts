@@ -268,6 +268,7 @@ describe("sign-in", () => {
       return callback.headers.get("Location");
     };
     expect(await back("/repo/me/app/request")).toBe("/repo/me/app/request");
+    expect(await back("/repo/me/app/%40rollup%2Fplugin-json?fix=replace")).toBe("/repo/me/app/%40rollup%2Fplugin-json?fix=replace");
     for (const bad of ["//evil.example", "/\\evil.example","https://evil.example", "/api/auth/logout"]) {
       expect(await back(bad)).toBe("/repos");
     }

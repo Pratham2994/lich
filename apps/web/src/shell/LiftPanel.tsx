@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { currentUser } from "../lib/api";
-import { ROUTES, useRoute, type Floor, type Room, type Route } from "../router";
+import { ROUTES, signInHref, useRoute, type Floor, type Room, type Route } from "../router";
 import { ms } from "../motion/tokens";
 import { AccountMenu, ACCOUNT_MENU_ID } from "./AccountMenu";
 import { useApp } from "./app-state";
@@ -157,7 +157,7 @@ export function LiftPanel() {
 
 function SignInLink() {
   return (
-    <a href="/sign-in" className="lift-account">
+    <a href={signInHref()} className="lift-account">
       <span className="la-face" aria-hidden="true">
         <svg viewBox="0 0 20 20">
           <circle cx="10" cy="7" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />

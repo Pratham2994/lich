@@ -13,7 +13,7 @@ import {
   RETURN_COOKIE,
   SESSION_COOKIE,
   STATE_COOKIE,
-  returnPath,
+  returnPathFromCookie,
   cookieKey,
   openSession,
   sessionCookie,
@@ -120,7 +120,7 @@ export function createCallback(deps: Deps): {
           tokens.refresh_token_expires_in,
         );
         // Back to the page the visitor signed in from, such as a fix popup, else the repos.
-        const to = returnPath(readCookie(request, RETURN_COOKIE)) ?? "/repos";
+        const to = returnPathFromCookie(readCookie(request, RETURN_COOKIE)) ?? "/repos";
         return redirect(to, [clearState, clearCookie(RETURN_COOKIE), cookie]);
       } catch (error) {
         // A config error sets no cookie, matching the design's error table.

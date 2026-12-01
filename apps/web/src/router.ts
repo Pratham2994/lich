@@ -269,6 +269,17 @@ export function repoPath(owner: string, name: string): string {
 }
 
 /**
+ * The sign-in page, set to bring the visitor back to this page once GitHub signs them in,
+ * with its query, so an open fix popup (?fix=) opens again. From the landing it goes on to the repos.
+ */
+export function signInHref(): string {
+  const { pathname, search } = location;
+  if (pathname.startsWith("/sign-in")) return pathname + search;
+  if (pathname === "/" || pathname.startsWith("/auth/")) return "/sign-in";
+  return `/sign-in?to=${encodeURIComponent(pathname + search)}`;
+}
+
+/**
  * Same path, new Screen_State. Keeps every other query value, such as ?pick=,
  * and drops ?state= for null.
  */

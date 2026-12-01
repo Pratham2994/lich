@@ -95,7 +95,7 @@ export function SignIn({ route }: ScreenProps) {
               </dl>
             )}
             <div className="adm-actions">
-              <a className="btn btn-primary btn-big" href={isSampleSite ? "/auth/callback" : loginHref}>
+              <a className="btn btn-primary btn-big" href={isSampleSite ? (to ? `/auth/callback?to=${encodeURIComponent(to)}` : "/auth/callback") : loginHref}>
                 <GithubMark />
                 {s ? s.button : "Sign in with GitHub"}
               </a>
