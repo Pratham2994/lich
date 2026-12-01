@@ -8,7 +8,7 @@ test("tour flow: the landing shows no sample, and How it works opens the tour", 
   await expect(page.getByText("Patient acme/linkboard")).toHaveCount(0);
 
   await page.goto("/how-it-works");
-  await page.getByRole("link", { name: "Take the tour" }).click();
+  await page.locator(".hw-intro").getByRole("link", { name: "Take the tour" }).click();
   await expect(page).toHaveURL("/repo/acme/linkboard");
   await expect(page.getByRole("heading", { name: "Three fractures." })).toBeVisible();
 

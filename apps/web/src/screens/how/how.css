@@ -497,3 +497,139 @@
 .hw-cli {
   scroll-margin-top: var(--edge-top, var(--edge-h));
 }
+
+/* ---------- one thing to try on each floor ---------- */
+
+.hw-try {
+  display: grid;
+  gap: var(--space-10);
+  margin-top: var(--space-24);
+  padding: var(--space-16) var(--space-18) var(--space-18);
+  border: var(--space-1) solid color-mix(in srgb, var(--lamp) 35%, transparent);
+  border-radius: var(--radius-4);
+  background: var(--bone-a035);
+}
+
+.hw-try .mono-label {
+  margin: 0;
+  color: color-mix(in srgb, var(--lamp) 70%, var(--bone));
+}
+
+.hw-try-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.hw-diff {
+  display: grid;
+  margin: 0;
+  padding: var(--space-12) var(--space-14);
+  overflow-x: auto;
+  border-radius: var(--radius-3);
+  background: var(--film);
+  font: var(--weight-500) var(--text-13) / var(--leading-1-45) var(--f-mono);
+  color: var(--bone-2);
+  white-space: pre;
+}
+
+.hw-diff .add {
+  color: var(--bone);
+  background: color-mix(in srgb, var(--room-darkroom) 18%, transparent);
+}
+
+.hw-diff .del {
+  color: var(--bone-a62);
+  text-decoration: line-through;
+  text-decoration-color: var(--pencil);
+}
+
+.hw-try-note {
+  margin: 0;
+  font-size: var(--text-14-5);
+  color: var(--bone-a62);
+}
+
+/* The attack input: the old copy's bar crawls and is stopped; the fixed copy answers at once. */
+.hw-race {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.hw-race div {
+  display: grid;
+  grid-template-columns: var(--space-120) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.hw-race dt {
+  font: var(--weight-500) var(--text-12) var(--f-mono);
+  color: var(--bone-2);
+}
+
+.hw-race dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin: 0;
+  min-height: var(--space-24);
+}
+
+.hw-race .bar {
+  height: var(--space-8);
+  width: 0;
+  border-radius: var(--radius-3);
+  background: var(--bone-a45);
+}
+
+.hw-race b {
+  font: var(--weight-700) var(--text-13) var(--f-mono);
+  white-space: nowrap;
+}
+
+.hw-race.is-running .bar.old {
+  width: 70%;
+  transition: width var(--dur-how-try-attack) linear;
+}
+
+.hw-race.is-done .bar.old {
+  width: 70%;
+  background: var(--pencil);
+}
+
+.hw-race.is-done b,
+.hw-race.is-running b {
+  color: var(--bone);
+}
+
+.hw-race:not(.is-idle) .bar.new {
+  width: var(--space-6);
+  background: var(--bone);
+}
+
+.hw-soul span {
+  display: block;
+}
+
+/* ---------- the way out ---------- */
+
+.hw-end {
+  padding: var(--space-90) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) var(--space-120);
+  border-top: var(--space-1) solid var(--bone-a07);
+}
+
+.hw-end > * {
+  max-width: var(--space-720);
+}
+
+.hw-end .hw-actions {
+  margin-top: var(--space-24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-race.is-running .bar.old {
+    transition: none;
+  }
+}
