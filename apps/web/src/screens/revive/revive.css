@@ -130,6 +130,8 @@
 .rv-steps .text-link-ink {
   display: inline-flex;
   align-items: center;
+  /* a 24 px tap target at least, without moving the line */
+  min-height: var(--space-24);
   gap: var(--space-4);
   margin-right: var(--space-10);
   font-size: var(--text-14-5);
@@ -385,4 +387,12 @@
   .lv-call {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The board's label can run to two lines beside the slab, so the heading keeps clear of it. */
+.slab .co-head .mono-label {
+  line-height: var(--leading-1-35);
+}
+.slab .co-title {
+  margin-top: var(--space-14);
 }

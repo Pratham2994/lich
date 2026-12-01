@@ -113,6 +113,16 @@
   scrollbar-width: thin;
   scrollbar-color: var(--seance-sl-book-scrollbar-color) transparent;
 }
+/* The way on stays in view at the foot of the scrolling ledger. */
+.sl-nav {
+  position: sticky;
+  z-index: var(--z-page-2);
+  bottom: calc(-1 * var(--space-20));
+  margin: var(--space-14) calc(-1 * var(--space-10)) calc(-1 * var(--space-20));
+  padding: var(--space-12) var(--space-10) var(--space-16);
+  background: var(--ledger-2);
+}
+
 .sl-book ::selection {
   background: var(--ink);
   color: var(--ledger);

@@ -112,6 +112,12 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
   const [closing, setClosing] = useState(false);
   const [closeFailure, setCloseFailure] = useState<string | null>(null);
   const secretsHref = `https://github.com/${repo.owner}/${repo.name}/settings/secrets/actions/new`;
+  const copyPrompt = () => {
+    navigator.clipboard.writeText(promptFor(f)).then(
+      () => toast({ text: "Prompt copied. Paste it into Kiro with the Lich Power added." }),
+      () => toast({ text: "Copying was blocked. Select the prompt in step 4 and copy it." }),
+    );
+  };
   const closePull = () => {
     if (closing) return;
     setClosing(true);
@@ -298,7 +304,13 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
                     <Arrow />
                   </a>
                 )
-              ) : null
+              ) : (
+                // The laptop way ends in Kiro, so the next action here is the prompt to paste there.
+                <button type="button" className="btn btn-primary btn-big flow-next" onClick={copyPrompt}>
+                  Copy the prompt for Kiro
+                  <Arrow />
+                </button>
+              )
             ) : way === "laptop" ? (
               <a className="btn btn-primary btn-big flow-next" href={`${base}/live`}>
                 Watch the check
