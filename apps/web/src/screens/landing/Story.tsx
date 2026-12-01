@@ -471,6 +471,16 @@ export function Story({ scanHref }: { scanHref: string }) {
       if (!sg || !sec) return;
       const s = sg.getBoundingClientRect();
       const line = isBand() ? s.bottom : s.top;
+      // The copy shows only inside the film's frame, below its edge label, so a leaving heading
+      // fades out there instead of riding up over the label and the bezel.
+      const box = steps.current[0]?.parentElement;
+      const fr = film.current?.getBoundingClientRect();
+      const label = film.current?.querySelector(".story-edge")?.getBoundingClientRect();
+      if (box && fr) {
+        const b = box.getBoundingClientRect();
+        box.style.setProperty("--frame-t", `${Math.round((label ? label.bottom : fr.top) - b.top)}px`);
+        box.style.setProperty("--frame-b", `${Math.round(b.bottom - fr.bottom)}px`);
+      }
       const tops = steps.current.map((el) => (el ? el.getBoundingClientRect().top - line : 0));
       tops.push(sec.getBoundingClientRect().bottom - s.bottom);
       const u = Math.min(U_END, uFrom(tops));

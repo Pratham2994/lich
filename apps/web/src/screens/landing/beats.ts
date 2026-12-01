@@ -200,8 +200,10 @@ export function applyStory(view: FilmView, u: number, frames: { chest: Frame; fo
   st.ghost.x = GHOST_SHIFT.x * slide;
   st.ghost.y = GHOST_SHIFT.y * slide;
   st.ghostMix = 1 - ease(GHOST_TO_U, GHOST_OUT, u);
+  // The ghost fades in before it slides, and the break closes as the two exposures merge.
+  st.ghostIn = ease(GHOST_ON, GHOST_FROM_U + 0.15, u);
   const healed = u >= HEALED_AT;
-  pose.heal[FOLLOWED] = healed ? 1 : 0;
+  pose.heal[FOLLOWED] = ease(GHOST_TO_U - 0.1, HEALED_AT, u);
 
   // The rooms, and the afterlife's glow.
   roomAt(u, room);

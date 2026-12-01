@@ -107,6 +107,7 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
   uniform float uSecondMode;
   uniform vec2 uGhostShift;
   uniform float uGhostMix;
+  uniform float uGhostIn;
   uniform float uSkinOn;
   uniform vec3 uLens;
   uniform float uLensOn;
@@ -147,7 +148,8 @@ const COMPOSITE_FRAGMENT = /* glsl */ `
     if (uSecondMode > 1.5) {
       float first = texture2D(tBones, vUv + uGhostShift).r;
       float second = texture2D(tSecond, vUv - uGhostShift).r;
-      bone = first * uGhostMix * 0.72 + second * (1.0 - uGhostMix * 0.28);
+      // uGhostIn fades the second exposure in over the first, so it never appears at once.
+      bone = mix(first, first * uGhostMix * 0.72 + second * (1.0 - uGhostMix * 0.28), uGhostIn);
     } else {
       inFollow = uSecondMode > 0.5
         && vUv.x > uFollowRect.x && vUv.x < uFollowRect.z
@@ -221,6 +223,7 @@ export type CompositeUniforms = {
   uSecondMode: THREE.IUniform<number>;
   uGhostShift: THREE.IUniform<THREE.Vector2>;
   uGhostMix: THREE.IUniform<number>;
+  uGhostIn: THREE.IUniform<number>;
   uSkinOn: THREE.IUniform<number>;
   /** x and y in UV, z the radius in buffer pixels */
   uLens: THREE.IUniform<THREE.Vector3>;
@@ -260,6 +263,7 @@ export function compositeMaterial(textures: CompositeTextures, skin: boolean): C
     uSecondMode: { value: 0 },
     uGhostShift: { value: new THREE.Vector2() },
     uGhostMix: { value: 0 },
+    uGhostIn: { value: 1 },
     uSkinOn: { value: skin ? 1 : 0 },
     uLens: { value: new THREE.Vector3(-1, -1, LENS_RADIUS) },
     uLensOn: { value: 0 },
