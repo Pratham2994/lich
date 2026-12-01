@@ -496,6 +496,9 @@ function toRepoView(more: RepoExtra): RepoView {
     dead: scan ? scan.dead.map((d) => d.name) : null,
     failed: more.failed,
     sample: true,
+    pushedAt: more.pushedAt,
+    language: more.language,
+    archived: more.archived,
   };
 }
 
@@ -905,7 +908,7 @@ async function loadUser(): Promise<UserView | null> {
   }
 }
 
-type ApiRepo = { owner: string; name: string; private: boolean };
+type ApiRepo = { owner: string; name: string; private: boolean; pushedAt?: string | null; language?: string | null; archived?: boolean };
 
 function todayText(): string {
   const d = new Date();
@@ -927,6 +930,9 @@ function realRepoView(r: ApiRepo): RepoView {
     dead: scan ? scan.dead.map((d) => d.id) : null,
     failed: noLockfile.has(slug) ? "no-lockfile" : null,
     sample: false,
+    pushedAt: r.pushedAt ?? null,
+    language: r.language ?? null,
+    archived: r.archived === true,
   };
 }
 
@@ -1142,6 +1148,9 @@ function realScanView(
     dead: dead.map((d) => d.id),
     failed: null,
     sample: false,
+    pushedAt: listed?.pushedAt ?? null,
+    language: listed?.language ?? null,
+    archived: listed?.archived ?? false,
   };
   const model = scan.forecastModel;
   return {
