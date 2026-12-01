@@ -1928,3 +1928,77 @@
     min-width: var(--space-44);
   }
 }
+
+/* The quiet scare (shell/useTwitch.ts): one thing on the page moves by itself
+   once the visitor is still. Only the individual translate, rotate and scale
+   properties and opacity move, so each adds to the element's own transform. */
+[data-twitch="swing"] {
+  transform-origin: 50% 0;
+  animation: twitch-swing var(--dur-twitch) var(--ease-out);
+}
+[data-twitch="sway"] {
+  animation: twitch-sway var(--dur-twitch) var(--ease-out);
+}
+[data-twitch="shudder"] {
+  animation: twitch-shudder var(--dur-twitch-short) linear;
+}
+[data-twitch="thud"] {
+  animation: twitch-thud var(--dur-twitch-short) var(--ease-out);
+}
+[data-twitch="peek"] {
+  animation: twitch-peek var(--dur-twitch) var(--ease-out);
+}
+[data-twitch="flicker"] {
+  animation: twitch-flicker var(--dur-twitch) steps(1, end);
+}
+
+@keyframes twitch-swing {
+  0% { rotate: 0deg; }
+  12% { rotate: 7deg; }
+  34% { rotate: -4.5deg; }
+  56% { rotate: 2.5deg; }
+  78% { rotate: -1deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes twitch-sway {
+  0% { rotate: 0deg; }
+  15% { rotate: -1.6deg; }
+  45% { rotate: 1deg; }
+  75% { rotate: -0.4deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes twitch-shudder {
+  0%, 100% { translate: 0 0; }
+  10% { translate: calc(-1 * var(--space-3)) 0; }
+  25% { translate: var(--space-4) calc(-1 * var(--space-1)); }
+  40% { translate: calc(-1 * var(--space-4)) var(--space-1); }
+  55% { translate: var(--space-2) 0; }
+  70% { translate: calc(-1 * var(--space-2)) 0; }
+  85% { translate: var(--space-1) 0; }
+}
+@keyframes twitch-thud {
+  0%, 100% { scale: 1; }
+  18% { scale: 1.06; }
+  40% { scale: 0.97; }
+  65% { scale: 1.015; }
+}
+@keyframes twitch-peek {
+  0%, 100% { translate: 0 0; }
+  30% { translate: 0 calc(-1 * var(--space-12)); }
+  55% { translate: 0 calc(-1 * var(--space-10)); }
+}
+@keyframes twitch-flicker {
+  0%, 100% { opacity: 1; }
+  8% { opacity: 0.15; }
+  14% { opacity: 1; }
+  22% { opacity: 0.3; }
+  26% { opacity: 1; }
+  60% { opacity: 0.6; }
+  64% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-twitch] {
+    animation: none;
+  }
+}

@@ -368,12 +368,9 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
       {repo.sample && <SampleStamp className="mg-stamp" tilt={-5} />}
 
       {f && body && !loading && (
-        <>
-          <svg className="mg-string" aria-hidden="true" ref={svgRef}>
-            <path ref={pathRef} />
-          </svg>
-          <ToeTag f={f} body={body} released={opened && plan ? plan.pr.number : null} tagRef={tagRef} />
-        </>
+        <svg className="mg-string" aria-hidden="true" ref={svgRef}>
+          <path ref={pathRef} />
+        </svg>
       )}
 
       <div className="mg-board" ref={boardRef}>
@@ -477,6 +474,11 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           )}
         </Board>
       </div>
+
+      {/* After the report, so Tab reaches the heading first; the tag is placed absolutely. */}
+      {f && body && !loading && (
+        <ToeTag f={f} body={body} released={opened && plan ? plan.pr.number : null} tagRef={tagRef} />
+      )}
 
       {f && body && (
         <FixDialog

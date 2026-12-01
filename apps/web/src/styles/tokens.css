@@ -766,6 +766,9 @@
   --dur-wait-blank: 400ms;
   --dur-wait-long: 4000ms;
   --dur-toast: 5000ms;
+  --dur-twitch-wait: 6500ms;
+  --dur-twitch: 1200ms;
+  --dur-twitch-short: 520ms;
   --dur-guide-rise: 220ms;
   --dur-guide-write-base: 250ms;
   --dur-guide-write-per-char: 24ms;

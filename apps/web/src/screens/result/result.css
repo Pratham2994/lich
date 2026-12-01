@@ -997,6 +997,15 @@ details.tier[open] > summary .tier-title::after {
   border-top: var(--space-1-5) solid var(--ink-a18);
 }
 
+/* Phones stick every flow-nav above the lift row. The report's way on stays put at
+   its end instead: stuck, it covered "Scan again" in the sheet head on first load. */
+@media (max-width: 640px) {
+  .flow-nav.result-end {
+    position: static;
+    box-shadow: none;
+  }
+}
+
 /* The bone legend along the film's foot. */
 .rs-legend {
   bottom: var(--space-14);

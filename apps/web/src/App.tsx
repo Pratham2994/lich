@@ -9,6 +9,7 @@ import { Guide } from "./shell/Guide";
 import { isLazyScreen } from "./shell/lazy";
 import { LiftPanel } from "./shell/LiftPanel";
 import { PageStage } from "./shell/PageStage";
+import { useTwitch } from "./shell/useTwitch";
 import { PencilDefs, StampDefs } from "./ui/defs";
 
 // The other screens are fetched while the visitor reads the first one, so
@@ -53,6 +54,7 @@ function skipToScreen(e: MouseEvent<HTMLAnchorElement>): void {
 function Shell() {
   const route = useRoute();
   usePreloadScreens();
+  useTwitch(route.name, route.key);
 
   useEffect(() => {
     document.title = titleOf(route);
