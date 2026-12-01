@@ -25,7 +25,7 @@ const ATTACK_SOURCE = "proposed by the investigator through open_case";
 // ---------- record ----------
 
 const RECORD_NEXT_STEP: Record<string, string> = {
-  "no-integrity": "Install from a lockfile with `npm ci`",
+  "no-integrity": "Run `npm install --package-lock-only` to write a current package-lock.json, then `npm ci`",
   "env-mismatch": "Run the tests in one environment",
   "version-mismatch": "Make one version of the package the only one installed",
   "validation-failed": "Report this with --verbose",
@@ -67,6 +67,14 @@ export function notWrittenError(result: RecordResult): CliError {
   const nw = result.notWritten;
   if (nw === undefined) {
     return new CliError("The recorder wrote no soul and gave no reason", "Run again with --verbose", EXIT.usage);
+  }
+  // The package never loading usually means the test command failed before it reached it.
+  if (nw.reason === "mocked" && result.exitCode !== 0) {
+    return new CliError(
+      `The test command exited with code ${result.exitCode} before the package loaded`,
+      "Make `npm test` pass on this machine (or pass --command), then record again",
+      EXIT.usage,
+    );
   }
   return new CliError(`${nw.reason}: ${nw.detail}`, RECORD_NEXT_STEP[nw.reason] ?? "Run again with --verbose", EXIT.usage);
 }
@@ -500,7 +508,6 @@ async function revivalDiff(projectDir: string, pkg: string, revival: string): Pr
       cwd: tmp,
       encoding: "buffer",
       maxBuffer: 256 * 1024 * 1024,
-      shell: process.platform === "win32",
     });
     if (res.error !== undefined) {
       throw new CliError(`git did not start: ${res.error.message}`, "Install git", EXIT.usage);

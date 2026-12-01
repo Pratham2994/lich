@@ -27,13 +27,12 @@ function below(version: Version, min: Version): boolean {
   return false;
 }
 
-// shell on Windows only, so .cmd shims such as gh.cmd start there.
+// shell on Windows only, so .cmd shims such as gh.cmd start there. The shell gets one command
+// string, since Node 24 warns (DEP0190) when arguments are passed beside shell: true.
 function run(cmd: string, args: string[]): { started: boolean; status: number | null; out: string } {
-  const result = spawnSync(cmd, args, {
-    encoding: "utf8",
-    timeout: SPAWN_TIMEOUT_MS,
-    shell: process.platform === "win32",
-  });
+  const opts = { encoding: "utf8", timeout: SPAWN_TIMEOUT_MS } as const;
+  const result =
+    process.platform === "win32" ? spawnSync([cmd, ...args].join(" "), { ...opts, shell: true }) : spawnSync(cmd, args, opts);
   return {
     started: result.error === undefined,
     status: result.status,
@@ -68,7 +67,9 @@ function kiroCheck(): DoctorCheck {
   const r = run("kiro-cli", ["--version"]);
   // Kiro CLI is only needed for `revive`, so a missing one is fine here. With shell on Windows a
   // missing command starts the shell but exits non-zero, so both cases count as missing.
-  if (!r.started || r.status !== 0) return { name: "kiro-cli", level: "ok", detail: "not installed" };
+  if (!r.started || r.status !== 0) {
+    return { name: "kiro-cli", level: "ok", detail: "not installed, only `revive` needs it" };
+  }
   const version = parseVersion(r.out);
   if (version === undefined) {
     return { name: "kiro-cli", level: "warn", detail: "the version cannot be read", next: "Update Kiro CLI" };

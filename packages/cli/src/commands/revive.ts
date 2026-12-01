@@ -85,7 +85,10 @@ const command: CommandModule = {
     const quote = (a: string): string => (shell ? `"${a.replace(/"/g, '""')}"` : a);
     const cmd = isScript ? process.execPath : quote(kiroBin);
     const args = (isScript ? [kiroBin, ...kiroArgs] : kiroArgs).map(quote);
-    const kiro = spawnSync(cmd, args, { cwd: projectDir, stdio: "inherit", env: process.env, shell });
+    // With a shell the arguments go in the one command string (Node 24 warns, DEP0190, otherwise).
+    const kiro = shell
+      ? spawnSync([cmd, ...args].join(" "), { cwd: projectDir, stdio: "inherit", env: process.env, shell })
+      : spawnSync(cmd, args, { cwd: projectDir, stdio: "inherit", env: process.env });
     if (kiro.error !== undefined) {
       throw new CliError(`Kiro CLI did not start: ${kiro.error.message}`, "Check the Kiro CLI install, or set LICH_KIRO_BIN", EXIT.usage);
     }
