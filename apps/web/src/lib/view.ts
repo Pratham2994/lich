@@ -102,6 +102,18 @@ export type ScanStep = {
   detail: string;
 };
 
+/** What the scan read and which sources answered, as the film's foot states it. */
+export type ScanFacts = {
+  /** "package-lock v3" */
+  lockfile: string;
+  packages: number;
+  /** The sources asked, by the name the screens use, split by whether they answered */
+  answered: string[];
+  silent: string[];
+  /** Packages that a source could not check */
+  notChecked: number;
+};
+
 export type ScanView = {
   repo: RepoView;
   total: number;
@@ -112,6 +124,8 @@ export type ScanView = {
   /** The backtest sentence for Forecast, or null when the scan has no model facts */
   forecastNote: string | null;
   sample: boolean;
+  /** Left out where no scan result stands behind the view, such as the empty board while it loads */
+  facts?: ScanFacts;
 };
 
 export type RevivalView = {

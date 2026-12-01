@@ -328,58 +328,61 @@ export function Repos({ route }: { route: Route }) {
                 ? "The GitHub App is not installed on any repo yet."
                 : `${formatNumber(repos.length)} ${repos.length === 1 ? "repo" : "repos"} you gave Lich. Pick one to scan or open.`}
         </p>
-        <div className="repos-tools">
-          <label className="field repos-search">
-            <SearchIcon />
-            <span className="sr-only">Find a repo</span>
-            <input
-              type="search"
-              placeholder="Find a repo"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              disabled={empty || loading || failed !== null}
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-          <label className="repos-pick">
-            <span className="sr-only">Sort the repos</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} disabled={empty || loading || failed !== null}>
-              {(Object.keys(SORTS) as Sort[]).map((k) => (
-                <option key={k} value={k}>
-                  {SORTS[k].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="repos-pick">
-            <span className="sr-only">Show only</span>
-            <select value={status} onChange={(e) => setStatus(e.target.value as Status)} disabled={empty || loading || failed !== null}>
-              {(Object.keys(STATUSES) as Status[]).map((k) => (
-                <option key={k} value={k}>
-                  {STATUSES[k].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="repos-show" role="group" aria-label="Show">
-            {(["all", "private", "public"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={show === k ? "btn btn-small btn-primary" : "btn btn-small btn-ghost"}
-                aria-pressed={show === k}
-                onClick={() => setShow(k)}
+        {/* Signed out there is nothing to search, sort or filter, so the tools wait for sign-in. */}
+        {!signedOut && (
+          <div className="repos-tools">
+            <label className="field repos-search">
+              <SearchIcon />
+              <span className="sr-only">Find a repo</span>
+              <input
+                type="search"
+                placeholder="Find a repo"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
                 disabled={empty || loading || failed !== null}
-              >
-                {k === "all" ? "All" : k === "private" ? "Private" : "Public"}
-              </button>
-            ))}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </label>
+            <label className="repos-pick">
+              <span className="sr-only">Sort the repos</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} disabled={empty || loading || failed !== null}>
+                {(Object.keys(SORTS) as Sort[]).map((k) => (
+                  <option key={k} value={k}>
+                    {SORTS[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="repos-pick">
+              <span className="sr-only">Show only</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value as Status)} disabled={empty || loading || failed !== null}>
+                {(Object.keys(STATUSES) as Status[]).map((k) => (
+                  <option key={k} value={k}>
+                    {STATUSES[k].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="repos-show" role="group" aria-label="Show">
+              {(["all", "private", "public"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={show === k ? "btn btn-small btn-primary" : "btn btn-small btn-ghost"}
+                  aria-pressed={show === k}
+                  onClick={() => setShow(k)}
+                  disabled={empty || loading || failed !== null}
+                >
+                  {k === "all" ? "All" : k === "private" ? "Private" : "Public"}
+                </button>
+              ))}
+            </div>
+            <a className="btn btn-ghost" href={INSTALL_HREF}>
+              Add more repos
+            </a>
           </div>
-          <a className="btn btn-ghost" href={INSTALL_HREF}>
-            Add more repos
-          </a>
-        </div>
+        )}
         {real && !loading && failed === null && (queue.length > 0 || developing !== null) && (
           <div className="repos-batch">
             <button type="button" className="btn btn-primary" onClick={() => void runBatch()} disabled={developing !== null} aria-busy={developing !== null}>

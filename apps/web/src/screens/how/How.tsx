@@ -8,6 +8,7 @@ import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { ExtIcon, GithubMark } from "../../ui/icons";
 import { CopyBox } from "../package/parts";
 import { ArtBoard, ArtDrawer, ArtPlate, ArtWall, ArtXray } from "./Drawings";
+import { TryFix, TryProof, TryScan, TryShare, TrySoul } from "./Try";
 import { playArrival } from "./timeline";
 import "./how.css";
 
@@ -27,6 +28,8 @@ type Stop = {
   href: string;
   link: string;
   art: ReactNode;
+  /** One thing to do on this floor, so the step is shown and not only told. */
+  play: ReactNode;
 };
 
 // The Forecast backtest, from ml/backtest.json (the random forest the scanner ships).
@@ -69,6 +72,7 @@ function buildStops(f: HowFacts): Stop[] {
       href: "/repo/acme/linkboard",
       link: "See a sample scan",
       art: <ArtXray />,
+      play: <TryScan />,
     },
     {
       floor: "B2",
@@ -83,6 +87,7 @@ function buildStops(f: HowFacts): Stop[] {
       href: "/repo/acme/linkboard/url-regex",
       link: "Open a sample drawer",
       art: <ArtDrawer />,
+      play: <TryFix />,
     },
     {
       floor: "B3",
@@ -97,6 +102,7 @@ function buildStops(f: HowFacts): Stop[] {
       href: "/repo/acme/linkboard/url-regex/soul",
       link: "See a sample soul",
       art: <ArtBoard />,
+      play: <TrySoul />,
     },
     {
       floor: "B4",
@@ -115,6 +121,7 @@ function buildStops(f: HowFacts): Stop[] {
       href: "/repo/acme/linkboard/url-regex/proof",
       link: "See a sample proof",
       art: <ArtPlate caption={`${calls} of ${calls}`} />,
+      play: <TryProof />,
     },
     {
       floor: "B5",
@@ -131,6 +138,7 @@ function buildStops(f: HowFacts): Stop[] {
       href: "/afterlife",
       link: "See every revival",
       art: <ArtWall />,
+      play: <TryShare />,
     },
   ];
 }
@@ -248,6 +256,7 @@ export function How() {
             <a className="hw-text-link" href={s.href}>
               {s.link}
             </a>
+            {s.play}
           </div>
           <div className="hw-art">{s.art}</div>
         </section>
@@ -255,7 +264,7 @@ export function How() {
 
       <section className="hw-faq" aria-labelledby="faq-h">
         <h2 className="display-3" id="faq-h">
-          Three questions people ask.
+          Questions people ask.
         </h2>
         <div className="hw-faq-grid">
           <article aria-labelledby="faq-forecast">
@@ -301,6 +310,28 @@ export function How() {
               lich-afterlife that you can see.
             </p>
           </article>
+          <article aria-labelledby="faq-mocks">
+            <p className="mono-label">Mocks</p>
+            <h3 className="hw-faq-h" id="faq-mocks">
+              What if my tests mock the package?
+            </h3>
+            <p className="hw-p">
+              Then the recorded calls hold the mock&rsquo;s answers, not the package&rsquo;s. Lich says so on the soul page and checks the fix
+              against souls from other projects instead.
+            </p>
+            <p className="hw-p hw-p-small">No tests at all works the same way: the shared pile stands in.</p>
+          </article>
+          <article aria-labelledby="faq-where">
+            <p className="mono-label">Laptop or CI</p>
+            <h3 className="hw-faq-h" id="faq-where">
+              Where does Kiro write the fix?
+            </h3>
+            <p className="hw-p">
+              On your laptop, in Kiro with the Lich Power, on the free plan. Or in your own GitHub Actions, which needs a Kiro API key from a
+              paid plan saved as a repo secret.
+            </p>
+            <p className="hw-p hw-p-small">Lich never spends its own credits on your fix.</p>
+          </article>
         </div>
       </section>
 
@@ -330,6 +361,22 @@ export function How() {
             Get the Lich Power for Kiro <ExtIcon />
           </a>
         </p>
+      </section>
+
+      <section className="hw-end" aria-labelledby="end-h">
+        <h2 className="display-3" id="end-h">
+          Bring a repo down.
+        </h2>
+        <p className="hw-p">Scan one of yours, or walk the sample from the scan to the proof.</p>
+        <div className="hw-actions">
+          <a className="btn btn-primary btn-big" href="/sign-in">
+            <GithubMark />
+            Scan a repo with GitHub
+          </a>
+          <a className="btn btn-ghost btn-big" href={TOUR_PATH}>
+            Take the tour
+          </a>
+        </div>
       </section>
     </main>
   );

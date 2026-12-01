@@ -1,11 +1,14 @@
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { DeadView, FixKindView, ReasonWord } from "../../lib/view";
+import { classes } from "../../ui/classes";
 import { Heartbeat } from "./Heartbeat";
+import { TIERS } from "./order";
 import { StepWedge } from "./StepWedge";
 import { ThumbFilm } from "./ThumbFilm";
 
-// One finding on the report: its close-up, what is wrong with it, how healthy
-// it is, and the advised step. The three doors stay as the other ways in,
-// except for a package that needs nothing.
+// One finding on the report as one compact row: its letter, name, why, pulse
+// and the advised fix. The close-up, the heartbeat, the forecast and the other
+// two doors open inside the row, so a long list still reads at a glance.
 
 const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
 
@@ -17,6 +20,7 @@ const REASON_TEXT: Readonly<Record<ReasonWord, string>> = {
   stale: "no new releases",
 };
 
+const TIER_TITLE: ReadonlyMap<string, string> = new Map(TIERS.map((t) => [t.tier, t.title]));
 
 /** How the Pulse was worked out, in one line: "100 minus 30 (high-risk security hole, no fix), 15 (...)." */
 function pulseWorking(d: DeadView): string {
@@ -26,6 +30,17 @@ function pulseWorking(d: DeadView): string {
   return `100 minus ${parts.join(", ")}.${half}`;
 }
 
+/** The row's short why: the reasons in plain words, then where it sits. */
+function whyOf(d: DeadView): string {
+  const where = d.direct || d.parent === null ? "direct" : `via ${d.parent}`;
+  return [...d.reasons.map((r) => REASON_TEXT[r]), where, ...(d.dev ? ["development only"] : [])].join(" · ");
+}
+
+/** The advised door's words, as the recommendation says them ("Replace with ofetch"). */
+function ownLabel(d: DeadView, k: FixKindView): string | undefined {
+  return k === d.advised && d.stepLabel !== d.fixes[k].label ? d.stepLabel : undefined;
+}
+
 type Props = {
   dead: DeadView;
   /** The package route, /repo/<owner>/<name>/<package> */
@@ -33,110 +48,171 @@ type Props = {
   /** Every dead package of this repo, so the close-up breaks only those. */
   repoDead: readonly string[];
   active: boolean;
-  setActive: (id: string | null) => void;
+  /** The pointer or the focus came onto this row. */
+  onEnter: (id: string) => void;
+  onLeave: () => void;
+  open: boolean;
+  onToggle: (id: string) => void;
+  /** Shown when the rows are not grouped by tier, so the tier still reads. */
+  showTier: boolean;
+  /** Just picked on the film: the row flashes once. */
+  found: boolean;
   reduced: boolean;
 };
 
-export function Entry({ dead: d, href, repoDead, active, setActive, reduced }: Props) {
+export function Entry({ dead: d, href, repoDead, active, onEnter, onLeave, open, onToggle, showTier, found, reduced }: Props) {
+  // The close-up is a WebGL film, so it is made the first time the row opens and kept after.
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  const moreId = `more-${d.id}`;
   const quiet = d.advised === null;
+  const advised = d.advised;
+
+  // A click on the row's plain parts opens it, as the toggle does. Links and buttons keep their own click.
+  const onRowClick = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("a, button")) return;
+    onToggle(d.id);
+  };
+  const onToggleKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Escape" && open) onToggle(d.id);
+  };
+
   return (
     <li
-      className={active ? "entry is-active" : "entry"}
-      onPointerEnter={() => setActive(d.id)}
-      onPointerLeave={() => setActive(null)}
-      onFocus={() => setActive(d.id)}
-      onBlur={() => setActive(null)}
+      className={classes("row", `row-${d.tier}`, active && "is-active", open && "is-open", found && "is-found")}
+      data-id={d.id}
+      onPointerEnter={() => onEnter(d.id)}
+      onPointerLeave={onLeave}
+      onFocus={() => onEnter(d.id)}
+      onBlur={onLeave}
     >
-      <ThumbFilm id={d.id} letter={d.letter} dead={repoDead} reduced={reduced} />
-      <div className="entry-main">
-        <div className="entry-top">
-          <h2 className="entry-name">
-            <a href={href}>{d.id}</a> <span className="entry-ver">{d.version}</span>
-          </h2>
-          <span className={d.revival ? "badge-after yes" : "badge-after no"}>
-            {d.revival ? "Revival exists" : "No revival yet"}
-          </span>
+      <div className="row-line" onClick={onRowClick}>
+        <span className="row-letter hand-note" aria-hidden="true">
+          {d.letter}
+        </span>
+        <h3 className="row-name">
+          <a href={href} data-row-link>
+            {d.id}
+          </a>{" "}
+          <span className="row-ver">{d.version}</span>
+        </h3>
+        <p className="row-why">
+          {showTier && <span className={classes("row-tier", `row-tier-${d.tier}`)}>{TIER_TITLE.get(d.tier)}</span>}
+          {whyOf(d)}
+        </p>
+        <span className="row-pulse" aria-label={`Pulse ${d.pulse} of 100`}>
+          <b>{d.pulse}</b>
+          <StepWedge value={d.pulse} />
+        </span>
+        <div className="row-fix" role="group" aria-label={`Fixes for ${d.id}`}>
+          {advised === null ? (
+            <span className="row-quiet">{d.stepLabel}</span>
+          ) : (
+            <a
+              className="btn btn-small btn-ghost"
+              href={`${href}?pick=${advised}`}
+              // X names the package for screen readers ("Remove left-pad"). Where a button has its
+              // own words, the name starts with them, so speech control can use what the eye reads.
+              aria-label={
+                ownLabel(d, advised) === undefined
+                  ? `${d.fixes[advised].label} ${d.id}`
+                  : `${ownLabel(d, advised) ?? ""} for ${d.id}`
+              }
+            >
+              {ownLabel(d, advised) ?? d.fixes[advised].label}
+            </a>
+          )}
         </div>
-        <ul className="entry-tags" aria-label="Reasons">
-          {d.reasons.map((r) => (
-            <li key={r}>{REASON_TEXT[r]}</li>
-          ))}
-          <li className="tag-plain">{d.direct || d.parent === null ? "direct" : `via ${d.parent}`}</li>
-          {d.dev && <li className="tag-plain">development only</li>}
-          <li className="tag-plain">
-            {d.callSites === null
-              ? "calls in your code not counted"
-              : `${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}
-          </li>
-        </ul>
-        <p className="entry-reason">{d.reasonText}</p>
-        <dl className="entry-facts">
-          <div className="ef-pulse">
-            <dt>
-              Pulse <span className="ef-hint">health, 100 is healthy</span>
-            </dt>
-            <dd>
-              <b>{d.pulse}</b>
-              <span className="ef-of">of 100</span>
-              <StepWedge value={d.pulse} />
-              {d.breakdown.some((l) => l.points > 0) && <span className="ef-how">{pulseWorking(d)}</span>}
-            </dd>
-          </div>
-          <div className="ef-beat">
-            <dt>
-              Heartbeat <span className="ef-hint">releases since 2014</span>
-            </dt>
-            <dd>
-              <Heartbeat
-                beat={d.beat}
-                onPaper
-                label={
-                  d.lastRelease === null
-                    ? `Release and commit activity for ${d.id} from 2014 to 2026.`
-                    : `Release and commit activity for ${d.id} from 2014 to 2026. Last release ${d.lastRelease}, then a flatline.`
-                }
-              />
-              {d.lastRelease !== null && <span className="ef-last">Last release {d.lastRelease}</span>}
-            </dd>
-          </div>
-          {d.forecast !== null && (
-            <div className="ef-fore">
-              <dt>Forecast</dt>
-              <dd>{d.forecast}</dd>
+        <button
+          type="button"
+          className="row-toggle"
+          aria-expanded={open}
+          aria-controls={moreId}
+          aria-label={`More about ${d.id}`}
+          onClick={() => onToggle(d.id)}
+          onKeyDown={onToggleKey}
+        >
+          <i aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="row-more" id={moreId} inert={!open}>
+        <div className="row-more-inner">
+          {seen && (
+            <div className="row-detail">
+              <ThumbFilm id={d.id} letter={d.letter} dead={repoDead} reduced={reduced} />
+              <div className="row-body">
+                <p className="row-reason">{d.reasonText}</p>
+                <ul className="row-tags" aria-label="Facts">
+                  <li>{d.direct || d.parent === null ? "direct" : d.path.length > 1 ? d.path.join(" › ") : `via ${d.parent}`}</li>
+                  {d.dev && <li>development only</li>}
+                  <li>
+                    {d.callSites === null
+                      ? "calls in your code not counted"
+                      : `${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}
+                  </li>
+                  <li className={d.revival ? "is-yes" : undefined}>{d.revival ? "Revival exists" : "No revival yet"}</li>
+                </ul>
+                <dl className="row-facts">
+                  {d.breakdown.some((l) => l.points > 0) && (
+                    <div>
+                      <dt>Pulse {d.pulse}</dt>
+                      <dd>{pulseWorking(d)}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Heartbeat</dt>
+                    <dd>
+                      <Heartbeat
+                        beat={d.beat}
+                        onPaper
+                        label={
+                          d.lastRelease === null
+                            ? `Release and commit activity for ${d.id} from 2014 to 2026.`
+                            : `Release and commit activity for ${d.id} from 2014 to 2026. Last release ${d.lastRelease}, then a flatline.`
+                        }
+                      />
+                      {d.lastRelease !== null && <span className="row-last">Last release {d.lastRelease}</span>}
+                    </dd>
+                  </div>
+                  {d.forecast !== null && (
+                    <div>
+                      <dt>Forecast</dt>
+                      <dd>{d.forecast}</dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="row-advice">
+                  <span className="hand-note">{quiet ? `${d.stepLabel}.` : `Recommended: ${d.stepLabel}.`}</span> {d.advice}
+                  {d.revival && (
+                    <>
+                      {" "}
+                      <code>{d.revival.name}</code> {d.revival.version} protects {d.revival.projects} projects.
+                    </>
+                  )}
+                </p>
+                {d.command !== null && <code className="row-cmd">{d.command}</code>}
+                {!quiet && (
+                  <div className="row-doors" role="group" aria-label={`Other fixes for ${d.id}`}>
+                    {KINDS.filter((k) => k !== advised).map((k) => (
+                      <a
+                        key={k}
+                        className="btn btn-small btn-ghost"
+                        href={`${href}?pick=${k}`}
+                        aria-label={`${d.fixes[k].label} ${d.id}`}
+                      >
+                        {d.fixes[k].label}
+                      </a>
+                    ))}
+                    <a className="row-open" href={href}>
+                      Open {d.id}
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
           )}
-        </dl>
-        {!quiet && (
-        <div className="entry-fixes" role="group" aria-label={`Fixes for ${d.id}`}>
-          {KINDS.map((k) => {
-            // The advised button says exactly what the recommendation says ("Replace with ofetch").
-            const own = k === d.advised && d.stepLabel !== d.fixes[k].label ? d.stepLabel : undefined;
-            // X names the package for screen readers ("Remove left-pad").
-            // Where a button has its own words, the name starts with them,
-            // so speech control can use what the eye reads.
-            return (
-              <a
-                key={k}
-                className={k === d.advised ? "btn btn-small btn-primary" : "btn btn-small btn-ghost"}
-                href={`${href}?pick=${k}`}
-                aria-label={own === undefined ? `${d.fixes[k].label} ${d.id}` : `${own} for ${d.id}`}
-              >
-                {own ?? d.fixes[k].label}
-              </a>
-            );
-          })}
         </div>
-        )}
-        <p className="entry-advice">
-          <span className="hand-note">{quiet ? `${d.stepLabel}.` : `Recommended: ${d.stepLabel}.`}</span> {d.advice}
-          {d.revival && (
-            <>
-              {" "}
-              <code>{d.revival.name}</code> {d.revival.version} protects {d.revival.projects} projects.
-            </>
-          )}
-        </p>
-        {d.command !== null && <code className="entry-cmd">{d.command}</code>}
       </div>
     </li>
   );

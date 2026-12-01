@@ -789,6 +789,9 @@
   box-shadow: var(--shadow-dialog);
   background-image: repeating-linear-gradient(180deg, transparent 0 var(--space-31), var(--ink-a07) var(--space-31) var(--space-32));
   background-position: 0 var(--space-92);
+  /* A thin ink scrollbar drawn on the paper, not a grey bar beside it. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-a55) transparent;
 }
 
 .dlg-clip {

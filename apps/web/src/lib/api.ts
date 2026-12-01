@@ -52,6 +52,7 @@ import type {
   ReplayRow,
   RevivalDetail,
   RevivalView,
+  ScanFacts,
   ScanStep,
   ScanView,
   SkeletonTree,
@@ -553,7 +554,8 @@ const REPO_VIEWS: RepoView[] = REPO_EXTRAS.map(toRepoView);
 
 const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
   REPO_VIEWS.map((repo) => {
-    const dead = SCANS[repo.slug]?.dead ?? [];
+    const scan = SCANS[repo.slug];
+    const dead = scan?.dead ?? [];
     return [
       repo.slug,
       {
@@ -564,6 +566,7 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
         watch: [],
         forecastNote: null,
         sample: true,
+        ...(scan ? { facts: scanFacts(scan) } : {}),
       },
     ];
   }),
@@ -1110,6 +1113,25 @@ function realDeadView(
   };
 }
 
+/** What the scan read and which sources answered, straight from the result. */
+function scanFacts(scan: ScanResult): ScanFacts {
+  // Each source by the name the screens give it. Kept inside, because the sample views are
+  // built at load, above this line.
+  const SOURCE_NAMES: Readonly<Record<ScanResult["sources"][number]["source"], string>> = {
+    advisories: "OSV",
+    npm: "npm",
+    "repo-host": "GitHub",
+    replacements: "Known replacements",
+  };
+  return {
+    lockfile: `${scan.lockfile.type} v${scan.lockfile.version}`,
+    packages: scan.totalPackages,
+    answered: scan.sources.filter((s) => s.answered).map((s) => SOURCE_NAMES[s.source]),
+    silent: scan.sources.filter((s) => !s.answered).map((s) => SOURCE_NAMES[s.source]),
+    notChecked: new Set(scan.notChecked.map((n) => n.package)).size,
+  };
+}
+
 // The five steps with the exact numbers of this scan. A source that did not
 // answer says so instead of showing a count.
 function realSteps(scan: ScanResult): ScanStep[] {
@@ -1180,6 +1202,7 @@ function realScanView(
     total: scan.totalPackages,
     dead,
     steps: realSteps(scan),
+    facts: scanFacts(scan),
     watch: (scan.watch ?? []).map((w) => ({ name: w.name, version: w.version, chance: Math.round(w.probability * 100) })),
     forecastNote: model
       ? `Forecast is a model trained on the release history of about 9,700 npm packages. Tested on the year after ${monthYear(model.testCutoff)}, ${Math.round(model.precision * 100)}% of the packages it flagged went quiet, and it caught ${Math.round(model.recall * 100)}% of those that did.`
