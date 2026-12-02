@@ -121,6 +121,46 @@
   margin-top: var(--space-12);
 }
 
+/* The laptop way's last step: the pull request link Kiro opened, which leads to the live check. */
+.rv-paste {
+  margin-top: var(--space-8);
+}
+.rv-paste input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--space-44);
+  padding: 0 var(--space-12);
+  border: var(--space-1-5) solid var(--ink);
+  border-radius: var(--radius-4);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--weight-500) var(--text-13-5) / var(--leading-1) var(--f-mono);
+}
+.rv-paste input::placeholder {
+  color: var(--ink-a55);
+  opacity: 1;
+}
+.rv-paste input:focus-visible {
+  outline: var(--space-3) solid var(--pencil);
+  outline-offset: var(--space-2);
+}
+.rv-paste input[aria-invalid="true"] {
+  border-color: var(--pencil-deep);
+}
+.rv-paste-error {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-14);
+  line-height: var(--leading-1-45);
+  color: var(--pencil-ink);
+}
+/* A revival's facts, such as how many projects it protects. */
+.rv-facts {
+  margin: var(--space-6) 0 0;
+  padding-left: var(--space-20);
+  font-size: var(--text-14-5);
+  line-height: var(--leading-1-45);
+}
 .rv-steps code {
   font-size: var(--text-12-5);
 }
@@ -147,6 +187,45 @@
   transform: rotate(-1deg);
 }
 /* the observation chart */
+/* The pulse along the chart: a beat per finished step, a dash on the one running, flat on a fail. */
+.lv-pulse {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-12);
+  overflow: visible;
+}
+.lv-pulse path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lv-pulse-base {
+  stroke: var(--ink-a28);
+}
+.lv-pulse-beat {
+  stroke: var(--ink);
+  stroke-dasharray: 1;
+  animation: lv-draw var(--dur-revive-pulse) var(--ease-out) both;
+}
+.lv-pulse-run {
+  stroke: var(--pencil-deep);
+  stroke-dasharray: 0.12 0.88;
+  animation: lv-run var(--dur-900) linear infinite;
+}
+@keyframes lv-run {
+  from {
+    stroke-dashoffset: 0.12;
+  }
+  to {
+    stroke-dashoffset: -0.88;
+  }
+}
+.lv-pulse.dead .lv-pulse-base {
+  stroke: var(--pencil-deep);
+}
 .lv-steps {
   list-style: none;
   margin: var(--space-14) 0 0;
@@ -315,6 +394,16 @@
 }
 .lv-fix-steps li {
   margin-bottom: var(--space-5);
+}
+/* GitHub's own line for a failure, quoted under the verdict. */
+.lv-said {
+  margin: var(--space-8) 0 0;
+  font: var(--weight-400) var(--text-12) / var(--leading-1-45) var(--f-mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.lv-result .rv-hint:first-child {
+  margin-top: 0;
 }
 @media (max-height: 800px) { /* --bp-short */
   .mg-board-wide {

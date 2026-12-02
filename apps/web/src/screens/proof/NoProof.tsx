@@ -1,4 +1,4 @@
-import { deadPackages, peek, proofFor, pullKey, type RevivePull } from "../../lib/api";
+import { deadPackages, proofFor } from "../../lib/api";
 import type { DeadView, RepoView } from "../../lib/view";
 import { repoPath } from "../../router";
 import { useGuide } from "../../shell/app-state";
@@ -28,9 +28,9 @@ const TITLE: Record<What, string> = { proof: "No proof yet.", live: "No check ru
 export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadView; what?: What }) {
   const heading = useScreenHeading();
   useGuide(what === "live" ? "Nothing on the slab yet." : what === "soul" ? "The ledger is blank." : "No plate in the tray yet.", "empty", "br");
-  // For a real repo the live check runs on GitHub: if Lich opened the CI pull request in this
-  // tab, the way to watch it is that pull request's checks.
-  const pull = what === "live" && !repo.sample ? peek<RevivePull>(pullKey(repo.owner, repo.name, f.id, "ci")) : undefined;
+  // A real repo's live check follows a pull request (Live opens it when one is known). With none
+  // yet, a package with no revival can still be followed: its laptop path takes the link.
+  const paste = what === "live" && !repo.sample && f.revival === null;
   const base = `${repoPath(repo.owner, repo.name)}/${encodeURIComponent(f.id)}`;
   // Inside the tour, a package that has a sample proof: the link points at it.
   // A real repo never links into the sample; it links to How it works.
@@ -43,27 +43,19 @@ export function NoProof({ repo, f, what = "proof" }: { repo: RepoView; f: DeadVi
         </h1>
         <p className="dr-verdict">
           {what === "live"
-            ? pull
-              ? `The check for ${f.id} runs on GitHub, on pull request #${pull.number}: it replays your recorded calls against the fixed copy.`
-              : `The live check runs on the pull request that reviving ${f.id} opens: it replays your recorded calls against the fixed copy.`
+            ? `The live check runs on the pull request that reviving ${f.id} opens: it replays your recorded calls against the fixed copy.`
             : what === "soul"
               ? `A soul is recorded when ${f.id} is revived: Lich runs your tests and writes down every call they make into it.`
               : `A proof is made when ${f.id} is revived: Lich replays every recorded call against the fixed copy.`}{" "}
-          {pull ? "Watch it there; this page shows the sample's live check only." : nextLine(f, what)}
+          {nextLine(f, what)}
         </p>
         <div className="dr-actions">
-          {pull ? (
-            <a className="btn btn-primary" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
-              Watch the check on GitHub
-            </a>
-          ) : (
-            <a className="btn btn-primary" href={base}>
-              Back to {f.id}
-            </a>
-          )}
-          {pull && (
-            <a className="btn btn-ghost" href={base}>
-              Back to {f.id}
+          <a className="btn btn-primary" href={base}>
+            Back to {f.id}
+          </a>
+          {paste && (
+            <a className="btn btn-ghost" href={`${base}/revive`}>
+              Paste a pull request link
             </a>
           )}
           {sample ? (

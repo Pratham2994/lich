@@ -26,12 +26,14 @@ test("revive flow: result, package, plan popup, live, proof, then Back and Forwa
   await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/proof");
 });
 
-// The revive screen is for packages with no revival. This one has one, so
-// its address leads to the popup instead of saying "No revival yet".
-test("the revive address of a package with a revival opens the plan popup", async ({ page }) => {
+// The revive screen is one order in three states. This package has a revival, so the order is
+// its one pull request, and opening it leads to the live check.
+test("the revive address of a package with a revival shows the revival's order", async ({ page }) => {
   await page.goto("/repo/acme/linkboard/url-regex/revive");
-  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex?fix=revive");
+  await expect(page.getByRole("heading", { name: "A revival exists." })).toBeVisible();
   await expect(page.getByText("No revival yet.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the pull request" }).click();
+  await expect(page).toHaveURL("/repo/acme/linkboard/url-regex/live");
 });
 
 // The live check is a recorded run: the visitor can skip it, and once it has

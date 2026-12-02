@@ -52,6 +52,7 @@ import type {
   ReplayRow,
   RevivalDetail,
   RevivalView,
+  ReviveCheck,
   ScanFacts,
   ScanStep,
   ScanView,
@@ -1303,14 +1304,21 @@ export const pullKey = (owner: string, repo: string, pkg: string, mode?: PullMod
   `pull:${owner}/${repo}/${pkg}${modeKey(mode)}`;
 
 /**
- * Closes the "Kiro in your CI" pull request Lich opened for the package, then forgets it, so
- * the revive screen offers both ways again. Resolves with the closed number, or null when none
- * was open.
+ * Closes the revive pull request Lich opened for the package (both ways use its lich/revive-
+ * branch), then forgets it, so the revive screen offers it again. `mode` names the one this tab
+ * opened: "ci" for Kiro in your CI, none for the revival's override. Resolves with the closed
+ * number, or null when none was open.
  */
-export async function closeCiPull(owner: string, repo: string, pkg: string): Promise<number | null> {
+export async function closeCiPull(owner: string, repo: string, pkg: string, mode?: "ci"): Promise<number | null> {
   const done = await call<{ closed: number | null }>("/api/revive", jsonPost({ owner, repo, package: pkg, mode: "close-ci" }));
-  evict(pullKey(owner, repo, pkg, "ci"));
+  evict(pullKey(owner, repo, pkg, mode));
   return done.closed;
+}
+
+/** Reads the live check of one pull request from GitHub. Never cached: each poll asks again. */
+export function reviveCheck(owner: string, repo: string, pkg: string, pr: number): Promise<ReviveCheck> {
+  const query = new URLSearchParams({ owner, repo, package: pkg, pr: String(pr) });
+  return call<ReviveCheck>(`/api/revive?${query.toString()}`);
 }
 
 /**

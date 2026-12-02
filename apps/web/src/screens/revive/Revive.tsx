@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, closeCiPull, promptFor } from "../../lib/api";
 import { navigate, repoPath, signInHref } from "../../router";
 import { useApp, useGuide, useScanHome } from "../../shell/app-state";
@@ -14,18 +14,24 @@ import { NotFound } from "../not-found";
 import { doorsFor, queryWith } from "../package/doors";
 import { Board, CopyBox, useSampleLink } from "../package/parts";
 import { useMorgue } from "../package/useMorgue";
+import {
+  CREDIT_LINE,
+  REVIVAL_CHECK_LINE,
+  REVIVAL_PULL_LINE,
+  WAYS,
+  liveHref,
+  noRevivalLine,
+  openedLine,
+  pullNumberFrom,
+  type Way,
+} from "./order";
 import { planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { playBoard } from "./timeline";
 import "./revive.css";
 
-// 3.9 No revival yet: the body on the slab and two ways to revive it with Kiro.
-
-type Way = "laptop" | "ci";
-
-const TABS: readonly { id: Way; title: string; plan: string }[] = [
-  { id: "laptop", title: "Kiro on your laptop", plan: "Free Kiro plan" },
-  { id: "ci", title: "Kiro in your CI", plan: "Paid Kiro plan" },
-];
+// 3.9 The revival order: the body on the slab and the one order form, in three states from the
+// data. A revival exists: one pull request with the override. No revival yet: Kiro writes the
+// fix, on the visitor's laptop or in their CI.
 
 const KIRO_HOME = "https://kiro.dev/";
 // Kiro imports a Power from a folder of a public repo.
@@ -34,17 +40,8 @@ const SECRET_NAME = "KIRO_API_KEY";
 
 export function Revive({ route }: ScreenProps) {
   const read = usePatient(route);
+  if (read.status === "loading") return null;
   const patient = read.status === "ready" ? read.value : null;
-  // A package that already has a revival is not "no revival yet". Its Revive
-  // is the plan popup on the package screen, so this address sends it there.
-  const revived = patient?.f.revival != null;
-  const popup = patient
-    ? `${repoPath(patient.scan.repo.owner, patient.scan.repo.name)}/${encodeURIComponent(patient.f.id)}?fix=revive`
-    : "";
-  useEffect(() => {
-    if (revived) navigate(popup, { replace: true });
-  }, [revived, popup]);
-  if (read.status === "loading" || revived) return null;
   if (patient === null) return <NotFound />;
   return <Slab key={route.key} route={route} patient={patient} />;
 }
@@ -59,18 +56,22 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
   const root = useRef<HTMLElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const linkRef = useRef<HTMLInputElement>(null);
   const fxRef = useSlabFrame(root, boardRef);
+  const revived = f.revival !== null;
   const way: Way = route.query.get("path") === "ci" ? "ci" : "laptop";
   const { repo } = scan;
   const slug = repo.slug;
   const resultPath = repoPath(repo.owner, repo.name);
   const base = `${resultPath}/${encodeURIComponent(f.id)}`;
   const prNumber = planOf(body)?.pr.number ?? 0;
+  // Only a real repo, signed in, gets a pull request from Lich.
+  const live = !scan.sample && session.signedIn;
 
   // Bottom left beside the slab on a desktop. On a small screen the paper is
   // below the scene, so the guide takes the same corner as every other room.
   const corner = useMedia(NARROW) ? "br" : "bl";
-  useGuide("Two ways to wake it. Both use Kiro.", "idle", corner);
+  useGuide(revived ? "A fix is ready. One pull request." : "Two ways to wake it. Both use Kiro.", "idle", corner);
 
   useMorgue(
     canvasRef,
@@ -104,25 +105,45 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
     requestAnimationFrame(() => document.getElementById(`tab-${next}`)?.focus());
   };
 
-  // A real repo, signed in: Lich opens the pull request that adds lich-revive.yml.
-  const { pull, sending, failure, open: openCiPull } = useRevivePull(repo.owner, repo.name, f.id, "ci");
+  // The pull request Lich opens: the override of the revival, or the one that adds lich-revive.yml.
+  // Each is held per package, so the package screen's Revive popup shows the same one.
+  const revival = useRevivePull(repo.owner, repo.name, f.id);
+  const ci = useRevivePull(repo.owner, repo.name, f.id, "ci");
+  const { pull, sending, failure, open: openPull } = revived ? revival : ci;
   // The CI way only works with a paid Kiro key in the repo's secrets, and Lich cannot read
   // secrets, so the visitor confirms it before the pull request opens.
   const [haveKey, setHaveKey] = useState(false);
   const [closing, setClosing] = useState(false);
   const [closeFailure, setCloseFailure] = useState<string | null>(null);
   const secretsHref = `https://github.com/${repo.owner}/${repo.name}/settings/secrets/actions/new`;
+
+  // The laptop way ends with the pull request Kiro opened: its link leads to the live check.
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const watchPasted = (e: FormEvent) => {
+    e.preventDefault();
+    const n = pullNumberFrom(link, repo.owner, repo.name);
+    if (n === null) {
+      setLinkError(`That is not a pull request in ${slug}. Paste its address from GitHub, such as https://github.com/${slug}/pull/12.`);
+      linkRef.current?.focus();
+      return;
+    }
+    navigate(liveHref(base, n));
+  };
+
   const copyPrompt = () => {
     navigator.clipboard.writeText(promptFor(f)).then(
       () => toast({ text: "Prompt copied. Paste it into Kiro with the Lich Power added." }),
       () => toast({ text: "Copying was blocked. Select the prompt in step 4 and copy it." }),
     );
   };
+
+  // The undo for a pull request opened by mistake. Both ways open it on the same lich/ branch.
   const closePull = () => {
     if (closing) return;
     setClosing(true);
     setCloseFailure(null);
-    closeCiPull(repo.owner, repo.name, f.id).then(
+    closeCiPull(repo.owner, repo.name, f.id, revived ? undefined : "ci").then(
       (n) => {
         setClosing(false);
         setHaveKey(false);
@@ -135,13 +156,243 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
     );
   };
 
-  const openPr = () => {
+  // The sample opens no pull request: it says so and runs the recorded check.
+  const openSamplePr = () => {
     toast({
       text: `Pull request #${prNumber} is open.`,
       action: { label: "Open on GitHub", onClick: () => sample(`Pull request #${prNumber}`) },
     });
-    navigate(`${base}/live?via=ci`);
+    navigate(revived ? `${base}/live` : `${base}/live?via=ci`);
   };
+
+  const closeBlock = (hint: string) => (
+    <>
+      <p className="rv-hint">{hint}</p>
+      <div className="rv-open-actions">
+        <button type="button" className="btn btn-ghost btn-small" onClick={closePull} disabled={closing} aria-busy={closing}>
+          {closing ? "Closing the pull request" : "Close this pull request"}
+        </button>
+        {!revived && (
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => pick("laptop")}>
+            Use my laptop instead
+          </button>
+        )}
+      </div>
+      {closeFailure && <FailNote failure={{ text: closeFailure, signIn: false }} />}
+    </>
+  );
+
+  const opened = pull && (
+    <div className="rv-open" role="status">
+      <p className="co-cause">
+        {openedLine(pull, slug)} {revived && REVIVAL_CHECK_LINE}{" "}
+        <a className="text-link-ink" href={pull.url} target="_blank" rel="noreferrer">
+          Open it on GitHub
+        </a>
+      </p>
+      {closeBlock(
+        revived
+          ? `Opened it by mistake? Close it here. Nothing else in ${slug} changes.`
+          : `If its check stops with “Add a repository secret”, add ${SECRET_NAME} and re-run the check on GitHub. Opened it by mistake, or no paid plan? Close it here and use your laptop. Nothing else in ${slug} changes.`,
+      )}
+    </div>
+  );
+
+  // What the revival's pull request holds, from the same sheet the package screen's popup shows.
+  const order = body.sheets.revive;
+
+  const revivalPanel = (
+    <div className="rv-panel">
+      {pull ? (
+        opened
+      ) : (
+        <>
+          {order.kind === "plan" && order.contains && (
+            <ol className="rv-steps">
+              {order.contains.map((c) => (
+                <li key={c.label}>
+                  <code>{c.label}</code> {c.detail}
+                </li>
+              ))}
+            </ol>
+          )}
+          {order.kind === "redirect" && order.why.length > 0 && (
+            <ul className="rv-facts">
+              {order.why.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+          <p className="rv-hint">
+            {REVIVAL_PULL_LINE} Nothing in your repo changes until you merge it.
+            {order.kind === "plan" && (
+              <>
+                {" "}
+                <a className="text-link-ink" href={`${base}?fix=revive`}>
+                  See the full plan and the diff
+                </a>
+              </>
+            )}
+          </p>
+        </>
+      )}
+      {failure && !pull && <FailNote failure={failure} />}
+    </div>
+  );
+
+  const laptopPanel = (
+    <div className="rv-panel" role="tabpanel" id="panel-laptop" aria-labelledby="tab-laptop">
+      <ol className="rv-steps">
+        <li>
+          Install Kiro, the AI code editor from AWS, and sign in. The free plan is enough.{" "}
+          <a className="text-link-ink" href={KIRO_HOME} target="_blank" rel="noreferrer">
+            Get Kiro
+            <ExtIcon />
+          </a>
+        </li>
+        <li>
+          Add the Lich Power, which teaches Kiro these steps. In Kiro open Powers, then Add Custom Power, then Import power from a
+          repository URL, and paste:
+          <CopyBox text={POWER_URL} label="Lich Power address" />
+        </li>
+        <li>
+          Open your copy of <code>{slug}</code> in Kiro. Its tests must pass: Lich checks the fix against the calls they make.
+        </li>
+        <li>
+          Ask Kiro to revive the package. Type this:
+          <CopyBox text={promptFor(f)} label="Prompt for Kiro" />
+        </li>
+        <li>
+          Kiro records those calls, writes the smallest fix, checks it and puts it in your project. Then it opens a pull request: a proposed
+          change on GitHub. Nothing changes until you merge it.
+        </li>
+        {!scan.sample && (
+          <li>
+            <label htmlFor="rv-pr-link">Paste your pull request link. Lich follows its check here.</label>
+            <form id="rv-pr" className="rv-paste" onSubmit={watchPasted} noValidate>
+              <input
+                id="rv-pr-link"
+                ref={linkRef}
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={`https://github.com/${slug}/pull/12`}
+                aria-invalid={linkError !== null}
+                aria-describedby={linkError ? "rv-pr-error" : undefined}
+                value={link}
+                onChange={(e) => {
+                  setLink(e.target.value);
+                  if (linkError) setLinkError(null);
+                }}
+              />
+            </form>
+            {linkError && (
+              <p className="rv-paste-error" id="rv-pr-error" role="alert">
+                {linkError}
+              </p>
+            )}
+          </li>
+        )}
+      </ol>
+    </div>
+  );
+
+  const ciPanel = (
+    <div className="rv-panel" role="tabpanel" id="panel-ci" aria-labelledby="tab-ci">
+      <ol className="rv-steps">
+        <li>In Kiro, open Settings, then API keys, and make a key. It needs the paid plan.</li>
+        <li>
+          On GitHub, open <code>{slug}</code>, then Settings, Secrets and variables, Actions, and add a repository secret with this name:
+          <CopyBox text={SECRET_NAME} label="Secret name" />
+          {!scan.sample && (
+            <a className="text-link-ink" href={secretsHref} target="_blank" rel="noreferrer">
+              Open the secrets page of {slug}
+              <ExtIcon />
+            </a>
+          )}
+        </li>
+        <li>
+          Lich opens a pull request that adds <code>.github/workflows/lich-revive.yml</code>. It records your tests&rsquo; calls, Kiro writes
+          the fix, Lich checks it against those calls, and the checked fix is pushed to the same pull request.
+        </li>
+      </ol>
+      {pull
+        ? opened
+        : live && (
+            <div className="rv-confirm">
+              <label className="rv-check">
+                <input type="checkbox" checked={haveKey} onChange={(e) => setHaveKey(e.target.checked)} />I added {SECRET_NAME} to {slug}
+              </label>
+              <p className="rv-hint">
+                No paid Kiro plan?{" "}
+                <button type="button" className="text-link-ink rv-switch" onClick={() => pick("laptop")}>
+                  Use Kiro on your laptop
+                </button>
+                . It is free.
+              </p>
+            </div>
+          )}
+      {failure && !pull && <FailNote failure={failure} />}
+    </div>
+  );
+
+  // The one next action at the foot of the order.
+  const openButton = (
+    <button
+      type="button"
+      className="btn btn-primary btn-big flow-next"
+      onClick={openPull}
+      disabled={sending || (!revived && !haveKey)}
+      aria-busy={sending}
+      title={revived || haveKey ? undefined : `Tick "I added ${SECRET_NAME}" first`}
+    >
+      {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
+      <Arrow />
+    </button>
+  );
+  const signIn = (
+    <a className="btn btn-primary btn-big flow-next" href={signInHref()}>
+      Sign in to open it
+      <Arrow />
+    </a>
+  );
+  const watch = (href: string) => (
+    <a className="btn btn-primary btn-big flow-next" href={href}>
+      Watch the check
+      <Arrow />
+    </a>
+  );
+  const next = scan.sample ? (
+    revived || way === "ci" ? (
+      <button type="button" className="btn btn-primary btn-big flow-next" onClick={openSamplePr}>
+        Open the pull request
+        <Arrow />
+      </button>
+    ) : (
+      watch(`${base}/live`)
+    )
+  ) : revived || way === "ci" ? (
+    pull ? (
+      watch(liveHref(base, pull.number))
+    ) : live ? (
+      openButton
+    ) : (
+      signIn
+    )
+  ) : link.trim() !== "" ? (
+    // A pasted link turns the next action into following that pull request.
+    <button type="submit" form="rv-pr" className="btn btn-primary btn-big flow-next">
+      Watch the check
+      <Arrow />
+    </button>
+  ) : (
+    // Until then the laptop way goes on in Kiro, so the next action is the prompt to paste there.
+    <button type="button" className="btn btn-primary btn-big flow-next" onClick={copyPrompt}>
+      Copy the prompt for Kiro
+      <Arrow />
+    </button>
+  );
 
   return (
     <main className="morgue slab" id="main" ref={root}>
@@ -157,173 +408,44 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
           <header className="co-head">
             <p className="mono-label">{`Revival order · ${slug} · ${f.id} ${f.version}`}</p>
             <h1 className="co-title co-title-s" tabIndex={-1} ref={heading}>
-              No revival yet.
+              {revived ? "A revival exists." : "No revival yet."}
             </h1>
-            <p className="co-cause">
-              {`Nobody has revived ${f.id} yet. Kiro writes the fix in your project and proves it against your own tests. Pick where it runs.`}
-            </p>
+            <p className="co-cause">{revived ? (order.kind === "choose" ? REVIVAL_PULL_LINE : order.line) : noRevivalLine(f.id)}</p>
             {f.advised !== "revive" && f.fixes.revive.detail && <p className="co-warn">{f.fixes.revive.detail}</p>}
           </header>
 
-          <div className="rv-tabs" role="tablist" aria-label="Where Kiro runs">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                id={`tab-${t.id}`}
-                type="button"
-                role="tab"
-                aria-selected={way === t.id}
-                aria-controls={`panel-${t.id}`}
-                tabIndex={way === t.id ? 0 : -1}
-                className={`rv-tab ${way === t.id ? "on" : ""}`}
-                onClick={() => pick(t.id)}
-                onKeyDown={onTabKey}
-              >
-                <span className="rv-tab-title">{t.title}</span>
-                <span className="rv-tab-plan">{t.plan}</span>
-              </button>
-            ))}
-          </div>
-
-          {way === "laptop" ? (
-            <div className="rv-panel" role="tabpanel" id="panel-laptop" aria-labelledby="tab-laptop">
-              <ol className="rv-steps">
-                <li>
-                  Install Kiro, the AI code editor from AWS, and sign in. The free plan is enough.{" "}
-                  <a className="text-link-ink" href={KIRO_HOME} target="_blank" rel="noreferrer">
-                    Get Kiro
-                    <ExtIcon />
-                  </a>
-                </li>
-                <li>
-                  Add the Lich Power, which teaches Kiro these steps. In Kiro open Powers, then Add Custom Power, then Import power from a
-                  repository URL, and paste:
-                  <CopyBox text={POWER_URL} label="Lich Power address" />
-                </li>
-                <li>
-                  Open your copy of <code>{slug}</code> in Kiro. Its tests must pass: Lich checks the fix against the calls they make.
-                </li>
-                <li>
-                  Ask Kiro to revive the package. Type this:
-                  <CopyBox text={promptFor(f)} label="Prompt for Kiro" />
-                </li>
-                <li>
-                  Kiro records those calls, writes the smallest fix, checks it and puts it in your project. Then it opens a pull request: a
-                  proposed change on GitHub. Nothing changes until you merge it.
-                </li>
-              </ol>
-            </div>
+          {revived ? (
+            revivalPanel
           ) : (
-            <div className="rv-panel" role="tabpanel" id="panel-ci" aria-labelledby="tab-ci">
-              <ol className="rv-steps">
-                <li>In Kiro, open Settings, then API keys, and make a key. It needs the paid plan.</li>
-                <li>
-                  On GitHub, open <code>{slug}</code>, then Settings, Secrets and variables, Actions, and add a repository secret with this
-                  name:
-                  <CopyBox text={SECRET_NAME} label="Secret name" />
-                  {!scan.sample && (
-                    <a className="text-link-ink" href={secretsHref} target="_blank" rel="noreferrer">
-                      Open the secrets page of {slug}
-                      <ExtIcon />
-                    </a>
-                  )}
-                </li>
-                <li>
-                  Lich opens a pull request that adds <code>.github/workflows/lich-revive.yml</code>. It records your tests&rsquo; calls, Kiro
-                  writes the fix, Lich checks it against those calls, and the checked fix is pushed to the same pull request.
-                </li>
-              </ol>
-              {pull ? (
-                <div className="rv-open" role="status">
-                  <p className="co-cause">
-                    {pull.created ? `Pull request #${pull.number} is open.` : `Pull request #${pull.number} was already open.`}{" "}
-                    <a className="text-link-ink" href={pull.url} target="_blank" rel="noreferrer">
-                      Open it on GitHub
-                    </a>
-                  </p>
-                  <p className="rv-hint">
-                    If its check stops with &ldquo;Add a repository secret&rdquo;, add {SECRET_NAME} and re-run the check on GitHub. Opened it by
-                    mistake, or no paid plan? Close it here and use your laptop. Nothing else in {slug} changes.
-                  </p>
-                  <div className="rv-open-actions">
-                    <button type="button" className="btn btn-ghost btn-small" onClick={closePull} disabled={closing} aria-busy={closing}>
-                      {closing ? "Closing the pull request" : "Close this pull request"}
-                    </button>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => pick("laptop")}>
-                      Use my laptop instead
-                    </button>
-                  </div>
-                  {closeFailure && <FailNote failure={{ text: closeFailure, signIn: false }} />}
-                </div>
-              ) : (
-                !scan.sample &&
-                session.signedIn && (
-                  <div className="rv-confirm">
-                    <label className="rv-check">
-                      <input type="checkbox" checked={haveKey} onChange={(e) => setHaveKey(e.target.checked)} />
-                      I added {SECRET_NAME} to {slug}
-                    </label>
-                    <p className="rv-hint">
-                      No paid Kiro plan?{" "}
-                      <button type="button" className="text-link-ink rv-switch" onClick={() => pick("laptop")}>
-                        Use Kiro on your laptop
-                      </button>
-                      . It is free.
-                    </p>
-                  </div>
-                )
-              )}
-              {failure && !pull && <FailNote failure={failure} />}
-            </div>
+            <>
+              <div className="rv-tabs" role="tablist" aria-label="Where Kiro runs">
+                {WAYS.map((t) => (
+                  <button
+                    key={t.id}
+                    id={`tab-${t.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={way === t.id}
+                    aria-controls={`panel-${t.id}`}
+                    tabIndex={way === t.id ? 0 : -1}
+                    className={`rv-tab ${way === t.id ? "on" : ""}`}
+                    onClick={() => pick(t.id)}
+                    onKeyDown={onTabKey}
+                  >
+                    <span className="rv-tab-title">{t.title}</span>
+                    <span className="rv-tab-plan">{t.plan}</span>
+                  </button>
+                ))}
+              </div>
+              {way === "laptop" ? laptopPanel : ciPanel}
+            </>
           )}
 
           <div className="flow-nav">
             <WayBack href={base} label={`Back to ${f.id}`} inRow />
-            {!scan.sample ? (
-              way === "ci" && pull ? (
-                <a className="btn btn-primary btn-big flow-next" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
-                  Watch the check
-                  <ExtIcon />
-                </a>
-              ) : way === "ci" ? (
-                session.signedIn ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-big flow-next"
-                    onClick={openCiPull}
-                    disabled={sending || !haveKey}
-                    aria-busy={sending}
-                    title={haveKey ? undefined : `Tick "I added ${SECRET_NAME}" first`}
-                  >
-                    {sending ? "Opening the pull request" : failure && !failure.signIn ? "Try again" : "Open the pull request"}
-                    <Arrow />
-                  </button>
-                ) : (
-                  <a className="btn btn-primary btn-big flow-next" href={signInHref()}>
-                    Sign in to open it
-                    <Arrow />
-                  </a>
-                )
-              ) : (
-                // The laptop way ends in Kiro, so the next action here is the prompt to paste there.
-                <button type="button" className="btn btn-primary btn-big flow-next" onClick={copyPrompt}>
-                  Copy the prompt for Kiro
-                  <Arrow />
-                </button>
-              )
-            ) : way === "laptop" ? (
-              <a className="btn btn-primary btn-big flow-next" href={`${base}/live`}>
-                Watch the check
-                <Arrow />
-              </a>
-            ) : (
-              <button type="button" className="btn btn-primary btn-big flow-next" onClick={openPr}>
-                Open the pull request
-                <Arrow />
-              </button>
-            )}
+            {next}
           </div>
-          <p className="rv-credit">Lich never spends its own credits on your fix.</p>
+          <p className="rv-credit">{CREDIT_LINE}</p>
         </Board>
       </div>
     </main>

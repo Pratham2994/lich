@@ -82,6 +82,19 @@ const BAD_PACKAGE_JSON = {
 
 const REQUIRED_PERMISSIONS = ["contents", "workflows", "pull_requests"] as const;
 
+/** What the app's token for one request may do, by GitHub App permission name. */
+type Need = Readonly<Record<string, "read" | "write">>;
+
+const PULL_WRITE: Need = Object.fromEntries(REQUIRED_PERMISSIONS.map((name) => [name, "write"]));
+
+// Watching a check changes nothing: the pull request, its workflow runs and their check runs.
+const CHECK_READ: Need = { contents: "read", pull_requests: "read", actions: "read", checks: "read" };
+
+const BAD_QUERY = {
+  error: "The address must name a GitHub owner, repo, package and pull request number.",
+  nextStep: "Ask for /api/revive?owner=...&repo=...&package=...&pr=12.",
+};
+
 const NO_PUSH = {
   error: "You cannot push to this repo, so Lich will not open a pull request on it.",
   nextStep: "Ask someone with write access to the repo to open it, or scan a repo you can push to.",
@@ -158,6 +171,27 @@ async function readNames(request: Request): Promise<ReviveNames | undefined> {
     return plan === undefined ? undefined : { owner, repo, pkg, mode, fix: plan };
   }
   return mode === "ci" || mode === "close-ci" ? { owner, repo, pkg, mode } : { owner, repo, pkg };
+}
+
+/** The GET asks for the check of one pull request: ?owner=&repo=&package=&pr=. */
+function readCheckQuery(request: Request): (ReviveNames & { pr: number }) | undefined {
+  const query = new URL(request.url).searchParams;
+  const owner = query.get("owner");
+  const repo = query.get("repo");
+  const pkg = query.get("package");
+  const pr = query.get("pr");
+  if (owner === null || repo === null || pkg === null || pr === null || !validRepoName(owner, repo) || !/^[1-9][0-9]{0,8}$/.test(pr)) {
+    return undefined;
+  }
+  try {
+    catalogueEntryPath(pkg);
+  } catch (error) {
+    if (error instanceof InvalidNameError) {
+      return undefined;
+    }
+    throw error;
+  }
+  return { owner, repo, pkg, pr: Number(pr) };
 }
 
 function segmentOf(pkg: string): string {
@@ -512,9 +546,9 @@ function ciPullBody(pkg: string): string {
 
 /**
  * The app's installation token for the repo, or the answer to send when the app is not
- * installed there or cannot write what the pull request needs.
+ * installed there or lacks a permission the request needs.
  */
-async function appToken(deps: Deps, env: Env, repoPath: string): Promise<string | Response> {
+async function appToken(deps: Deps, env: Env, repoPath: string, need: Need = PULL_WRITE): Promise<string | Response> {
   let installation: unknown;
   try {
     installation = await githubGet<unknown>(
@@ -535,21 +569,238 @@ async function appToken(deps: Deps, env: Env, repoPath: string): Promise<string 
   if (typeof installationId !== "number") {
     throw new GitHubError(200);
   }
-  const missing = REQUIRED_PERMISSIONS.filter(
-    (name) => !isRecord(permissions) || permissions[name] !== "write",
-  );
+  // A write permission covers a read of the same thing.
+  const missing = Object.entries(need)
+    .filter(([name, level]) => {
+      const held = isRecord(permissions) ? permissions[name] : undefined;
+      return held !== "write" && !(level === "read" && held === "read");
+    })
+    .map(([name]) => name);
   if (missing.length > 0) {
+    const writes = Object.values(need).includes("write");
     return errorResponse(403, {
-      error: "The Lich GitHub App cannot write to this repo.",
-      nextStep: `Give the Lich GitHub App write access to ${missing.join(" and ")} at https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
+      error: writes ? "The Lich GitHub App cannot write to this repo." : "The Lich GitHub App cannot read the checks on this repo.",
+      nextStep: `Give the Lich GitHub App ${writes ? "write" : "read"} access to ${missing.join(" and ")} at https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
     });
   }
-  // Write access to this one repo only, with just the permissions the pull request needs.
+  // This one repo only, with just the permissions the request needs.
   const repo = decodeURIComponent(repoPath.slice(repoPath.lastIndexOf("/") + 1));
   return installationToken(deps, env, installationId, {
     repositories: [repo],
-    permissions: { metadata: "read", ...Object.fromEntries(REQUIRED_PERMISSIONS.map((name) => [name, "write" as const])) },
+    permissions: { metadata: "read", ...need },
   });
+}
+
+/** The two Lich workflows a revive pull request can carry: Kiro in CI, or the check of a revival. */
+const LICH_WORKFLOWS: Readonly<Record<string, "lich-revive" | "lich">> = {
+  ".github/workflows/lich-revive.yml": "lich-revive",
+  ".github/workflows/lich.yml": "lich",
+};
+
+type StepState = "wait" | "run" | "done" | "fail" | "skip";
+
+/** One step of the Lich job as the live chart needs it. Times are GitHub's ISO times. */
+interface CheckStep {
+  name: string;
+  state: StepState;
+  startedAt: string | null;
+  endedAt: string | null;
+}
+
+type CheckRun = {
+  workflow: "lich-revive" | "lich";
+  state: "queued" | "running" | "done";
+  conclusion: string | null;
+  url: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  steps: CheckStep[];
+  failure: string | null;
+};
+
+/** The answer of the GET: the pull request, the Lich run on it (if any) and the proof it carries. */
+interface CheckSummary {
+  pull: { number: number; url: string; branch: string; state: "open" | "closed" | "merged"; openedAt: string | null };
+  run: CheckRun | null;
+  /** With no run yet: the Lich workflow on the head that GitHub should start, or null when there is none. */
+  waitsFor: CheckRun["workflow"] | null;
+  proof: { verdict: string; matched: number; replayed: number } | null;
+}
+
+const timeOf = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
+
+function stepState(status: unknown, conclusion: unknown): StepState {
+  if (status === "in_progress") return "run";
+  if (status !== "completed") return "wait";
+  if (conclusion === "skipped") return "skip";
+  if (conclusion === "success" || conclusion === "neutral") return "done";
+  return "fail";
+}
+
+// GitHub adds this line to every failed step. It says nothing about why.
+const EXIT_LINE = /^Process completed with exit code [0-9]+\.?$/;
+const LINE_MAX = 300;
+
+/** The first line of text that says something, without Markdown marks, or null. */
+function firstLine(text: unknown): string | null {
+  if (typeof text !== "string") return null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/^[\s#>*-]+/, "").trim();
+    if (line !== "" && !EXIT_LINE.test(line)) return line.length > LINE_MAX ? `${line.slice(0, LINE_MAX - 1)}…` : line;
+  }
+  return null;
+}
+
+/** Why the job failed, in GitHub's own words: the check run's summary, else its first error. */
+async function failureLine(deps: Deps, repoPath: string, checkRunId: number, token: string): Promise<string | null> {
+  const check = await githubGet<unknown>(deps, `${repoPath}/check-runs/${checkRunId}`, token);
+  const output = isRecord(check) ? check.output : undefined;
+  const summary = isRecord(output) ? firstLine(output.summary) : null;
+  if (summary !== null) return summary;
+  // A step's ::error:: line becomes a failure annotation, such as the missing KIRO_API_KEY.
+  const notes = await githubGet<unknown>(deps, `${repoPath}/check-runs/${checkRunId}/annotations`, token);
+  for (const note of Array.isArray(notes) ? notes : []) {
+    if (!isRecord(note) || note.annotation_level !== "failure") continue;
+    const line = firstLine(note.message);
+    if (line !== null) return line;
+  }
+  return null;
+}
+
+async function runSummary(
+  deps: Deps,
+  repoPath: string,
+  run: Record<string, unknown>,
+  workflow: CheckRun["workflow"],
+  token: string,
+): Promise<CheckRun> {
+  if (typeof run.id !== "number" || !Number.isSafeInteger(run.id)) {
+    throw new GitHubError(200);
+  }
+  const answer = await githubGet<unknown>(deps, `${repoPath}/actions/runs/${run.id}/jobs`, token);
+  const jobs = isRecord(answer) && Array.isArray(answer.jobs) ? answer.jobs.filter(isRecord) : [];
+  // Each Lich workflow has one job. Until GitHub creates it, the run itself says it is queued.
+  const job = jobs[0];
+  const from = job ?? run;
+  const state = from.status === "completed" ? "done" : from.status === "in_progress" ? "running" : "queued";
+  const conclusion = state === "done" && typeof from.conclusion === "string" ? from.conclusion : null;
+  const steps = (job && Array.isArray(job.steps) ? job.steps : []).filter(isRecord).map((step) => ({
+    name: typeof step.name === "string" ? step.name : "",
+    state: stepState(step.status, step.conclusion),
+    startedAt: timeOf(step.started_at),
+    endedAt: timeOf(step.completed_at),
+  }));
+  // An Actions job is also a check run with the same id.
+  const checkRunId = job && typeof job.id === "number" && Number.isSafeInteger(job.id) ? job.id : undefined;
+  return {
+    workflow,
+    state,
+    conclusion,
+    url: typeof from.html_url === "string" ? from.html_url : "",
+    startedAt: timeOf(job ? job.started_at : run.run_started_at),
+    endedAt: state === "done" ? timeOf(job ? job.completed_at : run.updated_at) : null,
+    steps,
+    failure: conclusion === "failure" && checkRunId !== undefined ? await failureLine(deps, repoPath, checkRunId, token) : null,
+  };
+}
+
+/** The Lich workflow file on the head commit, or null when the pull request carries neither. */
+async function workflowOnHead(deps: Deps, repoPath: string, sha: string, token: string): Promise<CheckRun["workflow"] | null> {
+  let listing: unknown;
+  try {
+    listing = await githubGet<unknown>(deps, `${repoPath}/contents/.github/workflows?ref=${encodeURIComponent(sha)}`, token);
+  } catch (error) {
+    if (error instanceof GitHubError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+  const paths = Array.isArray(listing) ? listing.filter(isRecord).map((entry) => entry.path) : [];
+  const path = Object.keys(LICH_WORKFLOWS).find((name) => paths.includes(name));
+  return path === undefined ? null : (LICH_WORKFLOWS[path] ?? null);
+}
+
+/** The proof report the pull request carries, or null when it has none or it cannot be read. */
+async function proofOf(deps: Deps, repoPath: string, pkg: string, sha: string, token: string): Promise<CheckSummary["proof"]> {
+  const text = await githubGetRaw(
+    deps,
+    `${repoPath}/contents/.lich/proof/${segmentOf(pkg)}.json?ref=${encodeURIComponent(sha)}`,
+    token,
+  );
+  if (text === undefined) {
+    return null;
+  }
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const totals = isRecord(doc) ? doc.totals : undefined;
+  if (!isRecord(doc) || typeof doc.verdict !== "string" || !isRecord(totals)) {
+    return null;
+  }
+  const { recordedMatched: matched, recordedReplayed: replayed } = totals;
+  if (typeof matched !== "number" || typeof replayed !== "number") {
+    return null;
+  }
+  return { verdict: doc.verdict, matched, replayed };
+}
+
+/**
+ * The live check of one pull request: its state, the newest run of a Lich workflow on its
+ * branch with each step, and the proof report on its head. It only reads. GitHub failures
+ * are thrown for the caller's 502.
+ */
+async function readCheck(deps: Deps, env: Env, names: ReviveNames, pr: number, repoPath: string): Promise<Response> {
+  const app = await appToken(deps, env, repoPath, CHECK_READ);
+  if (app instanceof Response) {
+    return app;
+  }
+  let pull: unknown;
+  try {
+    pull = await githubGet<unknown>(deps, `${repoPath}/pulls/${pr}`, app);
+  } catch (error) {
+    if (error instanceof GitHubError && error.status === 404) {
+      return errorResponse(404, {
+        error: `Pull request #${pr} is not in ${names.owner}/${names.repo}.`,
+        nextStep: `Check the link, then paste the address of a pull request in ${names.owner}/${names.repo}.`,
+      });
+    }
+    throw error;
+  }
+  const head = isRecord(pull) ? pull.head : undefined;
+  const ref = isRecord(head) ? head.ref : undefined;
+  const sha = isRecord(head) ? head.sha : undefined;
+  if (!isRecord(pull) || typeof pull.html_url !== "string" || typeof ref !== "string" || typeof sha !== "string") {
+    throw new GitHubError(200);
+  }
+  // lich-revive pushes the checked fix as a new commit, which starts no run of its own, so the
+  // run is found by the branch (newest first), not by the head commit.
+  const runs = await githubGet<unknown>(deps, `${repoPath}/actions/runs?branch=${encodeURIComponent(ref)}&per_page=30`, app);
+  const list = isRecord(runs) && Array.isArray(runs.workflow_runs) ? runs.workflow_runs.filter(isRecord) : [];
+  let run: CheckRun | null = null;
+  for (const found of list) {
+    const workflow = typeof found.path === "string" ? LICH_WORKFLOWS[found.path] : undefined;
+    if (workflow !== undefined) {
+      run = await runSummary(deps, repoPath, found, workflow, app);
+      break;
+    }
+  }
+  const summary: CheckSummary = {
+    pull: {
+      number: pr,
+      url: pull.html_url,
+      branch: ref,
+      state: timeOf(pull.merged_at) !== null ? "merged" : pull.state === "closed" ? "closed" : "open",
+      openedAt: timeOf(pull.created_at),
+    },
+    run,
+    // A pull request Kiro opened from a laptop carries no Lich workflow, so nothing will run on it.
+    waitsFor: run === null ? await workflowOnHead(deps, repoPath, sha, app) : null,
+    proof: await proofOf(deps, repoPath, names.pkg, sha, app),
+  };
+  return Response.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
 }
 
 export function createRevive(deps: Deps): {
@@ -557,8 +808,8 @@ export function createRevive(deps: Deps): {
 } {
   return {
     async fetch(request: Request): Promise<Response> {
-      if (request.method !== "POST") {
-        return methodNotAllowed("POST");
+      if (request.method !== "POST" && request.method !== "GET") {
+        return methodNotAllowed("GET, POST");
       }
       try {
         const env = readEnv(deps.env);
@@ -580,14 +831,16 @@ export function createRevive(deps: Deps): {
           return response;
         };
 
-        const names = await readNames(request);
+        // GET reads the check of one pull request; POST opens or closes one.
+        const check = request.method === "GET" ? readCheckQuery(request) : undefined;
+        const names = request.method === "GET" ? check : await readNames(request);
         if (names === undefined) {
-          return withCookie(errorResponse(400, BAD_BODY));
+          return withCookie(errorResponse(400, request.method === "GET" ? BAD_QUERY : BAD_BODY));
         }
         const repoPath = `/repos/${encodeURIComponent(names.owner)}/${encodeURIComponent(names.repo)}`;
 
         // The user token must see the repo first, so an app installation alone
-        // never lets someone open a pull request on a repo they cannot see.
+        // never lets someone open a pull request on, or read the checks of, a repo they cannot see.
         let defaultBranch: unknown;
         try {
           const repoInfo = await githubGet<unknown>(
@@ -624,7 +877,11 @@ export function createRevive(deps: Deps): {
         }
 
         try {
-          return withCookie(await revive(deps, env, names, defaultBranch));
+          return withCookie(
+            check !== undefined
+              ? await readCheck(deps, env, names, check.pr, repoPath)
+              : await revive(deps, env, names, defaultBranch),
+          );
         } catch (error) {
           if (
             error instanceof GitHubError ||

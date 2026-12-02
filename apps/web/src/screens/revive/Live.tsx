@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { liveSteps, proofFor, soulFor } from "../../lib/api";
+import { liveSteps, peek, proofFor, pullKey, soulFor, type RevivePull } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { repoPath } from "../../router";
 import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
@@ -14,23 +14,18 @@ import { doorsFor, queryWith } from "../package/doors";
 import { Board, useSampleLink } from "../package/parts";
 import { NoProof } from "../proof/NoProof";
 import { useMorgue } from "../package/useMorgue";
+import { ChartSteps, PulseLine, useBreaths } from "./chart";
+import { RealCheck } from "./RealCheck";
 import { SAMPLE_PKG, planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { CLOCK, playBoard, playCheck, playResult, type StepState } from "./timeline";
 import "./revive.css";
 
-// 3.10 Revive in progress: the live check, step by step. ?state= shows one
-// of the end results at once, with no run.
+// 3.10 Revive in progress: the live check, step by step. On the sample it is a recorded run, and
+// ?state= shows one of the end results at once. On a real repo it is the check of the pull
+// request in ?pr=, or of the one Lich opened in this tab, read from GitHub.
 
 type Result = "pass" | "fail" | "no-tests" | "mocked" | "ci-blocked";
 const RESULTS: readonly Result[] = ["pass", "fail", "no-tests", "mocked", "ci-blocked"];
-
-const STEP_WORD: Record<StepState, string> = {
-  wait: "waiting",
-  run: "running",
-  done: "done",
-  fail: "failed",
-  skip: "skipped",
-};
 
 // The run and the totals come from the one package the sample has a soul and
 // a proof for.
@@ -71,10 +66,20 @@ export function Live({ route }: ScreenProps) {
   if (read.status === "loading") return null;
   const patient = read.status === "ready" ? read.value : null;
   if (patient === null) return <NotFound />;
-  // Only the sample package has a recorded run and proof. A real package, or
-  // a sample package with no revival, shows the no-check state.
-  if (!patient.f.sample || !patient.f.revival || proofFor(patient.f.id) === null) {
-    return <NoProof repo={patient.scan.repo} f={patient.f} what="live" />;
+  const { scan, f } = patient;
+  // A real repo follows a real pull request: the one in the address, else the one Lich opened
+  // for this package in this tab (Kiro in your CI, or the revival's override).
+  if (!scan.sample) {
+    const asked = route.query.get("pr") ?? "";
+    const opened =
+      peek<RevivePull>(pullKey(scan.repo.owner, scan.repo.name, f.id, "ci")) ?? peek<RevivePull>(pullKey(scan.repo.owner, scan.repo.name, f.id));
+    const pr = /^[1-9][0-9]{0,8}$/.test(asked) ? Number(asked) : (opened?.number ?? null);
+    if (pr !== null) return <RealCheck key={`${route.key}:${pr}`} patient={patient} pr={pr} />;
+  }
+  // Only the sample package has a recorded run and proof. A sample package with no revival,
+  // or a real one with no pull request yet, shows the no-check state.
+  if (!scan.sample || !f.sample || !f.revival || proofFor(f.id) === null) {
+    return <NoProof repo={scan.repo} f={f} what="live" />;
   }
   const asked = route.query.get("state");
   const result = RESULTS.find((r) => r === asked) ?? null;
@@ -194,6 +199,8 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
 
   const pile = result === "no-tests" || result === "mocked";
   const done = result !== null;
+  // A breath for each step that ends; the pulse goes flat when the check fails.
+  useBreaths(morgue, steps);
 
   const detail = (id: string, state: StepState): ReactNode => {
     switch (id) {
@@ -261,41 +268,19 @@ function Check({ route, patient, fixed }: { route: ScreenProps["route"]; patient
             </h1>
           </header>
 
-          <ol className="lv-steps" aria-label="Steps of the check">
-            {liveSteps().map((st, i) => {
+          <PulseLine states={steps} dead={result === "fail" || result === "ci-blocked"} />
+          <ChartSteps
+            rows={liveSteps().map((st, i) => {
               const s = steps[i] ?? "wait";
-              return (
-                <li key={st.id} className={`lv-step s-${s}`}>
-                  <span className="lv-mark" aria-hidden="true">
-                    {s === "done" && (
-                      <svg viewBox="0 0 24 24">
-                        <path d="M4 13 L10 18 L20 5" pathLength={1} />
-                      </svg>
-                    )}
-                    {s === "fail" && (
-                      <svg viewBox="0 0 24 24">
-                        <path d="M5 5 L19 19 M19 5 L5 19" pathLength={1} />
-                      </svg>
-                    )}
-                    {s === "run" && <i />}
-                    {s === "skip" && (
-                      <svg viewBox="0 0 24 24">
-                        <path d="M5 12 H19" pathLength={1} />
-                      </svg>
-                    )}
-                  </span>
-                  <div className="lv-text">
-                    <p className="lv-label">
-                      {st.label}
-                      <span className="sr-only">{`: ${STEP_WORD[s]}`}</span>
-                    </p>
-                    {!(result === "ci-blocked" && s === "wait") && <p className="lv-detail">{detail(st.id, s)}</p>}
-                  </div>
-                  <span className="lv-time">{s === "wait" ? "" : (CLOCK[i] ?? "")}</span>
-                </li>
-              );
+              return {
+                id: st.id,
+                label: st.label,
+                state: s,
+                detail: result === "ci-blocked" && s === "wait" ? null : detail(st.id, s),
+                time: s === "wait" ? "" : (CLOCK[i] ?? ""),
+              };
             })}
-          </ol>
+          />
 
           {result && (
             <div className={`lv-result r-${result}`} role="status">
