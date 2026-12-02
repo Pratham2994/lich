@@ -408,11 +408,32 @@ describe("revive route", () => {
     const writes = github.repoWrites();
     const plan = { kind: "update", pkg: "uuid", how: "install", spec: "uuid@^11.1.1", dev: true } as const;
     expect(writes[0]?.body).toEqual({ content: lichFixYml(plan, "lich/update-uuid"), encoding: "utf-8" });
-    expect(String((writes[0]?.body as { content: string }).content)).toContain('run: npm install --save-dev "$SPEC"');
+    const workflow = (writes[0]?.body as { content: string }).content;
+    expect(workflow).toContain('run: npm install --save-dev "$SPEC"');
+    expect(workflow).toContain("          persist-credentials: false");
+    expect(workflow).toContain('          git add -- package.json package-lock.json');
+    expect(workflow).toContain("      - name: Push the change to this pull request\n        if: steps.commit.outputs.changed == 'true'\n        env:\n          GH_TOKEN: ${{ github.token }}");
     const pull = writes[4]?.body as { title: string; head: string; body: string };
     expect(pull.title).toBe("Update uuid to 11.1.1 or later");
     expect(pull.head).toBe("lich/update-uuid");
     expect(pull.body).not.toContain("KIRO_API_KEY");
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a generated replacement workflow limits the Kiro key to its own steps", async () => {
+    const github = fakeGitHub({
+      [`GET ${PULLS_LOOKUP.replace("revive-url-regex", "replace-example")}`]: () => json([]),
+      [`GET ${USER_REPO}/git/ref/heads/lich/replace-example`]: notFound,
+    });
+    const response = await createRevive(github.deps).fetch(revive("example", "fix", { kind: "replace", target: "replacement" }));
+    expect(response.status).toBe(200);
+    const workflow = (github.repoWrites()[0]?.body as { content: string }).content;
+    expect(workflow.split("\n").filter((line) => line.includes("KIRO_API_KEY:"))).toEqual([
+      "          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}",
+      "          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}",
+    ]);
+    expect(workflow).toContain("      - name: Kiro rewrites the calls\n        env:\n          KIRO_API_KEY:");
+    expect(workflow).toContain("          persist-credentials: false");
     expect(github.unknownRequests).toEqual([]);
   });
 

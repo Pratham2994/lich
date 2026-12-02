@@ -124,6 +124,8 @@ const OVERRIDE_SCRIPT =
   "p.overrides={...(p.overrides||{}),[process.env.PACKAGE]:process.env.VERSION};" +
   "fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')";
 
+const KIRO_ENV = ["        env:", `          KIRO_API_KEY: \${{ secrets.${KIRO_SECRET} }}`];
+
 function changeSteps(plan: FixPlan): string[] {
   if (plan.kind === "update") {
     if (plan.how === "update") return ["      - name: Update the package", '        run: npm update "$PACKAGE"'];
@@ -144,6 +146,7 @@ function changeSteps(plan: FixPlan): string[] {
     `          curl -fsSL ${KIRO_INSTALL} | bash`,
     '          echo "$HOME/.local/bin" >> "$GITHUB_PATH"',
     "      - name: Kiro rewrites the calls",
+    ...KIRO_ENV,
     "        run: |",
     `          kiro-cli chat --no-interactive --trust-all-tools "${ask}"`,
     "      - run: npm install --ignore-scripts",
@@ -157,10 +160,10 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
   if (plan.kind === "update" && plan.how === "override") env.push(`      VERSION: ${JSON.stringify(plan.version)}`);
   if (plan.kind === "replace") env.push(`      TARGET: ${JSON.stringify(plan.target)}`);
   if (plan.kind === "remove" && plan.instead) env.push(`      TARGET: ${JSON.stringify(plan.instead)}`);
-  if (kiro) env.push(`      KIRO_API_KEY: \${{ secrets.${KIRO_SECRET} }}`);
   const keyCheck = kiro
     ? [
         "      - name: Check for the Kiro key",
+        ...KIRO_ENV,
         "        run: |",
         '          if [ -z "$KIRO_API_KEY" ]; then',
         `            msg="Add a repository secret named ${KIRO_SECRET} (Settings, Secrets and variables, Actions), then re-run this workflow. It needs a paid Kiro plan."`,
@@ -170,7 +173,7 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
         "          fi",
       ]
     : [];
-  return fixWorkflow(branch, env, keyCheck, changeSteps(plan), fixTitle(plan));
+  return fixWorkflow(branch, env, keyCheck, changeSteps(plan), fixTitle(plan), kiro);
 }
 
 // Runs every update in order: overrides go into package.json first, then each npm command, so
@@ -212,7 +215,10 @@ export function lichUpdatesYml(plans: readonly UpdatePlan[]): string {
   return fixWorkflow(UPDATES_BRANCH, [`      UPDATES: ${JSON.stringify(JSON.stringify(list))}`], [], change, updatesTitle(plans));
 }
 
-function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: string[], title: string): string {
+function fixWorkflow(
+  branch: string, env: string[], keyCheck: string[], change: string[], title: string, rewritesSource = false,
+): string {
+  const stage = rewritesSource ? "git add -A -- . ':!.github/workflows'" : "git add -- package.json package-lock.json";
   return [
     "name: lich-fix",
     "on:",
@@ -234,6 +240,7 @@ function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: 
     "      - uses: actions/checkout@v5",
     "        with:",
     "          ref: ${{ github.head_ref || github.ref_name }}",
+    "          persist-credentials: false",
     "      - id: node",
     `        run: node -e "${NODE_SCRIPT}" >> "$GITHUB_OUTPUT"`,
     "      - uses: actions/setup-node@v5",
@@ -246,14 +253,23 @@ function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: 
     // this check shows whether the change keeps them passing.
     "      - name: Run your tests",
     "        run: npm test --if-present",
-    "      - name: Put the change in this pull request",
+    "      - name: Commit the change",
+    "        id: commit",
     "        run: |",
     '          git config user.name "github-actions[bot]"',
     '          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
-    "          git add -A -- . ':!.github/workflows'",
-    '          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi',
+    `          ${stage}`,
+    "          if git diff --cached --quiet; then",
+    '            echo "No changes to commit. Check the installed versions before merging." >> "$GITHUB_STEP_SUMMARY"',
+    "            exit 0",
+    "          fi",
     `          git commit -m ${JSON.stringify(`${title}, as the lich-fix workflow made it`)}`,
-    "          git push",
+    '          echo "changed=true" >> "$GITHUB_OUTPUT"',
+    "      - name: Push the change to this pull request",
+    "        if: steps.commit.outputs.changed == 'true'",
+    "        env:",
+    "          GH_TOKEN: ${{ github.token }}",
+    "        run: git -c core.hooksPath=/dev/null -c credential.helper= -c 'credential.helper=!gh auth git-credential' push",
     "",
   ].join("\n");
 }
