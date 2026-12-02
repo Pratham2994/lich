@@ -558,13 +558,21 @@
   overflow-wrap: anywhere;
   animation: fx-name-in var(--dur-package-choice) var(--ease-out);
 }
-/* A long fix name ("Update react-router-dom for react-router") wraps inside the button
-   instead of running past its edge on a phone or a narrow board. */
-.flow-nav .flow-next:has(.flow-next-name) {
+/* A long fix name ("Update webpack-dev-middleware") wraps inside the button instead of
+   running past its edge in a narrow board; on a phone any name may wrap. */
+.flow-nav .flow-next.is-long {
   white-space: normal;
   text-align: center;
   padding-block: var(--space-10);
   line-height: var(--leading-1-2);
+}
+@media (max-width: 640px) { /* --bp-phone */
+  .flow-nav .flow-next:has(.flow-next-name) {
+    white-space: normal;
+    text-align: center;
+    padding-block: var(--space-10);
+    line-height: var(--leading-1-2);
+  }
 }
 @keyframes fx-name-in {
   from {
