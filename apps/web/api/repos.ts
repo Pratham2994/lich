@@ -1,6 +1,7 @@
 import { readEnv, type Deps } from "./_lib/env.js";
 import { GitHubError, githubGetPages } from "./_lib/github.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
+import { createLockfiles } from "./_lib/lockfiles.js";
 import { loadSession, SESSION_COOKIE } from "./_lib/session.js";
 
 export interface Repo {
@@ -111,6 +112,10 @@ export function createRepos(deps: Deps): {
     async fetch(request: Request): Promise<Response> {
       if (request.method !== "GET") {
         return methodNotAllowed("GET");
+      }
+      // ?lockfiles=a/b,c/d asks which lockfile each repo has; it shares this function.
+      if (new URL(request.url).searchParams.has("lockfiles")) {
+        return createLockfiles(deps).fetch(request);
       }
       try {
         const env = readEnv(deps.env);

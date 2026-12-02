@@ -1,12 +1,13 @@
-import { readEnv, type Deps } from "./_lib/env.js";
-import { GitHubError, githubGet } from "./_lib/github.js";
-import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
-import { validRepoName } from "./_lib/scan-run.js";
-import { loadSession, SESSION_COOKIE } from "./_lib/session.js";
+import { readEnv, type Deps } from "./env.js";
+import { GitHubError, githubGet } from "./github.js";
+import { clearCookie, errorResponse, methodNotAllowed } from "./http.js";
+import { validRepoName } from "./scan-run.js";
+import { loadSession, SESSION_COOKIE } from "./session.js";
 
 // Which lockfile each repo has at its root, so the film cabinet recommends only
 // repos Lich can scan. One small root listing per repo, read with the user's own
-// token, never the lockfile itself.
+// token, never the lockfile itself. Served by api/repos.ts as GET /api/repos?lockfiles=..., since the
+// plan allows a fixed number of functions.
 
 /** "npm": package-lock.json, the one Lich reads. "other": yarn or pnpm only. "none": no lockfile. "unknown": GitHub did not say. */
 export type LockKind = "npm" | "other" | "none" | "unknown";
@@ -26,8 +27,8 @@ const SIGN_IN_AGAIN = {
 };
 
 const BAD_QUERY = {
-  error: "The repos query must list owner/name pairs, separated by commas.",
-  nextStep: "Send ?repos=owner/name,owner/name.",
+  error: "The lockfiles query must list owner/name pairs, separated by commas.",
+  nextStep: "Send ?lockfiles=owner/name,owner/name.",
 };
 
 const SERVER_ERROR = {
@@ -36,7 +37,7 @@ const SERVER_ERROR = {
 };
 
 function readRepos(url: URL): { owner: string; name: string }[] | undefined {
-  const raw = url.searchParams.get("repos");
+  const raw = url.searchParams.get("lockfiles");
   if (raw === null || raw === "") return undefined;
   const pairs = raw.split(",").map((slug) => {
     const [owner = "", name = "", extra] = slug.split("/");
@@ -111,9 +112,3 @@ export function createLockfiles(deps: Deps): {
     },
   };
 }
-
-export default createLockfiles({
-  fetch: (input, init) => globalThis.fetch(input, init),
-  now: () => Date.now(),
-  env: process.env,
-});
