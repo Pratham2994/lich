@@ -834,21 +834,32 @@ function evict(key: string): void {
 export const scanKey = (owner: string, name: string): string => `scan:${owner}/${name}`;
 
 // A real scan takes about 10 s and counts against the public scan limit, so the
-// result is kept for 30 minutes and a reload or a shared link reuses it. A
-// public scan (signed out, so a public repo) is kept in localStorage, which
-// every tab reads, so a result opened in a new tab does not scan again. A
-// signed-in scan may be of a private repo: it stays in this tab's sessionStorage.
-const KEPT_SCAN_MS = 30 * 60 * 1000;
-const keptKey = (owner: string, name: string): string => `lich:${scanKey(owner, name)}`;
+// result is kept on this device for 30 days: a reload, a new tab, a later visit
+// or signing in again shows it without scanning, with the day it was made, and
+// "Scan again" asks for a fresh one. A signed-out scan is of a public repo and is
+// kept for anyone on the device. A signed-in scan may be of a private repo, so it
+// is kept under the GitHub login and only that login sees it again.
+const KEPT_SCAN_MS = 30 * 24 * 60 * 60 * 1000;
+const KEPT_PREFIX = "lich:scan:";
+const keptKey = (owner: string, name: string, login: string | null): string =>
+  login === null ? `lich:${scanKey(owner, name)}` : `${KEPT_PREFIX}@${login}:${owner}/${name}`;
+
+/** The signed-in login, once the user has loaded; null signed out or before. */
+function keptLogin(): string | null {
+  const user = peek<UserView | null>("user");
+  return user && !user.sample ? user.login : null;
+}
 
 // Typed by core, so a format bump there fails the typecheck here. The web app imports only
 // types from core, never its runtime.
 const SCAN_FORMAT: ScanResult["formatVersion"] = 2;
 
-function keptScan(owner: string, name: string): ScanResult | undefined {
+/** The kept scan for this login, or the device's public one; a public repo's scan is the same for everyone. */
+function keptScan(owner: string, name: string, login: string | null): ScanResult | undefined {
   try {
-    const key = keptKey(owner, name);
-    const raw = sessionStorage.getItem(key) ?? localStorage.getItem(key);
+    const raw =
+      (login === null ? null : localStorage.getItem(keptKey(owner, name, login))) ??
+      localStorage.getItem(keptKey(owner, name, null));
     if (raw === null) return undefined;
     const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
@@ -860,40 +871,59 @@ function keptScan(owner: string, name: string): ScanResult | undefined {
   }
 }
 
-function keepScan(owner: string, name: string, result: ScanResult, shared: boolean): void {
-  try {
-    (shared ? localStorage : sessionStorage).setItem(keptKey(owner, name), JSON.stringify({ savedAt: Date.now(), result }));
-  } catch {
-    // Storage full or blocked: the scan still works, it is just not kept.
+function keepScan(owner: string, name: string, result: ScanResult, login: string | null): void {
+  const key = keptKey(owner, name, login);
+  const value = JSON.stringify({ savedAt: Date.now(), result });
+  // A full store gives up its oldest kept scans until the new one fits.
+  for (let tries = 0; tries < 20; tries++) {
+    try {
+      localStorage.setItem(key, value);
+      return;
+    } catch {
+      if (!dropOldestKeptScan()) return;
+    }
   }
 }
 
-function dropKeptScans(): void {
+/** Removes the kept scan saved longest ago. False when there is none, or storage is blocked. */
+function dropOldestKeptScan(): boolean {
   try {
-    for (const store of [sessionStorage, localStorage]) {
-      for (const key of Object.keys(store)) {
-        if (key.startsWith("lich:scan:")) store.removeItem(key);
+    let oldest: { key: string; at: number } | null = null;
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(KEPT_PREFIX)) continue;
+      let at = 0;
+      try {
+        at = Number((JSON.parse(localStorage.getItem(key) ?? "{}") as { savedAt?: unknown }).savedAt) || 0;
+      } catch {
+        // An unreadable entry goes first.
       }
+      if (oldest === null || at < oldest.at) oldest = { key, at };
     }
+    if (oldest === null) return false;
+    localStorage.removeItem(oldest.key);
+    return true;
   } catch {
-    // Nothing kept to drop.
+    return false;
   }
 }
 
 /** Drops one scan, so a scan started on purpose asks the server again. */
 export function evictScan(owner: string, name: string): void {
   try {
-    sessionStorage.removeItem(keptKey(owner, name));
-    localStorage.removeItem(keptKey(owner, name));
+    const login = keptLogin();
+    if (login !== null) localStorage.removeItem(keptKey(owner, name, login));
+    localStorage.removeItem(keptKey(owner, name, null));
   } catch {
     // Nothing kept to drop.
   }
   evict(scanKey(owner, name));
 }
 
-/** Drops the user, the repos, every scan and every pull request opened. */
+/**
+ * Drops the user, the repos, every scan and every pull request opened from this page load. Scans
+ * kept on the device stay: they are filed under their login, so signing in again brings them back.
+ */
 export function evictSession(): void {
-  dropKeptScans();
   for (const key of [...promises.keys()]) {
     if (key === "user" || key === "repos" || key.startsWith("scan:") || key.startsWith("pull:")) evict(key);
   }
@@ -952,19 +982,26 @@ function todayText(): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
 }
 
-// A repo is scanned only if a scan was made in this page load. Until then it
-// has no scan date, no dead list and no package count.
+/** "2 Dec 2026" for an ISO time; today when the time cannot be read. */
+function scanDateText(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? todayText() : `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+}
+
+// A repo counts as scanned when this page load scanned it or a scan of it is kept on the
+// device. Until then it has no scan date, no dead list and no package count.
 function realRepoView(r: ApiRepo): RepoView {
   const slug = `${r.owner}/${r.name}`;
   const scan = peek<ScanView>(scanKey(r.owner, r.name));
+  const kept = scan ? undefined : keptScan(r.owner, r.name, keptLogin());
   return {
     owner: r.owner,
     name: r.name,
     slug,
     visibility: r.private ? "private" : "public",
-    lastScan: scan ? todayText() : null,
-    packages: scan ? scan.total : 0,
-    dead: scan ? scan.dead.map((d) => d.id) : null,
+    lastScan: scan ? scan.repo.lastScan : kept ? scanDateText(kept.scannedAt) : null,
+    packages: scan ? scan.total : (kept?.totalPackages ?? 0),
+    dead: scan ? scan.dead.map((d) => d.id) : kept ? kept.dead.map((d) => d.name) : null,
     failed: noLockfile.has(slug) ? "no-lockfile" : null,
     sample: false,
     pushedAt: r.pushedAt ?? null,
@@ -1216,7 +1253,7 @@ function realScanView(
     name,
     slug: `${owner}/${name}`,
     visibility: listed?.visibility ?? "public",
-    lastScan: todayText(),
+    lastScan: scanDateText(scan.scannedAt),
     packages: scan.totalPackages,
     dead: dead.map((d) => d.id),
     failed: null,
@@ -1257,12 +1294,12 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
   return cached(scanKey(owner, name), async () => {
     const user = await currentUser();
     try {
-      const kept = keptScan(owner, name);
+      const login = user && !user.sample ? user.login : null;
+      const kept = keptScan(owner, name, login);
       const publicScan = () =>
         call<ScanResult>("/api/scan-public", jsonPost({ url: `https://github.com/${owner}/${name}` }));
-      const signedIn = Boolean(user && !user.sample);
-      const result = kept ?? (signedIn ? await signedInScan(owner, name, publicScan) : await publicScan());
-      if (kept === undefined) keepScan(owner, name, result, !signedIn);
+      const result = kept ?? (login !== null ? await signedInScan(owner, name, publicScan) : await publicScan());
+      if (kept === undefined) keepScan(owner, name, result, login);
       // A catalogue that cannot be read leaves the revival fields null.
       const details = result.dead.some((d) => d.revival?.exists)
         ? await catalogue().then(
