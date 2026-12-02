@@ -117,6 +117,10 @@ function table(): Record<string, () => Response> {
     [`GET ${RAW}/octocat/empty/HEAD/package-lock.json`]: notFound,
     [`GET ${RAW}/octocat/pnpm/HEAD/package-lock.json`]: notFound,
     [`GET ${RAW}/octocat/hidden/HEAD/package-lock.json`]: notFound,
+    [`GET ${RAW}/octocat/broken/HEAD/package-lock.json`]: () => text('{"lockfileVersion":3}'),
+    [`GET ${RAW}/octocat/broken/HEAD/package.json`]: () => text(PACKAGE_JSON),
+    [`GET ${RAW}/octocat/zero/HEAD/package-lock.json`]: () => text('{"lockfileVersion":3,"packages":{"":{"name":"zero","version":"1.0.0"}}}'),
+    [`GET ${RAW}/octocat/zero/HEAD/package.json`]: () => text('{"name":"zero","version":"1.0.0"}'),
     [`GET ${RAW}/octocat/huge/HEAD/package-lock.json`]: () =>
       text("x".repeat(5_242_881)),
   };
@@ -259,6 +263,12 @@ describe("scan backend", () => {
     expect(await pnpm.json()).toMatchObject({ code: "unsupported-lockfile", error: "This repo uses pnpm." });
     expect((await send("https://github.com/octocat/hidden")).status).toBe(404);
     expect((await send("https://github.com/octocat/huge")).status).toBe(413);
+    const broken = await send("https://github.com/octocat/broken");
+    expect(broken.status).toBe(422);
+    expect(await broken.json()).toMatchObject({ code: "invalid-project" });
+    const zero = await send("https://github.com/octocat/zero");
+    expect(zero.status).toBe(200);
+    expect(await zero.json()).toMatchObject({ totalPackages: 0 });
     expect(github.unknownRequests).toEqual([]);
   });
 

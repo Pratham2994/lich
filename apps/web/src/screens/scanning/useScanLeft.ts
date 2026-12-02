@@ -24,8 +24,8 @@ export function useScanLeft(owner: string, name: string, loading: boolean): void
       scanFor(owner, name).then(
         (scan) => {
           if (scan === null) return;
-          const n = scan.dead.length;
-          const verdict = n === 0 ? "clean film" : `${n} ${n === 1 ? "fracture" : "fractures"} found`;
+          const n = scan.dead.filter((d) => d.tier !== "fine").length;
+          const verdict = scan.facts?.incomplete ? "scan incomplete" : n === 0 ? "clean film" : `${n} ${n === 1 ? "fracture" : "fractures"} found`;
           toast({ text: `${slug}: ${verdict}.`, action: { label: "See the film", href: film } });
         },
         (error: unknown) => {

@@ -279,7 +279,7 @@ function ScanRoom({ route, scan }: { route: Route; scan: ScanView }) {
     if (doneRef.current || leftRef.current) return;
     leftRef.current = true;
     const n = scan.dead.filter((d) => d.tier !== "fine").length;
-    const verdict = n === 0 ? "clean film" : `${n} ${n === 1 ? "fracture" : "fractures"} found`;
+    const verdict = scan.facts?.incomplete ? "scan incomplete" : n === 0 ? "clean film" : `${n} ${n === 1 ? "fracture" : "fractures"} found`;
     toastLater(ms("--dur-scan-left-toast"), {
       text: `${repo.slug}: ${verdict}.`,
       action: { label: "See the film", href: resultPath },

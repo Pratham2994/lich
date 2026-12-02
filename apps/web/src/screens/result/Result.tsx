@@ -163,6 +163,9 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
   const [filmOpen, setFilmOpenNow] = useState(false);
 
   const { repo, dead: all } = scan;
+  const incomplete = scan.facts?.incomplete === true;
+  const unavailable = scan.facts?.silent.filter((source) => source !== "GitHub") ?? [];
+  const notChecked = scan.facts?.notChecked ?? 0;
   // Fine packages sit in their own folded group and never count as fractures.
   const dead = all.filter((d) => d.tier !== "fine");
   // The report's own order, which the rings on the film follow too.
@@ -188,10 +191,12 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
       ? wait === "long" && repo.packages > 0
         ? `Reading ${formatNumber(repo.packages)} packages.`
         : "Developing the film."
-      : first === undefined
-        ? "Clean film. Nothing to set."
-        : `${formatNumber(repo.packages)} bones. ${count} broken. Start with ${first.letter}.`,
-    loading ? "loading" : first === undefined ? "success" : "idle",
+      : incomplete
+        ? null
+        : first === undefined
+          ? "Clean film. Nothing to set."
+          : `${formatNumber(repo.packages)} bones. ${count} broken. Start with ${first.letter}.`,
+    loading ? "loading" : first === undefined && !incomplete ? "success" : "idle",
     "bl",
   );
 
@@ -430,15 +435,17 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
             <h1 id="rs-h" tabIndex={-1} ref={heading}>
               {loading
                 ? "Developing."
-                : first === undefined
-                  ? "Clean film."
-                  : n === 1
-                    ? "One fracture."
-                    : `${count} fractures.`}
+                : incomplete
+                  ? "Scan incomplete."
+                  : first === undefined
+                    ? "Clean film."
+                    : n === 1
+                      ? "One fracture."
+                      : `${count} fractures.`}
             </h1>
           </div>
           <div className="sheet-scan">
-            <a className="btn btn-ghost btn-small" href={`${resultPath}/scanning`} onClick={scanAgain}>
+            <a className={`btn ${incomplete ? "btn-primary" : "btn-ghost"} btn-small`} href={`${resultPath}/scanning`} onClick={scanAgain}>
               Scan again
             </a>
             <span className="mono-label">
@@ -446,6 +453,14 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
             </span>
           </div>
         </header>
+
+        {!loading && incomplete && (
+          <p className="sheet-sum">
+            {unavailable.length > 0 && `${unavailable.join(" and ")} did not answer. `}
+            {notChecked > 0 && `${formatNumber(notChecked)} ${notChecked === 1 ? "package" : "packages"} could not be fully checked. `}
+            Scan again to retry.
+          </p>
+        )}
 
         {loading ? (
           <ol className="rows" aria-busy="true">
@@ -463,10 +478,9 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         ) : first === undefined ? (
           <div className="clean">
             <p className="clean-sum">
-              {formatNumber(repo.packages)} packages read. None is dead: no open advisories without a fix, nothing
-              deprecated, nothing archived.
+              {formatNumber(repo.packages)} packages read. No actionable findings in the checks that ran.
             </p>
-            <p className="clean-note hand-note">Nothing to set.</p>
+            {!incomplete && <p className="clean-note hand-note">Nothing to set.</p>}
             <dl className="clean-checks">
               {scan.steps.map((s) => (
                 <div key={s.id}>
@@ -475,14 +489,16 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </div>
               ))}
             </dl>
-            <div className="clean-actions">
-              <a className="btn btn-primary" href={home.href}>
-                Scan another repo
-              </a>
-              <a className="btn btn-ghost" href="/afterlife">
-                Browse the afterlife
-              </a>
-            </div>
+            {!incomplete && (
+              <div className="clean-actions">
+                <a className="btn btn-primary" href={home.href}>
+                  Scan another repo
+                </a>
+                <a className="btn btn-ghost" href="/afterlife">
+                  Browse the afterlife
+                </a>
+              </div>
+            )}
           </div>
         ) : (
           <>

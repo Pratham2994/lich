@@ -1538,7 +1538,7 @@ details.group[open] > summary .group-title::after {
 
   .sheet-scan {
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;
   }

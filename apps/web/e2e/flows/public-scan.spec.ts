@@ -1,8 +1,39 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { ScanResult } from "@lich/core";
 import { test as failureTest } from "@playwright/test";
 import { expect, test } from "./console.js";
 
 const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
+
+test("an incomplete public scan warns about coverage and retries on reload", async ({ page }) => {
+  const complete = JSON.parse(readFileSync(SCAN_DEMO, "utf8")) as ScanResult;
+  const incomplete = {
+    ...complete,
+    dead: [],
+    sources: complete.sources.map((source) =>
+      source.source === "advisories" ? { ...source, answered: false } : source,
+    ),
+  };
+  let scans = 0;
+  await page.route("**/api/scan-public", (route) =>
+    route.fulfill({ json: ++scans === 1 ? incomplete : complete }),
+  );
+
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Public GitHub repo address" }).fill("https://github.com/acme/partial");
+  await page.getByRole("button", { name: "Scan a public repo" }).click();
+  await expect(page.getByRole("heading", { name: "Scan incomplete." })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("OSV did not answer.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clean film." })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "One fracture." })).toBeVisible({ timeout: 30_000 });
+  expect(scans).toBe(2);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "One fracture." })).toBeVisible();
+  expect(scans).toBe(2);
+});
 
 test("public scan flow: a pasted address scans and shows real data without a stamp", async ({ page }) => {
   let body = "";
@@ -78,11 +109,14 @@ failureTest("signed-in home offers your repos and preserves public scan failures
   await expect(page.getByRole("heading", { name: "One fracture." })).toBeVisible({ timeout: 30_000 });
   const scanAgain = page.getByRole("link", { name: "Scan again" });
   const report = page.getByRole("region", { name: "One fracture." });
+  const scanDate = report.getByText(/Last scanned/);
   for (const width of [1440, 1024, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(async () => {
-      const [button, sheet] = await Promise.all([scanAgain.boundingBox(), report.boundingBox()]);
-      return button !== null && sheet !== null && button.x + button.width <= sheet.x + sheet.width;
+      const [button, sheet, date] = await Promise.all([scanAgain.boundingBox(), report.boundingBox(), scanDate.boundingBox()]);
+      return button !== null && sheet !== null && date !== null &&
+        button.x + button.width <= sheet.x + sheet.width &&
+        (button.x + button.width <= date.x || button.y + button.height <= date.y);
     }, { message: `Scan again fits the report at ${width}px` }).toBe(true);
   }
 });

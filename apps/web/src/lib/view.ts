@@ -118,6 +118,7 @@ export type ScanFacts = {
   silent: string[];
   /** Packages that a source could not check */
   notChecked: number;
+  incomplete: boolean;
 };
 
 export type ScanView = {

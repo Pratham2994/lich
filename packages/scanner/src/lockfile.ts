@@ -80,7 +80,8 @@ function manifestOf(text: string): Json {
 }
 
 function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
-  const packages = isObject(doc.packages) ? doc.packages : {};
+  const packages = doc.packages;
+  if (!isObject(packages)) throw new Error("lockfile is missing its packages table");
   const rootEntry = isObject(packages[""]) ? packages[""] : {};
   const hasWorkspaces = Array.isArray(rootEntry.workspaces) || isObject(rootEntry.workspaces);
   const index = new Map<string, number>();

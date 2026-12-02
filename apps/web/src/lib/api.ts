@@ -865,24 +865,35 @@ function keptLogin(): string | null {
 // types from core, never its runtime.
 const SCAN_FORMAT: ScanResult["formatVersion"] = 2;
 
-/** The kept scan for this login, or the device's public one; a public repo's scan is the same for everyone. */
-function keptScan(owner: string, name: string, login: string | null): ScanResult | undefined {
+function incompleteScan(scan: ScanResult): boolean {
+  return scan.notChecked.length > 0 || scan.sources.some((source) =>
+    (source.source === "advisories" || source.source === "npm") && !source.answered,
+  );
+}
+
+function readKeptScan(key: string): ScanResult | undefined {
   try {
-    const raw =
-      (login === null ? null : localStorage.getItem(keptKey(owner, name, login))) ??
-      localStorage.getItem(keptKey(owner, name, null));
+    const raw = localStorage.getItem(key);
     if (raw === null) return undefined;
     const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
     // A scan kept before a format change has none of the newer fields.
     if ((kept.result as { formatVersion?: unknown }).formatVersion !== SCAN_FORMAT) return undefined;
+    if (incompleteScan(kept.result)) return undefined;
     return kept.result;
   } catch {
     return undefined;
   }
 }
 
+/** The kept scan for this login, or the device's public one. */
+function keptScan(owner: string, name: string, login: string | null): ScanResult | undefined {
+  const own = readKeptScan(keptKey(owner, name, login));
+  return login === null ? own : own ?? readKeptScan(keptKey(owner, name, null));
+}
+
 function keepScan(owner: string, name: string, result: ScanResult, login: string | null): void {
+  if (incompleteScan(result)) return;
   const key = keptKey(owner, name, login);
   const value = JSON.stringify({ savedAt: Date.now(), result });
   // A full store gives up its oldest kept scans until the new one fits.
@@ -1206,6 +1217,7 @@ function scanFacts(scan: ScanResult): ScanFacts {
     answered: scan.sources.filter((s) => s.answered).map((s) => SOURCE_NAMES[s.source]),
     silent: scan.sources.filter((s) => !s.answered).map((s) => SOURCE_NAMES[s.source]),
     notChecked: new Set(scan.notChecked.map((n) => n.package)).size,
+    incomplete: incompleteScan(scan),
   };
 }
 
