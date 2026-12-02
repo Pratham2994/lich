@@ -147,118 +147,136 @@
   box-shadow: var(--radiology-drawer-pull-shadow);
 }
 
-/* ---------- jackets ---------- */
+/* ---------- jackets: films on a lit light box ---------- */
 
-/* The wall: compact jackets that reflow to the screen, so a whole account fits at once. Each
-   jacket is in the normal flow: tab, film and slip stack, and the film tucks under the slip. */
+/* The wall is a radiology light box: a bright panel, every film the same size on one grid,
+   each clipped at the top. Scanned films are lit; the rest stay dark until scanned. */
+.drawer-inside.is-lightbox {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 35%, color-mix(in srgb, var(--bone) 55%, white), transparent 70%),
+    linear-gradient(180deg, var(--bone), color-mix(in srgb, var(--bone) 82%, var(--ink)));
+  box-shadow: var(--radiology-drawer-inside-shadow), inset 0 0 var(--space-60) color-mix(in srgb, var(--bone) 40%, white);
+}
+
 .jackets {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--space-30);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--space-220), 1fr));
-  gap: var(--space-36) var(--space-18);
-  align-items: start;
+  gap: var(--space-34) var(--space-22);
+  align-items: stretch;
 }
 
-/* Each jacket sits a little off line, as files in a drawer do. */
 .jacket {
   position: relative;
-  padding-top: var(--space-30);
-}
-
-.jacket.t1 {
-  margin-top: var(--space-8);
-}
-
-.jacket.t2 {
-  margin-top: var(--space-3);
-}
-
-.jacket.t3 {
-  margin-top: var(--space-12);
+  display: flex;
+  padding-top: var(--space-10);
 }
 
 .jacket-link {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  gap: var(--space-10);
   color: var(--ink);
   text-decoration: none;
-  border-radius: var(--radius-4) var(--radius-4) 0 0;
+  border-radius: var(--radius-4);
 }
 
-.jacket-tab {
+/* The steel clip that holds the film to the panel. */
+.jacket-clip {
   position: absolute;
   z-index: var(--z-page-2);
-  top: calc(-1 * var(--space-30));
-  left: var(--space-10);
-  max-width: calc(100% - var(--space-20));
-  height: var(--space-34);
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-6);
-  padding: var(--space-9) var(--space-12) 0;
-  background: var(--radiology-jacket-tab);
-  border-radius: var(--radius-6) var(--radius-6) 0 0;
-  font: var(--weight-500) var(--text-11) / var(--leading-1) var(--f-mono);
-  letter-spacing: var(--tracking-0-04);
-  color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: var(--radiology-jacket-tab-shadow);
-}
-
-.jk-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.jacket-tab b {
-  font-weight: var(--weight-500);
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.jk-flag {
-  flex: none;
-  padding: 0 var(--space-4);
-  border: var(--space-1) solid var(--ink-a55);
+  top: calc(-1 * var(--space-10));
+  left: 50%;
+  width: var(--space-60);
+  height: var(--space-14);
+  margin-left: calc(-1 * var(--space-30));
   border-radius: var(--radius-3);
-  font-size: var(--text-9);
-  line-height: var(--leading-1-35);
-  text-transform: uppercase;
-}
-
-/* The tabs are staggered along the drawer so each one can be read. */
-.t1 .jacket-tab {
-  left: 18%;
-}
-
-.t2 .jacket-tab {
-  left: 9%;
-}
-
-.t3 .jacket-tab {
-  left: auto;
-  right: var(--space-10);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bone) 60%, white), color-mix(in srgb, var(--bone) 70%, var(--ink)));
+  box-shadow: 0 var(--space-2) var(--space-4) var(--black-a55);
 }
 
 .jacket-film {
   position: relative;
   z-index: var(--z-page-1);
-  margin: 0 7%;
+  display: block;
   overflow: hidden;
   border-radius: var(--radius-3);
-  transition: transform var(--dur-350) var(--ease-out);
+  background: var(--film);
+  box-shadow: 0 var(--space-6) var(--space-18) var(--black-a55);
+  transition: transform var(--dur-350) var(--ease-out), box-shadow var(--dur-350) var(--ease-out);
+}
+
+/* The verdict, pencilled on the film over the picture. */
+.jacket-film .jk-note {
+  position: absolute;
+  z-index: var(--z-page-2);
+  left: var(--space-12);
+  bottom: var(--space-40);
+  font-size: var(--text-26);
+  line-height: var(--leading-0-95);
+  color: var(--pencil);
+  -webkit-text-stroke: var(--space-4) var(--film);
+  paint-order: stroke fill;
+  transform: rotate(-3deg);
+  transform-origin: left center;
+}
+
+/* The label strip printed along the film's foot: who the patient is. */
+.jacket-tab {
+  position: absolute;
+  z-index: var(--z-page-2);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-10);
+  background: color-mix(in srgb, var(--film) 82%, black);
+  border-top: var(--space-1) solid var(--bone-a20);
+  font: var(--weight-500) var(--text-11-5) / var(--leading-1) var(--f-mono);
+  letter-spacing: var(--tracking-0-04);
+  color: var(--bone-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.jk-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jacket-tab b {
+  font-weight: var(--weight-700);
+  color: var(--bone);
+}
+
+.jk-flag {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--space-4);
+  border: var(--space-1) solid var(--bone-a45);
+  border-radius: var(--radius-3);
+  font-size: var(--text-9);
+  line-height: var(--leading-1-35);
+  text-transform: uppercase;
+  color: var(--bone-2);
+}
+
+.jk-flag + .jk-flag {
+  margin-left: 0;
 }
 
 /* The scanner beam: it passes over a film under the pointer, and runs while a film develops. */
 .jacket-film::after {
   content: '';
   position: absolute;
+  z-index: var(--z-page-3);
   left: 0;
   right: 0;
   top: 0;
@@ -285,8 +303,25 @@
   }
 }
 
-/* A scanned film is lit from behind, as on a light box; a dead one glows a little red. */
-.jacket.is-lit .jf {
+/* Lit from behind once scanned; a dead one glows a little red through the film. */
+.jacket.is-lit .jacket-film {
+  box-shadow: 0 var(--space-6) var(--space-18) var(--black-a55), 0 0 var(--space-24) color-mix(in srgb, white 45%, transparent);
+}
+
+.jacket.is-dead .jacket-film {
+  box-shadow: 0 var(--space-6) var(--space-18) var(--black-a55), 0 0 var(--space-24) color-mix(in srgb, var(--pencil) 45%, transparent);
+}
+
+/* A repo Lich cannot read stays on the wall, fogged. */
+.jacket.is-dim .jacket-film {
+  filter: grayscale(0.4) brightness(0.8);
+}
+
+.jacket.is-dim .jacket-body {
+  opacity: 0.7;
+}
+
+.jf {
   box-shadow: var(--radiology-jacket-film-shadow), 0 0 var(--space-24) var(--bone-a20);
 }
 
@@ -398,29 +433,13 @@
   fill: var(--pencil);
 }
 
+/* Under the film, on the panel: one plain fact line and the way in. */
 .jacket-body {
-  position: relative;
-  z-index: var(--z-page-3);
-  margin-top: calc(-1 * var(--space-24));
-  min-height: var(--space-150);
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-14) var(--space-16) var(--space-14);
-  background: var(--paper);
-  border-radius: var(--radius-3) var(--radius-3) 0 0;
-  box-shadow: var(--radiology-jacket-shadow);
-  transition: box-shadow var(--dur-300);
-}
-
-/* The pencil verdict is written over paper, so its backing stroke is paper. */
-.jk-note {
-  font-size: var(--text-30);
-  line-height: var(--leading-0-95);
-  -webkit-text-stroke: var(--space-5) var(--paper);
-  paint-order: stroke fill;
-  transform: rotate(-3deg);
-  transform-origin: left center;
+  gap: var(--space-8);
+  padding: 0 var(--space-2);
 }
 
 .jk-line {
@@ -431,8 +450,8 @@
 
 .jk-act {
   margin-top: auto;
-  padding-top: var(--space-10);
-  border-top: var(--space-1-5) solid var(--ink);
+  padding-top: var(--space-8);
+  border-top: var(--space-1-5) solid var(--ink-a55);
   font-weight: var(--weight-700);
   font-size: var(--text-14-5);
   display: flex;
@@ -449,10 +468,11 @@
   transition: transform var(--dur-200) var(--ease-out);
 }
 
-/* Hover or focus slides the film up out of its jacket. */
+/* Hover or focus lifts the film off the panel a little. */
 .jacket-link:hover .jacket-film,
 .jacket-link:focus-visible .jacket-film {
-  transform: translateY(calc(-1 * var(--space-16)));
+  transform: translateY(calc(-1 * var(--space-4)));
+  box-shadow: 0 var(--space-12) var(--space-26) var(--black-a55);
 }
 
 .jacket-link:hover .jk-act::after {
@@ -460,17 +480,12 @@
 }
 
 .jacket-link:focus-visible {
-  outline-offset: var(--space-4);
+  outline-offset: var(--space-6);
 }
 
-.jacket.is-failed .jk-note,
-.jacket.is-dead .jk-note {
+.jacket.is-start .jk-act {
   color: var(--pencil-deep);
-}
-
-/* The first repo worth a scan: its note is in pencil red. */
-.jacket.is-start .jk-note {
-  color: var(--pencil-deep);
+  border-top-color: var(--pencil-deep);
 }
 
 /* "Scan the oldest" sits under the tools. */
@@ -488,26 +503,19 @@
   color: var(--bone-2);
 }
 
-/* ---------- loading: blank jackets with a scan line ---------- */
+/* ---------- loading: blank films with a scan line ---------- */
 
 .jacket.is-blank .jacket-tab {
-  width: var(--space-120);
+  display: none;
 }
 
 .jacket.is-blank .jacket-film {
-  height: var(--space-120);
-  background: var(--film);
+  height: var(--space-150);
 }
 
 .jacket.is-blank .jacket-body {
-  background:
-    repeating-linear-gradient(
-        180deg,
-        transparent 0 var(--space-25),
-        var(--radiology-jacket-blank) var(--space-25) var(--space-26)
-      )
-      0 var(--space-22) / 100% calc(100% - var(--space-80)) no-repeat,
-    var(--paper-2);
+  min-height: var(--space-50);
+  background: repeating-linear-gradient(180deg, transparent 0 var(--space-14), var(--ink-a18) var(--space-14) var(--space-16));
 }
 
 /* ---------- empty and no match ---------- */
@@ -663,44 +671,35 @@
     width: var(--space-110);
   }
 
-  /* One column; each jacket lies on its side: film on the left, slip on the right. */
+  /* Two films a row, still on the light box. */
   .jackets {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-14);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-26) var(--space-12);
     padding-bottom: var(--space-40);
   }
 
-  .jacket,
-  .jacket.t1,
-  .jacket.t2,
-  .jacket.t3 {
-    margin-top: 0;
+  .jacket-film .jk-note {
+    left: var(--space-8);
+    bottom: var(--space-32);
+    font-size: var(--text-19);
+    -webkit-text-stroke: var(--space-3) var(--film);
   }
 
-  .jacket-link {
-    flex-direction: row;
-    align-items: stretch;
-    gap: var(--space-10);
-    padding: var(--space-8);
-    background: var(--radiology-jacket-tab);
-    border-radius: var(--radius-3);
-    box-shadow: var(--radiology-jacket-tab-phone-shadow);
+  .jacket-tab {
+    padding: var(--space-6) var(--space-8);
+    font-size: var(--text-10-5);
   }
 
-  .jacket-tab,
-  .t1 .jacket-tab,
-  .t2 .jacket-tab,
-  .t3 .jacket-tab {
-    left: var(--space-10);
-    right: auto;
-    height: var(--space-32);
-    padding-top: var(--space-8);
+  .jk-flag {
+    display: none;
   }
 
-  .jacket-film {
-    flex: 0 0 var(--space-104);
-    margin: 0;
-    align-self: flex-start;
+  .jk-line {
+    font-size: var(--text-12-5);
+  }
+
+  .jk-act {
+    font-size: var(--text-13-5);
   }
 
   .jacket-link:hover .jacket-film,
@@ -708,24 +707,8 @@
     transform: none;
   }
 
-  .jacket-body {
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    margin-top: 0;
-    gap: var(--space-4);
-    padding: var(--space-10) var(--space-12) var(--space-12);
-    border-radius: var(--radius-3);
-    box-shadow: var(--radiology-jacket-phone-shadow);
-  }
-
-  .jk-note {
-    font-size: var(--text-26);
-    -webkit-text-stroke: var(--space-4) var(--paper);
-  }
-
   .jacket.is-blank .jacket-film {
-    height: var(--space-78);
+    height: var(--space-104);
   }
 
   .cabinet-empty {
@@ -749,4 +732,25 @@
     scale: 0.7;
     transform-origin: 100% 100%;
   }
+}
+
+/* A public repo by address, beside the installed ones. */
+.repos-public {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+
+.repos-public-h {
+  margin: 0;
+  font-size: var(--text-14);
+  color: var(--bone-2);
+}
+
+.repos-public .public-scan {
+  margin-top: 0;
+  flex: 1 1 var(--space-480);
+  max-width: var(--space-640);
 }
