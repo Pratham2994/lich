@@ -36,8 +36,6 @@ const STAMP_TILT = -6;
 const PARENT: ReadonlyMap<string, string> = new Map(
   skeletonTree().thoracic.flatMap((v) => v.children.map((child) => [child, v.name] as const)),
 );
-// The skull carries the sample project's name; on any film it stands for the patient.
-const SKULL = skeletonTree().root;
 
 // A ring's drawn box leaves room for its wobble; the part that counts as a hit is this share of
 // its width and height, measured from the middle.
@@ -149,9 +147,6 @@ export function Lightbox({
       if (pkg) break;
       pkg = view.pick(e.clientX + dx, e.clientY + dy);
     }
-    if (pkg === SKULL) pkg = patient;
-    // A real scan's bones still carry the sample's names, so only its rings and skull have one to show.
-    else if (!sample && pkg !== null && !dead.some((d) => d.id === pkg)) pkg = null;
     const r = film.getBoundingClientRect();
     const t = tipRef.current;
     if (t) {
@@ -265,7 +260,7 @@ export function Lightbox({
           </div>
           <span className="edge edge-top" aria-hidden="true">
             <span>Patient {patient}</span>
-            <span>{loading ? "Developing" : pinned ? "Tap to open" : touch ? "Tap a ring" : sample ? "Hover a bone" : "Hover a ring"}</span>
+            <span>{loading ? "Developing" : pinned ? "Tap to open" : touch ? "Tap a ring" : "Hover a bone"}</span>
           </span>
           {/* What the scan read, so the film says what stands behind it. */}
           {!loading && facts !== undefined && (

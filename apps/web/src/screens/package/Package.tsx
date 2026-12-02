@@ -22,6 +22,7 @@ import { WayBack } from "../../shell/WayBack";
 import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
 import { Arrow } from "../../ui/icons";
+import { classes } from "../../ui/classes";
 import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, swapTarget, useSampleLink } from "./parts";
 import type { DoorInfo, Morgue, MorguePoints } from "./scene";
 import { flipTag, playClipboard, swingTag } from "./timeline";
@@ -44,6 +45,8 @@ const HALF_SHUT = 0.5;
 /** Once out, the tag stays up until the drawer is nearly shut, so a half-shut drawer keeps it. */
 const TAG_OUT = 0.72;
 const TAG_STAYS = 0.3;
+// A fix name longer than this may wrap inside the button; shorter ones keep one line.
+const LONG_NAME = 20;
 
 function asKind(value: string | null): FixKindView | null {
   return KINDS.find((k) => k === value) ?? null;
@@ -64,9 +67,9 @@ export function Package({ route }: ScreenProps) {
   if (scan === null) return <NotFound />;
   const dead = scan.dead.find((d) => d.id === pkg) ?? null;
   const body = dead ? sheetFor(scan, dead) : null;
-  // A package with a pulse in this repo, or one the sample skeleton knows,
-  // opens its drawer. Anything else has no drawer here.
-  const known = dead !== null || ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg);
+  // A package with a pulse in this repo opens its drawer. On the tour, so does one the sample
+  // skeleton knows; a real scan does not list its healthy packages, so it cannot vouch for them.
+  const known = dead !== null || (scan.sample && (ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg)));
   if (!known || (dead !== null && body === null)) return <NotFound />;
   const found = dead !== null && body !== null ? { f: dead, body } : null;
   return <Drawer key={route.key} route={route} scan={scan} found={found} pkg={pkg} />;
@@ -370,6 +373,8 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
 
   // The one clear way on: the advised fix, the pull request once it is open, or back to the film
   // when nothing is advised. The rows above only show each plan.
+  const nextLabel = f && choice !== null ? f.fixes[choice].label : "";
+  const nextName = f && choice !== null ? (nextLabel.includes(" ") ? nextLabel : fixName(nextLabel, f.id)) : "";
   const nextButton = f && (
     <>
       {opened ? (
@@ -383,10 +388,17 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
           <Arrow />
         </a>
       ) : (
-        <button type="button" className="btn btn-primary btn-big flow-next" onClick={() => setFix(choice)}>
-          {/* The label changes with the choice; the key lets the new name fade in, not pop. */}
+        <button
+          type="button"
+          className={classes("btn btn-primary btn-big flow-next", nextName.length > LONG_NAME && "is-long")}
+          onClick={() => setFix(choice)}
+          aria-label={fixName(f.fixes[choice].label, f.id)}
+        >
+          {/* The label changes with the choice; the key lets the new name fade in, not pop. A step
+              that names another package ("Update react-router-dom") reads whole on this package's
+              page, so the eye gets it without "for react-router"; the accessible name keeps it. */}
           <span key={choice} className="flow-next-name">
-            {fixName(f.fixes[choice].label, f.id)}
+            {nextName}
           </span>
           <Arrow />
         </button>

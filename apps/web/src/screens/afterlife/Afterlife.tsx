@@ -287,10 +287,7 @@ export function Afterlife({ route }: { route: Route }) {
                     <span className="ar-sheet">
                       <TinyFilm variant={i} dim={r.status === "not alive"} />
                       <span className="ar-edge" aria-hidden="true">
-                        <span className="ar-edge-pkg">
-                          <span className="ar-edge-scope">@lich-afterlife/</span>
-                          {r.pkg}
-                        </span>
+                        <span className="ar-edge-pkg">@lich-afterlife/{r.pkg}</span>
                         <span className="ar-edge-ver">{r.version}</span>
                       </span>
                       <span className="ar-name hand-note">{r.pkg}</span>

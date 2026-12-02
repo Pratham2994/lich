@@ -507,11 +507,6 @@ html[data-screen='afterlife']:has(.ar-films li:nth-child(5)) .gd-note {
 }
 
 @media (max-width: 640px) { /* --bp-phone */
-  /* A phone film is too narrow for the scope; the page head names it, so the edge keeps the package. */
-  .ar-edge-scope {
-    display: none;
-  }
-
   .archive {
     padding: var(--space-22) var(--space-10) var(--space-80);
   }
