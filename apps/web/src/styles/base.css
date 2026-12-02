@@ -154,6 +154,20 @@ kbd {
   transform: translateY(calc(-1 * var(--space-2)));
 }
 
+/* The lift moves the button off a pointer resting on its bottom edge, which then drops it back
+   under the pointer, and it flickers. A strip as tall as the lift keeps the pointer on it. */
+.btn-primary {
+  position: relative;
+}
+.btn-primary:hover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: calc(var(--space-2) + var(--space-2));
+}
+
 .btn-primary:active {
   transform: translateY(var(--space-1));
   box-shadow: var(--shadow-button-pressed);
