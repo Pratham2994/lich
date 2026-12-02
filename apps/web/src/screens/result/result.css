@@ -655,14 +655,15 @@
 
 /* A compact advised button, outlined so a long list does not turn into a column of black
    bars; the line at the top holds the one solid button. A long one ("Update
-   webpack-dev-middleware") ends in an ellipsis; its full words are its accessible name. */
+   webpack-dev-middleware") wraps onto a second line, so its words are never cut. */
 .row-fix .btn {
   display: block;
   max-width: 100%;
   min-height: 0;
   padding: var(--space-7) var(--space-12);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: var(--text-13-5);
   line-height: var(--leading-1-2);
 }
@@ -855,7 +856,13 @@
 
 .row-doors .btn {
   min-height: var(--space-34);
+  max-width: 100%;
+  padding-block: var(--space-7);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: var(--text-13-5);
+  line-height: var(--leading-1-2);
 }
 
 .row-open {

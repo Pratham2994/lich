@@ -17,6 +17,8 @@ export const KIND_LABEL: Record<FixKindView, string> = { remove: "Remove", repla
 const KINDS: readonly FixKindView[] = ["remove", "replace", "revive"];
 const SITES_SHOWN = 4;
 const TAG_SITES_SHOWN = 2;
+// A package with many advisories lists a few on the tag; the rest open on request.
+const TAG_ADVISORIES_SHOWN = 3;
 
 // ---------- small actions ----------
 
@@ -133,6 +135,8 @@ export function ToeTag({
   const [all, setAll] = useState(false);
   const sites = all ? body.sites : body.sites.slice(0, TAG_SITES_SHOWN);
   const more = body.sites.length - sites.length;
+  const [allHoles, setAllHoles] = useState(false);
+  const holes = allHoles ? f.advisories : f.advisories.slice(0, TAG_ADVISORIES_SHOWN);
   // The chain runs from a direct dependency down to this package.
   const chain = f.path.length > 1 ? f.path : [];
   return (
@@ -184,7 +188,7 @@ export function ToeTag({
             <div className="tag-row-wide">
               <dt>{f.advisories.length === 1 ? "Advisory" : "Advisories"}</dt>
               <dd className="tag-advisories">
-                {f.advisories.map((a, i) => (
+                {holes.map((a, i) => (
                   <span key={a.id}>
                     {i > 0 && ", "}
                     <a href={a.url} target="_blank" rel="noreferrer">
@@ -192,6 +196,11 @@ export function ToeTag({
                     </a>
                   </span>
                 ))}
+                {f.advisories.length > TAG_ADVISORIES_SHOWN && (
+                  <button type="button" className="tag-more" onClick={() => setAllHoles((a) => !a)} aria-expanded={allHoles}>
+                    {allHoles ? "Show fewer" : `Show ${f.advisories.length - holes.length} more`}
+                  </button>
+                )}
               </dd>
             </div>
           )}
