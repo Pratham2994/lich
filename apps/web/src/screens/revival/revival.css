@@ -419,3 +419,10 @@
     width: 100%;
   }
 }
+
+/* The small print under the upstream issue button. */
+.rv-small {
+  margin-top: var(--space-8);
+  font-size: var(--text-13-5);
+  color: var(--ink-2);
+}
