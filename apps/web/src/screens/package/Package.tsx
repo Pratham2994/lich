@@ -64,9 +64,9 @@ export function Package({ route }: ScreenProps) {
   if (scan === null) return <NotFound />;
   const dead = scan.dead.find((d) => d.id === pkg) ?? null;
   const body = dead ? sheetFor(scan, dead) : null;
-  // A package with a pulse in this repo, or one the sample skeleton knows,
-  // opens its drawer. Anything else has no drawer here.
-  const known = dead !== null || ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg);
+  // A package with a pulse in this repo opens its drawer. On the tour, so does one the sample
+  // skeleton knows; a real scan does not list its healthy packages, so it cannot vouch for them.
+  const known = dead !== null || (scan.sample && (ALIVE.has(pkg) || deadPackages().some((d) => d.id === pkg)));
   if (!known || (dead !== null && body === null)) return <NotFound />;
   const found = dead !== null && body !== null ? { f: dead, body } : null;
   return <Drawer key={route.key} route={route} scan={scan} found={found} pkg={pkg} />;

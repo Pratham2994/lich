@@ -22,12 +22,38 @@ const REASON_TEXT: Readonly<Record<ReasonWord, string>> = {
 
 const TIER_TITLE: ReadonlyMap<string, string> = new Map(TIERS.map((t) => [t.tier, t.title]));
 
-/** How the Pulse was worked out, in one line: "100 minus 30 (high-risk security hole, no fix), 15 (...)." */
+// A security hole line as the scanner words it: "2 × high-risk security hole, fixed in 7.12.0".
+const HOLE_LINE = /^(?:\d+ × )?(.+ security hole), (fixed in .+|no fix)$/i;
+
+/**
+ * How the Pulse was worked out, in one line: "100 minus 115 (9 high-risk security holes with a fix), 30 (...)."
+ * Holes of the same risk are summed, whatever version fixes each, so a package with 18 advisories
+ * still reads in a line or two. The advisory links stay on the package page.
+ */
 function pulseWorking(d: DeadView): string {
-  const lines = d.breakdown.filter((l) => l.points > 0);
-  const parts = lines.map((l) => `${l.points} (${l.label.charAt(0).toLowerCase()}${l.label.slice(1)})`);
+  const groups = new Map<string, { points: number; count: number; words: string }>();
+  for (const l of d.breakdown) {
+    if (l.points <= 0) continue;
+    const m = HOLE_LINE.exec(l.label);
+    const hole = m?.[1]?.toLowerCase();
+    const key = hole === undefined ? l.label : `${hole}|${m?.[2]?.toLowerCase() === "no fix" ? "no" : "yes"}`;
+    const g = groups.get(key);
+    if (g) {
+      g.points += l.points;
+      g.count += l.count;
+      continue;
+    }
+    groups.set(key, { points: l.points, count: l.count, words: hole ?? `${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}` });
+  }
+  const parts = [...groups.entries()].map(([key, g]) => {
+    if (!key.includes("|")) return `${g.points} (${g.words})`;
+    const fix = key.endsWith("|yes") ? "with a fix" : "with no fix";
+    return `${g.points} (${g.count === 1 ? `a ${g.words}` : `${g.count} ${g.words}s`} ${fix})`;
+  });
+  const total = [...groups.values()].reduce((sum, g) => sum + g.points, 0);
+  const floor = total > 100 ? " It stops at 0." : "";
   const half = d.breakdown.some((l) => l.points === 0) ? " A dev dependency: it runs only in your tests and builds and never ships to users, so each counts half." : "";
-  return `100 minus ${parts.join(", ")}.${half}`;
+  return `100 minus ${parts.join(", ")}.${floor}${half}`;
 }
 
 /** The row's short why: the reasons in plain words, then where it sits. */
@@ -193,15 +219,18 @@ export function Entry({ dead: d, href, repoDead, active, onEnter, onLeave, open,
                 </p>
                 {d.command !== null && <code className="row-cmd">{d.command}</code>}
                 {!quiet && (
-                  <div className="row-doors" role="group" aria-label={`Other fixes for ${d.id}`}>
-                    {KINDS.filter((k) => k !== advised).map((k) => (
+                  <div className="row-doors" role="group" aria-label={`Every fix for ${d.id}`}>
+                    {/* The recommended fix leads, in ink, so the row ends on the step it advises. */}
+                    {(advised === null ? KINDS : [advised, ...KINDS.filter((k) => k !== advised)]).map((k) => (
                       <a
                         key={k}
-                        className="btn btn-small btn-ghost"
+                        className={classes("btn btn-small", k !== advised && "btn-ghost", k === advised && "row-door-advised")}
                         href={`${href}?pick=${k}`}
-                        aria-label={`${d.fixes[k].label} ${d.id}`}
+                        aria-label={
+                          ownLabel(d, k) === undefined ? `${d.fixes[k].label} ${d.id}` : `${ownLabel(d, k) ?? ""} for ${d.id}`
+                        }
                       >
-                        {d.fixes[k].label}
+                        {ownLabel(d, k) ?? d.fixes[k].label}
                       </a>
                     ))}
                     <a className="row-open" href={href}>
