@@ -27,6 +27,19 @@ let loadedOnce = false;
 // The no-match state shows a name that is not in the cabinet.
 const NO_MATCH_SEARCH = "acme/payroll";
 
+// The search, sort and filters live for the tab, so opening a scan and coming back keeps them.
+const KEPT_KEY = "lich:cabinet";
+type Kept = { q: string; sort: Sort; show: Show; status: Status };
+
+function kept(): Partial<Kept> {
+  try {
+    const raw = sessionStorage.getItem(KEPT_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Kept>) : {};
+  } catch {
+    return {};
+  }
+}
+
 function searchFor(state: string | null): string {
   return state === "nomatch" ? NO_MATCH_SEARCH : "";
 }
@@ -199,7 +212,8 @@ export function Repos({ route }: { route: Route }) {
   // A new Screen_State starts the search afresh, as X does. Set during render,
   // so the first paint of the new state already shows its search text.
   const [searchState, setSearchState] = useState(st);
-  const [query, setQuery] = useState(() => searchFor(st));
+  const [saved] = useState(kept);
+  const [query, setQuery] = useState(() => searchFor(st) || (saved.q ?? ""));
   if (searchState !== st) {
     setSearchState(st);
     setQuery(searchFor(st));
@@ -247,9 +261,16 @@ export function Repos({ route }: { route: Route }) {
   );
   const empty = st === "empty" || (fetched.status === "ready" && all.length === 0);
   const repos = empty ? [] : all;
-  const [sort, setSort] = useState<Sort>("oldest");
-  const [show, setShow] = useState<Show>("all");
-  const [status, setStatus] = useState<Status>("all");
+  const [sort, setSort] = useState<Sort>(saved.sort !== undefined && saved.sort in SORTS ? saved.sort : "oldest");
+  const [show, setShow] = useState<Show>(saved.show === "private" || saved.show === "public" ? saved.show : "all");
+  const [status, setStatus] = useState<Status>(saved.status !== undefined && saved.status in STATUSES ? saved.status : "all");
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(KEPT_KEY, JSON.stringify({ q: query, sort, show, status } satisfies Kept));
+    } catch {
+      // Storage refused: the choices last until the page is left.
+    }
+  }, [query, sort, show, status]);
   const q = query.trim().toLowerCase();
   const shown = repos
     .filter((r) => r.slug.toLowerCase().includes(q) && (show === "all" || r.visibility === show) && STATUSES[status].keep(r))
