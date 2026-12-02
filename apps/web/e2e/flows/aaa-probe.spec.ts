@@ -1,5 +1,5 @@
-// @ts-nocheck
 /* eslint-disable */
+// @ts-nocheck
 import { fileURLToPath } from "node:url";
 import { test } from "@playwright/test";
 const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
