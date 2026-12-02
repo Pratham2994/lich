@@ -1,18 +1,24 @@
 import semver from "semver";
-import type { PackageState } from "./state.js";
+import type { DependencyParent, PackageState } from "./state.js";
 
 export interface InstalledPair {
   name: string;
   version: string;
 }
 
-export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "dev" | "requiredBy" | "rootRange">;
+export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "pathsByVersion" | "dev" | "requiredBy" | "rootRange">;
 
 // One installed copy as a graph node: `dev` is npm's own mark (installed only for development),
 // `ranges` the version range it asks for each of its dependencies.
 interface GraphNode extends InstalledPair {
   dev: boolean;
+  local?: boolean;
   ranges: Record<string, string>;
+}
+
+interface GraphEdge {
+  target: number;
+  dependency: string;
 }
 
 export interface ParsedLockfile {
@@ -24,7 +30,7 @@ export interface ParsedLockfile {
 // Both lockfile shapes reduce to this graph, so direct flags and paths are computed one way.
 interface Graph {
   nodes: GraphNode[];
-  edges: number[][];
+  edges: GraphEdge[][];
   roots: number[];
   rootRanges: Record<string, string>; // what the project itself asks for each direct name
 }
@@ -75,48 +81,81 @@ function manifestOf(text: string): Json {
 
 function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
   const packages = isObject(doc.packages) ? doc.packages : {};
+  const rootEntry = isObject(packages[""]) ? packages[""] : {};
+  const hasWorkspaces = Array.isArray(rootEntry.workspaces) || isObject(rootEntry.workspaces);
   const index = new Map<string, number>();
   const keys: string[] = [];
   const nodes: GraphNode[] = [];
+  const links = new Map<string, string>();
+  const localNames = new Map<string, string>();
+  const workspaces = new Set<string>();
   for (const [key, entry] of Object.entries(packages)) {
-    if (key === "" || !key.includes("node_modules/") || !isObject(entry)) continue;
-    if (entry.link === true || typeof entry.version !== "string") continue;
-    const folderName = key.slice(key.lastIndexOf("node_modules/") + "node_modules/".length);
+    if (!isObject(entry) || entry.link !== true || typeof entry.resolved !== "string") continue;
+    const location = entry.resolved.replace(/^\.\//, "");
+    if (location === "" || !isObject(packages[location])) continue;
+    const name = key.slice(key.lastIndexOf("node_modules/") + "node_modules/".length);
+    links.set(key, location);
+    localNames.set(location, name);
+    if (hasWorkspaces && key === `node_modules/${name}` && !location.startsWith("../")) workspaces.add(location);
+  }
+
+  for (const [key, entry] of Object.entries(packages)) {
+    const localName = localNames.get(key);
+    if (key === "" || !isObject(entry) || entry.link === true) continue;
+    if (localName === undefined && (!key.includes("node_modules/") || typeof entry.version !== "string")) continue;
+    const folderName = localName ?? key.slice(key.lastIndexOf("node_modules/") + "node_modules/".length);
     const name = typeof entry.name === "string" ? entry.name : folderName;
     index.set(key, nodes.length);
     keys.push(key);
-    nodes.push({ name, version: entry.version, dev: entry.dev === true, ranges: depRanges(entry, CHILD_DEP_FIELDS) });
+    nodes.push({
+      name,
+      version: typeof entry.version === "string" ? entry.version : "",
+      dev: entry.dev === true,
+      ...(localName === undefined ? {} : { local: true }),
+      ranges: depRanges(entry, workspaces.has(key) ? ROOT_DEP_FIELDS : CHILD_DEP_FIELDS),
+    });
+  }
+
+  // Resolve a symlink at its installed name, then follow dependencies from its real location.
+  for (const [key, location] of links) {
+    const target = index.get(location);
+    if (target !== undefined) index.set(key, target);
   }
 
   // Node looks in <from>/node_modules/<dep>, then in each enclosing node_modules folder up to the root.
   const resolve = (from: string, dep: string): number | undefined => {
     let base = from;
     for (;;) {
-      const hit = index.get(base === "" ? `node_modules/${dep}` : `${base}/node_modules/${dep}`);
+      const hit = base.endsWith("/node_modules") || base === "node_modules"
+        ? undefined
+        : index.get(base === "" ? `node_modules/${dep}` : `${base}/node_modules/${dep}`);
       if (hit !== undefined) return hit;
       if (base === "") return undefined;
-      const cut = base.lastIndexOf("/node_modules/");
+      const cut = base.lastIndexOf("/");
       base = cut === -1 ? "" : base.slice(0, cut);
     }
   };
 
-  const edges = keys.map((key) => {
-    const entry = packages[key] as Json;
-    return depNames(entry, CHILD_DEP_FIELDS)
-      .map((dep) => resolve(key, dep))
-      .filter((n): n is number => n !== undefined);
-  });
+  const edges = keys.map((key, node) =>
+    Object.keys(nodes[node]?.ranges ?? {}).flatMap((dependency) => {
+      const target = resolve(key, dependency);
+      return target === undefined ? [] : [{ target, dependency }];
+    }),
+  );
 
-  const rootEntry = isObject(packages[""]) ? packages[""] : {};
   const roots = (rootDeps ?? depNames(rootEntry, ROOT_DEP_FIELDS))
     .map((dep) => resolve("", dep))
     .filter((n): n is number => n !== undefined);
+  for (const location of workspaces) {
+    const root = index.get(location);
+    if (root !== undefined) roots.push(root);
+  }
   return { nodes, edges, roots, rootRanges: depRanges(rootEntry, ROOT_DEP_FIELDS) };
 }
 
 function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
   const nodes: GraphNode[] = [];
-  const edges: number[][] = [];
+  const edges: GraphEdge[][] = [];
   const topLevel: number[] = [];
   const pending: { node: number; entry: Json; scopes: Map<string, number>[] }[] = [];
 
@@ -157,7 +196,7 @@ function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
     for (const dep of requires) {
       const target = lookup(chain, dep);
       if (target === undefined || target === node) continue;
-      (edges[node] as number[]).push(target);
+      edges[node]?.push({ target, dependency: dep });
       required.add(target);
     }
   }
@@ -175,6 +214,7 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
   const seenPairs = new Set<string>();
   const versions = new Map<string, Set<string>>();
   for (const node of graph.nodes) {
+    if (node.local) continue;
     const pairKey = `${node.name}@${node.version}`;
     if (!seenPairs.has(pairKey)) {
       seenPairs.add(pairKey);
@@ -185,10 +225,13 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
     set.add(node.version);
   }
 
-  const directNames = new Set(graph.roots.map((n) => (graph.nodes[n] as InstalledPair).name));
+  const directNames = new Set(graph.roots.flatMap((root) => {
+    const node = graph.nodes[root];
+    return node === undefined || node.local ? [] : [node.name];
+  }));
 
-  // Breadth-first from the direct packages, so the first path found to a name is a shortest one.
-  const paths = new Map<string, string[]>();
+  // Breadth-first so the first path found to an installed version is a shortest one.
+  const paths = new Map<string, Map<string, string[]>>();
   const visited = new Set<number>();
   const queue: { node: number; path: string[] }[] = [];
   for (const root of graph.roots) {
@@ -198,9 +241,13 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
   }
   for (let i = 0; i < queue.length; i++) {
     const { node, path } = queue[i] as (typeof queue)[number];
-    const name = (graph.nodes[node] as InstalledPair).name;
-    if (!paths.has(name)) paths.set(name, path);
-    for (const next of graph.edges[node] ?? []) {
+    const { name, version, local } = graph.nodes[node] as GraphNode;
+    if (!local) {
+      let byVersion = paths.get(name);
+      if (!byVersion) paths.set(name, (byVersion = new Map<string, string[]>()));
+      if (!byVersion.has(version)) byVersion.set(version, path);
+    }
+    for (const { target: next } of graph.edges[node] ?? []) {
       if (visited.has(next)) continue;
       visited.add(next);
       queue.push({ node: next, path: [...path, (graph.nodes[next] as InstalledPair).name] });
@@ -209,32 +256,41 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
 
   // A name is dev only when every installed copy is; one production copy makes it production.
   const dev = new Map<string, boolean>();
-  for (const node of graph.nodes) dev.set(node.name, (dev.get(node.name) ?? true) && node.dev);
-  // Who asks for each name, and with which range, one line per parent copy.
-  const requiredBy = new Map<string, Map<string, { name: string; version: string; range: string }>>();
+  for (const node of graph.nodes) if (!node.local) dev.set(node.name, (dev.get(node.name) ?? true) && node.dev);
+  const requiredBy = new Map<string, Map<string, DependencyParent>>();
   for (const [from, children] of graph.edges.entries()) {
     const parent = graph.nodes[from] as GraphNode;
-    for (const child of children) {
-      const name = (graph.nodes[child] as GraphNode).name;
-      const range = parent.ranges[name];
+    for (const { target, dependency } of children) {
+      const child = graph.nodes[target] as GraphNode;
+      if (child.local) continue;
+      const range = parent.ranges[dependency];
       if (range === undefined) continue;
-      let byParent = requiredBy.get(name);
-      if (!byParent) requiredBy.set(name, (byParent = new Map<string, { name: string; version: string; range: string }>()));
-      byParent.set(`${parent.name}@${parent.version}`, { name: parent.name, version: parent.version, range });
+      let byParent = requiredBy.get(child.name);
+      if (!byParent) requiredBy.set(child.name, (byParent = new Map<string, DependencyParent>()));
+      byParent.set(JSON.stringify([parent.name, parent.version, parent.local, dependency, range, child.version]), {
+        name: parent.name,
+        version: parent.version,
+        range,
+        dependency,
+        installedVersion: child.version,
+        ...(parent.local ? { local: true } : {}),
+      });
     }
   }
 
   const packages = new Map<string, ParsedPackage>();
   for (const [name, set] of versions) {
     const direct = directNames.has(name);
+    const pathsByVersion = paths.get(name) ?? new Map<string, string[]>();
     const entry: ParsedPackage = {
       name,
       versions: [...set].sort(compareVersions),
       direct,
+      pathsByVersion,
       dev: dev.get(name) ?? false,
       requiredBy: [...(requiredBy.get(name)?.values() ?? [])],
     };
-    const path = paths.get(name);
+    const path = pathsByVersion.values().next().value;
     if (!direct && path) entry.path = path;
     const rootRange = graph.rootRanges[name];
     if (direct && rootRange !== undefined) entry.rootRange = rootRange;
@@ -269,13 +325,13 @@ function stringValues(obj: Json): Record<string, string> {
 
 // The first field that names a dependency wins, in the order the fields are listed.
 function depRanges(entry: Json, fields: readonly string[]): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out = new Map<string, string>();
   for (const field of fields) {
     const deps = entry[field];
     if (!isObject(deps)) continue;
-    for (const [dep, range] of Object.entries(deps)) if (typeof range === "string" && !(dep in out)) out[dep] = range;
+    for (const [dep, range] of Object.entries(deps)) if (typeof range === "string" && !out.has(dep)) out.set(dep, range);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 function depNames(entry: Json, fields: readonly string[]): string[] {

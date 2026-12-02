@@ -1,14 +1,25 @@
-import type { DeadReason, NotCheckedEntry } from "@lich/core";
+import type { Advisory, DeadReason, NotCheckedEntry } from "@lich/core";
+
+export interface DependencyParent {
+  name: string;
+  version: string;
+  range: string;
+  dependency: string; // The requested name can be an npm alias.
+  installedVersion: string;
+  local?: boolean;
+}
 
 export interface PackageState {
   name: string;
   versions: string[];
   direct: boolean;
   path?: string[];
+  pathsByVersion: Map<string, string[]>;
   dev: boolean; // npm marks every installed copy as development only
-  requiredBy: { name: string; version: string; range: string }[]; // parents and the range each asks for
+  requiredBy: DependencyParent[];
   rootRange?: string; // the range the project's own package.json asks for, for a direct name
   reasons: DeadReason[];
+  advisoriesByVersion?: Map<string, Advisory[]>;
   lastRelease?: string; // ISO 8601, from the full npm document
   latest?: string; // npm's `latest` tag
   releases?: { version: string; at: string }[]; // every published version and when, from the full document

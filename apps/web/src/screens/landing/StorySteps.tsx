@@ -13,7 +13,7 @@ import { PublicScan } from "./PublicScan";
 const FIXES = [
   {
     kind: "Update",
-    line: "A newer release has the fix. The pull request runs the scan’s npm command in your CI and commits it only if your tests pass.",
+    line: "A newer release has the fix. The pull request updates it in CI and runs your test script if you have one.",
   },
   {
     kind: "Replace",
@@ -39,6 +39,7 @@ export function toScan(): void {
 
 type Props = {
   scanHref: string;
+  signedIn: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
   steps: MutableRefObject<(HTMLElement | null)[]>;
   recordedRef: RefObject<HTMLSpanElement | null>;
@@ -47,7 +48,7 @@ type Props = {
   total: number;
 };
 
-export function StorySteps({ scanHref, heading, steps, recordedRef, matchedRef, findings, total }: Props) {
+export function StorySteps({ scanHref, signedIn, heading, steps, recordedRef, matchedRef, findings, total }: Props) {
   const at = (k: number) => (el: HTMLElement | null) => {
     steps.current[k] = el;
   };
@@ -73,14 +74,16 @@ export function StorySteps({ scanHref, heading, steps, recordedRef, matchedRef, 
             </span>
           </p>
           <PublicScan />
-          <p className="hero-way">No account. Public repos only. Lich shows what to change.</p>
+          <p className="hero-way">Scan any public repo. A scan leaves the repo untouched.</p>
           <div className="hero-actions">
             <a className="btn btn-ghost" href={scanHref}>
               <GithubMark />
-              Sign in with GitHub
+              {signedIn ? "Your repos" : "Sign in with GitHub"}
             </a>
             <p className="hero-way">
-              Private repos too. Lich opens each fix as a pull request; nothing changes until you merge it.
+              {signedIn
+                ? "Scan a private repo or open a fix in a repo you gave Lich access to."
+                : "Sign in to scan private repos and open fixes as pull requests."}
             </p>
           </div>
         </div>

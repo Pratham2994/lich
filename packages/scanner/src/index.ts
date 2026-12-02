@@ -219,11 +219,14 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
       });
       // Forecast only speaks for packages that work today; a dead or broken one needs no guess.
       const probability = verdict.tier === "fine" || verdict.tier === "plan" ? forecastFor(state, now) : undefined;
+      const path = state.reasons.some((reason) => reason.kind === "advisory")
+        ? [...state.pathsByVersion].find(([version]) => state.advisoriesByVersion?.has(version))?.[1]
+        : state.path;
       const entry: DeadEntry = {
         name: state.name,
         versions: state.versions,
         direct: state.direct,
-        ...(!state.direct && state.path !== undefined ? { path: state.path } : {}),
+        ...(!state.direct && path !== undefined ? { path } : {}),
         ...(state.dev ? { dev: true } : {}),
         reasons: state.reasons,
         tier: verdict.tier,

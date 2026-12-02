@@ -426,7 +426,7 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
         <StepLine step={2} links={{ 1: home.href }} />
         <header className="sheet-head">
           <div className="sheet-title">
-            <span className="mono-label">Radiologist’s report ·&nbsp;{repo.slug}</span>
+            <span className="mono-label">Radiologist’s report · {repo.slug}</span>
             <h1 id="rs-h" tabIndex={-1} ref={heading}>
               {loading
                 ? "Developing."
@@ -588,7 +588,8 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                     Pulse
                   </span>
                   <span className="tip" role="tooltip" id="pulse-tip">
-                    Health from 0 to 100. 100 is healthy, and each problem the scan finds takes points off.
+                    Pulse scores package health from 0 to 100. Lower means more concerns. Fix now and Plan tell you when
+                    to act, based on the risk and where the package is used.
                   </span>
                 </span>
                 <span className="col-fix">Advised fix</span>

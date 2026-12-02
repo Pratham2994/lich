@@ -42,10 +42,13 @@ describe("lich-cli record", () => {
     expect(validateSoul(soul).valid).toBe(true);
     expect(soul.notProvable.length).toBe(0);
 
-    const second = run("record", "url-regex", "--cwd", recorderFixture, "--json");
+    const second = run(
+      "record", "url-regex", "--cwd", recorderFixture, "--json",
+      "--command", `npm test && node -e "process.stdout.write('tests complete')"`,
+    );
     expect(second.status).toBe(0);
-    // The recorder cannot silence the test command, so its output may come first.
     const lines = second.stdout.split("\n").filter((line) => line.trim() !== "");
+    expect(lines).toContain("tests complete");
     const result = JSON.parse(lines[lines.length - 1] as string) as { calls: number; notProvable: number };
     expect(result.calls).toBe(10);
     expect(result.notProvable).toBe(0);

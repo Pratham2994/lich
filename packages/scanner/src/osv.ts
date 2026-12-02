@@ -75,9 +75,25 @@ export async function checkAdvisories(
     const record = res.data;
     if (typeof record.withdrawn === "string" && record.withdrawn !== "") return;
     for (const [name, versions] of byName) {
+      const state = states.get(name);
+      if (!state) continue;
+      state.advisoriesByVersion ??= new Map();
+      const byVersion = new Map(versions.map((version) => [version, toAdvisory(id, record, name, version)]));
+      for (const [version, advisory] of byVersion) {
+        const evidence = state.advisoriesByVersion.get(version) ?? [];
+        evidence.push(advisory);
+        state.advisoriesByVersion.set(version, evidence);
+      }
       const highest = versions.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
+      const summary = byVersion.get(highest);
+      if (!summary) continue;
       const list = advisoriesByName.get(name) ?? [];
-      list.push(toAdvisory(id, record, name, highest));
+      const ranges = new Set([...byVersion.values()].map((advisory) => advisory.range).filter(Boolean));
+      list.push({
+        ...summary,
+        range: [...ranges].join(" || "),
+        fixed: [...byVersion.values()].some((advisory) => advisory.fixed === "none") ? "none" : summary.fixed,
+      });
       advisoriesByName.set(name, list);
     }
   });

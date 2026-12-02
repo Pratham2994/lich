@@ -24,7 +24,7 @@ export function Landing({ route }: ScreenProps) {
 
   return (
     <main className="landing" id="main" tabIndex={-1} ref={main}>
-      <Story scanHref={scanHref} />
+      <Story scanHref={scanHref} signedIn={session.signedIn} />
       <Afterlife />
       <Footer scanHref={scanHref} />
     </main>

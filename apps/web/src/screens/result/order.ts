@@ -8,7 +8,7 @@ import type { DeadView, StepView, TierView } from "../../lib/view";
 export const TIERS: readonly { tier: TierView; title: string; note: string }[] = [
   { tier: "dead", title: "Dead", note: "No fix exists and nobody maintains it. Revive it or replace it." },
   { tier: "fix-now", title: "Fix now", note: "Malware, or a serious advisory in code that ships." },
-  { tier: "plan", title: "Plan", note: "A fix or a replacement exists. Schedule it." },
+  { tier: "plan", title: "Plan", note: "Schedule a review or fix." },
   { tier: "fine", title: "Fine", note: "Quiet but working. Nothing to do." },
 ];
 
@@ -121,7 +121,7 @@ function actionFor(d: DeadView): string {
     case "update-parent":
       return lowerFirst(d.stepLabel);
     case "override":
-      return "override its version";
+      return d.command === null ? "review which versions can change" : "override its version";
     case "watch":
       return "watch it";
     case "fine":

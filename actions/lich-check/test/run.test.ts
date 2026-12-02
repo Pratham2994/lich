@@ -78,7 +78,7 @@ afterAll(() => {
 
 // Builds the project copy with a bare origin, a base commit on main and a pull request branch
 // whose package.json points url-regex at a copy of the named revival. Returns the project folder.
-function setUp(revival: string): { project: string; commentFile: string } {
+function setUp(revival: string, withAttacks = true): { project: string; commentFile: string } {
   const root = mkdtempSync(path.join(tmpdir(), "lich-action-e2e-"));
   work.push(root);
   const project = path.join(root, "project");
@@ -108,8 +108,10 @@ function setUp(revival: string): { project: string; commentFile: string } {
   writeFileSync(path.join(project, ".lich", "proof", "url-regex.json"), `${JSON.stringify({ package: "url-regex", verdict: "pass" }, null, 2)}\n`);
   // The revive route copies the attack file into the pull request. Without it the old regex
   // meets no attack input and the old package would pass.
-  mkdirSync(path.join(project, ".lich", "attacks"), { recursive: true });
-  cpSync(attackFixture, path.join(project, ".lich", "attacks", "url-regex.json"));
+  if (withAttacks) {
+    mkdirSync(path.join(project, ".lich", "attacks"), { recursive: true });
+    cpSync(attackFixture, path.join(project, ".lich", "attacks", "url-regex.json"));
+  }
   git(["add", "-A"], project);
   git(["commit", "-m", "Revive url-regex"], project);
   return { project, commentFile: path.join(root, "comment.md") };
@@ -159,6 +161,18 @@ describe("actions/lich-check run.mjs", () => {
     expect(status, output.slice(-4000)).toBe(1);
     expect(output).toContain("url-regex: verdict fail");
     expect(readFileSync(commentFile, "utf8").split("\n")).toContain("Verdict: fail");
+  }, 900_000);
+
+  test("a retry fails when the check cannot write a fresh report", () => {
+    const { project, commentFile } = setUp("url-regex-good", false);
+    const reports = path.join(project, ".lich", "reports");
+    mkdirSync(reports, { recursive: true });
+    writeFileSync(path.join(reports, "url-regex.json"), JSON.stringify({ verdict: "pass" }));
+
+    const { status, output } = runAction(project, commentFile, path.join(project, "missing-node"));
+    expect(output).toContain("did not run");
+    expect(status, output).toBe(1);
+    expect(readFileSync(commentFile, "utf8").split("\n")).toContain("Verdict: missing");
   }, 900_000);
 
   test("the fixture folders are unchanged", () => {

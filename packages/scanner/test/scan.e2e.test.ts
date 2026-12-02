@@ -348,4 +348,72 @@ describe("scan end to end", () => {
     expect(kinds).not.toContain("deprecated");
     expect(kinds).not.toContain("stale");
   });
+
+  it("scans the affected copy of a dependency in an npm workspace", async () => {
+    const rootDevDependencies: Record<string, string> = { lint: "1.0.0" };
+    const lockfile = {
+      lockfileVersion: 3,
+      packages: {
+        "": { workspaces: ["packages/*"], devDependencies: rootDevDependencies },
+        "node_modules/lint": { version: "1.0.0", dev: true, dependencies: { minimatch: "^11.0.8" } },
+        "node_modules/minimatch": { version: "11.0.8", dev: true },
+        "node_modules/@workspace/tools": { link: true, resolved: "packages/tools" },
+        "packages/tools": {
+          name: "@workspace/tools",
+          version: "1.0.0",
+          devDependencies: { glob: "^10.0.0", cssesc: "3.0.0" },
+        },
+        "packages/tools/node_modules/glob": { version: "10.5.0", dev: true, dependencies: { minimatch: "^9.0.4" } },
+        "packages/tools/node_modules/minimatch": { version: "9.0.9", dev: true },
+        "node_modules/cssesc": { version: "3.0.0", dev: true },
+      },
+    };
+    const id = "GHSA-c859-jr93-m5j4";
+    const npmNames = new Set<string>();
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+      if (url.hostname === "registry.npmjs.org") {
+        npmNames.add(url.pathname.slice(1));
+        const document = url.pathname === "/cssesc"
+          ? { versions: { "3.0.0": { deprecated: "This version has been deprecated." } } }
+          : {};
+        return Promise.resolve(Response.json(document));
+      }
+      if (url.pathname === "/v1/querybatch" && typeof init?.body === "string") {
+        const { queries } = JSON.parse(init.body) as { queries: { package: { name: string }; version: string }[] };
+        return Promise.resolve(Response.json({
+          results: queries.map(({ package: { name }, version }) =>
+            name === "minimatch" && version === "9.0.9" ? { vulns: [{ id }] } : {},
+          ),
+        }));
+      }
+      if (url.pathname === `/v1/vulns/${id}`) {
+        return Promise.resolve(Response.json({
+          database_specific: { severity: "MODERATE" },
+          affected: [{
+            package: { ecosystem: "npm", name: "minimatch" },
+            ranges: [{ type: "SEMVER", events: [{ introduced: "7.4.0" }, { fixed: "11.0.8" }] }],
+          }],
+        }));
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+
+    const result = await scan(JSON.stringify(lockfile), { fetch, validate: true });
+    const minimatch = result.dead.find((entry) => entry.name === "minimatch");
+
+    expect(result.totalPackages).toBe(5);
+    expect([...npmNames].sort()).toEqual(["cssesc", "glob", "lint", "minimatch"]);
+    expect(result.dead.find((entry) => entry.name === "cssesc")?.path).toEqual(["@workspace/tools", "cssesc"]);
+    expect(minimatch?.path).toEqual(["@workspace/tools", "glob", "minimatch"]);
+    expect(minimatch?.recommended.fix).toBe("override");
+    expect(minimatch?.recommended.command).toBeUndefined();
+
+    rootDevDependencies.minimatch = "^11.0.8";
+    const rootCopyResult = await scan(JSON.stringify(lockfile), { fetch, validate: true });
+    const rootCopy = rootCopyResult.dead.find((entry) => entry.name === "minimatch");
+    expect(rootCopy?.direct).toBe(true);
+    expect(rootCopy?.recommended.fix).toBe("override");
+    expect(rootCopy?.recommended.command).toBeUndefined();
+  });
 });

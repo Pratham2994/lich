@@ -514,7 +514,7 @@ function kiroAsk(pkg: string, fix: Exclude<FixRequest, { kind: "update" }>): str
 /** What opening the pull request does, in one sentence, before the visitor asks for it. */
 function pullPromise(fix: FixRequest | undefined): string {
   if (fix === undefined) return REVIVAL_PULL_LINE;
-  if (fix.kind === "update") return "Lich can open the pull request for you: your GitHub Actions run the update and your tests, and the change lands in the pull request. Nothing to set up.";
+  if (fix.kind === "update") return "GitHub Actions applies the update and runs your test script if the repo has one.";
   return "Lich can open the pull request for you: Kiro rewrites the calls in your GitHub Actions, on your Kiro plan, and your tests run on the result.";
 }
 
@@ -681,7 +681,7 @@ export function FixDialog({
             {fix === undefined
               ? REVIVAL_CHECK_LINE
               : fix.kind === "update"
-                ? "Its lich-fix check makes the change and runs your tests."
+                ? "Its lich-fix check applies the update and runs your test script if the repo has one."
                 : "Add the KIRO_API_KEY secret, then its lich-fix check lets Kiro rewrite the calls and runs your tests."}
           </p>
         ) : (

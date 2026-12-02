@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { test as failureTest } from "@playwright/test";
 import { expect, test } from "./console.js";
 
 const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
@@ -22,8 +23,10 @@ test("public scan flow: a pasted address scans and shows real data without a sta
   await expect(page.getByText("87 packages read.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open old-widget" })).toBeVisible();
   await expect(page.getByText("Sample data")).toHaveCount(0);
+  await page.getByRole("button", { name: "More about old-widget" }).click();
+  await expect(page.getByText("This score reflects deprecated on npm.")).toBeVisible();
 
-  await page.getByRole("link", { name: "Open old-widget" }).click();
+  await page.getByRole("region", { name: "Plan", exact: true }).getByRole("link", { name: "Open old-widget" }).click();
   await expect(page).toHaveURL("/repo/acme/demo/old-widget");
   await expect(page.getByRole("heading", { level: 1, name: "old-widget 2.1.0" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "Revive old-widget" })).toBeVisible();
@@ -37,4 +40,49 @@ test("public scan flow: a pasted address scans and shows real data without a sta
   await page.getByRole("link", { name: "Sign in with GitHub" }).click();
   await expect(page).toHaveURL("/repo/acme/demo/old-widget?fix=replace");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Open the pull request" })).toBeVisible();
+});
+
+// This flow deliberately receives network errors before checking the recovery screen.
+failureTest("signed-in home offers your repos and preserves public scan failures", async ({ page }) => {
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({ json: { signedIn: true, login: "acme" } }),
+  );
+  await page.route("**/api/scan", (route) =>
+    route.fulfill({ status: 404, json: { error: "Lich cannot see this repo.", nextStep: "Install the app." } }),
+  );
+  await page.route("**/api/scan-public", (route) => {
+    const body = route.request().postDataJSON() as { url: string };
+    return body.url.endsWith("/broken")
+      ? route.fulfill({
+          status: 500,
+          json: { error: "Lich could not finish the scan.", nextStep: "Try again later." },
+        })
+      : route.fulfill({ status: 200, contentType: "application/json", path: SCAN_DEMO });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Your repos", exact: true })).toHaveAttribute("href", "/repos");
+  await expect(page.getByRole("link", { name: "Sign in with GitHub" })).toHaveCount(0);
+  const field = page.getByRole("textbox", { name: "Public GitHub repo address" });
+  await field.fill("https://github.com/acme/broken");
+  await page.getByRole("button", { name: "Scan a public repo" }).click();
+  await expect(page.getByRole("heading", { name: "Lich could not finish the scan." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Install the GitHub App" })).toHaveCount(0);
+  const breadcrumb = page.getByRole("navigation", { name: "Where you are" });
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Scan");
+  await expect(breadcrumb.getByText("Lockfile pending")).toHaveCount(0);
+
+  await page.goto("/");
+  await field.fill("https://github.com/acme-company-for-integration-testing/fixture-with-a-long-repository-name-for-the-report");
+  await page.getByRole("button", { name: "Scan a public repo" }).click();
+  await expect(page.getByRole("heading", { name: "One fracture." })).toBeVisible({ timeout: 30_000 });
+  const scanAgain = page.getByRole("link", { name: "Scan again" });
+  const report = page.getByRole("region", { name: "One fracture." });
+  for (const width of [1440, 1024, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => {
+      const [button, sheet] = await Promise.all([scanAgain.boundingBox(), report.boundingBox()]);
+      return button !== null && sheet !== null && button.x + button.width <= sheet.x + sheet.width;
+    }, { message: `Scan again fits the report at ${width}px` }).toBe(true);
+  }
 });

@@ -25,13 +25,9 @@ const TIER_TITLE: ReadonlyMap<string, string> = new Map(TIERS.map((t) => [t.tier
 // A security hole line as the scanner words it: "2 × high-risk security hole, fixed in 7.12.0".
 const HOLE_LINE = /^(?:\d+ × )?(.+ security hole), (fixed in .+|no fix)$/i;
 
-/**
- * How the Pulse was worked out, in one line: "100 minus 115 (9 high-risk security holes with a fix), 30 (...)."
- * Holes of the same risk are summed, whatever version fixes each, so a package with 18 advisories
- * still reads in a line or two. The advisory links stay on the package page.
- */
+/** Group matching advisories so the reason stays readable for packages with many findings. */
 function pulseWorking(d: DeadView): string {
-  const groups = new Map<string, { points: number; count: number; words: string }>();
+  const groups = new Map<string, { count: number; words: string }>();
   for (const l of d.breakdown) {
     if (l.points <= 0) continue;
     const m = HOLE_LINE.exec(l.label);
@@ -39,27 +35,30 @@ function pulseWorking(d: DeadView): string {
     const key = hole === undefined ? l.label : `${hole}|${m?.[2]?.toLowerCase() === "no fix" ? "no" : "yes"}`;
     const g = groups.get(key);
     if (g) {
-      g.points += l.points;
       g.count += l.count;
       continue;
     }
-    groups.set(key, { points: l.points, count: l.count, words: hole ?? `${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}` });
+    groups.set(key, { count: l.count, words: hole ?? `${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}` });
   }
   const parts = [...groups.entries()].map(([key, g]) => {
-    if (!key.includes("|")) return `${g.points} (${g.words})`;
+    if (!key.includes("|")) return g.words;
     const fix = key.endsWith("|yes") ? "with a fix" : "with no fix";
-    return `${g.points} (${g.count === 1 ? `a ${g.words}` : `${g.count} ${g.words}s`} ${fix})`;
+    return `${g.count === 1 ? `a ${g.words}` : `${g.count} ${g.words}s`} ${fix}`;
   });
-  const total = [...groups.values()].reduce((sum, g) => sum + g.points, 0);
-  const floor = total > 100 ? " It stops at 0." : "";
-  const half = d.breakdown.some((l) => l.points === 0) ? " A dev dependency: it runs only in your tests and builds and never ships to users, so each counts half." : "";
-  return `100 minus ${parts.join(", ")}.${floor}${half}`;
+  const reasons = new Intl.ListFormat("en-GB").format(parts);
+  const exposure = d.dev ? " Development-only findings weigh less in this score." : "";
+  return `This score reflects ${reasons}.${exposure}`;
 }
 
 /** The row's short why: the reasons in plain words, then where it sits. */
 function whyOf(d: DeadView): string {
   const where = d.direct || d.parent === null ? "direct" : `via ${d.parent}`;
-  return [...d.reasons.map((r) => REASON_TEXT[r]), where, ...(d.dev ? ["development only"] : [])].join(" · ");
+  const advisory = d.advisories.some((a) => a.severity === "critical")
+    ? "critical advisory"
+    : d.advisories.some((a) => a.severity === "high")
+      ? "high-severity advisory"
+      : REASON_TEXT.advisory;
+  return [...d.reasons.map((r) => r === "advisory" ? advisory : REASON_TEXT[r]), where, ...(d.dev ? ["development only"] : [])].join(" · ");
 }
 
 /** The advised door's words, as the recommendation says them ("Replace with ofetch"). */
@@ -120,7 +119,7 @@ export function Entry({ dead: d, href, repoDead, active, onEnter, onLeave, open,
           <a href={href} data-row-link>
             {d.id}
           </a>{" "}
-          <span className="row-ver">{d.version}</span>
+          <span className="row-ver">{d.versions.length > 1 ? `${d.versions.length} versions` : d.version}</span>
         </h3>
         <p className="row-why">
           {showTier && <span className={classes("row-tier", `row-tier-${d.tier}`)}>{TIER_TITLE.get(d.tier)}</span>}

@@ -33,6 +33,9 @@ const command: CommandModule = {
     const result = await recordProject(projectDir, target, cmd);
     progress(ctx, "recording: end");
 
+    // The test command can leave stdout on a partial line.
+    if (globals.json && (result.soulPath !== undefined || result.notWritten !== undefined)) process.stdout.write("\n");
+
     if (result.soulPath !== undefined) {
       emit(ctx, "record", "ok", humanLines(target, { ...result, soulPath: result.soulPath }), result);
       return EXIT.ok;
