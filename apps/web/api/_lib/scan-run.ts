@@ -1,15 +1,44 @@
 import { scan, type ScanOptions } from "@lich/scanner";
 import { revivalLookup } from "./afterlife.js";
 import type { Deps, Env } from "./env.js";
-import { errorResponse } from "./http.js";
+import { errorResponse, type ErrorBody } from "./http.js";
 
 export const LOCKFILE_NEXT_STEP =
   "Commit a package-lock.json. Lich cannot read yarn or pnpm lockfiles yet.";
 
 export const SERVER_ERROR = {
-  error: "The server is not set up correctly.",
+  error: "Lich could not finish the scan.",
   nextStep: "Try again later.",
 };
+
+const LOCK_FORMATS = [
+  ["pnpm-lock.yaml", "pnpm"],
+  ["yarn.lock", "Yarn"],
+  ["bun.lock", "Bun"],
+  ["bun.lockb", "Bun"],
+] as const;
+
+export function missingLockfile(listing: unknown): ErrorBody {
+  const names = new Set(
+    Array.isArray(listing)
+      ? listing.map((item: unknown) =>
+          typeof item === "object" && item !== null ? (item as { name?: unknown }).name : undefined,
+        )
+      : [],
+  );
+  const format = LOCK_FORMATS.find(([file]) => names.has(file))?.[1];
+  return format === undefined
+    ? {
+        code: "missing-lockfile",
+        error: "There is no package-lock.json at the root of this repo.",
+        nextStep: LOCKFILE_NEXT_STEP,
+      }
+    : {
+        code: "unsupported-lockfile",
+        error: `This repo uses ${format}.`,
+        nextStep: "Lich reads npm lockfiles. Choose a repo with a package-lock.json at its root.",
+      };
+}
 
 export const GITHUB_FAILED = {
   error: "GitHub did not answer as expected.",
@@ -67,6 +96,7 @@ export async function runScan(
         error.message.startsWith("package.json "))
     ) {
       return errorResponse(422, {
+        code: "invalid-project",
         error: error.message,
         nextStep: "Fix the file in the repo, then scan again.",
       });

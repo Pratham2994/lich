@@ -164,7 +164,7 @@ const EDGE: Record<(typeof STEPS)[number], string> = {
   rise: "Healed. Filed in the afterlife",
 };
 
-export function Story({ scanHref }: { scanHref: string }) {
+export function Story({ scanHref, signedIn }: { scanHref: string; signedIn: boolean }) {
   const reduced = useReducedMotion();
   const touch = useMedia(TOUCH);
   const narrow = useMedia(NARROW);
@@ -712,6 +712,7 @@ export function Story({ scanHref }: { scanHref: string }) {
       </div>
       <StorySteps
         scanHref={scanHref}
+        signedIn={signedIn}
         heading={heading}
         steps={steps}
         recordedRef={recordedRef}

@@ -248,21 +248,31 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
   }
 
   const target = advisories.map((a) => a.fixed).sort(semver.rcompare)[0] as string;
-  const current = highestInstalled(state) ?? target;
   const tier: ScanTier = urgent ? "fix-now" : "plan";
-
-  // A patch in the same line is the cheapest fix, so it wins. A built-in only wins when the fix
-  // is a breaking upgrade anyway: then dropping the package costs about the same and ends it.
-  const builtin = builtIn(input);
-  if (builtin && state.direct && !sameLine(current, target)) {
-    return {
-      tier,
-      step: "remove",
-      reason: `${label} ${is} fixed only in ${target}, a new major version. ${replacementName(builtin)} does the same job, so the package can go instead.`,
-    };
-  }
+  // A range may also accept versions that a parent never installed. Use the exact resolved copy.
+  const affected = state.advisoriesByVersion ?? new Map<string, Advisory[]>();
+  const holders = state.requiredBy.filter((p) => affected.has(p.installedVersion));
 
   if (state.direct) {
+    const current = [...state.pathsByVersion].find(([, path]) => path.length === 1)?.[0] ?? highestInstalled(state) ?? target;
+    if (affected.size !== 1 || !affected.has(current) || holders.some((p) => p.dependency !== state.name || !satisfies(target, p.range))) {
+      return {
+        tier,
+        step: "override",
+        reason: `${label} ${has} a published fix. An update at the root can leave affected copies under other packages. Review those packages before applying a fix.`,
+      };
+    }
+
+    // A built-in wins when the fix is a breaking upgrade and the root is the only user.
+    const builtin = builtIn(input);
+    if (builtin && holders.length === 0 && !sameLine(current, target)) {
+      return {
+        tier,
+        step: "remove",
+        reason: `${label} ${is} fixed only in ${target}, a new major version. ${replacementName(builtin)} does the same job, so the package can go instead.`,
+      };
+    }
+
     if (sameLine(current, target)) {
       const inRange = state.rootRange !== undefined && satisfies(target, state.rootRange);
       return {
@@ -282,36 +292,48 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
     };
   }
 
-  // Indirect: whoever pulls in an affected copy decides which versions can install. A parent of
-  // a copy outside every advisory's range (minimatch 3 next to an affected minimatch 10) does
-  // not matter.
-  const affected = state.versions.filter((v) => advisories.some((a) => a.range !== "" && satisfies(v, a.range)));
-  const holders = state.requiredBy.filter((p) => (affected.length === 0 ? true : affected.some((v) => satisfies(v, p.range))));
-  const blocking = holders.filter((p) => !satisfies(target, p.range));
-  if (blocking.length === 0) {
+  const patches = new Map<string, string>();
+  for (const [version, evidence] of affected) {
+    const patch = evidence.map((advisory) => advisory.fixed).sort(semver.rcompare)[0];
+    if (patch !== undefined && !advisories.some((advisory) => advisory.range !== "" && satisfies(patch, advisory.range))) {
+      patches.set(version, patch);
+    }
+  }
+  const covered = affected.size > 0 && [...affected.keys()].every((version) =>
+    holders.some((p) => p.installedVersion === version),
+  );
+  const blocking = holders.filter((p) => {
+    const patch = patches.get(p.installedVersion);
+    return p.dependency !== state.name || patch === undefined || !satisfies(patch, p.range);
+  });
+  if (covered && blocking.length === 0) {
+    const fixed = [...new Set(patches.values())];
     return {
       tier,
       step: "update",
-      reason: `${label} ${is} fixed in ${target}, and every package that uses it accepts that version.`,
+      reason: fixed.length === 1
+        ? `${label} ${is} fixed in ${fixed[0]}, and every parent of an affected copy accepts that version.`
+        : `${label} ${is} fixed in versions allowed by the parents of the affected copies.`,
       command: `npm update ${state.name}`,
-      target: { name: state.name, version: target },
+      target: fixed.length === 1 ? { name: state.name, version: fixed[0] as string } : { name: state.name },
     };
   }
   const parent = blocking[0];
-  if (parent !== undefined && input.isDirect(parent.name)) {
+  if (covered && parent && !parent.local && input.isDirect(parent.name) && holders.every((p) =>
+    !p.local && p.name === parent.name && p.version === parent.version && p.dependency === state.name,
+  )) {
     const versions = await input.parentVersions(parent.name);
-    const bringsFix = versions?.find(
-      (v) => semver.valid(v.version) !== null && semver.gt(v.version, parent.version) && !semver.prerelease(v.version) && satisfies(target, v.ranges[state.name] ?? "") ,
-    );
-    const dropsIt = versions?.find(
-      (v) => semver.valid(v.version) !== null && semver.gt(v.version, parent.version) && !semver.prerelease(v.version) && v.ranges[state.name] === undefined,
-    );
-    const pick = bringsFix ?? dropsIt;
+    const pick = versions?.find((v) => {
+      const range = v.ranges[state.name];
+      return range !== undefined && semver.valid(v.version) !== null && semver.valid(parent.version) !== null &&
+        semver.gt(v.version, parent.version) && !semver.prerelease(v.version) &&
+        [...patches.values()].some((patch) => satisfies(patch, range));
+    });
     if (pick !== undefined) {
       return {
         tier,
         step: "update-parent",
-        reason: `${label} ${is} fixed in ${target}. ${parent.name} ${parent.version} holds it back; ${parent.name} ${pick.version} ${bringsFix ? "accepts the fix" : "no longer uses it"}.`,
+        reason: `${label} ${is} fixed in a version that ${parent.name} ${pick.version} accepts.`,
         command: install(state, `${parent.name}@^${pick.version}`),
         target: { name: parent.name, version: pick.version },
       };
@@ -320,9 +342,9 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
   return {
     tier,
     step: "override",
-    reason: `${label} ${is} fixed in ${target}, but ${parent?.name ?? "the package that uses it"} only accepts ${parent?.range ?? "an older line"}. An npm override pins the fixed version; Lich checks your calls on it first.`,
-    command: `"overrides": { "${state.name}": "^${target}" }`,
-    target: { name: state.name, version: target },
+    reason: parent
+      ? `${label} ${has} a published fix. ${parent.name} requires ${parent.range}. Check for a parent update or test a scoped override in your project.`
+      : `${label} ${has} a published fix. Check which parents need an update before adding an override.`,
   };
 }
 

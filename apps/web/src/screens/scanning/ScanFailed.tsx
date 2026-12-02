@@ -4,7 +4,7 @@ import { isSampleSite, type ApiError } from "../../lib/api";
 import type { RepoView, ScanStep, ScanView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
 import { repoPath, signInHref, useRoute, type Route } from "../../router";
-import { useApp, useGuide, type Mood, useScanHome } from "../../shell/app-state";
+import { useGuide, type Mood, useScanHome } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { StepLine } from "../../shell/StepLine";
 import { WayBack } from "../../shell/WayBack";
@@ -17,7 +17,7 @@ import { playFailNote, showStopped } from "./timeline";
 // A scan that stopped: the film as far as it got, a note saying what went
 // wrong and what to do next, and the step it stopped on crossed out.
 
-export type Failure = "no-lockfile" | "access-lost" | "rate-limited" | "error" | "signed-out" | "too-large" | "bad-address";
+export type Failure = "no-lockfile" | "unsupported-lockfile" | "invalid-project" | "access-lost" | "rate-limited" | "error" | "signed-out" | "too-large" | "bad-address";
 
 // The failures the address can ask for with ?state=. The rest come only from
 // a failed request, so they always have its answer to show.
@@ -48,6 +48,26 @@ const FAILURES: Record<Failure, FailureCopy> = {
     detail: "No package-lock.json found.",
     film: { reveal: 0, expose: 0, fog: 1 },
     edge: "Exposure failed",
+  },
+  "unsupported-lockfile": {
+    title: "This lockfile format is unsupported.",
+    body: "Lich reads npm lockfiles.",
+    guide: "Try a repo with a package-lock.json.",
+    mood: "empty",
+    step: 0,
+    detail: "Unsupported lockfile format.",
+    film: { reveal: 0, expose: 0, fog: 1 },
+    edge: "Exposure stopped",
+  },
+  "invalid-project": {
+    title: "Lich could not read the project files.",
+    body: "Check package-lock.json and package.json, then scan again.",
+    guide: "Check the project files.",
+    mood: "error",
+    step: 0,
+    detail: "Invalid project file.",
+    film: { reveal: 0, expose: 0, fog: 1 },
+    edge: "Exposure stopped",
   },
   "access-lost": {
     title: "We lost the patient.",
@@ -100,9 +120,9 @@ const FAILURES: Record<Failure, FailureCopy> = {
     edge: "Exposure failed",
   },
   error: {
-    title: "Something went wrong in the machine room.",
-    body: "Your repo is fine. Lich read nothing and changed nothing. Scanning again usually works.",
-    guide: "Not your fault. Probably. Scan again.",
+    title: "Lich could not finish the scan.",
+    body: "Try scanning again.",
+    guide: "Try scanning again.",
     mood: "error",
     step: 1,
     detail: "Stopped. 500 from the scanner.",
@@ -139,7 +159,10 @@ export function failureOf(
   error: ApiError | null = null,
 ): Failure | null {
   if (state !== null && isFailure(state)) return state;
-  if (error !== null) return failureOfStatus(error.status);
+  if (error !== null) {
+    if (error.code === "unsupported-lockfile" || error.code === "invalid-project") return error.code;
+    return failureOfStatus(error.status);
+  }
   return failed;
 }
 
@@ -182,7 +205,6 @@ type Props = { scan: ScanView; failure: Failure; error?: ApiError | null };
 
 export function ScanFailed({ scan, failure, error = null }: Props) {
   const home = useScanHome();
-  const { session } = useApp();
   const reduced = useReducedMotion();
   const heading = useScreenHeading();
   const root = useRef<HTMLElement>(null);
@@ -192,7 +214,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
   const deadIds = scan.dead.map((d) => d.id);
   const scanHref = `${repoPath(repo.owner, repo.name)}/scanning`;
 
-  useGuide(copy.guide, copy.mood);
+  useGuide(error !== null && failure === "access-lost" ? "Check the repo address or access." : copy.guide, copy.mood);
 
   // The Dialog belongs to the history entry it was opened on, so Back and
   // Forward always show the screen with it closed.
@@ -234,22 +256,17 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
   }, [reduced]);
 
   const wait = clock(left);
-  // The public scan answers 422 for a repo it cannot find, a private one and one with no
-  // lockfile alike, so the screen names every cause and offers each way on. A signed-in scan
-  // reads the repo through the app first, so its 422 can only mean no lockfile.
-  const unreadable = failure === "no-lockfile" && error !== null && !session.signedIn;
-  // GitHub answers 403 or 404 both for a private repo the app is not on and for one that
-  // does not exist, so neither is claimed.
   const unseen = failure === "access-lost" && error !== null;
+  const publicUnavailable = error?.code === "repo-unavailable";
   let title = copy.title;
   let body = copy.body;
-  if (unreadable) {
-    title = "Lich could not read this repo.";
-    body =
-      "The repo was not found, it is private, or it has no package-lock.json. Lich cannot tell which from here. Check the address. For a private repo, install the GitHub App.";
-  } else if (unseen) {
-    title = "Lich cannot see this repo.";
-    body = `GitHub answered ${error.status}. The repo is private and the Lich GitHub App is not installed on it, or the address is wrong. Lich cannot tell these apart.`;
+  if (unseen) {
+    title = publicUnavailable ? error.error : "Lich could not access this repo.";
+    body = publicUnavailable
+      ? error.nextStep
+      : "Check the address. For a private repo, give the Lich GitHub App access to it.";
+  } else if (failure === "error" && error !== null) {
+    body = error.error === title ? error.nextStep : `${error.error} ${error.nextStep}`;
   } else if (failure === "too-large" && error !== null) {
     body = `${error.error} ${copy.body}`;
   } else if (failure === "rate-limited") {
@@ -288,28 +305,23 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
           <h2 className="display-3">{title}</h2>
           <p className="scan-fail-body">{body}</p>
           <div className="scan-fail-actions">
-            {unreadable && (
-              <a className="btn btn-primary" href={isSampleSite ? "/install" : "/api/auth/install"}>
-                Install the GitHub App
-              </a>
-            )}
             {failure === "no-lockfile" && (
-              <button type="button" className={unreadable ? "btn btn-ghost" : "btn btn-primary"} onClick={() => setOpenOn(live)}>
-                {unreadable ? "Add a lockfile" : "Show how to add one"}
+              <button type="button" className="btn btn-primary" onClick={() => setOpenOn(live)}>
+                Show how to add a lockfile
               </button>
             )}
-            {unreadable && (
-              <a className="btn btn-ghost" href={home.href}>
-                Check the address
+            {failure === "unsupported-lockfile" && (
+              <a className="btn btn-primary" href="/">
+                Scan another public repo
               </a>
             )}
-            {failure === "access-lost" && (
+            {failure === "access-lost" && !publicUnavailable && (
               <a className="btn btn-primary" href={isSampleSite ? "/install" : "/api/auth/install"}>
                 {unseen ? "Install the GitHub App" : "Install again"}
               </a>
             )}
             {unseen && (
-              <a className="btn btn-ghost" href={home.href}>
+              <a className={publicUnavailable ? "btn btn-primary" : "btn btn-ghost"} href="/">
                 Check the address
               </a>
             )}
@@ -333,7 +345,7 @@ export function ScanFailed({ scan, failure, error = null }: Props) {
                   Try again
                 </a>
               ))}
-            {failure === "error" && (
+            {(failure === "error" || failure === "invalid-project") && (
               <a className="btn btn-primary" href={scanHref}>
                 Scan again
               </a>

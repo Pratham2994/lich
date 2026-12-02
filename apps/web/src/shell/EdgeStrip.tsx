@@ -11,11 +11,6 @@ import { usePeeked } from "./hooks";
 
 export type EdgeItem = { label: string; href?: string; current?: boolean };
 
-// The Scanning_Screen's failure states. Only these stop the exposure: an
-// unknown ?state= shows the default screen, so the strip must not say
-// "Exposure stopped" over a film that is still exposing.
-const SCAN_FAILURES: ReadonlySet<string> = new Set(["no-lockfile", "access-lost", "rate-limited", "error"]);
-
 /** What other screens have already loaded. The strip never starts a request. */
 export type Loaded = { scan?: ScanView; repos?: RepoView[]; catalogue?: Catalogue };
 
@@ -70,17 +65,13 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
         ...(loaded.repos ? [{ label: `${loaded.repos.length} patients` }] : []),
         { label: date },
       ];
-    case "scanning": {
-      const stopped = (route.state !== null && SCAN_FAILURES.has(route.state)) || repo?.failed != null;
+    case "scanning":
       return [
         radiology,
         ...cabinet,
         patient(),
-        { label: stopped ? "Exposure stopped" : "Exposure in progress", current: true },
-        // A repo with no lockfile has no package count yet.
-        { label: repo?.packages ? `${formatNumber(repo.packages)} packages` : "Lockfile pending" },
+        { label: "Scan", current: true },
       ];
-    }
     case "result":
       return [
         radiology,

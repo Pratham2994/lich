@@ -363,7 +363,7 @@ function stepLabel(entry: DeadEntry): string {
     case "update-parent":
       return r.target ? `Update ${r.target.name}` : "Update the parent";
     case "override":
-      return "Override";
+      return entry.recommended.command === undefined ? "Review versions" : "Override";
     case "replace":
       return r.target ? `Replace with ${r.target.name}` : "Replace";
     case "remove":
@@ -403,11 +403,18 @@ function breakdownOf(entry: DeadEntry): DeadView["breakdown"] {
 
 // GitHub has a page for a GHSA id; OSV has one for every id it serves.
 function advisoriesOf(entry: DeadEntry): DeadView["advisories"] {
-  const ids = entry.reasons.flatMap((r) => (r.kind === "advisory" ? r.advisories.map((a) => a.id) : []));
-  return [...new Set(ids)].map((id) => ({
-    id,
-    url: id.startsWith("GHSA-") ? `https://github.com/advisories/${id}` : `https://osv.dev/vulnerability/${encodeURIComponent(id)}`,
-  }));
+  const links = new Map<string, DeadView["advisories"][number]>();
+  for (const reason of entry.reasons) {
+    if (reason.kind !== "advisory") continue;
+    for (const { id, severity } of reason.advisories) {
+      links.set(id, {
+        id,
+        severity: severity.toLowerCase(),
+        url: id.startsWith("GHSA-") ? `https://github.com/advisories/${id}` : `https://osv.dev/vulnerability/${encodeURIComponent(id)}`,
+      });
+    }
+  }
+  return [...links.values()];
 }
 
 // A Record over every core kind, so a kind core adds later fails the typecheck
@@ -682,14 +689,16 @@ export class ApiError extends Error {
   readonly nextStep: string;
   /** Seconds from the Retry-After header, or null. */
   readonly retryAfter: number | null;
+  readonly code: string | null;
 
-  constructor(status: number, error: string, nextStep: string, retryAfter: number | null = null) {
+  constructor(status: number, error: string, nextStep: string, retryAfter: number | null = null, code: string | null = null) {
     super(error);
     this.name = "ApiError";
     this.status = status;
     this.error = error;
     this.nextStep = nextStep;
     this.retryAfter = retryAfter;
+    this.code = code;
   }
 }
 
@@ -707,17 +716,19 @@ function retrySeconds(header: string | null): number | null {
 async function errorFrom(res: Response): Promise<ApiError> {
   let error = FALLBACK;
   let nextStep = FALLBACK_STEP;
+  let code: string | null = null;
   try {
     const body: unknown = await res.json();
     if (typeof body === "object" && body !== null) {
-      const b = body as { error?: unknown; nextStep?: unknown };
+      const b = body as { error?: unknown; nextStep?: unknown; code?: unknown };
       if (typeof b.error === "string" && b.error !== "") error = b.error;
       if (typeof b.nextStep === "string" && b.nextStep !== "") nextStep = b.nextStep;
+      if (typeof b.code === "string") code = b.code;
     }
   } catch {
     // The body was not JSON, so the fixed text stays.
   }
-  return new ApiError(res.status, error, nextStep, retrySeconds(res.headers.get("Retry-After")));
+  return new ApiError(res.status, error, nextStep, retrySeconds(res.headers.get("Retry-After")), code);
 }
 
 /** Calls the API. A 204 resolves to undefined. Any failure rejects with an ApiError. */
@@ -854,24 +865,35 @@ function keptLogin(): string | null {
 // types from core, never its runtime.
 const SCAN_FORMAT: ScanResult["formatVersion"] = 2;
 
-/** The kept scan for this login, or the device's public one; a public repo's scan is the same for everyone. */
-function keptScan(owner: string, name: string, login: string | null): ScanResult | undefined {
+function incompleteScan(scan: ScanResult): boolean {
+  return scan.notChecked.length > 0 || scan.sources.some((source) =>
+    (source.source === "advisories" || source.source === "npm") && !source.answered,
+  );
+}
+
+function readKeptScan(key: string): ScanResult | undefined {
   try {
-    const raw =
-      (login === null ? null : localStorage.getItem(keptKey(owner, name, login))) ??
-      localStorage.getItem(keptKey(owner, name, null));
+    const raw = localStorage.getItem(key);
     if (raw === null) return undefined;
     const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
     // A scan kept before a format change has none of the newer fields.
     if ((kept.result as { formatVersion?: unknown }).formatVersion !== SCAN_FORMAT) return undefined;
+    if (incompleteScan(kept.result)) return undefined;
     return kept.result;
   } catch {
     return undefined;
   }
 }
 
+/** The kept scan for this login, or the device's public one. */
+function keptScan(owner: string, name: string, login: string | null): ScanResult | undefined {
+  const own = readKeptScan(keptKey(owner, name, login));
+  return login === null ? own : own ?? readKeptScan(keptKey(owner, name, null));
+}
+
 function keepScan(owner: string, name: string, result: ScanResult, login: string | null): void {
+  if (incompleteScan(result)) return;
   const key = keptKey(owner, name, login);
   const value = JSON.stringify({ savedAt: Date.now(), result });
   // A full store gives up its oldest kept scans until the new one fits.
@@ -1195,6 +1217,7 @@ function scanFacts(scan: ScanResult): ScanFacts {
     answered: scan.sources.filter((s) => s.answered).map((s) => SOURCE_NAMES[s.source]),
     silent: scan.sources.filter((s) => !s.answered).map((s) => SOURCE_NAMES[s.source]),
     notChecked: new Set(scan.notChecked.map((n) => n.package)).size,
+    incomplete: incompleteScan(scan),
   };
 }
 
@@ -1292,7 +1315,7 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
     return Promise.resolve(sample);
   }
   return cached(scanKey(owner, name), async () => {
-    const user = await currentUser();
+    const user = await currentUser().catch(() => null);
     try {
       const login = user && !user.sample ? user.login : null;
       const kept = keptScan(owner, name, login);
@@ -1311,7 +1334,7 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
       evict("repos");
       return view;
     } catch (error) {
-      if (error instanceof ApiError && error.status === 422) {
+      if (error instanceof ApiError && (error.code === "missing-lockfile" || error.code === "unsupported-lockfile")) {
         markNoLockfile(owner, name);
         evict("repos");
       }
@@ -1320,9 +1343,7 @@ export function scanFor(owner: string, name: string): Promise<ScanView | null> {
   });
 }
 
-// A signed-in scan reads through the app, so a public repo without the app
-// answers 404. The public scan can still read it; if that fails too, the
-// first error stands, since it carries the install link.
+// A public repo can still be scanned when the app has no access or the sign-in has ended.
 async function signedInScan(
   owner: string,
   name: string,
@@ -1331,11 +1352,12 @@ async function signedInScan(
   try {
     return await call<ScanResult>("/api/scan", jsonPost({ owner, repo: name }));
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    if (!(error instanceof ApiError) || ![401, 403, 404].includes(error.status)) throw error;
     try {
       return await publicScan();
-    } catch {
-      throw error;
+    } catch (publicError) {
+      if (publicError instanceof ApiError && publicError.status === 404) throw error;
+      throw publicError;
     }
   }
 }
@@ -1575,6 +1597,9 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
     const fix: FixRequest | undefined =
       f.command.startsWith("npm ") || f.command.startsWith('"overrides"') ? { kind: "update", command: f.command } : undefined;
     return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
+  }
+  if (kind === f.advised && f.step === "override") {
+    return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.advice, why };
   }
   if (kind === "replace") {
     const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;

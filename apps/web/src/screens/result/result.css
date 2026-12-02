@@ -212,26 +212,25 @@
   border-bottom: var(--space-2) solid var(--ink);
 }
 
-/* The title keeps its line; on a narrow sheet the scan date wraps instead. */
 .sheet-title {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .sheet-title .mono-label {
   color: var(--ink-2);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .sheet-title h1 {
   margin: var(--space-8) 0 0;
   font: var(--weight-800) clamp(var(--text-42), calc(4vw / var(--z)), var(--text-60)) / var(--leading-0-88) var(--f-display);
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .sheet-scan {
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: min-content;
   display: grid;
   justify-items: end;
   gap: var(--space-8);
@@ -1535,15 +1534,11 @@ details.group[open] > summary .group-title::after {
 
   .sheet-title h1 {
     font-size: var(--text-40);
-    white-space: normal;
-  }
-
-  .sheet-title .mono-label {
-    white-space: normal;
   }
 
   .sheet-scan {
-    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;
   }

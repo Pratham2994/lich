@@ -4,7 +4,7 @@ import { repoInstallationToken } from "./_lib/github-app.js";
 import { clearCookie, errorResponse, methodNotAllowed } from "./_lib/http.js";
 import {
   GITHUB_FAILED,
-  LOCKFILE_NEXT_STEP,
+  missingLockfile,
   runScan,
   SERVER_ERROR,
   validRepoName,
@@ -24,11 +24,6 @@ const SIGN_IN_AGAIN = {
 const BAD_BODY = {
   error: "The request body must be JSON with a GitHub owner and repo name.",
   nextStep: 'Send { "owner": "...", "repo": "..." }.',
-};
-
-const NO_LOCKFILE = {
-  error: "package-lock.json was not found in this repo.",
-  nextStep: LOCKFILE_NEXT_STEP,
 };
 
 function cannotSee(env: Env): { error: string; nextStep: string } {
@@ -114,9 +109,16 @@ export function createScan(deps: Deps): {
               installToken,
             );
           }
+          if (lockfileText === undefined) {
+            const listing = await githubGet<unknown>(deps, `${repoPath}/contents`, installToken).catch((error: unknown) => {
+              if (error instanceof GitHubError && (error.status === 404 || error.status === 409)) return [];
+              throw error;
+            });
+            return withCookie(errorResponse(422, missingLockfile(listing)));
+          }
         } catch (error) {
-          if (error instanceof GitHubError && error.status === 404) {
-            return withCookie(errorResponse(404, cannotSee(env)));
+          if (error instanceof GitHubError && (error.status === 403 || error.status === 404)) {
+            return withCookie(errorResponse(error.status, cannotSee(env)));
           }
           if (error instanceof GitHubError && error.status === 401) {
             // The user token is dead. Clear the cookie instead of resending it.
@@ -129,10 +131,6 @@ export function createScan(deps: Deps): {
           }
           throw error;
         }
-        if (lockfileText === undefined) {
-          return withCookie(errorResponse(422, NO_LOCKFILE));
-        }
-
         const input: Parameters<typeof runScan>[2] = {
           lockfileText,
           // The packages' own repos are read with the scan token, as the public scan reads them;

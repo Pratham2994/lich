@@ -1,6 +1,7 @@
 export interface ErrorBody {
   error: string;
   nextStep: string;
+  code?: string;
 }
 
 // The api tsconfig has no DOM lib, so HeadersInit is not a global name here.

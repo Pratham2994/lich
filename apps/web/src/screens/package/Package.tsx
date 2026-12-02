@@ -23,7 +23,7 @@ import { NotFound } from "../not-found";
 import { ALIVE, doorsFor, queryWith } from "./doors";
 import { Arrow } from "../../ui/icons";
 import { classes } from "../../ui/classes";
-import { Board, FixDialog, FixRows, KIND_LABEL, ToeTag, swapTarget, useSampleLink } from "./parts";
+import { Board, FixDialog, FixRows, ToeTag, swapTarget, useSampleLink } from "./parts";
 import type { DoorInfo, Morgue, MorguePoints } from "./scene";
 import { flipTag, playClipboard, swingTag } from "./timeline";
 import { useMorgue } from "./useMorgue";
@@ -138,7 +138,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
         : opened
           ? `Released to pull request #${plan?.pr.number ?? 0}.`
           : picked
-            ? `Drawer ${String(target).padStart(2, "0")}. ${KIND_LABEL[picked]} is on the clipboard.`
+            ? "Review the suggested change below."
             : "Cause of death: nobody looked.",
     loading ? "loading" : !f ? "empty" : opened ? "success" : "idle",
     "br",

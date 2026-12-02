@@ -2,7 +2,7 @@ import { readEnv, type Deps } from "./_lib/env.js";
 import { errorResponse, methodNotAllowed } from "./_lib/http.js";
 import {
   GITHUB_FAILED,
-  LOCKFILE_NEXT_STEP,
+  missingLockfile,
   runScan,
   SERVER_ERROR,
   validRepoName,
@@ -29,9 +29,10 @@ const BAD_URL = {
   nextStep: "Check the address and try again.",
 };
 
-const NO_LOCKFILE = {
-  error: "package-lock.json was not found, or the repo is not public.",
-  nextStep: LOCKFILE_NEXT_STEP,
+const NO_PUBLIC_REPO = {
+  code: "repo-unavailable",
+  error: "Lich could not find a public repo at this address.",
+  nextStep: "Check the address. To scan a private repo, sign in and give Lich access to it.",
 };
 
 const TOO_LARGE = {
@@ -45,6 +46,7 @@ const TOO_MANY_PACKAGES = {
 };
 
 const BAD_JSON = {
+  code: "invalid-project",
   error: "lockfile is not valid JSON",
   nextStep: "Fix the file in the repo, then scan again.",
 };
@@ -189,7 +191,13 @@ export function createScanPublic(deps: Deps): {
         try {
           const lock = await getRaw(deps, owner, repo, "package-lock.json", true);
           if (lock.kind === "missing") {
-            return errorResponse(422, NO_LOCKFILE);
+            const root = await deps.fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents`, {
+              headers: { Accept: "application/vnd.github+json", "User-Agent": "lich" },
+            });
+            if (root.status === 404) return errorResponse(404, NO_PUBLIC_REPO);
+            if (root.status === 409) return errorResponse(422, missingLockfile([]));
+            if (!root.ok) throw new RawError();
+            return errorResponse(422, missingLockfile(await root.json()));
           }
           if (lock.kind === "tooLarge") {
             return errorResponse(413, TOO_LARGE);

@@ -2,7 +2,7 @@
 // only, so the action needs no build step and no install.
 import { spawnSync } from "node:child_process";
 import { Buffer } from "node:buffer";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 
@@ -184,10 +184,9 @@ function pinsFor(lockText, pkg) {
 
 /**
  * @typedef {{ pkg: string, verdict: string, report: Record<string, unknown> | undefined, hasAttack: boolean }} Outcome
- * @param {string} workspace @param {string} pkg @param {boolean} hasAttack @returns {Outcome}
+ * @param {string} file @param {string} pkg @param {boolean} hasAttack @returns {Outcome}
  */
-function readOutcome(workspace, pkg, hasAttack) {
-  const file = join(workspace, ".lich", "reports", `${segment(pkg)}.json`);
+function readOutcome(file, pkg, hasAttack) {
   try {
     /** @type {unknown} */
     const doc = JSON.parse(readFileSync(file, "utf8"));
@@ -423,9 +422,12 @@ async function main(workspace) {
     if (nextNode !== undefined) args.push("--next-node", nextNode);
     if (hasAttack) args.push("--attack", attack);
     if (tarballCache !== undefined) args.push("--tarball-cache", tarballCache);
+    const report = join(workspace, ".lich", "reports", `${seg}.json`);
+    // A check that stops before writing its report must not inherit an earlier verdict.
+    rmSync(report, { force: true });
     // The verdict comes from the report, because the exit code mixes usage errors with results.
     lichCli(args, workspace);
-    outcomes.push(readOutcome(workspace, pkg, hasAttack));
+    outcomes.push(readOutcome(report, pkg, hasAttack));
   }
 
   const text = commentText(outcomes);
