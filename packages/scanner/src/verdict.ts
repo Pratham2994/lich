@@ -200,7 +200,7 @@ function pulseOf(state: PackageState, now: Date, wholePackageDeprecated: boolean
     }
   }
   if (state.dev && lines.length > 0) {
-    lines.push({ points: 0, label: "Used only in development, so each line counts half" });
+    lines.push({ points: 0, label: "Dev dependency: runs only in tests and builds, never shipped, so each line counts half" });
   }
   const total = lines.reduce((sum, l) => sum + l.points, 0);
   return { pulse: Math.max(0, 100 - total), breakdown: lines };

@@ -26,7 +26,7 @@ const TIER_TITLE: ReadonlyMap<string, string> = new Map(TIERS.map((t) => [t.tier
 function pulseWorking(d: DeadView): string {
   const lines = d.breakdown.filter((l) => l.points > 0);
   const parts = lines.map((l) => `${l.points} (${l.label.charAt(0).toLowerCase()}${l.label.slice(1)})`);
-  const half = d.breakdown.some((l) => l.points === 0) ? " Used only in development, so each counts half." : "";
+  const half = d.breakdown.some((l) => l.points === 0) ? " A dev dependency: it runs only in your tests and builds and never ships to users, so each counts half." : "";
   return `100 minus ${parts.join(", ")}.${half}`;
 }
 
