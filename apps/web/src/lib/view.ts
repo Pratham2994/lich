@@ -48,6 +48,8 @@ export type RepoView = {
   /** GitHub's main language, or null */
   language: string | null;
   archived: boolean;
+  /** Which lockfile the repo has at its root, once the cabinet has asked; see api/_lib/lockfiles.ts */
+  lock?: "npm" | "other" | "none" | "unknown";
 };
 
 export type DeadView = {

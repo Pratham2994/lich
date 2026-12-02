@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { listRepos, refreshRepos, scanFor } from "../../lib/api";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { listRepos, lockfileKinds, refreshRepos, scanFor, type LockKind } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import type { RepoView } from "../../lib/view";
 import { ms } from "../../motion/tokens";
@@ -11,6 +11,7 @@ import { StepLine } from "../../shell/StepLine";
 import { classes } from "../../ui/classes";
 import { BlankFilm } from "../../ui/Film";
 import { SearchIcon } from "../../ui/icons";
+import { PublicScan } from "../landing/PublicScan";
 import { JacketFilm } from "./JacketFilm";
 import { playArrival } from "./timeline";
 import "./repos.css";
@@ -26,6 +27,19 @@ let loadedOnce = false;
 // The no-match state shows a name that is not in the cabinet.
 const NO_MATCH_SEARCH = "acme/payroll";
 
+// The search, sort and filters live for the tab, so opening a scan and coming back keeps them.
+const KEPT_KEY = "lich:cabinet";
+type Kept = { q: string; sort: Sort; show: Show; status: Status };
+
+function kept(): Partial<Kept> {
+  try {
+    const raw = sessionStorage.getItem(KEPT_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Kept>) : {};
+  } catch {
+    return {};
+  }
+}
+
 function searchFor(state: string | null): string {
   return state === "nomatch" ? NO_MATCH_SEARCH : "";
 }
@@ -39,7 +53,9 @@ type Status = "all" | "waiting" | "dead" | "clean" | "npm";
 
 // Lich reads npm lockfiles, so a repo whose main language is not one of these probably has none.
 const NPM_LANGUAGES = new Set(["JavaScript", "TypeScript", "Vue", "Svelte", "Astro", "CoffeeScript"]);
-const npmLike = (r: RepoView): boolean => r.language === null || NPM_LANGUAGES.has(r.language);
+// The root listing settles it when the cabinet has it; until then the language is the hint.
+const npmLike = (r: RepoView): boolean =>
+  r.lock === "npm" ? true : r.lock === "other" || r.lock === "none" ? false : r.language === null || NPM_LANGUAGES.has(r.language);
 
 const pushedTime = (r: RepoView): number => (r.pushedAt === null ? Number.NaN : Date.parse(r.pushedAt));
 // Repos with no push time go last in both date orders.
@@ -63,7 +79,7 @@ const STATUSES: Record<Status, { label: string; keep: (r: RepoView) => boolean }
   waiting: { label: "Not scanned", keep: (r) => r.lastScan === null && r.failed === null },
   dead: { label: "Has dead packages", keep: (r) => deadCount(r) > 0 },
   clean: { label: "Clean", keep: (r) => deadCount(r) === 0 },
-  npm: { label: "JavaScript and TypeScript", keep: npmLike },
+  npm: { label: "Has package-lock.json", keep: npmLike },
 };
 
 /** How many repos "Scan the oldest" takes in one go: enough to see a pattern, few enough to wait for. */
@@ -83,7 +99,9 @@ function pushedAgo(iso: string | null, now: number): string {
 }
 
 // The first repo worth a scan: never scanned, npm, not archived. Old repos break first.
-const worthScan = (r: RepoView): boolean => r.lastScan === null && r.failed === null && npmLike(r) && !r.archived;
+// A real repo needs a confirmed package-lock.json; the sample has no API, so its language decides.
+const worthScan = (r: RepoView): boolean =>
+  r.lastScan === null && r.failed === null && !r.archived && (r.sample ? npmLike(r) : r.lock === "npm");
 
 // The drawer front names whose files it holds: one owner and the letters its repos span, or how
 // many owners share it.
@@ -105,6 +123,8 @@ function verdict(r: RepoView, developing: boolean): { note: string; act: string 
   if (developing) return { note: "Developing", act: "Watch it" };
   if (r.failed !== null) return { note: "No lockfile", act: "See why it failed" };
   // Before a scan nobody has read the lockfile, so there is no count to give.
+  if (r.lastScan === null && r.lock === "none") return { note: "No lockfile", act: "How to add one" };
+  if (r.lastScan === null && r.lock === "other") return { note: "Yarn or pnpm", act: "How to add one" };
   if (r.lastScan === null) return { note: npmLike(r) ? "Not scanned yet" : "Likely no npm", act: "Start the scan" };
   const n = r.dead?.length ?? 0;
   if (n === 0) return { note: "Clean film", act: "Open the film" };
@@ -119,6 +139,8 @@ function factLine(r: RepoView, now: number): string {
     const n = r.dead?.length ?? 0;
     return `${formatNumber(r.packages)} packages, ${n === 0 ? "nothing dead" : `${formatNumber(n)} dead`}. Scanned ${r.lastScan}.`;
   }
+  if (r.lock === "none") return "No package-lock.json at its root, so Lich has nothing to read.";
+  if (r.lock === "other") return "Lich reads package-lock.json only, for now.";
   const lang = r.language === null ? "" : npmLike(r) ? ` ${r.language}.` : ` ${r.language}: Lich reads npm lockfiles.`;
   return `${pushedAgo(r.pushedAt, now)}.${lang}`;
 }
@@ -159,18 +181,20 @@ function Jacket({ repo, slot, now, start, developing }: { repo: RepoView; slot: 
       )}
     >
       <a href={jacketTarget(repo)} className="jacket-link">
-        <span className="jacket-tab">
-          <span className="jk-name">
-            {repo.owner}/<b>{repo.name}</b>
-          </span>
-          {repo.visibility === "private" && <span className="jk-flag">Private</span>}
-          {repo.archived && <span className="jk-flag">Archived</span>}
-        </span>
+        <span className="jacket-clip" aria-hidden="true" />
+        {/* The film on the light box: the verdict is pencilled on it, the name is printed on its label strip. */}
         <span className="jacket-film">
           <JacketFilm repo={repo} />
+          <span className="jk-note hand-note">{note}</span>
+          <span className="jacket-tab">
+            <span className="jk-name">
+              {repo.owner}/<b>{repo.name}</b>
+            </span>
+            {repo.visibility === "private" && <span className="jk-flag">Private</span>}
+            {repo.archived && <span className="jk-flag">Archived</span>}
+          </span>
         </span>
         <span className="jacket-body">
-          <span className="jk-note hand-note">{note}</span>
           <span className="jk-line">{line}</span>
           <span className="jk-act">{v.act}</span>
         </span>
@@ -188,7 +212,8 @@ export function Repos({ route }: { route: Route }) {
   // A new Screen_State starts the search afresh, as X does. Set during render,
   // so the first paint of the new state already shows its search text.
   const [searchState, setSearchState] = useState(st);
-  const [query, setQuery] = useState(() => searchFor(st));
+  const [saved] = useState(kept);
+  const [query, setQuery] = useState(() => searchFor(st) || (saved.q ?? ""));
   if (searchState !== st) {
     setSearchState(st);
     setQuery(searchFor(st));
@@ -213,12 +238,39 @@ export function Repos({ route }: { route: Route }) {
   const failed = fetched.status === "error" ? fetched.error : null;
   const signedOut = failed?.status === 401;
   const loading = st === "loading" || (firstLoad && !reduced) || fetched.status === "loading";
-  const all = fetched.status === "ready" ? fetched.value : [];
+  const listed = useMemo(() => (fetched.status === "ready" ? fetched.value : []), [fetched]);
+  // One request asks GitHub which lockfile each real repo has, so no repo is recommended that
+  // Lich cannot scan. Until it answers, nothing is recommended.
+  const slugKey = listed.filter((r) => !r.sample).map((r) => r.slug).join(",");
+  const [kinds, setKinds] = useState<{ key: string; map: Record<string, LockKind> } | null>(null);
+  useEffect(() => {
+    if (slugKey === "") return;
+    let live = true;
+    lockfileKinds(slugKey.split(",")).then(
+      (map) => live && setKinds({ key: slugKey, map }),
+      () => live && setKinds({ key: slugKey, map: {} }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [slugKey]);
+  const kindsReady = slugKey === "" || kinds?.key === slugKey;
+  const all = useMemo(
+    () => listed.map((r) => (kinds?.map[r.slug] ? { ...r, lock: kinds.map[r.slug] } : r)),
+    [listed, kinds],
+  );
   const empty = st === "empty" || (fetched.status === "ready" && all.length === 0);
   const repos = empty ? [] : all;
-  const [sort, setSort] = useState<Sort>("oldest");
-  const [show, setShow] = useState<Show>("all");
-  const [status, setStatus] = useState<Status>("all");
+  const [sort, setSort] = useState<Sort>(saved.sort !== undefined && saved.sort in SORTS ? saved.sort : "oldest");
+  const [show, setShow] = useState<Show>(saved.show === "private" || saved.show === "public" ? saved.show : "all");
+  const [status, setStatus] = useState<Status>(saved.status !== undefined && saved.status in STATUSES ? saved.status : "all");
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(KEPT_KEY, JSON.stringify({ q: query, sort, show, status } satisfies Kept));
+    } catch {
+      // Storage refused: the choices last until the page is left.
+    }
+  }, [query, sort, show, status]);
   const q = query.trim().toLowerCase();
   const shown = repos
     .filter((r) => r.slug.toLowerCase().includes(q) && (show === "all" || r.visibility === show) && STATUSES[status].keep(r))
@@ -226,13 +278,13 @@ export function Repos({ route }: { route: Route }) {
   const filtered = q !== "" || show !== "all" || status !== "all";
   const now = Date.now();
   // The hand note points at the first repo worth a scan, in the oldest-first order only.
-  const startAt = sort === "oldest" ? shown.find(worthScan)?.slug : undefined;
+  const startAt = sort === "oldest" && kindsReady ? shown.find(worthScan)?.slug : undefined;
 
   // "Scan the oldest": the next few repos worth a scan, oldest push first, scanned one after
   // another so GitHub's rate limit is not hit at once. Each film develops in place.
   const { toast } = useApp();
   const real = repos.length > 0 && !repos.some((r) => r.sample);
-  const queue = [...repos].filter(worthScan).sort(SORTS.oldest.compare).slice(0, BATCH);
+  const queue = kindsReady ? [...repos].filter(worthScan).sort(SORTS.oldest.compare).slice(0, BATCH) : [];
   const [developing, setDeveloping] = useState<string | null>(null);
   const [batchLeft, setBatchLeft] = useState(0);
   const runBatch = async () => {
@@ -395,6 +447,11 @@ export function Repos({ route }: { route: Route }) {
             </p>
           </div>
         )}
+        {/* Any public repo can be scanned from here too, not only the ones the app is installed on. */}
+        <div className="repos-public">
+          <p className="repos-public-h">Or scan any public repo</p>
+          <PublicScan />
+        </div>
       </header>
 
       <div className="drawer">
@@ -410,7 +467,7 @@ export function Repos({ route }: { route: Route }) {
           </span>
           <span className="drawer-pull" />
         </div>
-        <div className="drawer-inside">
+        <div className="drawer-inside is-lightbox">
           {signedOut ? (
             <div className="cabinet-empty">
               <p className="ce-title">Sign in to open the cabinet.</p>

@@ -985,6 +985,21 @@ async function loadRepos(): Promise<RepoView[]> {
   }
 }
 
+/** Which lockfile each repo has at its root; see api/_lib/lockfiles.ts. */
+export type LockKind = "npm" | "other" | "none" | "unknown";
+
+/**
+ * The lockfile kind of each listed repo, from one request for all of them. A sample site has no
+ * API, so it answers with no kinds and the cabinet falls back to the language.
+ */
+export function lockfileKinds(slugs: readonly string[]): Promise<Record<string, LockKind>> {
+  if (isSampleSite || slugs.length === 0) return Promise.resolve({});
+  const key = `lockfiles:${slugs.join(",")}`;
+  return cached(key, () =>
+    call<{ kinds: Record<string, LockKind> }>(`/api/repos?lockfiles=${encodeURIComponent(slugs.join(","))}`).then((a) => a.kinds),
+  );
+}
+
 export function listRepos(): Promise<RepoView[]> {
   return cached("repos", loadRepos);
 }
