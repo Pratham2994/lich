@@ -93,7 +93,8 @@ export function items(route: Route, session: Session, loaded: Loaded = {}): Edge
     case "package":
     case "revive":
     case "live": {
-      const dead = deadPackages().find((d) => d.id === pkg);
+      // The version comes from this repo's scan; the sample list only stands in before it loads on the tour.
+      const dead = loaded.scan ? loaded.scan.dead.find((d) => d.id === pkg) : deadPackages().find((d) => d.id === pkg);
       const onDrawer = route.name === "package";
       const last: EdgeItem[] =
         route.name === "revive"
