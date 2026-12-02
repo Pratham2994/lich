@@ -3,7 +3,7 @@ export const ACTION_REF = "Pratham2994/lich/actions/lich-check@v1";
 
 // Pinned so the same pull request gives the same result next week. It must match a
 // lich-cli version published on npm.
-export const CLI_VERSION = "0.1.0";
+export const CLI_VERSION = "0.1.1";
 
 export const COMMENT_MARKER = "<!-- lich-check -->";
 
