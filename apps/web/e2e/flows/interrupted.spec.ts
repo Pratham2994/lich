@@ -7,6 +7,7 @@ const REPOS = fileURLToPath(new URL("../fixtures/repos.json", import.meta.url));
 const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
 
 const PULL = { url: "https://github.com/acme/demo/pull/8", number: 8, created: true };
+const LIVE = "/repo/acme/demo/old-widget/live?pr=8";
 
 /** Signed in as octo-tester, with acme/demo in the cabinet and its demo scan. */
 async function signedIn(page: Page): Promise<void> {
@@ -47,13 +48,13 @@ test("a double click opens one pull request, and coming back shows it", async ({
   await toCiPage(page);
   await page.getByLabel("I added KIRO_API_KEY to acme/demo").check();
   await page.getByRole("button", { name: "Open the pull request" }).dblclick();
-  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", `${PULL.url}/checks`);
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", LIVE);
   expect(sent).toBe(1);
 
   await page.goBack();
   await expect(page).toHaveURL("/repo/acme/demo/old-widget");
   await toCiPage(page);
-  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", `${PULL.url}/checks`);
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", LIVE);
   expect(sent).toBe(1);
 });
 

@@ -2,13 +2,14 @@ import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject }
 import { ms } from "../../motion/tokens";
 import { fixName } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
-import { signInHref } from "../../router";
+import { repoPath, signInHref } from "../../router";
 import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { FailNote } from "../../shell/FailNote";
 import { useRevivePull } from "../../shell/use-pull";
 import { PencilCircle } from "../../ui/Pencil";
+import { CREDIT_LINE, REVIVAL_CHECK_LINE, REVIVAL_PULL_LINE, WAYS, liveHref, noRevivalLine, openedLine } from "../revive/order";
 import "./package.css";
 
 export const KIND_LABEL: Record<FixKindView, string> = { remove: "Remove", replace: "Replace", revive: "Revive" };
@@ -503,7 +504,7 @@ function kiroAsk(pkg: string, fix: Exclude<FixRequest, { kind: "update" }>): str
 
 /** What opening the pull request does, in one sentence, before the visitor asks for it. */
 function pullPromise(fix: FixRequest | undefined): string {
-  if (fix === undefined) return "Lich can open the pull request for you: it adds the override, the lich.yml check and the proof, on a lich/ branch.";
+  if (fix === undefined) return REVIVAL_PULL_LINE;
   if (fix.kind === "update") return "Lich can open the pull request for you: your GitHub Actions run the update and your tests, and the change lands in the pull request. Nothing to set up.";
   return "Lich can open the pull request for you: Kiro rewrites the calls in your GitHub Actions, on your Kiro plan, and your tests run on the result.";
 }
@@ -667,9 +668,9 @@ export function FixDialog({
       <>
         {pull && canOpenPull ? (
           <p className="ord-line" role="status">
-            {pull.created ? `Pull request #${pull.number} is open in ${repo}.` : `Pull request #${pull.number} was already open in ${repo}.`}{" "}
+            {openedLine(pull, repo)}{" "}
             {fix === undefined
-              ? "Its lich.yml check replays your tests\u2019 calls against the revival before you merge."
+              ? REVIVAL_CHECK_LINE
               : fix.kind === "update"
                 ? "Its lich-fix check makes the change and runs your tests."
                 : "Add the KIRO_API_KEY secret, then its lich-fix check lets Kiro rewrite the calls and runs your tests."}
@@ -721,9 +722,16 @@ export function FixDialog({
         <a className="btn btn-primary" href={pull.url} target="_blank" rel="noreferrer">
           Open on GitHub
         </a>
-        <a className="btn btn-ghost" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
-          Watch the check
-        </a>
+        {/* The revival's lich.yml check is followed on Lich's live chart; a fix's lich-fix check on GitHub. */}
+        {fix === undefined ? (
+          <a className="btn btn-ghost" href={liveHref(`${repoPath(owner, name)}/${encodeURIComponent(f.id)}`, pull.number)}>
+            Watch the check
+          </a>
+        ) : (
+          <a className="btn btn-ghost" href={`${pull.url}/checks`} target="_blank" rel="noreferrer">
+            Watch the check
+          </a>
+        )}
       </>
     ) : canOpenPull ? (
       <>
@@ -756,28 +764,24 @@ export function FixDialog({
     ref = `Coroner's order · ${drawer} · no revival yet`;
     content = (
       <>
-        <p className="ord-line">
-          Nobody has revived {f.id} yet, so there is no fixed copy in the afterlife. Kiro writes one: it records the calls your tests make,
-          writes the smallest fix and proves it. Pick where Kiro runs.
-        </p>
+        <p className="ord-line">{noRevivalLine(f.id)}</p>
         {f.advised !== "revive" && <p className="ord-warn-note">{f.fixes.revive.detail}</p>}
         <ul className="ord-choices">
-          <li>
-            <h3>Kiro on your laptop</h3>
-            <p>Free Kiro plan. Install Kiro and the Lich Power, then type one prompt in your project.</p>
-            <button type="button" className="btn btn-primary btn-small" onClick={() => onChoose("laptop")}>
-              Use Kiro on my laptop
-            </button>
-          </li>
-          <li>
-            <h3>Kiro in your CI</h3>
-            <p>Paid Kiro plan. Add one repo secret; a pull request adds lich-revive.yml and CI does the rest.</p>
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => onChoose("ci")}>
-              Use Kiro in my CI
-            </button>
-          </li>
+          {WAYS.map((w) => (
+            <li key={w.id}>
+              <h3>{w.title}</h3>
+              <p>{`${w.plan}. ${w.line}`}</p>
+              <button
+                type="button"
+                className={`btn ${w.id === "laptop" ? "btn-primary" : "btn-ghost"} btn-small`}
+                onClick={() => onChoose(w.id)}
+              >
+                {w.id === "laptop" ? "Use Kiro on my laptop" : "Use Kiro in my CI"}
+              </button>
+            </li>
+          ))}
         </ul>
-        <p className="ord-foot">Lich never spends its own credits on your fix.</p>
+        <p className="ord-foot">{CREDIT_LINE}</p>
       </>
     );
   }

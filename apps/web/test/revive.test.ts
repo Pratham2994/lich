@@ -478,6 +478,155 @@ describe("revive route", () => {
   });
 });
 
+// The GET reads the live check of one pull request with a read-only token.
+const READ_INSTALLATION = {
+  id: 42,
+  permissions: { contents: "write", workflows: "write", pull_requests: "write", actions: "read", checks: "read" },
+};
+
+const PULL_7 = {
+  number: 7,
+  html_url: PR_URL,
+  state: "open",
+  merged_at: null,
+  created_at: "2026-11-28T10:00:00Z",
+  head: { ref: "lich/revive-url-regex", sha: "head0002" },
+};
+
+const RUNS_LOOKUP = `${USER_REPO}/actions/runs?branch=lich%2Frevive-url-regex&per_page=30`;
+
+function checkOf(pr: string, pkg = "url-regex"): Request {
+  const query = new URLSearchParams({ owner: "octocat", repo: "app", package: pkg, pr });
+  return new Request(`${BASE}/api/revive?${query.toString()}`, { headers: { Cookie: sessionCookie() } });
+}
+
+describe("revive route, live check", () => {
+  test("reads the newest lich-revive run, each step, and the line that says why it failed", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}/installation`]: () => json(READ_INSTALLATION),
+      [`GET ${USER_REPO}/pulls/7`]: () => json(PULL_7),
+      [`GET ${RUNS_LOOKUP}`]: () =>
+        json({
+          workflow_runs: [
+            { id: 300, path: ".github/workflows/test.yml", status: "completed", conclusion: "success" },
+            { id: 301, path: ".github/workflows/lich-revive.yml", status: "completed", conclusion: "failure" },
+          ],
+        }),
+      [`GET ${USER_REPO}/actions/runs/301/jobs`]: () =>
+        json({
+          jobs: [
+            {
+              id: 501,
+              status: "completed",
+              conclusion: "failure",
+              html_url: "https://github.com/octocat/app/actions/runs/301/job/501",
+              started_at: "2026-11-28T10:00:05Z",
+              completed_at: "2026-11-28T10:00:20Z",
+              steps: [
+                { name: "Set up job", status: "completed", conclusion: "success", started_at: "2026-11-28T10:00:05Z", completed_at: "2026-11-28T10:00:07Z" },
+                { name: "Check for the Kiro key", status: "completed", conclusion: "failure", started_at: "2026-11-28T10:00:07Z", completed_at: "2026-11-28T10:00:08Z" },
+                { name: "Record the soul from your tests", status: "completed", conclusion: "skipped", started_at: null, completed_at: null },
+              ],
+            },
+          ],
+        }),
+      [`GET ${USER_REPO}/check-runs/501`]: () => json({ id: 501, output: { summary: null } }),
+      [`GET ${USER_REPO}/check-runs/501/annotations`]: () =>
+        json([
+          { annotation_level: "failure", message: "Process completed with exit code 1." },
+          { annotation_level: "failure", message: "Add a repository secret named KIRO_API_KEY (Settings, Secrets and variables, Actions), then re-run this workflow." },
+        ]),
+      [`GET ${USER_REPO}/contents/.lich/proof/url-regex.json?ref=head0002`]: notFound,
+    });
+    const response = await createRevive(github.deps).fetch(checkOf("7"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      pull: { number: 7, url: PR_URL, branch: "lich/revive-url-regex", state: "open", openedAt: "2026-11-28T10:00:00Z" },
+      run: {
+        workflow: "lich-revive",
+        state: "done",
+        conclusion: "failure",
+        url: "https://github.com/octocat/app/actions/runs/301/job/501",
+        startedAt: "2026-11-28T10:00:05Z",
+        endedAt: "2026-11-28T10:00:20Z",
+        steps: [
+          { name: "Set up job", state: "done", startedAt: "2026-11-28T10:00:05Z", endedAt: "2026-11-28T10:00:07Z" },
+          { name: "Check for the Kiro key", state: "fail", startedAt: "2026-11-28T10:00:07Z", endedAt: "2026-11-28T10:00:08Z" },
+          { name: "Record the soul from your tests", state: "skip", startedAt: null, endedAt: null },
+        ],
+        failure: "Add a repository secret named KIRO_API_KEY (Settings, Secrets and variables, Actions), then re-run this workflow.",
+      },
+      waitsFor: null,
+      proof: null,
+    });
+    // The token only reads, and only this repo.
+    expect(github.tokenRequests().map((write) => write.body)).toContainEqual({
+      repositories: ["app"],
+      permissions: { metadata: "read", contents: "read", pull_requests: "read", actions: "read", checks: "read" },
+    });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a pull request with no Lich workflow and no run gives the proof report it carries", async () => {
+    const github = fakeGitHub({
+      [`GET ${USER_REPO}/installation`]: () => json(READ_INSTALLATION),
+      [`GET ${USER_REPO}/pulls/7`]: () => json({ ...PULL_7, state: "closed", merged_at: "2026-11-29T09:00:00Z" }),
+      [`GET ${RUNS_LOOKUP}`]: () => json({ workflow_runs: [{ id: 300, path: ".github/workflows/test.yml" }] }),
+      [`GET ${USER_REPO}/contents/.github/workflows?ref=head0002`]: () => json([{ path: ".github/workflows/test.yml" }]),
+      [`GET ${USER_REPO}/contents/.lich/proof/url-regex.json?ref=head0002`]: () =>
+        text('{"verdict":"pass","totals":{"recordedReplayed":12,"recordedMatched":12}}'),
+    });
+    const response = await createRevive(github.deps).fetch(checkOf("7"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      pull: { number: 7, url: PR_URL, branch: "lich/revive-url-regex", state: "merged", openedAt: "2026-11-28T10:00:00Z" },
+      run: null,
+      waitsFor: null,
+      proof: { verdict: "pass", matched: 12, replayed: 12 },
+    });
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 403 naming actions and checks when the app cannot read them", async () => {
+    const github = fakeGitHub();
+    const response = await createRevive(github.deps).fetch(checkOf("7"));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      error: "The Lich GitHub App cannot read the checks on this repo.",
+      nextStep: "Give the Lich GitHub App read access to actions and checks at https://github.com/apps/lich-test/installations/new",
+    });
+    expect(github.tokenRequests()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("answers 400 for a bad number, 404 for a pull request in another repo, 403 without push", async () => {
+    const bad = fakeGitHub();
+    const refused = await createRevive(bad.deps).fetch(checkOf("7; drop"));
+    expect(refused.status).toBe(400);
+    expect(bad.unknownRequests).toEqual([]);
+
+    const missing = fakeGitHub({
+      [`GET ${USER_REPO}/installation`]: () => json(READ_INSTALLATION),
+      [`GET ${USER_REPO}/pulls/70`]: notFound,
+    });
+    const gone = await createRevive(missing.deps).fetch(checkOf("70"));
+    expect(gone.status).toBe(404);
+    expect(await gone.json()).toEqual({
+      error: "Pull request #70 is not in octocat/app.",
+      nextStep: "Check the link, then paste the address of a pull request in octocat/app.",
+    });
+
+    const reader = fakeGitHub({
+      [`GET ${USER_REPO}`]: () => json({ full_name: "octocat/app", default_branch: "main", permissions: { pull: true, push: false } }),
+    });
+    const denied = await createRevive(reader.deps).fetch(checkOf("7"));
+    expect(denied.status).toBe(403);
+    expect(reader.tokenRequests()).toEqual([]);
+  });
+});
+
 // A soul recorded from the url-regex fixture, as the merged revive pull request committed it.
 const SOUL = readFileSync(new URL("../../../packages/soul-spec/test/fixtures/url-regex.soul.json", import.meta.url), "utf8");
 const MERGE_SHA = "merge0001";

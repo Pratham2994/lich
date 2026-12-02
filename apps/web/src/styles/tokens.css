@@ -999,6 +999,10 @@
   --dur-revive-record: 2400ms;
   --dur-revive-match: 1800ms;
   --dur-revive-result: 500ms;
+  --dur-revive-poll: 5000ms;
+  --dur-revive-poll-give-up: 120000ms;
+  --dur-revive-breath: 1400ms;
+  --dur-revive-pulse: 600ms;
   --ease-js-revive-count: power1.inOut;
   /* ---------- Motion: Seance ---------- */
   /* soul */

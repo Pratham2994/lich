@@ -15,7 +15,7 @@ export function errorResponse(
 }
 
 // Matches health.ts: an empty body with the Allow header.
-export function methodNotAllowed(allow: "GET" | "POST"): Response {
+export function methodNotAllowed(allow: "GET" | "POST" | "GET, POST"): Response {
   return new Response(null, { status: 405, headers: { Allow: allow } });
 }
 

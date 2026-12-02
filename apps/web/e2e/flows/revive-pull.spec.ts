@@ -16,7 +16,7 @@ function scanWithRevival(): string {
 }
 
 // Signed in, a real package with a revival: Lich opens the pull request through
-// /api/revive, and the popup then links to it and to its check.
+// /api/revive, and the popup then links to it and to its live check.
 test("revive with an existing revival opens the pull request and links to its check", async ({ page }) => {
   let sent = "";
   await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json", path: ME }));
@@ -42,11 +42,11 @@ test("revive with an existing revival opens the pull request and links to its ch
   await expect(page.getByText("Pull request #7 is open in acme/demo.")).toBeVisible();
   expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "url-regex" });
   await expect(page.getByRole("link", { name: "Open on GitHub" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7");
-  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/7/checks");
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "/repo/acme/demo/url-regex/live?pr=7");
 });
 
 // Signed in, a real package with no revival: "Kiro in your CI" opens the pull
-// request that adds lich-revive.yml, and the screen links to it and its check.
+// request that adds lich-revive.yml, and the screen links to it and its live check.
 test("Kiro in your CI opens the pull request that adds lich-revive.yml", async ({ page }) => {
   let sent = "";
   await page.route("**/api/auth/me", (route) => route.fulfill({ status: 200, contentType: "application/json", path: ME }));
@@ -66,9 +66,9 @@ test("Kiro in your CI opens the pull request that adds lich-revive.yml", async (
   await page.goto("/repo/acme/demo/old-widget/revive?path=ci");
   await page.getByLabel("I added KIRO_API_KEY to acme/demo").check();
   await page.getByRole("button", { name: "Open the pull request" }).click();
-  await expect(page.getByText("Pull request #8 is open.")).toBeVisible();
+  await expect(page.getByText("Pull request #8 is open in acme/demo.")).toBeVisible();
   expect(JSON.parse(sent)).toEqual({ owner: "acme", repo: "demo", package: "old-widget", mode: "ci" });
-  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "https://github.com/acme/demo/pull/8/checks");
+  await expect(page.getByRole("link", { name: "Watch the check" })).toHaveAttribute("href", "/repo/acme/demo/old-widget/live?pr=8");
 });
 
 // Signed in, a Replace the scan names a package for: Lich opens the pull request whose

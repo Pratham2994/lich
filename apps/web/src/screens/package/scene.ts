@@ -266,6 +266,9 @@ class Sheet {
   mesh: THREE.Mesh;
   twitchAt = -1;
   breathe = 0;
+  /** One breath from breath(): when it started and how long it takes, in seconds. */
+  breathAt = -1;
+  breathFor = 1;
   private moving = false;
 
   constructor(mat: THREE.Material, occupied: boolean) {
@@ -350,7 +353,9 @@ class Sheet {
     const tw = this.twitchAt >= 0 ? t - this.twitchAt : -1;
     const twitching = tw >= 0 && tw < 0.9;
     const breathing = this.breathe > 0.001;
-    if (!twitching && !breathing) {
+    const bt = this.breathAt >= 0 ? t - this.breathAt : -1;
+    const once = bt >= 0 && bt < this.breathFor;
+    if (!twitching && !breathing && !once) {
       if (this.moving) {
         this.pos.set(this.base);
         if (this.geo.attributes.position) this.geo.attributes.position.needsUpdate = true;
@@ -363,7 +368,9 @@ class Sheet {
     // twitch: the hand nearest the light jerks up once, then settles
     let a = 0;
     if (twitching) a = tw < 0.06 ? (tw / 0.06) * 0.026 : 0.026 * Math.exp(-(tw - 0.06) * 7) * Math.cos((tw - 0.06) * 26);
-    const br = breathing ? this.breathe * 0.011 * (0.5 - 0.5 * Math.cos((t * Math.PI * 2) / 3.4)) : 0;
+    let br = breathing ? this.breathe * 0.011 * (0.5 - 0.5 * Math.cos((t * Math.PI * 2) / 3.4)) : 0;
+    // a single breath rises as high as the steady breathing, then settles back
+    if (once) br += 0.011 * Math.sin((Math.PI * bt) / this.breathFor);
     const n = this.pos.length / 3;
     for (let k = 0; k < n; k++) {
       const x = at(this.base, k * 3);
@@ -766,6 +773,13 @@ export class Morgue {
       return;
     }
     gsap.to(mesh.position, { y, duration: sec("--dur-package-lift"), ease: ease("--ease-js-package-breathe") });
+  }
+
+  /** The chest rises and falls once (a step of the check has ended). Still under reduced motion. */
+  breath() {
+    if (this.opts.reduced || !this.sheet || !this.opts.occupied) return;
+    this.sheet.breathFor = sec("--dur-revive-breath");
+    this.sheet.breathAt = this.time;
   }
 
   /** A short stutter of the tube (for a failed check). */

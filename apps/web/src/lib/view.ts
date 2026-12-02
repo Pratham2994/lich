@@ -266,6 +266,29 @@ export type PackageSheet = {
   sheets: Record<FixKindView, FixSheet>;
 };
 export type LiveStep = { id: "pr" | "ci" | "soul" | "check" | "post"; label: string };
+/** One step of the Lich job on a pull request, from GitHub. Times are ISO times. */
+export type CheckStepView = { name: string; state: "wait" | "run" | "done" | "fail" | "skip"; startedAt: string | null; endedAt: string | null };
+/** The live check of one pull request in the user's repo, as GET /api/revive reads it from GitHub. */
+export type ReviveCheck = {
+  pull: { number: number; url: string; branch: string; state: "open" | "closed" | "merged"; openedAt: string | null };
+  /** The newest run of lich-revive.yml or lich.yml on the branch, or null when none ran yet */
+  run: {
+    workflow: "lich-revive" | "lich";
+    state: "queued" | "running" | "done";
+    conclusion: string | null;
+    /** The job on GitHub */
+    url: string;
+    startedAt: string | null;
+    endedAt: string | null;
+    steps: CheckStepView[];
+    /** The first line GitHub gives for a failure, or null */
+    failure: string | null;
+  } | null;
+  /** With no run yet: the Lich workflow on the pull request that GitHub should start, or null when it carries none */
+  waitsFor: "lich-revive" | "lich" | null;
+  /** The proof report the pull request carries in .lich/proof/, or null */
+  proof: { verdict: string; matched: number; replayed: number } | null;
+};
 export type SoulAnswer =
   | { kind: "yes" }
   | { kind: "no" }
