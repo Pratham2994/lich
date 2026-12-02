@@ -12,6 +12,7 @@ import { Arrow } from "../../ui/icons";
 import { NotFound } from "../not-found";
 import { CopyBox, Diff } from "../package/parts";
 import { Count, PlateMarks, Sheet, usePlate, usePlateFrame } from "../proof/parts";
+import { issueUrl, useUpstream, type Upstream } from "./upstream";
 import { History } from "./History";
 import "./revival.css";
 
@@ -50,6 +51,77 @@ function statusLine(d: RevivalDetail, needs: number): string {
   return `Not alive yet. Souls from ${d.projects} ${projectWord(d.projects)}; it needs ${needs} before Lich recommends it.`;
 }
 
+// Offering the fix to the original: a ready-made issue when its repo takes one, and a plain
+// reason when it does not. The sample's numbers are made up, so it never opens a real issue.
+function UpstreamOffer({ detail, upstream, retry }: { detail: RevivalDetail; upstream: Upstream; retry: () => void }) {
+  const { pkg } = detail;
+  if (detail.status === "retired") {
+    return <p className="dr-p">The original already released its own fix, so there is nothing to offer back.</p>;
+  }
+  if (upstream.state === "loading") return <p className="dr-p">Looking up where {pkg} lives on GitHub.</p>;
+  if (upstream.state === "error") {
+    return (
+      <>
+        <p className="dr-p">npm or GitHub did not answer just now, so Lich could not find {pkg}&rsquo;s repo.</p>
+        <div className="rv-join-go">
+          <button type="button" className="btn btn-ghost" onClick={retry}>
+            Look again
+          </button>
+        </div>
+      </>
+    );
+  }
+  if (upstream.state === "none") {
+    return <p className="dr-p">{pkg} names no GitHub repo on npm, so there is no place upstream to offer the fix.</p>;
+  }
+  const slug = `${upstream.repo.owner}/${upstream.repo.repo}`;
+  if (upstream.state === "closed") {
+    return (
+      <>
+        <p className="dr-p">
+          {pkg} lives at <code>{slug}</code>, which {upstream.why === "archived" ? "is archived" : "has issues turned off"}, so it takes no
+          issues. The revival stays the fix.
+        </p>
+        <p className="dr-links">
+          <a className="rv-text-link" href={upstream.url} target="_blank" rel="noreferrer">
+            See {slug} on GitHub
+          </a>
+        </p>
+      </>
+    );
+  }
+  if (detail.sample) {
+    return (
+      <>
+        <p className="dr-p">
+          On a real revival this opens a ready-made issue on <code>{slug}</code>, pointing to the revival, its proof and the diff, so a
+          maintainer who comes back can take the fix. This sample&rsquo;s numbers are made up, so it opens nothing here.
+        </p>
+        <p className="dr-links">
+          <a className="rv-text-link" href={upstream.url} target="_blank" rel="noreferrer">
+            See {slug} on GitHub
+          </a>
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="dr-p">
+        {pkg} lives at <code>{slug}</code>. If its maintainer comes back, they can take the fix into {pkg} itself. This opens a ready-made
+        issue there that points to the revival and its proof.
+      </p>
+      <div className="rv-join-go">
+        <a className="btn btn-primary" href={issueUrl(upstream.url, detail)} target="_blank" rel="noreferrer">
+          Open the issue on GitHub
+          <Arrow />
+        </a>
+      </div>
+      <p className="dr-p rv-small">Nothing is sent until you read it and press Submit on GitHub.</p>
+    </>
+  );
+}
+
 function Page({ detail }: { detail: RevivalDetail }) {
   const { pkg, status, retiredBy } = detail;
   const home = useScanHome();
@@ -69,6 +141,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
   const override = `"overrides": {\n  "${pkg}": "npm:@lich-afterlife/${pkg}@${detail.version}"\n}`;
   const [note, mood] = GUIDE[status];
   useGuide(note, mood, "br");
+  const { upstream, run: lookAgain } = useUpstream(pkg);
 
   return (
     <main className="darkroom revival" id="main">
@@ -220,6 +293,10 @@ function Page({ detail }: { detail: RevivalDetail }) {
               <Arrow />
             </a>
           </div>
+        </Sheet>
+
+        <Sheet title="Offer the fix upstream" id="rv-upstream">
+          <UpstreamOffer detail={detail} upstream={upstream} retry={lookAgain} />
         </Sheet>
 
         <Sheet title="The fix" id="rv-fix" className="dr-fix">
