@@ -32,18 +32,6 @@ type Stop = {
   play: ReactNode;
 };
 
-// The Forecast backtest, from ml/backtest.json (the random forest the scanner ships).
-const FORECAST = {
-  trainFrom: "Nov 2022",
-  trainTo: "Nov 2024",
-  testFrom: "30 Nov 2025",
-  precision: 70,
-  recall: 30,
-  ap: "0.60",
-  rule: "0.46",
-  auc: "0.85",
-} as const;
-
 // The lift display shows a floor once this share of its stop is in view.
 const FLOOR_SHOWN = 0.25;
 const FLOOR_THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
@@ -270,19 +258,13 @@ export function How() {
           <article aria-labelledby="faq-forecast">
             <p className="mono-label">Forecast</p>
             <h3 className="hw-faq-h" id="faq-forecast">
-              Which live packages die next?
+              What does Forecast look for?
             </h3>
             <p className="hw-p">
-              A random forest trained on the release history of about 9,700 npm packages, at five cutoffs from {FORECAST.trainFrom} to{" "}
-              {FORECAST.trainTo}. Tested on the year after {FORECAST.testFrom}: when it flags a package, {FORECAST.precision}% of them stop
-              releasing within the year. It finds {FORECAST.recall}% of the ones that do.
+              Forecast uses past npm release patterns to flag packages that could go a year without a release, be deprecated, or have their repository archived.
             </p>
-            <ul className="hw-facts">
-              <li>{`average precision ${FORECAST.ap} (plain rule ${FORECAST.rule})`}</li>
-              <li>{`ROC AUC ${FORECAST.auc}`}</li>
-            </ul>
             <p className="hw-p hw-p-small">
-              It only adds a line to healthy and planned packages. It never changes a verdict.
+              Each prediction has a score out of 100. The current scan findings set the package’s fix priority.
             </p>
           </article>
           <article aria-labelledby="faq-yml">

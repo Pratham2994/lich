@@ -126,10 +126,8 @@ export type ScanView = {
   total: number;
   dead: DeadView[];
   steps: ScanStep[];
-  /** Healthy direct dependencies Forecast expects to go quiet within a year, as "name 2.1.0", chance 0 to 100 */
-  watch: { name: string; version: string; chance: number }[];
-  /** The backtest sentence for Forecast, or null when the scan has no model facts */
-  forecastNote: string | null;
+  /** Direct dependencies Forecast flags for a closer look, with a score from 0 to 100. */
+  watch: { name: string; version: string; score: number }[];
   sample: boolean;
   /** Left out where no scan result stands behind the view, such as the empty board while it loads */
   facts?: ScanFacts;

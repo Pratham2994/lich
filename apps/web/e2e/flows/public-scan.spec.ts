@@ -6,6 +6,21 @@ import { expect, test } from "./console.js";
 
 const SCAN_DEMO = fileURLToPath(new URL("../fixtures/scan-demo.json", import.meta.url));
 
+test("a clean scan still shows the Forecast watch list as scores", async ({ page }) => {
+  const fixture = JSON.parse(readFileSync(SCAN_DEMO, "utf8")) as ScanResult;
+  await page.route("**/api/scan-public", (route) =>
+    route.fulfill({
+      json: { ...fixture, dead: [], watch: [{ name: "quiet-widget", version: "1.2.0", probability: 0.88 }] },
+    }),
+  );
+
+  await page.goto("/repo/acme/forecast");
+  await expect(page.getByRole("heading", { name: "Clean film." })).toBeVisible();
+  const watch = page.getByRole("region", { name: "Watch", exact: true });
+  await expect(watch.getByText("quiet-widget", { exact: true })).toBeVisible();
+  await expect(watch.getByText("Score 88/100", { exact: true })).toBeVisible();
+});
+
 test("an incomplete public scan warns about coverage and retries on reload", async ({ page }) => {
   const complete = JSON.parse(readFileSync(SCAN_DEMO, "utf8")) as ScanResult;
   const incomplete = {

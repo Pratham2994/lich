@@ -1,8 +1,5 @@
-// Forecast: how likely a maintained package is to go quiet within the next 12 months (no new
-// release, or deprecated, or its repo archived), from its release history alone. The model is
-// trained offline in ml/train.py and exported as plain tree arrays, so scanning needs no Python.
-// It learned only from packages that released in the year before, so it only scores those. It
-// never sets a verdict.
+// Forecast scores the risk of no new release, deprecation or repo archival within 365 days.
+// The model is trained offline in ml/train.py. Its inputs are release history and npm metadata.
 import model from "./forecast-model.json" with { type: "json" };
 import type { PackageState } from "./state.js";
 
@@ -27,6 +24,8 @@ interface Model {
 
 const MODEL = model as Model;
 const DAY = 86_400_000;
+const MIN_AGE_MS = 90 * DAY;
+const YEAR_MS = 365 * DAY;
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/;
 
 export const FORECAST_VERSION = MODEL.version;
@@ -35,16 +34,19 @@ export const FORECAST_BACKTEST = MODEL.backtest;
 
 // The same features, in the same order, as `features_at` in ml/train.py.
 export function forecastFeatures(state: PackageState, now: Date): number[] | undefined {
+  const t = now.getTime();
   const releases = (state.releases ?? [])
     .map((r) => ({ version: r.version, at: Date.parse(r.at) }))
-    .filter((r) => !Number.isNaN(r.at) && r.at <= now.getTime())
-    .sort((a, b) => a.at - b.at);
+    .filter((r) => r.at <= t)
+    // Python sorts matching timestamps by version as text.
+    .sort((a, b) => a.at - b.at || (a.version < b.version ? -1 : a.version > b.version ? 1 : 0));
   if (releases.length === 0) return undefined;
   const first = releases[0];
   const last = releases[releases.length - 1];
   if (first === undefined || last === undefined) return undefined;
-  const created = state.created !== undefined && !Number.isNaN(Date.parse(state.created)) ? Date.parse(state.created) : first.at;
-  const t = now.getTime();
+  const createdAt = Date.parse(state.created ?? "");
+  const created = Number.isNaN(createdAt) ? first.at : createdAt;
+  if (t - created < MIN_AGE_MS) return undefined;
   const majors = new Set<number>();
   let pre = 0;
   let latestMajor = 0;
@@ -65,8 +67,8 @@ export function forecastFeatures(state: PackageState, now: Date): number[] | und
     (t - created) / DAY,
     (t - last.at) / DAY,
     releases.length,
-    releases.filter((r) => r.at > t - 365 * DAY).length,
-    releases.filter((r) => r.at > t - 90 * DAY).length,
+    releases.filter((r) => r.at > t - YEAR_MS).length,
+    releases.filter((r) => r.at > t - MIN_AGE_MS).length,
     majors.size,
     latestMajor,
     gaps.length > 0 ? gaps.reduce((s, g) => s + g, 0) / gaps.length : 0,
@@ -99,14 +101,13 @@ export function predict(x: readonly number[]): number {
   return 1 / (1 + Math.exp(-raw));
 }
 
-const YEAR_MS = 365 * DAY;
-
-// Undefined for a package that did not release in the last year: it is quiet already, which is
-// outside what the model learned.
+// Training excluded packages that had already gone quiet, were deprecated or were archived.
 export function forecastFor(state: PackageState, now: Date): number | undefined {
+  if (state.latestDeprecated || state.reasons.some((reason) => reason.kind === "archived")) return undefined;
+  const t = now.getTime();
   const recent = (state.releases ?? []).some((r) => {
     const at = Date.parse(r.at);
-    return !Number.isNaN(at) && at <= now.getTime() && at > now.getTime() - YEAR_MS;
+    return at <= t && at > t - YEAR_MS;
   });
   if (!recent) return undefined;
   const x = forecastFeatures(state, now);
