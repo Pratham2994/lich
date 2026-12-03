@@ -1,0 +1,12 @@
+{
+  "name": "lich-fixture-recorder-subpath",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Recorder end-to-end fixture: the app loads uuid by sub-path (uuid/v4, uuid/v1.js) and by name (bug 19). Not a workspace.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "uuid": "3.4.0"
+  }
+}

@@ -104,6 +104,10 @@ let core!: CoreModule;
 interface Session {
   readonly soul: SoulDocument;
   readonly moduleValue: unknown;
+  // Each package sub-path the soul's calls name (bug 19), as loaded on this side. A sub-path that
+  // failed to load holds its error, which each call on it then throws, so the call reads as a
+  // difference instead of stopping the whole side.
+  readonly subpaths: ReadonlyMap<string, { readonly value: unknown } | { readonly error: unknown }>;
   readonly perCallMs: number; // bounds the wait for settlements before a call
   // The recorded `callback` calls of each Callback_Id in Call_Position order, for the replay.
   readonly callbacks: ReadonlyMap<string, readonly SoulCall[]>;
@@ -399,14 +403,25 @@ async function load(message: LoadMessage): Promise<void> {
   loadStarted = true;
   if (message.collectRegExps === true) installRegExpCollector();
   let moduleValue: unknown;
+  // A soul whose calls all name a sub-path never needs the package's root module.
+  const needsRoot = message.soul.calls.length === 0 || message.soul.calls.some((call) => call.subpath === undefined);
   try {
-    moduleValue = await loadPackage(message.packageName);
+    if (needsRoot) moduleValue = await loadPackage(message.packageName);
   } catch (error) {
     await send({ op: "load-failed", error: describe(error) });
     return;
   }
+  const subpaths = new Map<string, { readonly value: unknown } | { readonly error: unknown }>();
+  for (const call of message.soul.calls) {
+    if (call.subpath === undefined || subpaths.has(call.subpath)) continue;
+    try {
+      subpaths.set(call.subpath, { value: await loadSubpath(message.packageName, call.subpath) });
+    } catch (error) {
+      subpaths.set(call.subpath, { error });
+    }
+  }
   const { callbacks, callbacksDuring } = recordedCallbacks(message.soul);
-  session = { soul: message.soul, moduleValue, perCallMs: message.perCallMs, callbacks, callbacksDuring };
+  session = { soul: message.soul, moduleValue, subpaths, perCallMs: message.perCallMs, callbacks, callbacksDuring };
   await send({ op: "ready", env: liveEnv });
 }
 
@@ -444,6 +459,38 @@ async function loadPackage(name: string): Promise<unknown> {
   }
   const file = importEntry(load, name);
   return (await import(nodeUrl.pathToFileURL(file).href)) as unknown;
+}
+
+// Loads `<name>/<subpath>` the way the app did: `require` first, then the `exports` map for an
+// ESM-only module.
+async function loadSubpath(name: string, subpath: string): Promise<unknown> {
+  const load = nodeModule.createRequire(nodePath.join(process.cwd(), "index.cjs"));
+  const request = `${name}/${subpath}`;
+  try {
+    return load(request) as unknown;
+  } catch (error) {
+    const code = isObjectLike(error) && !isProxy(error) ? ownData(error, "code") : undefined;
+    if (!ESM_ONLY_CODES.has(code)) throw error;
+  }
+  const folder = packageFolder(load, name);
+  const text = fs.readFileSync(nodePath.join(folder, "package.json"), "utf8").replace(/^\uFEFF/, "");
+  const manifest: unknown = JSON.parse(text);
+  const exportsField = isRecord(manifest) ? manifest.exports : undefined;
+  const mapped = isRecord(exportsField) && Object.hasOwn(exportsField, `./${subpath}`) ? conditionTarget(exportsField[`./${subpath}`]) : undefined;
+  if (isRecord(exportsField) && mapped === undefined) throw new Error(`The package ${name} does not export ${request}`);
+  const base = nodePath.resolve(folder, mapped ?? subpath);
+  const candidates = [base, `${base}.js`, `${base}.mjs`, nodePath.join(base, "index.js"), nodePath.join(base, "index.mjs")];
+  const file = candidates.find(isFile) ?? base;
+  return (await import(nodeUrl.pathToFileURL(file).href)) as unknown;
+}
+
+// The module a call's Export_Path starts from: the package's root, or the sub-path it names.
+function moduleOf(call: SoulCall, current: Session): unknown {
+  if (call.subpath === undefined) return current.moduleValue;
+  const loaded = current.subpaths.get(call.subpath);
+  if (loaded === undefined) throw new Error(`The sub-path ${call.subpath} was not loaded`);
+  if ("error" in loaded) throw loaded.error;
+  return loaded.value;
 }
 
 function isFile(file: string): boolean {
@@ -952,7 +999,7 @@ function execute(prepared: Prepared, current: Session): RanCall {
   let value: unknown;
   const start = now();
   try {
-    value = invoke(prepared, current.moduleValue);
+    value = invoke(prepared, moduleOf(call, current));
   } catch (error) {
     threw = true;
     value = error;

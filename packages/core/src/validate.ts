@@ -868,6 +868,10 @@ function checkCallTarget(call: SoulCall, at: string, report: Report): void {
       if (call.callbackId === undefined) report(`${at}/callbackId`, 'is required on a "callback" call');
       break;
   }
+  if (call.subpath !== undefined) {
+    if (call.exportPath === undefined) report(`${at}/subpath`, "is allowed only with exportPath");
+    else if (!isSafeSubpath(call.subpath)) report(`${at}/subpath`, `must be a relative module path inside the package, found ${JSON.stringify(call.subpath)}`);
+  }
   if (kind === "call" || kind === "construct" || kind === "callback") {
     for (const field of ["instanceId", "member", "seq"] as const) {
       if (call[field] !== undefined) {
@@ -875,6 +879,13 @@ function checkCallTarget(call: SoulCall, at: string, report: Report): void {
       }
     }
   }
+}
+
+// A sub-path names a module inside the package, so a replay of it loads `<package>/<subpath>`
+// and never a file outside the package.
+function isSafeSubpath(subpath: string): boolean {
+  if (subpath.startsWith("/") || subpath.includes("\\")) return false;
+  return subpath.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 
 const soulRules: CrossFieldRule<SoulDocument> = (soul, report) => {
@@ -889,6 +900,9 @@ const soulRules: CrossFieldRule<SoulDocument> = (soul, report) => {
     const hasCall = entry.call !== undefined;
     if (hasPath === hasCall) {
       report(at, "must hold exactly one of exportPath or call (a Call_Position)");
+    }
+    if (entry.subpath !== undefined && (!hasPath || !isSafeSubpath(entry.subpath))) {
+      report(`${at}/subpath`, "must go with exportPath and be a relative module path inside the package");
     }
     if (entry.call === undefined) return;
     if (entry.call >= calls.length) {

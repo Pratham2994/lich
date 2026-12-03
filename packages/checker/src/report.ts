@@ -267,6 +267,7 @@ function inputValue(call: ReplayedCall, recorded: SoulCall, table: ValueTable): 
     ["kind", str(recorded.kind)],
   ];
   if (recorded.exportPath !== undefined) entries.push(["exportPath", list(recorded.exportPath.map(str))]);
+  if (recorded.subpath !== undefined) entries.push(["subpath", str(recorded.subpath)]);
   if (recorded.instanceId !== undefined) entries.push(["instanceId", str(recorded.instanceId)]);
   if (recorded.member !== undefined) entries.push(["member", str(recorded.member)]);
   if (recorded.callbackId !== undefined) entries.push(["callbackId", str(recorded.callbackId)]);

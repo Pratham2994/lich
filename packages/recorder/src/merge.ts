@@ -35,7 +35,7 @@ export interface MergeOptions {
 }
 
 export interface NotWritten {
-  readonly reason: "no-integrity" | "env-mismatch" | "version-mismatch" | "validation-failed" | "mocked";
+  readonly reason: "no-integrity" | "env-mismatch" | "version-mismatch" | "validation-failed" | "mocked" | "not-loaded";
   readonly detail: string; // one line
   readonly errors?: readonly FormatError[]; // only for "validation-failed" (13.7)
 }
@@ -106,7 +106,12 @@ export function merge(options: MergeOptions): MergeResult {
 
   // No load means the Target never ran, so there is nothing to prove and no header to fill (15.1).
   const first = loads[0];
-  if (first === undefined) return stop("mocked", status.entry?.detail ?? "The Target never loaded in any Test_Process.");
+  // A mock that kept the real module from loading is "mocked"; no mock at all means the tests never
+  // loaded the package, so the message says that instead of blaming a mock.
+  if (first === undefined) {
+    if (events.some((event) => event.type === "mock")) return stop("mocked", status.entry?.detail ?? "A mock replaced the Target.");
+    return stop("not-loaded", "The tests never loaded the package in any Test_Process.");
+  }
 
   const versions = [...new Set(loads.map((load) => load.version))];
   if (versions.length > 1) {

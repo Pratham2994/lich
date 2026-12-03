@@ -147,6 +147,10 @@
               "type": "string"
             }
           },
+          "subpath": {
+            "type": "string",
+            "minLength": 1
+          },
           "instanceId": {
             "type": "string",
             "minLength": 1
@@ -219,6 +223,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "subpath": {
+            "type": "string",
+            "minLength": 1
           },
           "call": {
             "type": "integer",

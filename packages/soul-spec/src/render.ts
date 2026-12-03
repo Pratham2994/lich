@@ -110,8 +110,8 @@ export function exportName(packageName: string): string {
   return head.toLowerCase() + rest.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("");
 }
 
-function exportText(exportPath: readonly string[], packageName: string): string {
-  const name = exportName(packageName);
+function exportText(exportPath: readonly string[], packageName: string, subpath?: string): string {
+  const name = exportName(subpath === undefined ? packageName : `${packageName}/${subpath}`);
   return exportPath.length === 0 ? name : `${name}.${exportPath.join(".")}`;
 }
 
@@ -135,7 +135,7 @@ function isExportCall(call: SoulCall): boolean {
 function ownText(call: SoulCall, soul: SoulDocument, packageName: string): string {
   if (call.kind === "callback") return "a callback";
   if (isExportCall(call)) {
-    const target = exportText(call.exportPath ?? [], packageName);
+    const target = exportText(call.exportPath ?? [], packageName, call.subpath);
     if (call.kind === "call") return `${target}${renderArgs(call, soul)}`;
     if (call.kind === "construct") return `new ${target}${renderArgs(call, soul)}`;
     return target;

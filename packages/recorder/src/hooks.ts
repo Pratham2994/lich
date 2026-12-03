@@ -36,7 +36,7 @@ interface ModuleInternals {
 // `wrap.ts` could load another copy with its own per-thread state, so the wrapper uses the copy
 // `install` already holds.
 interface HookRegistry {
-  wrap(key: string, namespace: object): unknown;
+  wrap(key: string, namespace: object, subpath?: string): unknown;
   done(wrapperNamespace: object): void;
 }
 
@@ -165,7 +165,8 @@ function lexExports(file: string): EsmExports {
   return { names: [...new Set(exports.map((item) => item.n))], starFrom };
 }
 
-function wrapperSource(realUrl: string, key: string, lexed: EsmExports): string {
+function wrapperSource(realUrl: string, key: string, lexed: EsmExports, subpath: string | undefined): string {
+  const wrapArgs = [JSON.stringify(key), "__lich_real", ...(subpath === undefined ? [] : [JSON.stringify(subpath)])].join(", ");
   const wrapperUrl = `${realUrl}${WRAPPER_MARK}`;
   const lines = [
     `import * as __lich_real from ${JSON.stringify(realUrl)};`,
@@ -173,7 +174,7 @@ function wrapperSource(realUrl: string, key: string, lexed: EsmExports): string 
     // know it as the Recorder's value.
     `import * as __lich_self from ${JSON.stringify(wrapperUrl)};`,
     `const __lich_r = globalThis[Symbol.for("lich.recorder.hooks")];`,
-    `const __lich_ns = __lich_r === undefined ? __lich_real : __lich_r.wrap(${JSON.stringify(key)}, __lich_real);`,
+    `const __lich_ns = __lich_r === undefined ? __lich_real : __lich_r.wrap(${wrapArgs});`,
   ];
   const exported: string[] = [];
   lexed.names.forEach((name, index) => {
@@ -215,6 +216,21 @@ export function install(options: InstallOptions): void {
   const inTargetCopy = (key: string): boolean =>
     key.startsWith(`${copyKey}${sep}`) && !key.slice(copyKey.length).includes(nodeModulesPart);
 
+  // The sub-path of a request for a module inside the Target, such as "v4" for "uuid/v4" (bug 19).
+  // A JSON or native addon file holds data, not calls, so it is left alone, and a path that leaves
+  // the package is not the Target.
+  const subpathOfRequest = (request: unknown): string | undefined => {
+    if (typeof request !== "string" || !request.startsWith(`${target}/`)) return undefined;
+    const rest = request.slice(target.length + 1);
+    if (/\.(?:json|node)$/iu.test(rest)) return undefined;
+    if (rest.split("/").some((part) => part === "" || part === "." || part === "..")) return undefined;
+    return rest;
+  };
+  // A request from the Target's own files is the package using itself, not a call by the app.
+  const fromTargetCopy = (parentFile: unknown): boolean => typeof parentFile === "string" && inTargetCopy(pathKey(parentFile));
+  // CommonJS sub-path modules that an ESM `import` asked for before they ran, so `_compile` wraps them.
+  const importedCjs = new Map<string, string>();
+
   const otherCopies = new Set<string>();
   // Counts a copy at another path once per folder (3.6). Its files are never touched.
   const noteOtherCopy = (file: string): void => {
@@ -241,10 +257,10 @@ export function install(options: InstallOptions): void {
   const handed = new Set<unknown>();
   let loadWritten = false;
 
-  const wrappedFor = (key: string, original: unknown): unknown => {
+  const wrappedFor = (key: string, original: unknown, subpath?: string): unknown => {
     const cached = cache.get(key);
     if (cached !== undefined && cached.original === original) return cached.wrapped;
-    const wrapped = wrapNamespace(original);
+    const wrapped = wrapNamespace(original, [], subpath);
     cache.set(key, { original, wrapped });
     handed.add(wrapped);
     if (!loadWritten) {
@@ -267,7 +283,7 @@ export function install(options: InstallOptions): void {
   };
 
   const registry: HookRegistry = {
-    wrap: (key, namespace) => wrappedFor(key, namespace),
+    wrap: (key, namespace, subpath) => wrappedFor(key, namespace, subpath),
     done: (wrapperNamespace) => {
       handed.add(wrapperNamespace);
       // A module that exports the name "module.exports" makes `require(esm)` return that value.
@@ -289,6 +305,7 @@ export function install(options: InstallOptions): void {
     try {
       const key = pathKey(filename);
       if (key === entryKey) this.exports = wrappedFor(key, this.exports);
+      else if (importedCjs.has(key)) this.exports = wrappedFor(key, this.exports, importedCjs.get(key));
       else if (!inTargetCopy(key)) noteOtherCopy(filename);
     } catch {
       // The module has run; a fault here leaves its exports as they are.
@@ -300,8 +317,45 @@ export function install(options: InstallOptions): void {
   // makes the soul unfit as proof (15.3). The value returned is always the one Node gave.
   const originalLoad = Module._load;
   let mockWritten = false;
+  const moduleCache = (Module as unknown as { _cache?: Record<string, { exports: unknown } | undefined> })._cache;
+
+  // A `require("<target>/<subpath>")` from the app gets the Wrapped_Value of that module (bug 19).
+  // The package's own files keep the real module. The value is wrapped only when it is the one
+  // the module's file produced; a value from anywhere else is a mock of that module.
+  const subpathValue = (subpath: string, parent: unknown, isMain: boolean, value: unknown): unknown => {
+    if (handed.has(value)) return value;
+    const parentFile = (parent as { filename?: unknown } | undefined)?.filename;
+    if (fromTargetCopy(parentFile)) return value;
+    const file = Module._resolveFilename(`${target}/${subpath}`, parent, isMain);
+    const key = pathKey(file);
+    if (key === entryKey || !inTargetCopy(key)) return value;
+    const entry = moduleCache?.[file];
+    if (entry === undefined) {
+      // An ESM file loaded through `require(esm)` may have no CommonJS cache entry; that is not a mock.
+      if (fileShape(file) === "module") return wrappedFor(key, value, subpath);
+      if (!mockWritten) {
+        mockWritten = true;
+        appendEvent({
+          type: "mock",
+          detail: `require("${target}/${subpath}") returned a value that ${file} did not produce.`,
+        });
+      }
+      return value;
+    }
+    return entry.exports === value ? wrappedFor(key, value, subpath) : value;
+  };
+
   Module._load = function load(this: unknown, ...args: unknown[]) {
     const value = Reflect.apply(originalLoad, this, args);
+    const subpath = subpathOfRequest(args[0]);
+    if (subpath !== undefined) {
+      try {
+        return subpathValue(subpath, args[1], args[2] === true, value);
+      } catch {
+        // An unresolvable request cannot be the Target_Copy; the app gets what Node gave.
+        return value;
+      }
+    }
     if (args[0] === target && !mockWritten && !handed.has(value)) {
       try {
         const file = Module._resolveFilename(target, args[1], args[2] === true);
@@ -319,11 +373,11 @@ export function install(options: InstallOptions): void {
     return value;
   };
 
-  if (shape !== "module") return;
-
   // ESM: `registerHooks` covers both `import` and `require` of the Target (3.3, 3.4). There is no
-  // `module.register` fallback; `record` refuses an ESM Target below Node 22.15.0 (3.5).
+  // `module.register` fallback; `record` refuses an ESM Target below Node 22.15.0 (3.5). A CommonJS
+  // Target installs the hooks too, so an ESM `import` of one of its sub-paths is recorded.
   const registerHooks = (nodeModule as { registerHooks?: typeof nodeModule.registerHooks }).registerHooks;
+  if (registerHooks === undefined && shape !== "module") return;
   if (registerHooks === undefined) {
     writeNotProvable(
       { exportPath: [] },
@@ -332,6 +386,9 @@ export function install(options: InstallOptions): void {
     );
     return;
   }
+
+  // Each file the app imports by sub-path, with that sub-path, for the `load` hook's wrapper.
+  const subpathOfFile = new Map<string, string>();
 
   // Lexed once per file. `undefined` marks a file that could not be lexed, which is then loaded
   // unwrapped rather than with a wrapper that might miss a name.
@@ -374,13 +431,30 @@ export function install(options: InstallOptions): void {
           noteOtherCopy(file);
           return resolved;
         }
-        // Only the app's bare import of the Target is redirected. The wrapper and the Target's
-        // own files reach the real module by URL or relative path. A `require` is left to the
-        // `_compile` patch: the CommonJS loader drops the URL's query and would run the wrapper
-        // under the real file's URL, where its import of the real module imports itself.
-        if (specifier !== target || context.conditions.includes("require")) return resolved;
+        // Only the app's import of the Target, by its name or a sub-path, is redirected. The
+        // wrapper and the Target's own files reach the real module by URL or relative path. A
+        // `require` is left to the `_compile` and `_load` patches: the CommonJS loader drops the
+        // URL's query and would run the wrapper under the real file's URL, where its import of the
+        // real module imports itself.
+        const subpath = specifier === target || key === entryKey ? undefined : subpathOfRequest(specifier);
+        if (specifier !== target && subpath === undefined) return resolved;
+        if (context.conditions.includes("require")) return resolved;
+        const parentURL = context.parentURL;
+        if (subpath !== undefined && parentURL?.startsWith("file:") && fromTargetCopy(fileURLToPath(parentURL))) return resolved;
         const format = resolved.format ?? fileShape(file);
-        if (format !== "module" || lexedFor(file) === undefined) return resolved;
+        if (format !== "module") {
+          // An ESM import of a CommonJS sub-path module: Node builds the namespace from its
+          // `module.exports`, so the wrapper goes there, now if it already ran, else in `_compile`.
+          if (subpath !== undefined) {
+            const entry = moduleCache?.[file];
+            if (entry !== undefined) entry.exports = wrappedFor(key, entry.exports, subpath);
+            else importedCjs.set(key, subpath);
+          }
+          return resolved;
+        }
+        if (shape !== "module" && subpath === undefined) return resolved;
+        if (lexedFor(file) === undefined) return resolved;
+        if (subpath !== undefined) subpathOfFile.set(key, subpath);
         return { ...resolved, url: `${resolved.url}${WRAPPER_MARK}`, format: "module", shortCircuit: true };
       } catch {
         return resolved;
@@ -391,7 +465,7 @@ export function install(options: InstallOptions): void {
       const realUrl = url.slice(0, -WRAPPER_MARK.length);
       const file = fileURLToPath(realUrl);
       const lexed = lexedFor(file) ?? { names: [], starFrom: [] };
-      return { format: "module", source: wrapperSource(realUrl, file, lexed), shortCircuit: true };
+      return { format: "module", source: wrapperSource(realUrl, file, lexed, subpathOfFile.get(pathKey(file))), shortCircuit: true };
     },
   });
 }

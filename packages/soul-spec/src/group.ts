@@ -41,9 +41,10 @@ function instanceIdOf(node: TaggedValue | undefined): string | undefined {
   return typeof id === "string" && id !== "" ? id : undefined;
 }
 
-// An empty exportPath is the module itself.
-function pathText(exportPath: readonly string[]): string {
-  return exportPath.length === 0 ? "default" : exportPath.join(".");
+// An empty exportPath is the module itself. A sub-path names a module inside the package (bug 19).
+function pathText(exportPath: readonly string[], subpath?: string): string {
+  const path = exportPath.length === 0 ? "default" : exportPath.join(".");
+  return subpath === undefined ? path : `${subpath}:${path}`;
 }
 
 function creatorOf(call: SoulCall, position: number, index: ReadonlyMap<string, SoulCall>): SoulCall | undefined {
@@ -57,12 +58,12 @@ function creatorOf(call: SoulCall, position: number, index: ReadonlyMap<string, 
 function groupKey(call: SoulCall, creator: SoulCall | undefined): string {
   if (call.kind === "callback") return "callback";
   if (call.kind === "call" || call.kind === "construct" || (call.kind === "get" && call.exportPath !== undefined)) {
-    return `${call.kind} ${pathText(call.exportPath ?? [])}`;
+    return `${call.kind} ${pathText(call.exportPath ?? [], call.subpath)}`;
   }
   const member = call.member ?? "";
   // A creator with no exportPath (a method or callback) has no export to name the group by.
   if (creator?.exportPath === undefined) return `${call.kind} #${member}`;
-  return `${call.kind} ${pathText(creator.exportPath)}#${member}`;
+  return `${call.kind} ${pathText(creator.exportPath, creator.subpath)}#${member}`;
 }
 
 export function groupCalls(souls: readonly SoulInput[]): CallGroup[] {

@@ -29,6 +29,7 @@ export const FIXTURES = {
   esmVitest: join(fixturesDir, "esm-vitest"),
   jest: join(fixturesDir, "jest"),
   mochaEsm: join(fixturesDir, "mocha-esm"),
+  subpath: join(fixturesDir, "subpath"),
 } as const;
 
 // A new empty folder under the system temporary folder, for a runner's result file.
