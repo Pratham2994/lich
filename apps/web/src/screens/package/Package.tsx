@@ -487,9 +487,7 @@ function Drawer({ route, scan, found, pkg }: { route: ScreenProps["route"]; scan
                 <p className="co-cause">
                   {body.causeShort}
                   {/[.!?]["”]?$/.test(body.causeShort) ? "" : "."} Pulse {f.pulse}.
-                  {f.callSites !== null
-                    ? ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`
-                    : body.sites.length === 0 && " Calls not counted for this repo."}
+                  {f.callSites !== null && ` ${f.callSites} ${f.callSites === 1 ? "call site" : "call sites"}.`}
                 </p>
               </header>
               <h2 className="co-sub">Treatment: pick one</h2>
