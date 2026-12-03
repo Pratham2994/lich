@@ -295,13 +295,20 @@ function encodeState(state: Readonly<Record<string, unknown>>): InstanceState {
 }
 
 // What a Not_Provable_Entry names: a local call id, or an Export_Path when no call fits.
-export type NotProvableAt = { readonly call: LocalCallId } | { readonly exportPath: readonly string[] };
+export type NotProvableAt =
+  | { readonly call: LocalCallId }
+  | { readonly exportPath: readonly string[]; readonly subpath?: string };
 
 // Returns false when the event could not be written. Callers are on fault paths already, and the
 // Recorder writes nothing to standard output or standard error (12.6), so there is no other
 // place to report it.
 export function writeNotProvable(at: NotProvableAt, reason: NotProvableReason, detail: string): boolean {
-  const place = "call" in at ? { call: at.call } : { exportPath: [...at.exportPath] };
+  const place =
+    "call" in at
+      ? { call: at.call }
+      : at.subpath === undefined
+        ? { exportPath: [...at.exportPath] }
+        : { exportPath: [...at.exportPath], subpath: at.subpath };
   try {
     appendEvent({ type: "not-provable", entry: { ...place, reason, detail: oneLine(detail) } });
     return true;
@@ -326,7 +333,7 @@ export function describeFault(error: unknown): string {
 
 // The Soul_Call a recorded call becomes, without its arguments.
 export type CallTarget =
-  | { readonly kind: "call" | "construct"; readonly exportPath: readonly string[] }
+  | { readonly kind: "call" | "construct"; readonly exportPath: readonly string[]; readonly subpath?: string }
   | { readonly kind: "method"; readonly instanceId: string; readonly member: string }
   | { readonly kind: "callback"; readonly callbackId: string };
 
@@ -424,7 +431,9 @@ function skeletonOf(target: CallTarget, args: CallSkeleton["args"], seq: number 
   switch (target.kind) {
     case "call":
     case "construct":
-      return { kind: target.kind, exportPath: [...target.exportPath], args };
+      return target.subpath === undefined
+        ? { kind: target.kind, exportPath: [...target.exportPath], args }
+        : { kind: target.kind, exportPath: [...target.exportPath], subpath: target.subpath, args };
     case "method":
       return { kind: "method", instanceId: target.instanceId, member: target.member, seq: seq ?? 0, args };
     case "callback":

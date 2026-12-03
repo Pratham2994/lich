@@ -30,6 +30,7 @@ const RECORD_NEXT_STEP: Record<string, string> = {
   "version-mismatch": "Make one version of the package the only one installed",
   "validation-failed": "Report this with --verbose",
   mocked: "Run tests that call the real package",
+  "not-loaded": "Run tests that load the package, by its name or a path inside it such as <package>/<file>",
 };
 
 function isInstalled(projectDir: string, pkg: string): boolean {
@@ -69,7 +70,7 @@ export function notWrittenError(result: RecordResult): CliError {
     return new CliError("The recorder wrote no soul and gave no reason", "Run again with --verbose", EXIT.usage);
   }
   // The package never loading usually means the test command failed before it reached it.
-  if (nw.reason === "mocked" && result.exitCode !== 0) {
+  if ((nw.reason === "mocked" || nw.reason === "not-loaded") && result.exitCode !== 0) {
     return new CliError(
       `The test command exited with code ${result.exitCode} before the package loaded`,
       "Make `npm test` pass on this machine (or pass --command), then record again",

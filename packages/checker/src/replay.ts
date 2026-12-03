@@ -251,7 +251,13 @@ function namingEntry(soul: SoulDocument, call: SoulCall, position: number): NotP
   return soul.notProvable.find((entry) => {
     if (entry.call !== undefined) return entry.call === position;
     const named = entry.exportPath;
-    return named !== undefined && path !== undefined && named.length === path.length && named.every((part, i) => part === path[i]);
+    return (
+      named !== undefined &&
+      path !== undefined &&
+      entry.subpath === call.subpath &&
+      named.length === path.length &&
+      named.every((part, i) => part === path[i])
+    );
   });
 }
 

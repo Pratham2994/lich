@@ -28,7 +28,7 @@ type Key = string | symbol;
 // What a Proxy's calls become in the soul. An export is named by its Export_Path (5.1 to 5.3). A
 // returned value has no Export_Path, so its calls are `method` calls on its Instance_Id (6.1, 6.2).
 type Owner =
-  | { readonly kind: "export"; readonly path: readonly string[] }
+  | { readonly kind: "export"; readonly path: readonly string[]; readonly subpath?: string }
   | { readonly kind: "returned"; readonly call: LocalCallId; readonly instanceId: string };
 
 interface ProxyState {
@@ -98,16 +98,25 @@ function exportHoldsFunction(value: object, seen: Set<object>): boolean {
   });
 }
 
+function subpathOf(owner: Extract<Owner, { kind: "export" }>): { subpath?: string } {
+  return owner.subpath === undefined ? {} : { subpath: owner.subpath };
+}
+
 function isThenable(value: object): boolean {
   return typeof Object.getOwnPropertyDescriptor(value, "then")?.value === "function";
 }
 
 function atOf(owner: Owner): NotProvableAt {
-  return owner.kind === "export" ? { exportPath: owner.path } : { call: owner.call };
+  return owner.kind === "export" ? exportAt(owner.path, owner.subpath) : { call: owner.call };
 }
 
-function pathLabel(path: readonly string[]): string {
-  return path.length === 0 ? "the module" : path.join(".");
+function exportAt(path: readonly string[], subpath: string | undefined): NotProvableAt {
+  return subpath === undefined ? { exportPath: path } : { exportPath: path, subpath };
+}
+
+function pathLabel(path: readonly string[], subpath?: string): string {
+  const name = path.length === 0 ? "the module" : path.join(".");
+  return subpath === undefined ? name : `${name} of ${subpath}`;
 }
 
 function noteOnce(object: object, cause: string, at: NotProvableAt, detail: string): void {
@@ -131,39 +140,41 @@ function inRecordedCall(): boolean {
 // any value, with no path, and the namespace of an ESM Target with no path, so a named export `x`
 // gets the Export_Path `["x"]` and the default export `["default"]`. Values that cannot be wrapped
 // are returned unchanged.
-export function wrapNamespace(value: unknown, exportPath: readonly string[] = []): unknown {
+// `subpath` names a module inside the package that the app loaded by path, such as "v4" for
+// `require("uuid/v4")`; its calls carry it so a replay loads the same module.
+export function wrapNamespace(value: unknown, exportPath: readonly string[] = [], subpath?: string): unknown {
   try {
-    return wrapExport(value, [...exportPath]);
+    return wrapExport(value, [...exportPath], subpath);
   } catch (error) {
     writeNotProvable(
-      { exportPath: [...exportPath] },
+      exportAt([...exportPath], subpath),
       "unsupported",
-      `The Recorder failed to wrap ${pathLabel(exportPath)}, so calls on it are not recorded: ${describeFault(error)}`,
+      `The Recorder failed to wrap ${pathLabel(exportPath, subpath)}, so calls on it are not recorded: ${describeFault(error)}`,
     );
     return value;
   }
 }
 
-function wrapExport(value: unknown, path: readonly string[]): unknown {
+function wrapExport(value: unknown, path: readonly string[], subpath: string | undefined): unknown {
   if (typeof value !== "function" && (typeof value !== "object" || value === null)) return value;
   const known = proxyOf.get(value);
   if (known !== undefined) return known;
   if (types.isProxy(value)) return value;
   if (typeof value === "function" || exportHoldsFunction(value, new Set())) {
-    return createProxy(value, { kind: "export", path });
+    return createProxy(value, subpath === undefined ? { kind: "export", path } : { kind: "export", path, subpath });
   }
   // An exported RegExp, Map, Set, class instance, promise or iterator has no call that returned
   // it, so no Soul_Call could carry its Instance_Id. A Date only gets read in practice, so it is
   // left out to keep the soul free of entries that say nothing.
   const kind = instrumentKindOf(value);
   const stateful = (kind !== undefined && kind !== "date") || isNativePromise(value) || iteratorKind(value) !== undefined;
-  const key = JSON.stringify(path);
+  const key = JSON.stringify([subpath ?? "", path]);
   if (stateful && !notedPaths.has(key)) {
     notedPaths.add(key);
     writeNotProvable(
-      { exportPath: [...path] },
+      exportAt([...path], subpath),
       "unsupported",
-      `The export ${pathLabel(path)} is an object the Recorder cannot wrap, so calls on it are not recorded`,
+      `The export ${pathLabel(path, subpath)} is an object the Recorder cannot wrap, so calls on it are not recorded`,
     );
   }
   return value;
@@ -226,7 +237,7 @@ function callValue(state: ProxyState, thisArg: unknown, args: unknown[]): unknow
   // `method` call on it with the empty member name, which stands for calling the value itself.
   const target: CallTarget =
     state.owner.kind === "export"
-      ? { kind: "call", exportPath: state.owner.path }
+      ? { kind: "call", exportPath: state.owner.path, ...subpathOf(state.owner) }
       : { kind: "method", instanceId: state.owner.instanceId, member: "" };
   return enterCall(specFor(state, target, args, (callArgs) => Reflect.apply(fn, self, callArgs)));
 }
@@ -240,7 +251,7 @@ function constructValue(state: ProxyState, args: unknown[], newTarget: object): 
   const realTarget = ownNew ? ctor : (unwrap(newTarget) as AnyConstructor);
   if (owner.kind === "export" && ownNew) {
     return enterCall(
-      specFor(state, { kind: "construct", exportPath: owner.path }, args, (callArgs) =>
+      specFor(state, { kind: "construct", exportPath: owner.path, ...subpathOf(owner) }, args, (callArgs) =>
         Reflect.construct(ctor, callArgs, ctor),
       ),
     ) as object;
@@ -279,7 +290,7 @@ function getMember(state: ProxyState, key: Key, receiver: unknown): unknown {
   }
   if (owner.kind === "export") {
     // An Export_Path is a list of strings, so a symbol-keyed export stays as it is.
-    return typeof key === "string" ? wrapExport(value, [...owner.path, key]) : value;
+    return typeof key === "string" ? wrapExport(value, [...owner.path, key], owner.subpath) : value;
   }
   return typeof value === "function" ? memberWrapper(state, owner, key, value as AnyFunction) : value;
 }

@@ -221,6 +221,7 @@ export const NotProvableReasonDef = Type.Union([
 // Either `exportPath` or `call` (a Call_Position) names what is not provable (15.7).
 export const NotProvableEntryDef = Type.Object({
   exportPath: Type.Optional(Type.Array(Type.String())),
+  subpath: Type.Optional(NonEmpty), // the module the Export_Path starts from, as on a Soul_Call
   call: Type.Optional(Count),
   reason: NotProvableReasonDef,
   detail: Type.String(), // one line
@@ -243,6 +244,9 @@ export const InstanceStateDef = Type.Record(Type.String(), TaggedValueRef);
 export const SoulCallDef = Type.Object({
   kind: SoulCallKindDef,
   exportPath: Type.Optional(Type.Array(Type.String())), // call, construct and a get on a module export (16.2)
+  // The package sub-path the app loaded, such as "v4" for `require("uuid/v4")`. The Export_Path
+  // starts from that module's exports. Absent for the package itself.
+  subpath: Type.Optional(NonEmpty),
   instanceId: Type.Optional(NonEmpty), // method, get and set on a recorded object (16.3)
   member: Type.Optional(Type.String()),
   seq: Type.Optional(Count), // Sequence_Number on that instance

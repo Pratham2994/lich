@@ -610,6 +610,10 @@
               "type": "string"
             }
           },
+          "subpath": {
+            "type": "string",
+            "minLength": 1
+          },
           "call": {
             "type": "integer",
             "minimum": 0
