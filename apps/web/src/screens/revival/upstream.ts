@@ -35,13 +35,17 @@ function manifestUrl(pkg: string): string {
   return `https://registry.npmjs.org/${encodeURIComponent(pkg).replace(/^%40/, "@")}/latest`;
 }
 
-/** Looks up where the original lives and whether it takes issues. `run` asks again after an error. */
-export function useUpstream(pkg: string): { upstream: Upstream; run: () => void } {
+/**
+ * Looks up where the original lives and whether it takes issues. `run` asks again after an error.
+ * With `enabled` false it asks nothing: a sample revival never opens a real issue.
+ */
+export function useUpstream(pkg: string, enabled = true): { upstream: Upstream; run: () => void } {
   const [upstream, setUpstream] = useState<Upstream>({ state: "loading" });
   const [round, setRound] = useState(0);
   const run = useCallback(() => setRound((n) => n + 1), []);
 
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     setUpstream({ state: "loading" });
     (async (): Promise<Upstream> => {
@@ -68,7 +72,7 @@ export function useUpstream(pkg: string): { upstream: Upstream; run: () => void 
     return () => {
       live = false;
     };
-  }, [pkg, round]);
+  }, [pkg, round, enabled]);
 
   return { upstream, run };
 }

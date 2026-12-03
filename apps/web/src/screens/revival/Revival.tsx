@@ -141,7 +141,7 @@ function Page({ detail }: { detail: RevivalDetail }) {
   const override = `"overrides": {\n  "${pkg}": "npm:@lich-afterlife/${pkg}@${detail.version}"\n}`;
   const [note, mood] = GUIDE[status];
   useGuide(note, mood, "br");
-  const { upstream, run: lookAgain } = useUpstream(pkg);
+  const { upstream, run: lookAgain } = useUpstream(pkg, !detail.sample);
 
   return (
     <main className="darkroom revival" id="main">
