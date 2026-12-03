@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { attackInputs as inputsOf, check, CheckError, extensionsFor, type AttackMap, type CheckResult } from "@lich/checker";
 import { validateSoul, type DeadReason, type FailureEntry, type ProofReport, type SoulDocument, type Verdict } from "@lich/core";
-import { record, type RecordResult } from "@lich/recorder";
+import { TEST_EXIT_PREFIX, record, type RecordResult } from "@lich/recorder";
 import { soulToSpec } from "@lich/soul-spec";
 import { nextNodePath, readAttacks, readPins } from "./check-inputs.js";
 import { runDoctorChecks } from "./doctor-checks.js";
@@ -268,6 +268,11 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
   if (!existsSync(paths.soul)) await rerecord(projectDir, pkg);
   const soul = loadSoul(paths.soul, pkg);
   if (soul.mocked) warnings.push(`the tests mocked ${pkg}, so this soul does not count`);
+  for (const entry of soul.notProvable) {
+    if (entry.reason === "unsupported" && entry.exportPath?.length === 0 && entry.detail.startsWith(TEST_EXIT_PREFIX)) {
+      warnings.push(entry.detail);
+    }
+  }
 
   const locked = readLockfile(projectDir, pkg);
   const pinsText = `${JSON.stringify(locked.pins, null, 2)}\n`;

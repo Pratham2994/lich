@@ -1,4 +1,4 @@
-import type { RecordResult } from "@lich/recorder";
+import { testExitWarning, type RecordResult } from "@lich/recorder";
 import { assertCaseNotOpen, assertInstalled, notWrittenError, recordProject } from "../case.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { emit, progress } from "../proof-io.js";
@@ -6,9 +6,9 @@ import type { CommandContext, CommandModule } from "./types.js";
 
 function humanLines(pkg: string, result: RecordResult & { soulPath: string }): string {
   const lines = [`Recorded ${result.calls} calls into ${result.soulPath}`];
-  if (result.notProvable > 0) lines.push(`Not provable yet: ${result.notProvable} calls`);
+  if (result.notProvable > 0) lines.push(`Not provable yet: ${result.notProvable} entries`);
   if (result.mocked) lines.push(`Warning: the tests mocked ${pkg}, so this soul does not count.`);
-  if (result.exitCode !== 0) lines.push(`The test command exited with code ${result.exitCode}.`);
+  if (result.exitCode !== 0) lines.push(testExitWarning(result.exitCode));
   return lines.join("\n");
 }
 

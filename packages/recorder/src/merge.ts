@@ -25,7 +25,9 @@ import type { LocalCallId, RecorderEvent } from "./writer.js";
 export interface MergeOptions {
   readonly projectDir: string;
   readonly soulDir: string;
+  readonly eventDir: string;
   readonly target: string;
+  readonly exitCode: number;
   // The Target_Copy's package folder, for its lockfile entry. Defaults as in `targetIntegrity`.
   readonly targetCopyDir?: string;
   // The Recorder's own package folder, for the Recorder_Info (14.10).
@@ -49,11 +51,16 @@ export interface MergeResult {
 }
 
 interface ProcessFile {
-  readonly path: string;
   readonly events: readonly RecorderEvent[];
 }
 
 const ENV_FIELDS = ["node", "platform", "locale", "timeZone"] as const satisfies readonly (keyof SoulEnvironment)[];
+
+export const TEST_EXIT_PREFIX = "The test command exited with code ";
+
+export function testExitWarning(exitCode: number): string {
+  return `${TEST_EXIT_PREFIX}${exitCode}. The recording may be incomplete.`;
+}
 
 // A valid sha256 hex string, so the document has the full shape while the real checksum is
 // computed; `soulChecksum` leaves the field out anyway.
@@ -61,7 +68,7 @@ const PLACEHOLDER_CHECKSUM = "0".repeat(64);
 
 export function merge(options: MergeOptions): MergeResult {
   const segment = pathSegment(options.target);
-  const files = readProcessFiles(options.soulDir, segment);
+  const files = readProcessFiles(options.eventDir, segment);
   const events = files.flatMap((file) => file.events);
   const processes = files.filter((file) => file.events.length > 0).length;
   const otherCopies = new Set(
@@ -76,6 +83,9 @@ export function merge(options: MergeOptions): MergeResult {
   // The mocked entry is about the Target as a whole, so it names the module's own Export_Path:
   // the validator needs exactly one of `exportPath` or `call` (15.1 to 15.3).
   if (status.entry !== undefined) notProvable.push({ exportPath: [], ...status.entry });
+  if (options.exitCode !== 0 && joined.calls.length > 0) {
+    notProvable.push({ exportPath: [], reason: "unsupported", detail: testExitWarning(options.exitCode) });
+  }
 
   const counts = {
     calls: joined.calls.length,
@@ -140,10 +150,10 @@ export function merge(options: MergeOptions): MergeResult {
   // Written to a side file and renamed, so a reader never sees half a soul and an earlier
   // Soul_File stays until the new one is complete (13.6).
   const soulPath = join(options.soulDir, `${segment}.soul.json`);
-  const partial = `${soulPath}.partial`;
+  const partial = join(options.eventDir, `${segment}.soul.json.partial`);
   writeFileSync(partial, `${JSON.stringify(soul, null, 2)}\n`, "utf8");
   renameSync(partial, soulPath);
-  for (const file of files) rmSync(file.path, { force: true });
+  rmSync(options.eventDir, { recursive: true, force: true });
   return { ...counts, soulPath };
 }
 
@@ -156,10 +166,10 @@ function processFilePattern(segment: string): RegExp {
 
 // Sorted by name, so the order, and with it each process's ordinal for ties, is the same on every
 // run of the merge over the same files (13.2).
-function readProcessFiles(soulDir: string, segment: string): ProcessFile[] {
+function readProcessFiles(eventDir: string, segment: string): ProcessFile[] {
   let names: string[];
   try {
-    names = readdirSync(soulDir);
+    names = readdirSync(eventDir);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
@@ -169,8 +179,8 @@ function readProcessFiles(soulDir: string, segment: string): ProcessFile[] {
     .filter((name) => pattern.test(name))
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
     .map((name) => {
-      const path = join(soulDir, name);
-      return { path, events: parseEvents(path, readFileSync(path, "utf8")) };
+      const path = join(eventDir, name);
+      return { events: parseEvents(path, readFileSync(path, "utf8")) };
     });
 }
 
