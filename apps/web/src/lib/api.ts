@@ -41,6 +41,7 @@ import type {
   FixKindView,
   FixRequest,
   FixSheet,
+  RedirectSheet,
   HowFacts,
 
   LiveStep,
@@ -406,10 +407,12 @@ function advisoriesOf(entry: DeadEntry): DeadView["advisories"] {
   const links = new Map<string, DeadView["advisories"][number]>();
   for (const reason of entry.reasons) {
     if (reason.kind !== "advisory") continue;
-    for (const { id, severity } of reason.advisories) {
+    for (const { id, severity, range, fixed } of reason.advisories) {
       links.set(id, {
         id,
         severity: severity.toLowerCase(),
+        range,
+        fixed,
         url: id.startsWith("GHSA-") ? `https://github.com/advisories/${id}` : `https://osv.dev/vulnerability/${encodeURIComponent(id)}`,
       });
     }
@@ -1601,6 +1604,63 @@ function removeFix(f: DeadView): FixRequest {
   return builtin ? { kind: "remove", instead: builtin } : { kind: "remove" };
 }
 
+/** The numeric parts of a version, prerelease dropped: "10.5.0-rc.1" is [10, 5, 0]. */
+function versionParts(v: string): number[] {
+  return v.replace(/^[=v]+/, "").split("-")[0]!.split(".").map((p) => Number.parseInt(p, 10) || 0);
+}
+
+function compareVersions(a: string, b: string): number {
+  const x = versionParts(a);
+  const y = versionParts(b);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * True when the version falls in an advisory range as the scanner writes it: comparator sets
+ * joined by "||" (">=9.0.0 <9.0.7 || 10.0.0"). A range it cannot read counts as covering, so a
+ * copy is never shown as safe by mistake.
+ */
+function inAdvisoryRange(version: string, range: string): boolean {
+  if (range.trim() === "") return true;
+  return range.split("||").some((set) =>
+    set
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((part) => {
+        const m = /^(>=|<=|>|<|=)?\s*(.+)$/.exec(part);
+        if (!m) return true;
+        const c = compareVersions(version, m[2]!);
+        switch (m[1]) {
+          case ">=":
+            return c >= 0;
+          case "<=":
+            return c <= 0;
+          case ">":
+            return c > 0;
+          case "<":
+            return c < 0;
+          default:
+            return c === 0;
+        }
+      }),
+  );
+}
+
+/** Each installed copy with the advisories that cover it, so a review can see what each version needs. */
+function copiesOf(f: DeadView): NonNullable<RedirectSheet["copies"]> {
+  return f.versions.map((version) => ({
+    version,
+    holes: f.advisories
+      .filter((a) => inAdvisoryRange(version, a.range))
+      .map(({ id, url, severity, fixed }) => ({ id, url, severity, fixed })),
+  }));
+}
+
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
   const detail = f.fixes[kind].detail;
   const dev = f.dev ? "-D " : "";
@@ -1612,7 +1672,13 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
     return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
   }
   if (kind === f.advised && f.step === "override") {
-    return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.advice, why };
+    return {
+      kind: "redirect",
+      title: fixName(f.stepLabel, f.id),
+      line: detail ?? f.advice,
+      why,
+      ...(f.advisories.length > 0 ? { copies: copiesOf(f) } : {}),
+    };
   }
   if (kind === "replace") {
     const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;

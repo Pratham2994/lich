@@ -708,6 +708,37 @@ export function FixDialog({
             <CopyBox text={kiroAsk(f.id, fix)} label={`Kiro prompt to ${fix.kind} ${f.id}`} />
           </>
         )}
+        {r.copies && r.copies.length > 0 && (
+          // The evidence a review needs: what each installed copy is, and which advisories reach it.
+          <div className="ord-copies">
+            <p className="ord-line">
+              {r.copies.length === 1 ? "The installed copy" : `The ${r.copies.length} installed copies`} and what reaches each:
+            </p>
+            <ul>
+              {r.copies.map((c) => (
+                <li key={c.version}>
+                  <code>
+                    {f.id}@{c.version}
+                  </code>
+                  {c.holes.length === 0 ? (
+                    <span> no advisory covers this version</span>
+                  ) : (
+                    c.holes.map((h) => (
+                      <span key={h.id}>
+                        {" "}
+                        <a href={h.url} target="_blank" rel="noreferrer">
+                          {h.id}
+                        </a>{" "}
+                        ({h.severity}, {h.fixed === "none" ? "no fix yet" : `fixed in ${h.fixed}`})
+                      </span>
+                    ))
+                  )}
+                </li>
+              ))}
+            </ul>
+            {f.path.length > 1 && <p className="ord-line">One path Lich found: {f.path.join(" › ")}.</p>}
+          </div>
+        )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
         {offerSignIn && (
           <>

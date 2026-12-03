@@ -58,7 +58,9 @@ function whyOf(d: DeadView): string {
     : d.advisories.some((a) => a.severity === "high")
       ? "high-severity advisory"
       : REASON_TEXT.advisory;
-  return [...d.reasons.map((r) => r === "advisory" ? advisory : REASON_TEXT[r]), where, ...(d.dev ? ["development only"] : [])].join(" · ");
+  // "development only" sits beside the severity, before the path, so a narrow row that runs out
+  // of room never cuts the word that explains why a critical advisory is in Plan.
+  return [...d.reasons.map((r) => (r === "advisory" ? advisory : REASON_TEXT[r])), ...(d.dev ? ["development only"] : []), where].join(" · ");
 }
 
 /** The advised door's words, as the recommendation says them ("Replace with ofetch"). */

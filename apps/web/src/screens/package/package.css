@@ -899,6 +899,17 @@
   grid-row: 1 / span 2;
 }
 /* ---------- copy box (prompt, commands) ---------- */
+.ord-copies ul {
+  margin: var(--space-6) 0 var(--space-10);
+  padding-left: var(--space-18);
+}
+
+.ord-copies li {
+  margin: var(--space-4) 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-14);
+}
+
 .copybox {
   position: relative;
 }

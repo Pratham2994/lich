@@ -1399,6 +1399,14 @@ details.group[open] > summary .group-title::after {
 /* --bp-phone: the report comes first. The film is a small strip pinned above it, and a tap
    opens it over the report at full size. */
 @media (max-width: 640px) {
+  /* A phone row keeps two lines of its summary, so severity and exposure both show. */
+  .row-why {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
   .result {
     padding: var(--space-8) var(--space-8) var(--space-40);
     gap: var(--space-12);
