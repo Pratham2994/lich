@@ -845,8 +845,10 @@ export const scanKey = (owner: string, name: string): string => `scan:${owner}/$
 
 // A real scan takes about 10 s and counts against the public scan limit, so the
 // result is kept on this device for 30 days: a reload, a new tab, a later visit
-// or signing in again shows it without scanning, with the day it was made, and
-// "Scan again" asks for a fresh one. A signed-out scan is of a public repo and is
+// or signing in again shows it without scanning, with the time it was made, and
+// "Scan again" or a repo typed into the scan box asks for a fresh one. Only the
+// deployment that made a kept scan reuses it: a new deploy can change the advice
+// rules, and old advice must never come back from storage. A signed-out scan is of a public repo and is
 // kept for anyone on the device. A signed-in scan may be of a private repo, so it
 // is kept under the GitHub login and only that login sees it again.
 const KEPT_SCAN_MS = 30 * 24 * 60 * 60 * 1000;
@@ -874,8 +876,9 @@ function readKeptScan(key: string): ScanResult | undefined {
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) return undefined;
-    const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
+    const kept = JSON.parse(raw) as { savedAt: number; build?: unknown; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
+    if (kept.build !== __LICH_BUILD__) return undefined;
     // A scan kept before a format change has none of the newer fields.
     if ((kept.result as { formatVersion?: unknown }).formatVersion !== SCAN_FORMAT) return undefined;
     if (incompleteScan(kept.result)) return undefined;
@@ -894,7 +897,7 @@ function keptScan(owner: string, name: string, login: string | null): ScanResult
 function keepScan(owner: string, name: string, result: ScanResult, login: string | null): void {
   if (incompleteScan(result)) return;
   const key = keptKey(owner, name, login);
-  const value = JSON.stringify({ savedAt: Date.now(), result });
+  const value = JSON.stringify({ savedAt: Date.now(), build: __LICH_BUILD__, result });
   // A full store gives up its oldest kept scans until the new one fits.
   for (let tries = 0; tries < 20; tries++) {
     try {
@@ -1007,6 +1010,14 @@ function todayText(): string {
 function scanDateText(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? todayText() : `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+}
+
+/** "3 Dec 2026, 10:42" in the visitor's time: a result says how fresh its advice is. */
+function scanTimeText(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return todayText();
+  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${scanDateText(iso)}, ${hm}`;
 }
 
 // A repo counts as scanned when this page load scanned it or a scan of it is kept on the
@@ -1275,7 +1286,7 @@ function realScanView(
     name,
     slug: `${owner}/${name}`,
     visibility: listed?.visibility ?? "public",
-    lastScan: scanDateText(scan.scannedAt),
+    lastScan: scanTimeText(scan.scannedAt),
     packages: scan.totalPackages,
     dead: dead.map((d) => d.id),
     failed: null,

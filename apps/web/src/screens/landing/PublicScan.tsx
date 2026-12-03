@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { navigate } from "../../router";
+import { evictScan } from "../../lib/api";
 
 // Every common way to write a repo: owner/repo, github.com/owner/repo, a full https or git
 // address, and a link into the repo (/tree/main/lib, #readme). The scan-public handler takes
@@ -36,6 +37,8 @@ export function PublicScan() {
       return;
     }
     setBad(null);
+    // A repo typed in is a request to scan it now, not to reopen a saved result.
+    evictScan(repo.owner, repo.name);
     navigate(`/repo/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/scanning`);
   };
 
