@@ -1,6 +1,6 @@
 {
   "name": "lich-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Gives dead npm packages a second life, with proof.",
   "license": "MIT",
   "repository": {
