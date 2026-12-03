@@ -157,6 +157,12 @@
   color: var(--archive-mono-label-text-2);
 }
 
+/* A sample's lines have no Copy button, so they need no room for one, and read as an example. */
+.rv-install .copybox.is-example pre {
+  padding-right: var(--space-13) !important;
+  border-style: dashed;
+}
+
 .rv-install .copybox pre {
   background: var(--archive-rv-copybox-bg);
   border: var(--space-1) solid var(--archive-rv-copybox-border);

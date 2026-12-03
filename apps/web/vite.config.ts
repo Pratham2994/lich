@@ -29,6 +29,9 @@ function preloadFirstFaces(): Plugin {
 
 export default defineConfig({
   plugins: [react(), preloadFirstFaces()],
+  // The deployment's commit. A scan kept on the device is reused only by the build that made it,
+  // so a scanner change never shows old advice from a saved scan.
+  define: { __LICH_BUILD__: JSON.stringify(process.env["VERCEL_GIT_COMMIT_SHA"] ?? "local") },
   // The API runs under `vercel dev`, so the dev server hands /api to it.
   server: { proxy: { "/api": "http://localhost:3000" } },
   // The preview has no API, so an /api call gets the page, not a 502 in the console.

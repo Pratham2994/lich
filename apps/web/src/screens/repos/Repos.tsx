@@ -71,13 +71,13 @@ const SORTS: Record<Sort, { label: string; compare: (a: RepoView, b: RepoView) =
   oldest: { label: "Oldest push first", compare: (a, b) => byTime(a, b, 1) || a.slug.localeCompare(b.slug) },
   newest: { label: "Newest push first", compare: (a, b) => byTime(a, b, -1) || a.slug.localeCompare(b.slug) },
   name: { label: "Name, A to Z", compare: (a, b) => a.slug.localeCompare(b.slug) },
-  dead: { label: "Most dead first", compare: (a, b) => deadCount(b) - deadCount(a) || a.slug.localeCompare(b.slug) },
+  dead: { label: "Most findings first", compare: (a, b) => deadCount(b) - deadCount(a) || a.slug.localeCompare(b.slug) },
 };
 
 const STATUSES: Record<Status, { label: string; keep: (r: RepoView) => boolean }> = {
   all: { label: "Every repo", keep: () => true },
   waiting: { label: "Not scanned", keep: (r) => r.lastScan === null && r.failed === null },
-  dead: { label: "Has dead packages", keep: (r) => deadCount(r) > 0 },
+  dead: { label: "Has findings", keep: (r) => deadCount(r) > 0 },
   clean: { label: "Clean", keep: (r) => deadCount(r) === 0 },
   npm: { label: "Has package-lock.json", keep: npmLike },
 };
@@ -128,7 +128,8 @@ function verdict(r: RepoView, developing: boolean): { note: string; act: string 
   if (r.lastScan === null) return { note: npmLike(r) ? "Not scanned yet" : "Likely no npm", act: "Start the scan" };
   const n = r.dead?.length ?? 0;
   if (n === 0) return { note: "Clean film", act: "Open the film" };
-  return { note: `${n} dead`, act: "Open the film" };
+  // "Dead" is one tier of the report; the card counts every finding, as the report's total does.
+  return { note: `${n} ${n === 1 ? "finding" : "findings"}`, act: "Open the film" };
 }
 
 // One plain line under the verdict: the scan's numbers once there are some, else the repo's age
@@ -137,7 +138,7 @@ function factLine(r: RepoView, now: number): string {
   if (r.failed !== null) return "Last scan found no package-lock.json.";
   if (r.lastScan !== null) {
     const n = r.dead?.length ?? 0;
-    return `${formatNumber(r.packages)} packages, ${n === 0 ? "nothing dead" : `${formatNumber(n)} dead`}. Scanned ${r.lastScan}.`;
+    return `${formatNumber(r.packages)} packages, ${n === 0 ? "nothing to fix" : `${formatNumber(n)} ${n === 1 ? "finding" : "findings"}`}. Scanned ${r.lastScan}.`;
   }
   if (r.lock === "none") return "No package-lock.json at its root, so Lich has nothing to read.";
   if (r.lock === "other") return "Lich reads package-lock.json only, for now.";
@@ -280,20 +281,25 @@ export function Repos({ route }: { route: Route }) {
   // The hand note points at the first repo worth a scan, in the oldest-first order only.
   const startAt = sort === "oldest" && kindsReady ? shown.find(worthScan)?.slug : undefined;
 
-  // "Scan the oldest": the next few repos worth a scan, oldest push first, scanned one after
-  // another so GitHub's rate limit is not hit at once. Each film develops in place.
+  // "Scan the oldest": the next few repos worth a scan among those shown (the search and filter
+  // apply), oldest push first, scanned one after another so GitHub's rate limit is not hit at
+  // once. Each film develops in place.
   const { toast } = useApp();
   const real = repos.length > 0 && !repos.some((r) => r.sample);
-  const queue = kindsReady ? [...repos].filter(worthScan).sort(SORTS.oldest.compare).slice(0, BATCH) : [];
+  const queue = kindsReady ? [...shown].filter(worthScan).sort(SORTS.oldest.compare).slice(0, BATCH) : [];
   const [developing, setDeveloping] = useState<string | null>(null);
   const [batchLeft, setBatchLeft] = useState(0);
+  // Fixed when the batch starts: the queue shrinks as each repo is scanned.
+  const [batchTotal, setBatchTotal] = useState(0);
   const runBatch = async () => {
     if (developing !== null || queue.length === 0) return;
     let found = 0;
     let failedScans = 0;
-    for (const [i, r] of queue.entries()) {
+    const batch = queue;
+    setBatchTotal(batch.length);
+    for (const [i, r] of batch.entries()) {
       setDeveloping(r.slug);
-      setBatchLeft(queue.length - i);
+      setBatchLeft(batch.length - i);
       try {
         const scan = await scanFor(r.owner, r.name);
         found += scan?.dead.length ?? 0;
@@ -305,9 +311,9 @@ export function Repos({ route }: { route: Route }) {
     }
     setDeveloping(null);
     setBatchLeft(0);
-    const done = queue.length - failedScans;
+    const done = batch.length - failedScans;
     toast({
-      text: `${formatNumber(done)} of ${formatNumber(queue.length)} scanned. ${found === 0 ? "Nothing dead." : `${formatNumber(found)} dead ${found === 1 ? "package" : "packages"} found.`}${failedScans > 0 ? ` ${formatNumber(failedScans)} could not be read.` : ""}`,
+      text: `${formatNumber(done)} of ${formatNumber(batch.length)} scanned. ${found === 0 ? "Nothing to fix." : `${formatNumber(found)} ${found === 1 ? "finding" : "findings"}.`}${failedScans > 0 ? ` ${formatNumber(failedScans)} could not be read.` : ""}`,
     });
     if (found > 0) setSort("dead");
   };
@@ -439,11 +445,12 @@ export function Repos({ route }: { route: Route }) {
           <div className="repos-batch">
             <button type="button" className="btn btn-primary" onClick={() => void runBatch()} disabled={developing !== null} aria-busy={developing !== null}>
               {developing !== null
-                ? `Scanning ${formatNumber(queue.length - batchLeft + 1)} of ${formatNumber(queue.length)}`
-                : `Scan the ${queue.length === 1 ? "oldest repo" : `${formatNumber(queue.length)} oldest`}`}
+                ? `Scanning ${formatNumber(batchTotal - batchLeft + 1)} of ${formatNumber(batchTotal)}`
+                : `Scan ${formatNumber(queue.length)} oldest ${queue.length === 1 ? "repo" : "repos"}`}
             </button>
             <p className="repos-batch-note">
-              One after another, oldest push first. Each scan reads only the lockfile and changes nothing.
+              {filtered ? "From the repos shown, one" : "One"} after another, oldest push first. Each scan reads only the lockfile and
+              changes nothing.
             </p>
           </div>
         )}

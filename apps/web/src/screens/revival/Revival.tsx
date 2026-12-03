@@ -216,17 +216,40 @@ function Page({ detail }: { detail: RevivalDetail }) {
               total={detail.calls ?? 0}
               label={`calls ${phase === "set" ? "match" : "replayed"}`}
             />
-            <div className="rv-install">
-              <p className="mono-label">Install it</p>
-              <CopyBox text={install} label={`The install line for ${pkg}`} />
-              <p className="mono-label rv-deep">Pulled in by another package? Add an override to package.json</p>
-              <CopyBox text={override} label={`The override for ${pkg}`} />
-              {status === "retired" && retiredBy !== null && (
-                <p className="rv-retired">
-                  Or better: <code>npm install {pkg}@{retiredBy.version}</code>, the original’s own fix.
+            {detail.sample ? (
+              // A sample revival is not on npm, so its lines are an example with nothing to copy.
+              <div className="rv-install">
+                <p className="mono-label">How a real revival installs</p>
+                <p className="rv-small">
+                  This sample is not published, so these lines would fail if you ran them. A real revival shows them with
+                  Copy buttons.
                 </p>
-              )}
-            </div>
+                <div className="copybox is-example">
+                  <pre aria-label={`Example install line for ${pkg}`}>{install}</pre>
+                </div>
+                <p className="mono-label rv-deep">Pulled in by another package? The override would look like this</p>
+                <div className="copybox is-example">
+                  <pre aria-label={`Example override for ${pkg}`}>{override}</pre>
+                </div>
+                {status === "retired" && retiredBy !== null && (
+                  <p className="rv-retired">
+                    Or better: <code>npm install {pkg}@{retiredBy.version}</code>, the original’s own fix.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="rv-install">
+                <p className="mono-label">Install it</p>
+                <CopyBox text={install} label={`The install line for ${pkg}`} />
+                <p className="mono-label rv-deep">Pulled in by another package? Add an override to package.json</p>
+                <CopyBox text={override} label={`The override for ${pkg}`} />
+                {status === "retired" && retiredBy !== null && (
+                  <p className="rv-retired">
+                    Or better: <code>npm install {pkg}@{retiredBy.version}</code>, the original’s own fix.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div className="flow-nav">
             <WayBack href="/afterlife" label="All revivals" inRow />

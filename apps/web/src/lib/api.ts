@@ -41,6 +41,7 @@ import type {
   FixKindView,
   FixRequest,
   FixSheet,
+  RedirectSheet,
   HowFacts,
 
   LiveStep,
@@ -406,10 +407,12 @@ function advisoriesOf(entry: DeadEntry): DeadView["advisories"] {
   const links = new Map<string, DeadView["advisories"][number]>();
   for (const reason of entry.reasons) {
     if (reason.kind !== "advisory") continue;
-    for (const { id, severity } of reason.advisories) {
+    for (const { id, severity, range, fixed } of reason.advisories) {
       links.set(id, {
         id,
         severity: severity.toLowerCase(),
+        range,
+        fixed,
         url: id.startsWith("GHSA-") ? `https://github.com/advisories/${id}` : `https://osv.dev/vulnerability/${encodeURIComponent(id)}`,
       });
     }
@@ -845,8 +848,10 @@ export const scanKey = (owner: string, name: string): string => `scan:${owner}/$
 
 // A real scan takes about 10 s and counts against the public scan limit, so the
 // result is kept on this device for 30 days: a reload, a new tab, a later visit
-// or signing in again shows it without scanning, with the day it was made, and
-// "Scan again" asks for a fresh one. A signed-out scan is of a public repo and is
+// or signing in again shows it without scanning, with the time it was made, and
+// "Scan again" or a repo typed into the scan box asks for a fresh one. Only the
+// deployment that made a kept scan reuses it: a new deploy can change the advice
+// rules, and old advice must never come back from storage. A signed-out scan is of a public repo and is
 // kept for anyone on the device. A signed-in scan may be of a private repo, so it
 // is kept under the GitHub login and only that login sees it again.
 const KEPT_SCAN_MS = 30 * 24 * 60 * 60 * 1000;
@@ -874,8 +879,9 @@ function readKeptScan(key: string): ScanResult | undefined {
   try {
     const raw = localStorage.getItem(key);
     if (raw === null) return undefined;
-    const kept = JSON.parse(raw) as { savedAt: number; result: ScanResult };
+    const kept = JSON.parse(raw) as { savedAt: number; build?: unknown; result: ScanResult };
     if (Date.now() - kept.savedAt > KEPT_SCAN_MS) return undefined;
+    if (kept.build !== __LICH_BUILD__) return undefined;
     // A scan kept before a format change has none of the newer fields.
     if ((kept.result as { formatVersion?: unknown }).formatVersion !== SCAN_FORMAT) return undefined;
     if (incompleteScan(kept.result)) return undefined;
@@ -894,7 +900,7 @@ function keptScan(owner: string, name: string, login: string | null): ScanResult
 function keepScan(owner: string, name: string, result: ScanResult, login: string | null): void {
   if (incompleteScan(result)) return;
   const key = keptKey(owner, name, login);
-  const value = JSON.stringify({ savedAt: Date.now(), result });
+  const value = JSON.stringify({ savedAt: Date.now(), build: __LICH_BUILD__, result });
   // A full store gives up its oldest kept scans until the new one fits.
   for (let tries = 0; tries < 20; tries++) {
     try {
@@ -1007,6 +1013,14 @@ function todayText(): string {
 function scanDateText(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? todayText() : `${d.getDate()} ${MONTHS[d.getMonth()] ?? ""} ${d.getFullYear()}`;
+}
+
+/** "3 Dec 2026, 10:42" in the visitor's time: a result says how fresh its advice is. */
+function scanTimeText(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return todayText();
+  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${scanDateText(iso)}, ${hm}`;
 }
 
 // A repo counts as scanned when this page load scanned it or a scan of it is kept on the
@@ -1229,6 +1243,11 @@ function realSteps(scan: ScanResult): ScanStep[] {
     scan.dead.filter((d) => d.reasons.some((r) => r.kind === kind)).length;
   const silent = "Did not answer.";
   const archived = withReason("archived");
+  // Advisories and the packages they hit are different counts: three packages can carry five.
+  const holePackages = withReason("advisory");
+  const holes = new Set(
+    scan.dead.flatMap((d) => d.reasons.flatMap((r) => (r.kind === "advisory" ? r.advisories.map((a) => a.id) : []))),
+  ).size;
   return [
     {
       id: "lock",
@@ -1238,9 +1257,11 @@ function realSteps(scan: ScanResult): ScanStep[] {
     {
       id: "osv",
       label: "OSV",
-      detail: answered("advisories")
-        ? `${plural(withReason("advisory"), "advisory", "advisories")}.`
-        : silent,
+      detail: !answered("advisories")
+        ? silent
+        : holePackages === 0
+          ? "No advisories."
+          : `${plural(holes, "advisory", "advisories")} across ${plural(holePackages, "package", "packages")}.`,
     },
     {
       id: "npm",
@@ -1275,7 +1296,7 @@ function realScanView(
     name,
     slug: `${owner}/${name}`,
     visibility: listed?.visibility ?? "public",
-    lastScan: scanDateText(scan.scannedAt),
+    lastScan: scanTimeText(scan.scannedAt),
     packages: scan.totalPackages,
     dead: dead.map((d) => d.id),
     failed: null,
@@ -1583,6 +1604,63 @@ function removeFix(f: DeadView): FixRequest {
   return builtin ? { kind: "remove", instead: builtin } : { kind: "remove" };
 }
 
+/** The numeric parts of a version, prerelease dropped: "10.5.0-rc.1" is [10, 5, 0]. */
+function versionParts(v: string): number[] {
+  return v.replace(/^[=v]+/, "").split("-")[0]!.split(".").map((p) => Number.parseInt(p, 10) || 0);
+}
+
+function compareVersions(a: string, b: string): number {
+  const x = versionParts(a);
+  const y = versionParts(b);
+  for (let i = 0; i < 3; i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * True when the version falls in an advisory range as the scanner writes it: comparator sets
+ * joined by "||" (">=9.0.0 <9.0.7 || 10.0.0"). A range it cannot read counts as covering, so a
+ * copy is never shown as safe by mistake.
+ */
+function inAdvisoryRange(version: string, range: string): boolean {
+  if (range.trim() === "") return true;
+  return range.split("||").some((set) =>
+    set
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((part) => {
+        const m = /^(>=|<=|>|<|=)?\s*(.+)$/.exec(part);
+        if (!m) return true;
+        const c = compareVersions(version, m[2]!);
+        switch (m[1]) {
+          case ">=":
+            return c >= 0;
+          case "<=":
+            return c <= 0;
+          case ">":
+            return c > 0;
+          case "<":
+            return c < 0;
+          default:
+            return c === 0;
+        }
+      }),
+  );
+}
+
+/** Each installed copy with the advisories that cover it, so a review can see what each version needs. */
+function copiesOf(f: DeadView): NonNullable<RedirectSheet["copies"]> {
+  return f.versions.map((version) => ({
+    version,
+    holes: f.advisories
+      .filter((a) => inAdvisoryRange(version, a.range))
+      .map(({ id, url, severity, fixed }) => ({ id, url, severity, fixed })),
+  }));
+}
+
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
   const detail = f.fixes[kind].detail;
   const dev = f.dev ? "-D " : "";
@@ -1594,7 +1672,13 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
     return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.stepLabel, why: [...why, AFTER], command: f.command, ...(fix ? { fix } : {}) };
   }
   if (kind === f.advised && f.step === "override") {
-    return { kind: "redirect", title: fixName(f.stepLabel, f.id), line: detail ?? f.advice, why };
+    return {
+      kind: "redirect",
+      title: fixName(f.stepLabel, f.id),
+      line: detail ?? f.advice,
+      why,
+      ...(f.advisories.length > 0 ? { copies: copiesOf(f) } : {}),
+    };
   }
   if (kind === "replace") {
     const to = f.target ?? f.replacements.find((r) => !r.startsWith("snippet::")) ?? null;

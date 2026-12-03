@@ -59,7 +59,7 @@ export type DeadView = {
   /** Every version the lockfile installs, the first one being `version` */
   versions: string[];
   /** The advisories against the installed versions, each with a page to read it on */
-  advisories: { id: string; url: string; severity: string }[];
+  advisories: { id: string; url: string; severity: string; range: string; fixed: string }[];
   /** Health from 0 to 100, 100 healthy */
   pulse: number;
   /** Every point taken off the health score, with its source */
@@ -251,6 +251,8 @@ export type RedirectSheet = {
   /** Signed in, Lich opens this change as a pull request instead of the user running it. */
   fix?: FixRequest;
   sites?: { label: string; list: CallSite[] };
+  /** Each installed copy and the advisories whose range covers it, for a fix the person must review. */
+  copies?: { version: string; holes: { id: string; url: string; severity: string; fixed: string }[] }[];
 };
 export type ChooseSheet = { kind: "choose" };
 export type FixSheet = PlanSheet | RedirectSheet | ChooseSheet;

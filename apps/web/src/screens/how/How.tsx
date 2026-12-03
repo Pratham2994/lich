@@ -133,7 +133,10 @@ function buildStops(f: HowFacts): Stop[] {
 
 export function How() {
   const reduced = useReducedMotion();
-  const { setFloor } = useApp();
+  const { setFloor, session } = useApp();
+  // Signed in, the way on is the visitor's own repos; signed out, it is sign-in. Home does the same.
+  const scanHref = session.signedIn ? "/repos" : "/sign-in";
+  const scanLabel = session.signedIn ? "Your repos" : "Scan a repo with GitHub";
   const root = useRef<HTMLElement>(null);
   const h1 = useScreenHeading();
   useGuide("Mind the gap. Five floors down.", "idle", "br");
@@ -192,9 +195,9 @@ export function How() {
             make.
           </p>
           <div className="hw-actions">
-            <a className="btn btn-primary btn-big" href="/sign-in">
+            <a className="btn btn-primary btn-big" href={scanHref}>
               <GithubMark />
-              Scan a repo with GitHub
+              {scanLabel}
             </a>
             <a className="btn btn-ghost btn-big" href={TOUR_PATH}>
               Take the tour
@@ -351,9 +354,9 @@ export function How() {
         </h2>
         <p className="hw-p">Scan one of yours, or walk the sample from the scan to the proof.</p>
         <div className="hw-actions">
-          <a className="btn btn-primary btn-big" href="/sign-in">
+          <a className="btn btn-primary btn-big" href={scanHref}>
             <GithubMark />
-            Scan a repo with GitHub
+            {scanLabel}
           </a>
           <a className="btn btn-ghost btn-big" href={TOUR_PATH}>
             Take the tour
