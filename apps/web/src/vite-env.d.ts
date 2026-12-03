@@ -4,5 +4,5 @@
 // vite/client types only paths ending in .css.
 declare module "@fontsource/big-shoulders-display/*";
 
-// The deployment's commit, set in vite.config.ts; "local" outside Vercel.
+// A fingerprint of the scan rules (scanner, core, scan API), set in vite.config.ts.
 declare const __LICH_BUILD__: string;

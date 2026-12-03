@@ -454,6 +454,9 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
           </div>
         </header>
 
+        {/* A reload with no usable saved film scans again; say so, or the blank film looks stuck. */}
+        {loading && <p className="sheet-sum">Taking a fresh film of {repo.slug}. This takes about 10 seconds.</p>}
+
         {!loading && incomplete && (
           <p className="sheet-sum">
             {unavailable.length > 0 && `${unavailable.join(" and ")} did not answer. `}
