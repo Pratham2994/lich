@@ -583,7 +583,6 @@ const SCAN_VIEWS: ReadonlyMap<string, ScanView> = new Map(
         dead: dead.map(toDeadView),
         steps: scanSteps(repo.packages, dead),
         watch: [],
-        forecastNote: null,
         sample: true,
         ...(scan ? { facts: scanFacts(scan) } : {}),
       },
@@ -1184,7 +1183,7 @@ function realDeadView(
     reasonText: entry.reasons.map(reasonSentence).join(" "),
     note: null,
     forecast: entry.forecast
-      ? `${Math.round(entry.forecast.probability * 100)}% chance of no new release, or a deprecation, within a year.`
+      ? `Score ${Math.round(entry.forecast.probability * 100)}/100. Forecast looks for signs a package could go quiet within a year.`
       : null,
     lastRelease: stale?.kind === "stale" ? monthYear(stale.lastRelease) : null,
     callSites: null,
@@ -1285,17 +1284,13 @@ function realScanView(
     language: listed?.language ?? null,
     archived: listed?.archived ?? false,
   };
-  const model = scan.forecastModel;
   return {
     repo,
     total: scan.totalPackages,
     dead,
     steps: realSteps(scan),
     facts: scanFacts(scan),
-    watch: (scan.watch ?? []).map((w) => ({ name: w.name, version: w.version, chance: Math.round(w.probability * 100) })),
-    forecastNote: model
-      ? `Forecast is a model trained on the release history of about 9,700 npm packages. Tested on the year after ${monthYear(model.testCutoff)}, ${Math.round(model.precision * 100)}% of the packages it flagged went quiet, and it caught ${Math.round(model.recall * 100)}% of those that did.`
-      : null,
+    watch: (scan.watch ?? []).map((w) => ({ name: w.name, version: w.version, score: Math.round(w.probability * 100) })),
     sample: false,
   };
 }

@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { attackEntries as entriesOf, attackInputs as inputsOf } from "@lich/checker";
 import type { AdvisoryAttack, AttackMap, JsonValue } from "@lich/checker";
+import { testExitWarning } from "@lich/recorder";
 import { caseReport, openCase, runCaseCheck, type CaseCheck } from "../case.js";
 import { CliError } from "../errors.js";
 import { EXIT } from "../exit-codes.js";
@@ -141,7 +142,7 @@ function isResult(value: unknown): value is ToolResult {
 // The recorder runs the project's tests with inherited stdio, and stdout here is the MCP channel.
 // So recording runs in a child `lich-cli record --json`, whose output all goes to our stderr. The
 // child calls the same recorder code as `lich-cli record`.
-function recordInChild(projectDir: string, pkg: string): Promise<{ soul: string; calls: number }> {
+function recordInChild(projectDir: string, pkg: string): Promise<{ soul: string; calls: number; exitCode: number }> {
   // The bundle is one file, so this is dist/bin.js.
   const bin = fileURLToPath(import.meta.url);
   return new Promise((resolve, reject) => {
@@ -164,9 +165,9 @@ function recordInChild(projectDir: string, pkg: string): Promise<{ soul: string;
       // The JSON result is the last stdout line that parses; the tests may print before it.
       for (const line of out.split("\n").reverse()) {
         try {
-          const doc = JSON.parse(line) as { soulPath?: unknown; calls?: unknown };
-          if (code === 0 && typeof doc.soulPath === "string" && typeof doc.calls === "number") {
-            resolve({ soul: doc.soulPath, calls: doc.calls });
+          const doc = JSON.parse(line) as { soulPath?: unknown; calls?: unknown; exitCode?: unknown };
+          if (code === 0 && typeof doc.soulPath === "string" && typeof doc.calls === "number" && typeof doc.exitCode === "number") {
+            resolve({ soul: doc.soulPath, calls: doc.calls, exitCode: doc.exitCode });
             return;
           }
         } catch {
@@ -237,7 +238,9 @@ async function run(projectDir: string, name: string, args: Record<string, unknow
     }
     case "record": {
       const res = await recordInChild(projectDir, pkg);
-      return text(`Recorded ${res.calls} calls into ${res.soul}`);
+      const lines = [`Recorded ${res.calls} calls into ${res.soul}`];
+      if (res.exitCode !== 0) lines.push(`Warning: ${testExitWarning(res.exitCode)}`);
+      return text(lines.join("\n"));
     }
     case "install": {
       // Only a revival the checker passed goes into the project.

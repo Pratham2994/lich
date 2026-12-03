@@ -31,6 +31,9 @@ const BUILTIN = /^[A-Za-z][A-Za-z0-9.]{0,63}$/;
 
 const isName = (v: unknown): v is string => typeof v === "string" && PACKAGE_NAME.test(v);
 
+const installRange = (spec: string): string => spec.slice(spec.lastIndexOf("@") + 1);
+const exactInstall = (spec: string): boolean => !installRange(spec).startsWith("^");
+
 /** Reads the plan the browser sends, or undefined when any part is not in the expected shape. */
 export function parseFix(pkg: string, value: unknown): FixPlan | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value) || !isName(pkg)) return undefined;
@@ -64,7 +67,7 @@ export function parseFix(pkg: string, value: unknown): FixPlan | undefined {
  */
 export function updatePlanFromCommand(pkg: string, command: string): FixPlan | undefined {
   if (command === `npm update ${pkg}`) return parseFix(pkg, { kind: "update", how: "update" });
-  const install = /^npm install (-D |--save-dev )?(\S+)$/.exec(command);
+  const install = /^npm install (-D |--save-dev )?(?:--save-exact )?(\S+)$/.exec(command);
   if (install) return parseFix(pkg, { kind: "update", how: "install", spec: install[2], dev: install[1] !== undefined });
   const override = /^"overrides": \{ "(\S+)": "(\S+)" \}$/.exec(command);
   if (override && override[1] === pkg) return parseFix(pkg, { kind: "update", how: "override", version: override[2] });
@@ -99,9 +102,12 @@ export const updatesTitle = (plans: readonly UpdatePlan[]): string => `Update ${
 /** The pull request's title for a plan. */
 export function fixTitle(plan: FixPlan): string {
   switch (plan.kind) {
-    case "update":
-      // The range takes the newest release in its line, so the title gives the floor.
-      return plan.how === "install" ? `Update ${plan.pkg} to ${plan.spec.slice(plan.spec.lastIndexOf("@") + 1).replace(/^\^/, "")} or later` : `Update ${plan.pkg}`;
+    case "update": {
+      if (plan.how !== "install") return `Update ${plan.pkg}`;
+      const name = plan.spec.slice(0, plan.spec.lastIndexOf("@"));
+      const range = installRange(plan.spec);
+      return `Update ${name} to ${range.replace(/^\^/, "")}${exactInstall(plan.spec) ? "" : " or later"}`;
+    }
     case "replace":
       return `Replace ${plan.pkg} with ${plan.target}`;
     case "remove":
@@ -124,11 +130,14 @@ const OVERRIDE_SCRIPT =
   "p.overrides={...(p.overrides||{}),[process.env.PACKAGE]:process.env.VERSION};" +
   "fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')";
 
+const KIRO_ENV = ["        env:", `          KIRO_API_KEY: \${{ secrets.${KIRO_SECRET} }}`];
+
 function changeSteps(plan: FixPlan): string[] {
   if (plan.kind === "update") {
     if (plan.how === "update") return ["      - name: Update the package", '        run: npm update "$PACKAGE"'];
     if (plan.how === "install") {
-      return ["      - name: Update the package", `        run: npm install ${plan.dev ? "--save-dev " : ""}"$SPEC"`];
+      const flags = `${plan.dev ? "--save-dev " : ""}${exactInstall(plan.spec) ? "--save-exact " : ""}`;
+      return ["      - name: Update the package", `        run: npm install ${flags}"$SPEC"`];
     }
     return ["      - name: Pin the fixed version", `        run: node -e "${OVERRIDE_SCRIPT}" && npm install`];
   }
@@ -144,6 +153,7 @@ function changeSteps(plan: FixPlan): string[] {
     `          curl -fsSL ${KIRO_INSTALL} | bash`,
     '          echo "$HOME/.local/bin" >> "$GITHUB_PATH"',
     "      - name: Kiro rewrites the calls",
+    ...KIRO_ENV,
     "        run: |",
     `          kiro-cli chat --no-interactive --trust-all-tools "${ask}"`,
     "      - run: npm install --ignore-scripts",
@@ -157,10 +167,10 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
   if (plan.kind === "update" && plan.how === "override") env.push(`      VERSION: ${JSON.stringify(plan.version)}`);
   if (plan.kind === "replace") env.push(`      TARGET: ${JSON.stringify(plan.target)}`);
   if (plan.kind === "remove" && plan.instead) env.push(`      TARGET: ${JSON.stringify(plan.instead)}`);
-  if (kiro) env.push(`      KIRO_API_KEY: \${{ secrets.${KIRO_SECRET} }}`);
   const keyCheck = kiro
     ? [
         "      - name: Check for the Kiro key",
+        ...KIRO_ENV,
         "        run: |",
         '          if [ -z "$KIRO_API_KEY" ]; then',
         `            msg="Add a repository secret named ${KIRO_SECRET} (Settings, Secrets and variables, Actions), then re-run this workflow. It needs a paid Kiro plan."`,
@@ -170,7 +180,7 @@ export function lichFixYml(plan: FixPlan, branch: string): string {
         "          fi",
       ]
     : [];
-  return fixWorkflow(branch, env, keyCheck, changeSteps(plan), fixTitle(plan));
+  return fixWorkflow(branch, env, keyCheck, changeSteps(plan), fixTitle(plan), kiro);
 }
 
 // Runs every update in order: overrides go into package.json first, then each npm command, so
@@ -190,7 +200,7 @@ const UPDATES_SCRIPT = [
   "}",
   "for (const u of updates) {",
   "  if (u.how === 'update') npm(['update', u.pkg]);",
-  "  if (u.how === 'install') npm(['install', ...(u.dev ? ['--save-dev'] : []), u.spec]);",
+  "  if (u.how === 'install') npm(['install', ...(u.dev ? ['--save-dev'] : []), ...(u.exact ? ['--save-exact'] : []), u.spec]);",
   "}",
   "if (pins.length > 0) npm(['install']);",
 ];
@@ -198,7 +208,7 @@ const UPDATES_SCRIPT = [
 /** The workflow for "Update all in one pull request": every update, then the tests once. */
 export function lichUpdatesYml(plans: readonly UpdatePlan[]): string {
   const list = plans.map((p) => {
-    if (p.how === "install") return { how: p.how, pkg: p.pkg, spec: p.spec, dev: p.dev };
+    if (p.how === "install") return { how: p.how, pkg: p.pkg, spec: p.spec, dev: p.dev, exact: exactInstall(p.spec) };
     if (p.how === "override") return { how: p.how, pkg: p.pkg, version: p.version };
     return { how: p.how, pkg: p.pkg };
   });
@@ -212,7 +222,10 @@ export function lichUpdatesYml(plans: readonly UpdatePlan[]): string {
   return fixWorkflow(UPDATES_BRANCH, [`      UPDATES: ${JSON.stringify(JSON.stringify(list))}`], [], change, updatesTitle(plans));
 }
 
-function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: string[], title: string): string {
+function fixWorkflow(
+  branch: string, env: string[], keyCheck: string[], change: string[], title: string, rewritesSource = false,
+): string {
+  const stage = rewritesSource ? "git add -A -- . ':!.github/workflows'" : "git add -- package.json package-lock.json";
   return [
     "name: lich-fix",
     "on:",
@@ -234,6 +247,7 @@ function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: 
     "      - uses: actions/checkout@v5",
     "        with:",
     "          ref: ${{ github.head_ref || github.ref_name }}",
+    "          persist-credentials: false",
     "      - id: node",
     `        run: node -e "${NODE_SCRIPT}" >> "$GITHUB_OUTPUT"`,
     "      - uses: actions/setup-node@v5",
@@ -246,14 +260,23 @@ function fixWorkflow(branch: string, env: string[], keyCheck: string[], change: 
     // this check shows whether the change keeps them passing.
     "      - name: Run your tests",
     "        run: npm test --if-present",
-    "      - name: Put the change in this pull request",
+    "      - name: Commit the change",
+    "        id: commit",
     "        run: |",
     '          git config user.name "github-actions[bot]"',
     '          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
-    "          git add -A -- . ':!.github/workflows'",
-    '          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi',
+    `          ${stage}`,
+    "          if git diff --cached --quiet; then",
+    '            echo "No changes to commit. Check the installed versions before merging." >> "$GITHUB_STEP_SUMMARY"',
+    "            exit 0",
+    "          fi",
     `          git commit -m ${JSON.stringify(`${title}, as the lich-fix workflow made it`)}`,
-    "          git push",
+    '          echo "changed=true" >> "$GITHUB_OUTPUT"',
+    "      - name: Push the change to this pull request",
+    "        if: steps.commit.outputs.changed == 'true'",
+    "        env:",
+    "          GH_TOKEN: ${{ github.token }}",
+    "        run: git -c core.hooksPath=/dev/null -c credential.helper= -c 'credential.helper=!gh auth git-credential' push",
     "",
   ].join("\n");
 }
@@ -274,7 +297,7 @@ export function fixPullBody(plan: FixPlan): string {
 /** The description of the pull request that makes every update at once. */
 export function updatesPullBody(plans: readonly UpdatePlan[]): string {
   const line = (p: UpdatePlan): string =>
-    p.how === "install" ? `- \`${p.pkg}\`: \`npm install ${p.dev ? "-D " : ""}${p.spec}\``
+    p.how === "install" ? `- \`${p.pkg}\`: \`npm install ${p.dev ? "-D " : ""}${exactInstall(p.spec) ? "--save-exact " : ""}${p.spec}\``
       : p.how === "override" ? `- \`${p.pkg}\`: an npm override to \`${p.version}\``
         : `- \`${p.pkg}\`: \`npm update ${p.pkg}\``;
   return [

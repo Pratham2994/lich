@@ -416,4 +416,149 @@ describe("scan end to end", () => {
     expect(rootCopy?.recommended.fix).toBe("override");
     expect(rootCopy?.recommended.command).toBeUndefined();
   });
+
+  it("recommends a release outside all known advisory ranges", async () => {
+    const lockfile = {
+      lockfileVersion: 3,
+      packages: {
+        "": {
+          dependencies: {
+            "format-leaf": "^1.0.0",
+            "format-parent": "1.0.0",
+            "format-legacy": "1.0.0",
+            "format-limited": "1.0.0",
+            "format-local": "npm:format-alias@^1.0.0",
+            "format-reintroduced": "^1.0.0",
+          },
+        },
+        "node_modules/format-leaf": { version: "1.0.0" },
+        "node_modules/format-parent": { version: "1.0.0", dependencies: { "format-adapter": "^1.0.0" } },
+        "node_modules/format-adapter": { version: "1.0.0" },
+        "node_modules/format-legacy": { version: "1.0.0" },
+        "node_modules/format-limited": { version: "1.0.0" },
+        "node_modules/format-local": { name: "format-alias", version: "1.0.0" },
+        "node_modules/format-reintroduced": { version: "1.0.0" },
+      },
+    };
+    const scope = (name: string, events: Record<string, string>[]) => ({
+      package: { ecosystem: "npm", name },
+      ranges: [{ type: "SEMVER", events }],
+    });
+    const shared = ["format-leaf", "format-adapter"];
+    const records = new Map([
+      ["OSV-TEST-1", {
+        affected: shared.map((name) => scope(name, [
+          { introduced: "1.0.0" }, { fixed: "1.1.0" }, { introduced: "1.2.0" }, { fixed: "1.4.0" },
+        ])),
+      }],
+      ["OSV-TEST-2", {
+        affected: shared.map((name) => scope(name, [{ introduced: "1.0.0" }, { fixed: "1.3.0" }])),
+      }],
+      ["OSV-TEST-3", {
+        affected: [
+          { package: { ecosystem: "npm", name: "format-legacy" }, versions: ["1.0.0"] },
+          scope("format-legacy", [{ introduced: "2.0.0" }, { fixed: "2.1.0" }]),
+        ],
+      }],
+      ["OSV-TEST-4", {
+        affected: [scope("format-limited", [{ limit: "1.1.0" }, { introduced: "0" }, { limit: "1.0.1" }])],
+      }],
+      ["OSV-TEST-5", {
+        affected: [scope("format-alias", [{ introduced: "0" }, { fixed: "1.1.0" }])],
+      }],
+      ["OSV-TEST-6", {
+        affected: [scope("format-reintroduced", [
+          { introduced: "0" }, { fixed: "1.1.0" }, { introduced: "1.4.0" }, { fixed: "1.5.0" },
+        ])],
+      }],
+    ]);
+    const ids = new Map([
+      ["format-leaf", ["OSV-TEST-1", "OSV-TEST-2"]],
+      ["format-adapter", ["OSV-TEST-1", "OSV-TEST-2"]],
+      ["format-legacy", ["OSV-TEST-3"]],
+      ["format-limited", ["OSV-TEST-4"]],
+      ["format-alias", ["OSV-TEST-5"]],
+      ["format-reintroduced", ["OSV-TEST-6"]],
+    ]);
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+      if (url.hostname === "registry.npmjs.org") return Promise.resolve(Response.json({}));
+      if (url.pathname === "/v1/querybatch" && typeof init?.body === "string") {
+        const { queries } = JSON.parse(init.body) as { queries: { package: { name: string } }[] };
+        return Promise.resolve(Response.json({
+          results: queries.map(({ package: { name } }) => ({
+            vulns: (ids.get(name) ?? []).map((id) => ({ id })),
+          })),
+        }));
+      }
+      const record = records.get(url.pathname.split("/").at(-1) ?? "");
+      return Promise.resolve(record ? Response.json(record) : new Response(null, { status: 404 }));
+    };
+
+    const result = await scan(JSON.stringify(lockfile), { fetch, validate: true });
+    for (const name of shared) {
+      const finding = result.dead.find((entry) => entry.name === name);
+      expect(finding?.recommended).toMatchObject({
+        fix: "update",
+        target: { name, version: "1.4.0" },
+      });
+    }
+    const legacy = result.dead.find((entry) => entry.name === "format-legacy");
+    expect(legacy?.reasons).toEqual([
+      { kind: "advisory", advisories: [{ id: "OSV-TEST-3", aliases: [], range: "1.0.0", fixed: "none", severity: "unknown" }] },
+    ]);
+    expect(legacy?.recommended.command).toBeUndefined();
+    expect(result.dead.find((entry) => entry.name === "format-limited")?.reasons).toEqual([
+      { kind: "advisory", advisories: [{ id: "OSV-TEST-4", aliases: [], range: ">=0 <1.1.0", fixed: "none", severity: "unknown" }] },
+    ]);
+    const alias = result.dead.find((entry) => entry.name === "format-alias");
+    expect(alias?.direct).toBe(true);
+    expect(alias?.recommended.reason).toContain("format-local");
+    expect(alias?.recommended.command).toBeUndefined();
+    const aliasInV1 = await scan(JSON.stringify({
+      lockfileVersion: 1,
+      dependencies: { "format-local": { version: "npm:format-alias@1.0.0" } },
+    }), { fetch, validate: true });
+    expect(aliasInV1.dead[0]?.recommended).toEqual(alias?.recommended);
+    const reintroduced = result.dead.find((entry) => entry.name === "format-reintroduced");
+    expect(reintroduced?.recommended.command).toBe("npm install --save-exact format-reintroduced@1.1.0");
+  });
+
+  it("checks parent ranges before suggesting an update for a deprecated version", async () => {
+    const lockfile = {
+      lockfileVersion: 3,
+      packages: {
+        "": { dependencies: { "format-parent": "1.0.0" } },
+        "node_modules/format-parent": {
+          version: "1.0.0",
+          dependencies: { "format-pinned": "1.0.0", "format-flexible": "^1.0.0" },
+        },
+        "node_modules/format-pinned": { version: "1.0.0" },
+        "node_modules/format-flexible": { version: "1.0.0" },
+      },
+    };
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+      if (url.hostname === "registry.npmjs.org") {
+        const doc = url.pathname === "/format-parent" ? {} : {
+          "dist-tags": { latest: "1.1.0" },
+          versions: { "1.0.0": { deprecated: "This version has been deprecated." }, "1.1.0": {} },
+        };
+        return Promise.resolve(Response.json(doc));
+      }
+      if (url.pathname === "/v1/querybatch" && typeof init?.body === "string") {
+        const { queries } = JSON.parse(init.body) as { queries: unknown[] };
+        return Promise.resolve(Response.json({ results: queries.map(() => ({})) }));
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+
+    const result = await scan(JSON.stringify(lockfile), { fetch, validate: true });
+    const pinned = result.dead.find((entry) => entry.name === "format-pinned");
+    expect(pinned?.recommended.fix).toBe("override");
+    expect(pinned?.recommended.reason).toContain("format-parent");
+    expect(pinned?.recommended.command).toBeUndefined();
+    const flexible = result.dead.find((entry) => entry.name === "format-flexible");
+    expect(flexible?.recommended.command).toBe("npm update format-flexible");
+  });
 });

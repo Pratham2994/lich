@@ -9,6 +9,12 @@ export interface DependencyParent {
   local?: boolean;
 }
 
+export interface AdvisoryEvidence {
+  fixedVersions: string[];
+  affects: (version: string) => boolean;
+  allowsAffectedVersion: (range: string, minimum: string) => boolean;
+}
+
 export interface PackageState {
   name: string;
   versions: string[];
@@ -18,8 +24,10 @@ export interface PackageState {
   dev: boolean; // npm marks every installed copy as development only
   requiredBy: DependencyParent[];
   rootRange?: string; // the range the project's own package.json asks for, for a direct name
+  rootAliases?: string[];
   reasons: DeadReason[];
   advisoriesByVersion?: Map<string, Advisory[]>;
+  advisoryEvidence?: AdvisoryEvidence[];
   lastRelease?: string; // ISO 8601, from the full npm document
   latest?: string; // npm's `latest` tag
   releases?: { version: string; at: string }[]; // every published version and when, from the full document

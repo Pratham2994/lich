@@ -34,13 +34,15 @@ function tempDir(prefix: string): string {
 }
 
 // A copy of the recorder fixture with the saved soul in place, so open_case skips recording.
-function fixtureProject(): string {
+function fixtureProject(withSoul = true): string {
   const dir = tempDir("lich-power-e2e-");
   // The recorder tests write .lich into the fixture itself while they run, so it is left out.
   const skip = path.join(recorderFixture, ".lich");
   cpSync(recorderFixture, dir, { recursive: true, filter: (src) => src !== skip && !src.startsWith(skip + path.sep) });
-  mkdirSync(path.join(dir, ".lich", "souls"), { recursive: true });
-  copyFileSync(soulFixture, path.join(dir, ".lich", "souls", "url-regex.soul.json"));
+  if (withSoul) {
+    mkdirSync(path.join(dir, ".lich", "souls"), { recursive: true });
+    copyFileSync(soulFixture, path.join(dir, ".lich", "souls", "url-regex.soul.json"));
+  }
   return dir;
 }
 
@@ -75,6 +77,38 @@ afterAll(() => {
 });
 
 describe("the Lich Power", () => {
+  test("warns when the test command fails after capturing calls", async () => {
+    const project = fixtureProject(false);
+    const manifestPath = path.join(project, "package.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { scripts: { test: string } };
+    manifest.scripts.test = "node incomplete-test.cjs";
+    writeFileSync(manifestPath, JSON.stringify(manifest));
+    writeFileSync(path.join(project, "incomplete-test.cjs"), `
+      require("url-regex")({ exact: true });
+      process.exitCode = 7;
+    `);
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [binPath, "mcp", "--cwd", project],
+      env: { LICH_TARBALL_CACHE: cache },
+      stderr: "ignore",
+    });
+    const client = new Client({ name: "lich-record-test", version: "0.0.0" });
+    await client.connect(transport);
+    try {
+      const recorded = await client.callTool({ name: "record", arguments: { package: "url-regex" } });
+      expect(recorded.isError, textOf(recorded)).not.toBe(true);
+      expect(textOf(recorded)).toContain("url-regex.soul.json");
+      expect(textOf(recorded)).toContain("The test command exited with code 7.");
+
+      const opened = await client.callTool({ name: "open_case", arguments: { package: "url-regex" } });
+      expect(opened.isError, textOf(opened)).not.toBe(true);
+      expect(textOf(opened)).toContain("The test command exited with code 7.");
+    } finally {
+      await client.close();
+    }
+  });
+
   test.skipIf(needsNextNode)("the MCP server opens a case and passes a good revival", async () => {
     const project = fixtureProject();
     const transport = new StdioClientTransport({

@@ -2,7 +2,7 @@
 import semver from "semver";
 import type { Advisory, NotCheckedEntry } from "@lich/core";
 import { getJson, limit } from "./http.js";
-import type { PackageState, ScanContext, SourceResult } from "./state.js";
+import type { AdvisoryEvidence, PackageState, ScanContext, SourceResult } from "./state.js";
 
 const QUERYBATCH_URL = "https://api.osv.dev/v1/querybatch";
 const VULN_URL = "https://api.osv.dev/v1/vulns/";
@@ -25,7 +25,12 @@ interface OsvEvent {
 
 interface Interval {
   introduced: string;
-  end?: { version: string; inclusive: boolean };
+  end?: { version: string; type: Exclude<OsvEvent["type"], "introduced"> | "limit" };
+}
+
+interface AdvisoryBounds extends AdvisoryEvidence {
+  intervals: Interval[];
+  listed: string[];
 }
 
 // Adds one `advisory` reason to each affected state. Nothing is written to the states unless the
@@ -78,7 +83,9 @@ export async function checkAdvisories(
       const state = states.get(name);
       if (!state) continue;
       state.advisoriesByVersion ??= new Map();
-      const byVersion = new Map(versions.map((version) => [version, toAdvisory(id, record, name, version)]));
+      const bounds = boundsFor(record, name);
+      (state.advisoryEvidence ??= []).push(bounds);
+      const byVersion = new Map(versions.map((version) => [version, toAdvisory(id, record, bounds, version)]));
       for (const [version, advisory] of byVersion) {
         const evidence = state.advisoriesByVersion.get(version) ?? [];
         evidence.push(advisory);
@@ -200,11 +207,11 @@ async function postBatch(queries: Json[], ctx: ScanContext): Promise<PageResult[
   return out;
 }
 
-function toAdvisory(id: string, record: Json, name: string, version: string): Advisory {
+function toAdvisory(id: string, record: Json, bounds: AdvisoryBounds, version: string): Advisory {
   const aliases = Array.isArray(record.aliases)
     ? record.aliases.filter((a): a is string => typeof a === "string")
     : [];
-  const { range, fixed } = rangeFor(record, name, version);
+  const { range, fixed } = rangeFor(bounds, version);
   return { id, aliases, severity: severityOf(record), range, fixed };
 }
 
@@ -221,13 +228,7 @@ function severityOf(record: Json): string {
   return "unknown";
 }
 
-// Decision 12. OSV already said this version is affected, so when the ranges cannot be matched
-// locally (an unusual version or event) the advisory is still kept, with every range listed.
-function rangeFor(
-  record: Json,
-  name: string,
-  version: string,
-): { range: string; fixed: string } {
+function boundsFor(record: Json, name: string): AdvisoryBounds {
   const entries = Array.isArray(record.affected) ? record.affected.filter(isObject) : [];
   // One advisory often has one `affected` block per release line (undici: 4 to 6.29.1, 7 to
   // 7.30.1, 8 to 8.12.2), so every block for the package counts, not only the first.
@@ -235,28 +236,49 @@ function rangeFor(
     const pkg = a.package;
     return isObject(pkg) && pkg.ecosystem === "npm" && pkg.name === name;
   });
-  if (mine.length === 0) return { range: "", fixed: "none" };
-
-  const ranges = mine
+  const intervals = mine
     .flatMap((entry) => (Array.isArray(entry.ranges) ? entry.ranges.filter(isObject) : []))
     .filter((r) => r.type === "SEMVER" || r.type === "ECOSYSTEM")
-    .map(eventsOf);
-
-  for (const events of ranges) {
-    const hit = intervalsOf(events).find((iv) => contains(iv, version));
-    if (hit) return { range: rangeText(hit), fixed: lowestFixedAbove(events, version) };
-  }
+    .flatMap((range) => intervalsOf(eventsOf(range), limitOf(range)));
 
   const listed = mine.flatMap((entry) =>
     Array.isArray(entry.versions) ? entry.versions.filter((v): v is string => typeof v === "string") : [],
   );
-  const allEvents = ranges.flat();
-  const fixed = lowestFixedAbove(allEvents, version);
-  if (listed.length > 0 && (ranges.length === 0 || listed.includes(version))) {
-    return { range: listed.join(" || "), fixed };
+  const fixedVersions = intervals
+    .flatMap(({ end }) => end?.type === "fixed" ? [end.version] : [])
+    .sort(semver.compare);
+  const affects = (version: string): boolean =>
+    listed.includes(version) || intervals.some((interval) => contains(interval, version));
+  const allowsAffectedVersion = (range: string, minimum: string): boolean => {
+    if (listed.some((version) => semver.satisfies(version, range) && semver.gte(version, minimum))) return true;
+    return new semver.Range(range).set.some((comparators) => {
+      const allowed = `${comparators.map(({ value }) => value).join(" ")} >=${minimum}`;
+      return intervals.some((interval) => semver.intersects(allowed, rangeText(interval)));
+    });
+  };
+  return { intervals, listed, fixedVersions, affects, allowsAffectedVersion };
+}
+
+// OSV already matched this version. Keep the finding when only an explicit version or an
+// unrecognised range matched. A fix from another interval does not establish a fix for it.
+function rangeFor(
+  { intervals, listed, fixedVersions, affects }: AdvisoryBounds,
+  version: string,
+): { range: string; fixed: string } {
+  const matching = intervals.filter((iv) => contains(iv, version));
+  if (matching.length === 0) {
+    const range = listed.length > 0 && (intervals.length === 0 || listed.includes(version))
+      ? listed.join(" || ")
+      : intervals.map(rangeText).join(" || ");
+    return { range, fixed: "none" };
   }
-  const all = ranges.flatMap(intervalsOf).map(rangeText);
-  return { range: all.join(" || "), fixed };
+  const range = matching.map(rangeText).join(" || ");
+  const ends = matching.flatMap(({ end }) => end?.type === "fixed" ? [end.version] : []);
+  const minimum = ends.length === matching.length ? ends.sort(semver.rcompare)[0] : undefined;
+  const fixed = minimum === undefined
+    ? undefined
+    : fixedVersions.find((fix) => semver.gte(fix, minimum) && !affects(fix));
+  return { range, fixed: fixed ?? "none" };
 }
 
 function eventsOf(range: Json): OsvEvent[] {
@@ -266,14 +288,16 @@ function eventsOf(range: Json): OsvEvent[] {
     if (!isObject(e)) continue;
     for (const type of ["introduced", "fixed", "last_affected"] as const) {
       const v = e[type];
-      if (typeof v === "string" && (v === "0" || semver.valid(v))) events.push({ type, version: v });
+      if (typeof v === "string" && ((type === "introduced" && v === "0") || semver.valid(v))) {
+        events.push({ type, version: v });
+      }
     }
   }
   return events;
 }
 
 // The OSV schema evaluates events in version order, not in the order they are listed.
-function intervalsOf(events: OsvEvent[]): Interval[] {
+function intervalsOf(events: OsvEvent[], limit: string | undefined): Interval[] {
   const sorted = [...events].sort((a, b) => compareEventVersions(a.version, b.version));
   const out: Interval[] = [];
   let open: string | undefined;
@@ -281,35 +305,41 @@ function intervalsOf(events: OsvEvent[]): Interval[] {
     if (e.type === "introduced") {
       open ??= e.version;
     } else if (open !== undefined) {
-      out.push({ introduced: open, end: { version: e.version, inclusive: e.type === "last_affected" } });
+      out.push({ introduced: open, end: { version: e.version, type: e.type } });
       open = undefined;
     }
   }
   if (open !== undefined) out.push({ introduced: open });
-  return out;
+  if (limit === undefined) return out;
+  return out.flatMap((interval): Interval[] => {
+    if (compareEventVersions(interval.introduced, limit) >= 0) return [];
+    const { end } = interval;
+    if (end && (semver.lt(end.version, limit) || (end.type === "fixed" && semver.eq(end.version, limit)))) {
+      return [interval];
+    }
+    return [{ introduced: interval.introduced, end: { version: limit, type: "limit" } }];
+  });
+}
+
+function limitOf(range: Json): string | undefined {
+  const limits = Array.isArray(range.events)
+    ? range.events.flatMap((event) => isObject(event) && typeof event.limit === "string" ? [event.limit] : [])
+    : [];
+  // A version is before the limits if it is below any of them. "*" means no upper bound.
+  return limits.includes("*") ? undefined : limits.filter((v) => semver.valid(v) !== null).sort(semver.rcompare)[0];
 }
 
 function contains(iv: Interval, version: string): boolean {
   if (!semver.valid(version)) return false;
   if (iv.introduced !== "0" && semver.lt(version, iv.introduced)) return false;
   if (!iv.end) return true;
-  return iv.end.inclusive ? semver.lte(version, iv.end.version) : semver.lt(version, iv.end.version);
+  return iv.end.type === "last_affected" ? semver.lte(version, iv.end.version) : semver.lt(version, iv.end.version);
 }
 
 function rangeText(iv: Interval): string {
   const start = `>=${iv.introduced}`;
   if (!iv.end) return start;
-  return `${start} ${iv.end.inclusive ? "<=" : "<"}${iv.end.version}`;
-}
-
-function lowestFixedAbove(events: OsvEvent[], version: string): string {
-  if (!semver.valid(version)) return "none";
-  let best: string | undefined;
-  for (const e of events) {
-    if (e.type !== "fixed" || e.version === "0" || !semver.gt(e.version, version)) continue;
-    if (best === undefined || semver.lt(e.version, best)) best = e.version;
-  }
-  return best ?? "none";
+  return `${start} ${iv.end.type === "last_affected" ? "<=" : "<"}${iv.end.version}`;
 }
 
 // "0" is OSV's marker for "every version", which semver does not parse.

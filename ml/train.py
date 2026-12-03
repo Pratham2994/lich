@@ -1,16 +1,14 @@
-"""Trains Forecast and backtests it on a later year it never saw.
+"""Trains Forecast and reports a retrospective backtest.
 
-A package "dies" when its latest version is deprecated on npm or its GitHub repo is archived.
-For a cutoff date T, every package alive at T gets features built only from what was public
-at T (its release history), and the label says whether it died within the 12 months after T.
+Each cutoff uses releases available by that date. The npm maintainer count and repository
+come from collection time and can include later changes. The default target is no release,
+deprecation or repo archival in the next 365 days. Deprecation dates are estimates, and
+archival dates depend on what GitHub returns. The data has no per-record collection date.
 
-Train: five cutoffs from 2022-11-30 to 2024-11-30, each labelled by the year after it, so every
-       label is known by 2025-11-30.
-Test:  cutoff 2025-11-30, labelled by the year to 2026-11-30. The test year never touches training.
-
-Three models compete: gradient boosting, a random forest, and a plain rule ("no release for two
-years"). The best by average precision on the test year is exported to
-packages/scanner/src/forecast-model.json, with its backtest numbers.
+Five training cutoffs run from 2022-11-30 to 2024-11-30. The later cutoff of 2025-11-30
+selects the model and watch threshold. The exported model is fitted on both sets of rows.
+The report covers ranking and threshold performance on the selection window. Independent
+performance of the exported model and calibration of its scores remain unknown.
 
 Usage: python ml/train.py
 """
@@ -70,14 +68,13 @@ def parse_time(s):
 
 
 def death_date(rec):
-    """When the package died, or None if it is alive today."""
+    """Earliest available estimate of the deprecation or archive date."""
     dates = []
     if rec.get("deprecated"):
         released = [parse_time(t) for t in rec["times"].values()]
         last = max([d for d in released if d], default=None)
         modified = parse_time(rec.get("modified"))
-        # npm stamps `modified` when a package is deprecated; a later release would also move it,
-        # but a deprecated latest version means nothing was released after the deprecation.
+        # npm's package-wide modification time can include edits made after deprecation.
         if modified:
             dates.append(max(modified, last) if last else modified)
     if rec.get("archivedAt"):
@@ -88,7 +85,7 @@ def death_date(rec):
 
 
 def features_at(rec, cutoff):
-    """The feature vector from what was public at the cutoff, or None if the package did not exist yet."""
+    """Features from releases through the cutoff and metadata from collection time."""
     releases = []
     for version, t in rec["times"].items():
         d = parse_time(t)
@@ -254,8 +251,8 @@ def main():
     models = {"gradient boosting": (gb, "gbdt"), "random forest": (rf, "rf")}
     best = max(models, key=lambda n: results[n]["averagePrecision"])
     p = candidates[best]
-    # The threshold for the "watch" flag: the most recall while at least 70% of flagged packages
-    # really go quiet, so a flag is rarely a false alarm.
+    # Use the highest recall among thresholds that reached 70% precision on this window.
+    # Fall back to the best precision measured on the window.
     prec, rec, thr = precision_recall_curve(yte, p)
     ok = [j for j in range(len(thr)) if prec[j] >= 0.7]
     i = max(ok, key=lambda j: rec[j]) if ok else int(np.argmax(prec[:-1]))
@@ -280,8 +277,7 @@ def main():
     with open(REPORT_OUT, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
-    # The shipped model is retrained on both years, so it knows the most recent history; the
-    # backtest numbers above come from the honest split.
+    # The reported scores come from the candidate models before this refit.
     Xall = np.vstack([Xtr, Xte])
     yall = np.concatenate([ytr, yte])
     final = models[best][0].__class__(**models[best][0].get_params())

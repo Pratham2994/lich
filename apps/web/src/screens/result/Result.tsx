@@ -654,30 +654,27 @@ function Board({ scan, loading }: { scan: ScanView; loading: boolean }) {
                 </ol>
               </section>
             )}
-            {(scan.watch.length > 0 || scan.forecastNote) && (
-              <section className="group group-watch" aria-label="Watch">
-                <h2 className="group-head">
-                  <span className="group-title">Watch</span>{" "}
-                  <span className="group-count">{formatNumber(scan.watch.length)}</span>
-                  <span className="group-note">
-                    {scan.watch.length > 0
-                      ? "Healthy today, but Forecast expects these direct dependencies to stop getting releases within a year."
-                      : "Forecast expects none of your healthy direct dependencies to stop getting releases within a year."}
-                  </span>
-                </h2>
-                {scan.watch.length > 0 && (
-                  <ul className="watch-list">
-                    {scan.watch.map((w) => (
-                      <li key={w.name}>
-                        <code>{w.name}</code> {w.version} <span className="watch-chance">{w.chance}% chance</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {scan.forecastNote && <p className="watch-note">{scan.forecastNote}</p>}
-              </section>
-            )}
           </>
+        )}
+
+        {!loading && !incomplete && scan.watch.length > 0 && (
+          <section className="group group-watch" aria-label="Watch">
+            <h2 className="group-head">
+              <span className="group-title">Watch</span>{" "}
+              <span className="group-count">{formatNumber(scan.watch.length)}</span>
+              <span className="group-note">Forecast flagged these direct dependencies for a closer look.</span>
+            </h2>
+            <ul className="watch-list">
+              {scan.watch.map((w) => (
+                <li key={w.name}>
+                  <code>{w.name}</code> {w.version} <span className="watch-score">Score {w.score}/100</span>
+                </li>
+              ))}
+            </ul>
+            <p className="watch-note">
+              The score ranks signs that a package could go a year without a release, be deprecated, or have its repository archived.
+            </p>
+          </section>
         )}
 
         {/* Hidden while the film develops. It sits at the end of the report, not stuck to the

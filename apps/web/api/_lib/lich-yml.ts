@@ -1,5 +1,9 @@
-// A tag, so a change on main never changes a user's check without a new revival pull request.
-export const ACTION_REF = "Pratham2994/lich/actions/lich-check@v1";
+const ACTION_REPO = "Pratham2994/lich";
+const ACTION_PATH = "actions/lich-check";
+const ACTION_VERSION = "v1";
+// A tag, so a user's check is tied to a release.
+export const ACTION_REF = `${ACTION_REPO}/${ACTION_PATH}@${ACTION_VERSION}`;
+export const ACTION_MANIFEST_URL = `https://raw.githubusercontent.com/${ACTION_REPO}/${ACTION_VERSION}/${ACTION_PATH}/action.yml`;
 
 // Pinned so the same pull request gives the same result next week. It must match a
 // lich-cli version published on npm.

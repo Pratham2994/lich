@@ -1242,7 +1242,7 @@ details.group[open] > summary .group-title::after {
   color: var(--ink);
 }
 
-.watch-chance {
+.watch-score {
   font: var(--weight-500) var(--text-12) / var(--leading-1-1) var(--f-mono);
   color: var(--pencil-ink);
 }

@@ -2,7 +2,7 @@
 // Test_Process, then merges the Process_Files into one Soul_File (Requirement 2). It runs in the
 // Recorder's own process, the one `lich-cli record` starts.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -12,7 +12,7 @@ import { moduleShape } from "./hooks.js";
 import { merge, type NotWritten } from "./merge.js";
 import { pathSegment } from "./segment.js";
 
-export type { NotWritten } from "./merge.js";
+export { TEST_EXIT_PREFIX, testExitWarning, type NotWritten } from "./merge.js";
 
 export interface RecordOptions {
   readonly projectDir: string;
@@ -104,8 +104,9 @@ export async function record(options: RecordOptions): Promise<RecordResult> {
   mkdirSync(soulDir, { recursive: true });
   writeGitignoreIfMissing(join(lichDir, ".gitignore"));
 
-  // 6. Files of an earlier run would be merged into this one's soul.
-  removeProcessFiles(soulDir, pathSegment(target));
+  // 6. Concurrent runs must only see their own process files.
+  requireFile(REGISTER_FILE);
+  const eventDir = mkdtempSync(join(soulDir, `${pathSegment(target)}.run-`));
 
   // 7. A copy of the environment, so this process's own variables never change (16.4). The three
   // LICH_RECORDER_* variables are what `register.cjs` and the Jest setup file read.
@@ -113,20 +114,28 @@ export async function record(options: RecordOptions): Promise<RecordResult> {
   setVariable(env, "NODE_OPTIONS", withPreload(getVariable(env, "NODE_OPTIONS"), REGISTER_FILE));
   setVariable(env, "LICH_RECORDER_TARGET", target);
   setVariable(env, "LICH_RECORDER_TARGET_PATH", resolved.entryPath);
-  setVariable(env, "LICH_RECORDER_SOUL_DIR", soulDir);
-  requireFile(REGISTER_FILE);
+  setVariable(env, "LICH_RECORDER_SOUL_DIR", eventDir);
 
-  // 8. The exit code is kept whatever it is, because failing tests still give a soul (R-D2).
-  const exitCode = await runCommand(command, projectDir, env);
+  let exitCode: number;
+  let merged: ReturnType<typeof merge>;
+  try {
+    // 8. The exit code is kept whatever it is, because failing tests still give a soul (R-D2).
+    exitCode = await runCommand(command, projectDir, env);
 
-  // 9. The merge runs whatever the exit code.
-  const merged = merge({
-    projectDir,
-    soulDir,
-    target,
-    targetCopyDir: resolved.copyDir,
-    recorderPackageDir: RECORDER_PACKAGE_DIR,
-  });
+    // 9. The merge runs whatever the exit code.
+    merged = merge({
+      projectDir,
+      soulDir,
+      eventDir,
+      target,
+      exitCode,
+      targetCopyDir: resolved.copyDir,
+      recorderPackageDir: RECORDER_PACKAGE_DIR,
+    });
+  } finally {
+    // After an unsuccessful run, keep any process files for inspection (13.9).
+    removeEmptyEventDir(eventDir);
+  }
 
   return {
     exitCode,
@@ -310,13 +319,12 @@ function writeGitignoreIfMissing(path: string): void {
   }
 }
 
-// `<segment>.<pid>.<threadId>.<random>.jsonl`, matched in full because one segment can be the
-// start of another. The same shape as in `merge.ts`, which does not export its pattern.
-function removeProcessFiles(soulDir: string, segment: string): void {
-  const escaped = segment.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const pattern = new RegExp(`^${escaped}\\.\\d+\\.\\d+\\.[0-9a-f]{8,}\\.jsonl$`, "u");
-  for (const name of readdirSync(soulDir)) {
-    if (pattern.test(name)) rmSync(join(soulDir, name), { force: true });
+function removeEmptyEventDir(dir: string): void {
+  try {
+    rmdirSync(dir);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTEMPTY" && code !== "EEXIST") throw error;
   }
 }
 
