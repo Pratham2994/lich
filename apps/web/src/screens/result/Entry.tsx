@@ -169,15 +169,18 @@ export function Entry({ dead: d, href, repoDead, active, onEnter, onLeave, open,
             <div className="row-detail">
               <ThumbFilm id={d.id} letter={d.letter} dead={repoDead} reduced={reduced} />
               <div className="row-body">
-                <p className="row-reason">{d.reasonText}</p>
+                <p className="row-reason">
+                  {d.reasonText}
+                  {/* An indirect finding names its parent; say the parent itself is fine when the scan did not flag it. */}
+                  {!d.direct && d.parent !== null && !repoDead.includes(d.parent) && (
+                    <> {d.parent} itself is fine; it pulls in this copy of {d.id}.</>
+                  )}
+                </p>
                 <ul className="row-tags" aria-label="Facts">
                   <li>{d.direct || d.parent === null ? "direct" : d.path.length > 1 ? d.path.join(" › ") : `via ${d.parent}`}</li>
                   {d.dev && <li>development only</li>}
-                  <li>
-                    {d.callSites === null
-                      ? "calls in your code not counted"
-                      : `${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}
-                  </li>
+                  {/* A real scan reads only the lockfile, so it has no call count to show. */}
+                  {d.callSites !== null && <li>{`${d.callSites} ${d.callSites === 1 ? "call site" : "call sites"}`}</li>}
                   <li className={d.revival ? "is-yes" : undefined}>{d.revival ? "Revival exists" : "No revival yet"}</li>
                 </ul>
                 <dl className="row-facts">
@@ -225,7 +228,7 @@ export function Entry({ dead: d, href, repoDead, active, onEnter, onLeave, open,
                     {(advised === null ? KINDS : [advised, ...KINDS.filter((k) => k !== advised)]).map((k) => (
                       <a
                         key={k}
-                        className={classes("btn btn-small", k !== advised && "btn-ghost", k === advised && "row-door-advised")}
+                        className={classes("btn btn-small", k === advised ? "btn-primary" : "btn-ghost")}
                         href={`${href}?pick=${k}`}
                         aria-label={
                           ownLabel(d, k) === undefined ? `${d.fixes[k].label} ${d.id}` : `${ownLabel(d, k) ?? ""} for ${d.id}`
