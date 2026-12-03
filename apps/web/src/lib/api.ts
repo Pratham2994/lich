@@ -1240,6 +1240,11 @@ function realSteps(scan: ScanResult): ScanStep[] {
     scan.dead.filter((d) => d.reasons.some((r) => r.kind === kind)).length;
   const silent = "Did not answer.";
   const archived = withReason("archived");
+  // Advisories and the packages they hit are different counts: three packages can carry five.
+  const holePackages = withReason("advisory");
+  const holes = new Set(
+    scan.dead.flatMap((d) => d.reasons.flatMap((r) => (r.kind === "advisory" ? r.advisories.map((a) => a.id) : []))),
+  ).size;
   return [
     {
       id: "lock",
@@ -1249,9 +1254,11 @@ function realSteps(scan: ScanResult): ScanStep[] {
     {
       id: "osv",
       label: "OSV",
-      detail: answered("advisories")
-        ? `${plural(withReason("advisory"), "advisory", "advisories")}.`
-        : silent,
+      detail: !answered("advisories")
+        ? silent
+        : holePackages === 0
+          ? "No advisories."
+          : `${plural(holes, "advisory", "advisories")} across ${plural(holePackages, "package", "packages")}.`,
     },
     {
       id: "npm",
