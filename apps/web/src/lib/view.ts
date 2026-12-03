@@ -58,6 +58,8 @@ export type DeadView = {
   version: string;
   /** Every version the lockfile installs, the first one being `version` */
   versions: string[];
+  /** When several versions are installed: each one with the dependency path to that copy. */
+  copies: { version: string; path: string[] }[];
   /** The advisories against the installed versions, each with a page to read it on */
   advisories: { id: string; url: string; severity: string; range: string; fixed: string }[];
   /** Health from 0 to 100, 100 healthy */
@@ -252,7 +254,7 @@ export type RedirectSheet = {
   fix?: FixRequest;
   sites?: { label: string; list: CallSite[] };
   /** Each installed copy and the advisories whose range covers it, for a fix the person must review. */
-  copies?: { version: string; holes: { id: string; url: string; severity: string; fixed: string }[] }[];
+  copies?: { version: string; path: string[]; holes: { id: string; url: string; severity: string; fixed: string }[] }[];
 };
 export type ChooseSheet = { kind: "choose" };
 export type FixSheet = PlanSheet | RedirectSheet | ChooseSheet;

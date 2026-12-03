@@ -720,6 +720,7 @@ export function FixDialog({
                   <code>
                     {f.id}@{c.version}
                   </code>
+                  {c.path.length > 1 ? <span> via {c.path.slice(0, -1).join(" › ")}</span> : c.path.length === 1 ? <span> direct</span> : null}
                   {c.holes.length === 0 ? (
                     <span> no advisory covers this version</span>
                   ) : (
@@ -736,7 +737,6 @@ export function FixDialog({
                 </li>
               ))}
             </ul>
-            {f.path.length > 1 && <p className="ord-line">One path Lich found: {f.path.join(" › ")}.</p>}
           </div>
         )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}

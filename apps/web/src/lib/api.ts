@@ -466,6 +466,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     letter: more.letter,
     version: entry.versions[0] ?? "",
     versions: [...entry.versions],
+    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path] })),
     advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
@@ -1182,6 +1183,7 @@ function realDeadView(
     letter: letterFor(index),
     version: entry.versions[0] ?? "",
     versions: [...entry.versions],
+    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path] })),
     advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
@@ -1655,6 +1657,7 @@ function inAdvisoryRange(version: string, range: string): boolean {
 function copiesOf(f: DeadView): NonNullable<RedirectSheet["copies"]> {
   return f.versions.map((version) => ({
     version,
+    path: f.copies.find((c) => c.version === version)?.path ?? (f.versions.length === 1 ? f.path : []),
     holes: f.advisories
       .filter((a) => inAdvisoryRange(version, a.range))
       .map(({ id, url, severity, fixed }) => ({ id, url, severity, fixed })),
