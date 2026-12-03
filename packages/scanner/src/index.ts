@@ -204,7 +204,10 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     }
     return hit;
   };
-  const isDirect = (name: string): boolean => stateMap.get(name)?.direct === true;
+  const canUpdateDirectParent = (name: string): boolean => {
+    const state = stateMap.get(name);
+    return state?.direct === true && state.rootAliases === undefined;
+  };
   const dead: DeadEntry[] = await Promise.all(
     deadStates.map(async (state) => {
       const revival = await findRevival(options.revivalLookup, state.name);
@@ -214,7 +217,7 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
         ...(options.nodeVersion === undefined ? {} : { nodeVersion: options.nodeVersion }),
         revivalExists: revival.exists,
         now,
-        isDirect,
+        canUpdateDirectParent,
         parentVersions,
       });
       // Forecast only speaks for packages that work today; a dead or broken one needs no guess.

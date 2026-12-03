@@ -198,6 +198,7 @@ function fakeGitHub(overrides: Record<string, Answer> = {}) {
     [`POST ${API}/app/installations/42/access_tokens`]: () =>
       json({ token: "ghs_repo" }),
     [`GET ${PULLS_LOOKUP}`]: () => json(openPull === undefined ? [] : [openPull]),
+    "HEAD https://raw.githubusercontent.com/Pratham2994/lich/v1/actions/lich-check/action.yml": () => new Response(null),
     [`GET ${USER_REPO}/git/ref/heads/main`]: () =>
       json({ object: { sha: "base0001" } }),
     [`GET ${USER_REPO}/git/ref/heads/lich/revive-url-regex`]: notFound,
@@ -271,6 +272,17 @@ function revive(pkg: string, mode?: "ci" | "fix", fix?: unknown): Request {
 }
 
 describe("revive route", () => {
+  test("a missing Action release leaves the repository untouched", async () => {
+    const github = fakeGitHub({
+      "HEAD https://raw.githubusercontent.com/Pratham2994/lich/v1/actions/lich-check/action.yml": notFound,
+    });
+    const response = await createRevive(github.deps).fetch(revive("url-regex"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "action-release-unavailable" });
+    expect(github.repoWrites()).toEqual([]);
+    expect(github.unknownRequests).toEqual([]);
+  });
+
   test("opens one pull request with every file, then finds it again on a second call", async () => {
     const github = fakeGitHub();
     const route = createRevive(github.deps);
@@ -434,6 +446,22 @@ describe("revive route", () => {
     ]);
     expect(workflow).toContain("      - name: Kiro rewrites the calls\n        env:\n          KIRO_API_KEY:");
     expect(workflow).toContain("          persist-credentials: false");
+    expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a pinned parent update keeps the release range exact", async () => {
+    const github = fakeGitHub({
+      [`GET ${PULLS_LOOKUP.replace("revive-url-regex", "update-example")}`]: () => json([]),
+      [`GET ${USER_REPO}/git/ref/heads/lich/update-example`]: notFound,
+    });
+    const response = await createRevive(github.deps).fetch(
+      revive("example", "fix", { kind: "update", command: "npm install -D --save-exact direct-parent@2.1.0" }),
+    );
+    expect(response.status).toBe(200);
+    expect((github.repoWrites()[0]?.body as { content: string }).content).toContain(
+      'run: npm install --save-dev --save-exact "$SPEC"',
+    );
+    expect((github.repoWrites()[4]?.body as { title: string }).title).toBe("Update direct-parent to 2.1.0");
     expect(github.unknownRequests).toEqual([]);
   });
 

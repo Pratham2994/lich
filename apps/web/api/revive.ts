@@ -38,7 +38,7 @@ import {
   type FixPlan,
   type UpdatePlan,
 } from "./_lib/lich-fix-yml.js";
-import { lichYml } from "./_lib/lich-yml.js";
+import { ACTION_MANIFEST_URL, lichYml } from "./_lib/lich-yml.js";
 import { answer, branchSha, commitAndOpenPull, findOpenPull, isRecord } from "./_lib/pull.js";
 import { KIRO_SECRET, lichReviveYml } from "./_lib/lich-revive-yml.js";
 import {
@@ -67,6 +67,12 @@ const BAD_BODY = {
 const NO_REVIVAL = {
   error: "No revival yet: revive it with the Lich Power in Kiro",
   nextStep: "Open the project in Kiro and revive the package with the Lich Power.",
+};
+
+const ACTION_RELEASE_PENDING = {
+  code: "action-release-unavailable",
+  error: "The Lich Action release is pending.",
+  nextStep: "Try again after the release is published.",
 };
 
 const NO_PACKAGE_JSON = {
@@ -405,6 +411,13 @@ async function revive(
   if (existing !== undefined) {
     return answer(existing, false);
   }
+
+  const action = await deps.fetch(ACTION_MANIFEST_URL, {
+    method: "HEAD",
+    signal: AbortSignal.timeout(5_000),
+  }).catch(() => undefined);
+  if (action?.status === 404) return errorResponse(503, ACTION_RELEASE_PENDING);
+  if (!action?.ok) return errorResponse(502, GITHUB_FAILED);
 
   const proofText = await readAfterlifeText(deps, env, proofReport);
   if (proofText === undefined) {

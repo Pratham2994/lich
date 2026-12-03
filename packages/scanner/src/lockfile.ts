@@ -6,11 +6,12 @@ export interface InstalledPair {
   version: string;
 }
 
-export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "pathsByVersion" | "dev" | "requiredBy" | "rootRange">;
+export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "pathsByVersion" | "dev" | "requiredBy" | "rootRange" | "rootAliases">;
 
 // One installed copy as a graph node: `dev` is npm's own mark (installed only for development),
 // `ranges` the version range it asks for each of its dependencies.
 interface GraphNode extends InstalledPair {
+  installedAs: string;
   dev: boolean;
   local?: boolean;
   ranges: Record<string, string>;
@@ -110,6 +111,7 @@ function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
     keys.push(key);
     nodes.push({
       name,
+      installedAs: folderName,
       version: typeof entry.version === "string" ? entry.version : "",
       dev: entry.dev === true,
       ...(localName === undefined ? {} : { local: true }),
@@ -169,6 +171,7 @@ function graphFromV1(doc: Json, rootDeps?: string[]): Graph {
       const node = nodes.length;
       nodes.push({
         ...v1Pair(folderName, entry.version),
+        installedAs: folderName,
         dev: entry.dev === true,
         ranges: isObject(entry.requires) ? stringValues(entry.requires) : {},
       });
@@ -226,10 +229,18 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
     set.add(node.version);
   }
 
-  const directNames = new Set(graph.roots.flatMap((root) => {
+  const directNames = new Set<string>();
+  const rootAliases = new Map<string, Set<string>>();
+  for (const root of graph.roots) {
     const node = graph.nodes[root];
-    return node === undefined || node.local ? [] : [node.name];
-  }));
+    if (!node || node.local) continue;
+    directNames.add(node.name);
+    if (node.installedAs !== node.name) {
+      const aliases = rootAliases.get(node.name) ?? new Set<string>();
+      aliases.add(node.installedAs);
+      rootAliases.set(node.name, aliases);
+    }
+  }
 
   // Breadth-first so the first path found to an installed version is a shortest one.
   const paths = new Map<string, Map<string, string[]>>();
@@ -295,6 +306,8 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
     if (!direct && path) entry.path = path;
     const rootRange = graph.rootRanges[name];
     if (direct && rootRange !== undefined) entry.rootRange = rootRange;
+    const aliases = rootAliases.get(name);
+    if (aliases !== undefined) entry.rootAliases = [...aliases];
     packages.set(name, entry);
   }
   return { lockfileVersion, installed, packages };

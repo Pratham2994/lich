@@ -23,7 +23,7 @@ export interface VerdictInput {
   nodeVersion?: string;
   revivalExists: boolean;
   now: Date;
-  isDirect: (name: string) => boolean;
+  canUpdateDirectParent: (name: string) => boolean;
   // The dependency ranges of every published version of a parent, newest last; undefined when
   // npm did not answer. Only asked for when a parent pins a line without the fix.
   parentVersions: (name: string) => Promise<ParentVersion[] | undefined>;
@@ -146,7 +146,8 @@ function builtIn(input: VerdictInput): Replacement | undefined {
 
 const documented = (input: VerdictInput): Replacement | undefined => input.replacements.find((r) => r.type === "documented");
 
-const install = (state: PackageState, spec: string): string => `npm install ${state.dev ? "-D " : ""}${spec}`;
+const install = (state: PackageState, spec: string, exact = false): string =>
+  `npm install ${state.dev ? "-D " : ""}${exact ? "--save-exact " : ""}${spec}`;
 
 // ---------------------------------------------------------------------------------------------
 // Pulse
@@ -247,15 +248,35 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
     };
   }
 
-  const target = advisories.map((a) => a.fixed).sort(semver.rcompare)[0] as string;
   const tier: ScanTier = urgent ? "fix-now" : "plan";
   // A range may also accept versions that a parent never installed. Use the exact resolved copy.
   const affected = state.advisoriesByVersion ?? new Map<string, Advisory[]>();
   const holders = state.requiredBy.filter((p) => affected.has(p.installedVersion));
+  const evidence = state.advisoryEvidence ?? [];
+  const acceptsUpdate = (version: string, range: string): boolean =>
+    satisfies(version, range) && evidence.every((advisory) => !advisory.allowsAffectedVersion(range, version));
+  const candidates = [...new Set(evidence.flatMap(({ fixedVersions }) => fixedVersions))]
+    .sort(semver.compare)
+    .filter((version) => !evidence.some(({ affects }) => affects(version)));
+  const patches = new Map<string, string>();
+  for (const [version, advisories] of affected) {
+    const minimum = advisories.map((advisory) => advisory.fixed).sort(semver.rcompare)[0];
+    const patch = minimum === undefined ? undefined : candidates.find((candidate) => semver.gte(candidate, minimum));
+    if (patch !== undefined) patches.set(version, patch);
+  }
+  if (patches.size === 0) {
+    return {
+      tier,
+      step: "override",
+      reason: `${label} ${has} published fixes, but other affected ranges overlap them. Review the advisory ranges before choosing a version.`,
+    };
+  }
 
   if (state.direct) {
-    const current = [...state.pathsByVersion].find(([, path]) => path.length === 1)?.[0] ?? highestInstalled(state) ?? target;
-    if (affected.size !== 1 || !affected.has(current) || holders.some((p) => p.dependency !== state.name || !satisfies(target, p.range))) {
+    const current = [...state.pathsByVersion].find(([, path]) => path.length === 1)?.[0] ?? highestInstalled(state);
+    const target = current === undefined ? undefined : patches.get(current);
+    if (current === undefined || target === undefined || affected.size !== 1 ||
+      holders.some((p) => p.dependency !== state.name || !satisfies(target, p.range))) {
       return {
         tier,
         step: "override",
@@ -273,13 +294,20 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
       };
     }
 
-    if (sameLine(current, target)) {
-      const inRange = state.rootRange !== undefined && satisfies(target, state.rootRange);
+    const same = sameLine(current, target);
+    const rootRange = state.rootRange;
+    const inRange = same && rootRange !== undefined && satisfies(target, rootRange);
+    const installRange = `^${target}`;
+    const firstChoice = inRange ? rootRange : installRange;
+    const command = acceptsUpdate(target, firstChoice)
+      ? inRange ? `npm update ${state.name}` : install(state, `${state.name}@${installRange}`)
+      : install(state, `${state.name}@${target}`, true);
+    if (same) {
       return {
         tier,
         step: "update",
         reason: `${label} ${is} fixed in ${target}, in the same major version.`,
-        command: inRange ? `npm update ${state.name}` : install(state, `${state.name}@^${target}`),
+        command,
         target: { name: state.name, version: target },
       };
     }
@@ -287,24 +315,17 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
       tier,
       step: "upgrade",
       reason: `${label} ${is} fixed only in ${target}, a new major version. Check its changelog for breaking changes.`,
-      command: install(state, `${state.name}@^${target}`),
+      command,
       target: { name: state.name, version: target },
     };
   }
 
-  const patches = new Map<string, string>();
-  for (const [version, evidence] of affected) {
-    const patch = evidence.map((advisory) => advisory.fixed).sort(semver.rcompare)[0];
-    if (patch !== undefined && !advisories.some((advisory) => advisory.range !== "" && satisfies(patch, advisory.range))) {
-      patches.set(version, patch);
-    }
-  }
   const covered = affected.size > 0 && [...affected.keys()].every((version) =>
     holders.some((p) => p.installedVersion === version),
   );
   const blocking = holders.filter((p) => {
     const patch = patches.get(p.installedVersion);
-    return p.dependency !== state.name || patch === undefined || !satisfies(patch, p.range);
+    return p.dependency !== state.name || patch === undefined || !acceptsUpdate(patch, p.range);
   });
   if (covered && blocking.length === 0) {
     const fixed = [...new Set(patches.values())];
@@ -319,7 +340,7 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
     };
   }
   const parent = blocking[0];
-  if (covered && parent && !parent.local && input.isDirect(parent.name) && holders.every((p) =>
+  if (covered && parent && !parent.local && input.canUpdateDirectParent(parent.name) && holders.every((p) =>
     !p.local && p.name === parent.name && p.version === parent.version && p.dependency === state.name,
   )) {
     const versions = await input.parentVersions(parent.name);
@@ -327,14 +348,14 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
       const range = v.ranges[state.name];
       return range !== undefined && semver.valid(v.version) !== null && semver.valid(parent.version) !== null &&
         semver.gt(v.version, parent.version) && !semver.prerelease(v.version) &&
-        [...patches.values()].some((patch) => satisfies(patch, range));
+        [...patches.values()].some((patch) => acceptsUpdate(patch, range));
     });
     if (pick !== undefined) {
       return {
         tier,
         step: "update-parent",
         reason: `${label} ${is} fixed in a version that ${parent.name} ${pick.version} accepts.`,
-        command: install(state, `${parent.name}@^${pick.version}`),
+        command: install(state, `${parent.name}@${pick.version}`, true),
         target: { name: parent.name, version: pick.version },
       };
     }
@@ -348,20 +369,40 @@ async function advisoryStep(input: VerdictInput, advisories: Advisory[]): Promis
   };
 }
 
-function deprecatedStep(input: VerdictInput, message: string, wholePackage: boolean): Decision {
+function deprecatedStep(
+  input: VerdictInput,
+  deprecated: Extract<DeadReason, { kind: "deprecated" }>,
+  wholePackage: boolean,
+): Decision {
   const { state } = input;
-  const current = highestInstalled(state);
+  const affected = new Set(deprecated.versions.map(({ version }) => version));
+  const current = [...affected].filter((version) => semver.valid(version) !== null).sort(semver.rcompare)[0];
   const latest = state.latest;
   if (!wholePackage && latest !== undefined && current !== undefined) {
     const same = sameLine(current, latest);
+    const reason = `npm marks ${current} as no longer supported. ${latest} is the current version.${same ? "" : " Check its changelog for breaking changes."}`;
+    if (!state.direct) {
+      const holders = state.requiredBy.filter((parent) => affected.has(parent.installedVersion));
+      const blocked = holders.find((parent) => parent.dependency !== state.name || !satisfies(latest, parent.range));
+      if (blocked || [...affected].some((version) => !holders.some((parent) => parent.installedVersion === version))) {
+        return {
+          tier: "plan",
+          step: "override",
+          reason: blocked
+            ? `${reason} ${blocked.name} asks for ${blocked.range}. Review that dependency before applying a fix.`
+            : `${reason} Check which packages require the deprecated releases before applying a fix.`,
+        };
+      }
+    }
     return {
       tier: "plan",
       step: same ? "update" : "upgrade",
-      reason: `npm marks ${current} as no longer supported. ${latest} is the current version${same ? "" : ", a new major: check its changelog for breaking changes"}.`,
-      command: install(state, `${state.name}@^${latest}`),
+      reason,
+      command: state.direct ? install(state, `${state.name}@^${latest}`) : `npm update ${state.name}`,
       target: { name: state.name, version: latest },
     };
   }
+  const message = deprecated.versions[0]?.message ?? "";
   const successor = successorOf(message, state.name);
   if (successor !== undefined && !NATIVE_HINT.test(message)) {
     return { tier: "plan", step: "replace", reason: `Deprecated on npm. Its authors point to ${successor}.`, target: { name: successor } };
@@ -398,7 +439,7 @@ export async function decide(input: VerdictInput): Promise<Verdict> {
   } else if (advisories.length > 0) {
     decision = await advisoryStep(input, advisories);
   } else if (deprecated) {
-    decision = deprecatedStep(input, deprecated.versions[0]?.message ?? "", wholePackage);
+    decision = deprecatedStep(input, deprecated, wholePackage);
   } else if (reasonOf(state.reasons, "archived")) {
     const builtin = builtIn(input);
     const doc = documented(input);
@@ -423,6 +464,13 @@ export async function decide(input: VerdictInput): Promise<Verdict> {
     }
   }
 
+  if (state.rootAliases?.length && (decision.step === "update" || decision.step === "upgrade")) {
+    decision = {
+      tier: decision.tier,
+      step: "override",
+      reason: `${decision.reason} Apply the change to ${state.rootAliases.join(" and ")} in package.json.`,
+    };
+  }
   return { ...decision, ...pulseOf(state, input.now, wholePackage) };
 }
 
