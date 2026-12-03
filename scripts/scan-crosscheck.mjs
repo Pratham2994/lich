@@ -10,7 +10,7 @@
 //
 // Usage: npm run build && node scripts/scan-crosscheck.mjs [filter]   (needs `gh auth login` or GITHUB_TOKEN)
 // Writes the full report to scan-crosscheck-report.json in the working folder.
-/* global fetch */
+/* global fetch, setTimeout */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,10 +26,24 @@ const isWin = process.platform === "win32";
 // npm is a .cmd file on Windows and needs a shell there; the arguments are fixed strings.
 process.removeAllListeners("warning");
 
+// ---------- network ----------
+
+// A shared runner drops connections now and then; one dropped request must not end the run.
+async function fetchRetry(url, init, tries = 4) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fetch(url, init);
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 500 * 2 ** i));
+    }
+  }
+}
+
 // ---------- inputs ----------
 
 async function raw(repo, sha, path) {
-  const res = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${path}`);
+  const res = await fetchRetry(`https://raw.githubusercontent.com/${repo}/${sha}/${path}`);
   return res.ok ? res.text() : undefined;
 }
 
@@ -156,7 +170,7 @@ function audit(pkgText, lockText) {
 const ghCache = new Map();
 async function gh(path) {
   if (ghCache.has(path)) return ghCache.get(path);
-  const p = fetch(`https://api.github.com${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }).then(async (r) => (r.ok ? r.json() : { status: r.status }));
+  const p = fetchRetry(`https://api.github.com${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }).then(async (r) => (r.ok ? r.json() : { status: r.status }));
   ghCache.set(path, p);
   return p;
 }
@@ -164,7 +178,7 @@ async function gh(path) {
 const npmCache = new Map();
 async function packument(name) {
   if (npmCache.has(name)) return npmCache.get(name);
-  const p = fetch(`https://registry.npmjs.org/${name.replace("/", "%2F")}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const p = fetchRetry(`https://registry.npmjs.org/${name.replace("/", "%2F")}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   npmCache.set(name, p);
   return p;
 }
@@ -190,7 +204,7 @@ async function check(c) {
 
   let result;
   try {
-    result = await scan(c.lock, { packageJsonText: c.pkg, githubToken: token, validate: true, npmConcurrency: 16 });
+    result = await scan(c.lock, { packageJsonText: c.pkg, githubToken: token, validate: true, npmConcurrency: 16, fetch: (u, i) => fetchRetry(u, i) });
   } catch (e) {
     return { id: c.id, problems: [{ kind: "scan-failed", text: String(e?.message ?? e).slice(0, 300) }] };
   }
@@ -339,7 +353,13 @@ const all = await cases();
 const report = [];
 for (const c of all) {
   const started = Date.now();
-  const r = await check(c);
+  let r;
+  try {
+    r = await check(c);
+  } catch (e) {
+    // One case that cannot be checked is reported, and the run goes on to the next.
+    r = { id: c.id, problems: [{ kind: "check-failed", text: String(e?.message ?? e).slice(0, 300) }] };
+  }
   r.seconds = Math.round((Date.now() - started) / 1000);
   report.push(r);
   const byKind = {};
