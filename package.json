@@ -10,7 +10,8 @@
     "test": "vitest run",
     "build": "npm run build --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspace @lich/web",
-    "truth-set": "node scripts/truth-set.mjs"
+    "truth-set": "node scripts/truth-set.mjs",
+    "crosscheck": "node scripts/scan-crosscheck.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

@@ -13,3 +13,6 @@ blob-report/
 .env
 .env.*
 !.env.example
+
+# Written by scripts/scan-crosscheck.mjs
+scan-crosscheck-report.json
