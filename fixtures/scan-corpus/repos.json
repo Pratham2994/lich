@@ -1,0 +1,30 @@
+{
+  "about": "Real public repos pinned to one commit each, plus lockfiles made with npm for cases no real repo shows cleanly (crafted/). scripts/scan-crosscheck.mjs scans every one and checks Lich's answers against npm and GitHub. Pinned commits keep a case from changing under us; live advisory data still moves, so a new difference can mean the data changed.",
+  "repos": [
+    { "repo": "npm/cli", "sha": "cfd03796843cc9ae26c7034ab99bae6c002a4ba4", "cases": ["workspaces", "large", "lockfile v3"] },
+    { "repo": "microsoft/TypeScript", "sha": "7fae6649ca4f0db4dcb082cf717ac8ad1b823ef3", "cases": ["large dev tree"] },
+    { "repo": "webpack/webpack-dev-server", "sha": "c7156a370cf6de2f3ca4f8d15714f8182dc8f2ea", "cases": ["advisories", "several versions of one package"] },
+    { "repo": "webpack/webpack-dev-server", "sha": "066c47aaa2e0190088822c2b8644e8d892cd87c3", "cases": ["lockfile v2", "2021 tree", "many advisories"] },
+    { "repo": "mochajs/mocha", "sha": "38681ba530325f278bc5f0953f1b153da50fe6c5", "cases": ["library", "dev tooling"] },
+    { "repo": "mochajs/mocha", "sha": "d9f5079b3b26c61fec3329a902dea00ccc961f70", "cases": ["lockfile v1", "2019 tree", "deprecated packages", "many advisories"] },
+    { "repo": "axios/axios", "sha": "c3ce6ee3de8fe82bed2141f14846e2722021865a", "cases": ["library", "browser and node"] },
+    { "repo": "nestjs/nest", "sha": "48cae9f4515923fd06bf9e95f4108aec08c5dbc6", "cases": ["monorepo", "very large"] },
+    { "repo": "expressjs/expressjs.com", "sha": "70a5d18e09da52bedf78899fc294168b65eb8b88", "cases": ["site", "small"] },
+    { "repo": "gothinkster/node-express-realworld-example-app", "sha": "e40aeb924bbadca7f6444b502bdb7b1e6eddb8f9", "cases": ["app", "old dependencies"] },
+    { "repo": "socketio/socket.io", "sha": "19a6932ebcfa7932c92f76975c283b8723fbc0a3", "cases": ["workspaces", "library"] },
+    { "repo": "mongodb/node-mongodb-native", "sha": "62bc8079ace396f7bb59b7ffa071eb90c172304a", "cases": ["driver", "optional dependencies"] },
+    { "repo": "koajs/koa", "sha": "2862e789fc20232aa7ee30a4c99a71862cc8f580", "cases": ["small library"] },
+    { "repo": "tj/commander.js", "sha": "a5a7dc084d4d2b7932e85ca049c5204e50a2c721", "cases": ["small", "likely clean"] },
+    { "repo": "winstonjs/winston", "sha": "96dccd6e32174c658149189abb6edb13572281b4", "cases": ["library"] },
+    { "repo": "nodemailer/nodemailer", "sha": "50153e0ef6f8d1e391ea87bc222640f6b50cb38a", "cases": ["small", "likely clean"] },
+    { "repo": "lodash/lodash", "sha": "cb0b9b9212521c08e3eafe7c8cb0af1b42b6649e", "cases": ["lockfile v1", "old dev tree"] }
+  ],
+  "crafted": [
+    { "dir": "crafted/deprecated-archived", "cases": ["deprecated packages", "archived source repos (request)"] },
+    { "dir": "crafted/aliases", "cases": ["npm aliases"] },
+    { "dir": "crafted/dev-critical", "cases": ["critical advisory in a dev dependency"] },
+    { "dir": "crafted/no-fix", "cases": ["advisory with no fixed version"] },
+    { "dir": "crafted/clean", "cases": ["clean project, catches false alarms"] },
+    { "dir": "crafted/multi-version", "cases": ["one package in several versions"] }
+  ]
+}

@@ -1,0 +1,32 @@
+name: scan-crosscheck
+
+# Scans every case in fixtures/scan-corpus with Lich and checks the answers against npm audit,
+# GitHub's advisory database and the npm registry. Weekly, and by hand from the Actions tab,
+# so a change in a data source or in the scanner shows up without waiting for a user.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crosscheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace @lich/core && npm run build --workspace @lich/scanner
+      - run: npm run crosscheck
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-crosscheck-report
+          path: scan-crosscheck-report.json
