@@ -1313,7 +1313,13 @@ details.group[open] > summary .group-title::after {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-10);
+  width: fit-content;
   margin: 0;
+  /* The film draws the hand and pencil down here, white on white bone; a dark band keeps the
+     facts readable over whatever passes under them. */
+  padding: var(--space-4) var(--space-8);
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  border-radius: var(--radius-3);
   /* The facts wrap rather than cut, so they always read whole. */
   white-space: normal;
   line-height: var(--leading-1-4);
