@@ -138,7 +138,10 @@ function readLock(lockText) {
 function audit(pkgText, lockText) {
   const dir = mkdtempSync(join(tmpdir(), "lich-xc-"));
   try {
-    writeFileSync(join(dir, "package.json"), pkgText ?? "{}");
+    // npm refuses to run when devEngines asks for another npm; the audit needs only the dependencies.
+    const manifest = JSON.parse(pkgText ?? "{}");
+    delete manifest.devEngines;
+    writeFileSync(join(dir, "package.json"), JSON.stringify(manifest));
     writeFileSync(join(dir, "package-lock.json"), lockText);
     let out;
     try {
