@@ -348,7 +348,9 @@ async function run(serverDir: string, name: string, args: Record<string, unknown
       ]);
       const lines = [
         res.summary,
-        `Audit log lines: ${res.auditLines}`,
+        res.auditLines === null
+          ? "Audit log: none. Kiro's hooks did not run, so the guard did not protect this case. Trust the folder in Kiro and reload the window before the next revive."
+          : `Audit log lines: ${res.auditLines}`,
         `AI credits: ${res.aiCredits ?? "not measured (pass aiCredits to check when Kiro shows the credits used)"}`,
         `Attack inputs (${res.attackSource}):`,
         ...(attackLines.length > 0 ? attackLines : ["none"]),

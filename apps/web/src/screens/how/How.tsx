@@ -7,6 +7,7 @@ import { useApp, useGuide } from "../../shell/app-state";
 import { useReducedMotion, useScreenHeading } from "../../shell/hooks";
 import { ExtIcon, GithubMark } from "../../ui/icons";
 import { CopyBox } from "../package/parts";
+import { CREDIT_LINE } from "../revive/order";
 import { ArtBoard, ArtDrawer, ArtPlate, ArtWall, ArtXray } from "./Drawings";
 import { TryFix, TryProof, TryScan, TryShare, TrySoul } from "./Try";
 import { playArrival } from "./timeline";
@@ -315,7 +316,7 @@ export function How() {
               On your laptop, in Kiro with the Lich Power, on the free plan. Or in your own GitHub Actions, which needs a Kiro API key from a
               paid plan saved as a repo secret.
             </p>
-            <p className="hw-p hw-p-small">Lich never spends its own credits on your fix.</p>
+            <p className="hw-p hw-p-small">{CREDIT_LINE}</p>
           </article>
         </div>
       </section>

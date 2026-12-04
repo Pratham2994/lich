@@ -176,6 +176,16 @@
   margin-right: var(--space-10);
   font-size: var(--text-14-5);
 }
+.rv-shot {
+  margin: var(--space-10) 0 var(--space-8);
+}
+.rv-shot img {
+  display: block;
+  width: min(100%, var(--space-220));
+  height: auto;
+  border-radius: var(--space-4);
+  border: var(--space-1) solid var(--morgue-rv-steps-border-bottom);
+}
 .rv-steps .ext-ico {
   width: var(--space-13);
   height: var(--space-13);
