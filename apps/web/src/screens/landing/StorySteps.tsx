@@ -80,6 +80,9 @@ export function StorySteps({ scanHref, signedIn, heading, steps, recordedRef, ma
               <GithubMark />
               {signedIn ? "Your repos" : "Sign in with GitHub"}
             </a>
+            <a className="btn btn-ghost" href="/how-it-works">
+              Take the tour
+            </a>
             <p className="hero-way">
               {signedIn
                 ? "Scan a private repo or open a fix in a repo you gave Lich access to."
