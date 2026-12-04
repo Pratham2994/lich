@@ -3,7 +3,7 @@ import { emit } from "../proof-io.js";
 import { copyTemplates } from "../templates.js";
 import type { CommandContext, CommandModule } from "./types.js";
 
-const LICH_YML_NOTE = "lich.yml comes from a later step: the pull request that Lich opens will add it.";
+const LICH_YML_NOTE = "lich.yml comes from a later step: the install tool (or the pull request Lich opens) adds .github/workflows/lich.yml.";
 
 const command: CommandModule = {
   name: "init",

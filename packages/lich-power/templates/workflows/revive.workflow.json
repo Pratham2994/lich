@@ -7,7 +7,7 @@
       "type": "step",
       "id": "investigate",
       "agent": "investigator",
-      "prompt": "Investigate {{package}}. Read .lich/souls/{{segment}}.soul.json and the advisory it names. Then call open_case with package \"{{package}}\" and attackInputs keyed by advisory ID. Reply with a short plan for the fix."
+      "prompt": "Investigate {{package}}. Call the advisories tool with package \"{{package}}\" for the real advisories, and read .lich/souls/{{segment}}.soul.json. Then call open_case with package \"{{package}}\" and attackInputs keyed by those advisory IDs. Pass project, the absolute path of the open project folder, to every Lich tool. Reply with a short plan for the fix."
     },
     {
       "type": "repeat",
@@ -26,7 +26,7 @@
           "type": "step",
           "id": "fix",
           "agent": "surgeon",
-          "prompt": "Fix {{package}} as described in .kiro/specs/revive-{{segment}}/. Edit only .lich/cases/{{segment}}/revival/. Then call check with package \"{{package}}\". The investigator's plan:\n\n{{investigate.output}}"
+          "prompt": "Fix {{package}} as described in .kiro/specs/revive-{{segment}}/. Edit only .lich/cases/{{segment}}/revival/. Then call check with project (the absolute path of the open project folder) and package \"{{package}}\". The investigator's plan:\n\n{{investigate.output}}"
         }
       ]
     }
