@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { catalogue } from "../../lib/api";
 import { useFailToast } from "../../shell/data";
 import { useAsync } from "../../shell/hooks";
@@ -11,12 +11,46 @@ import "./afterlife.css";
 /** Each film hangs at its own small angle, in degrees, so the wall looks clipped up by hand. */
 const TILTS = [-1.4, 0.8, -0.4, 1.2, -0.9, 0.5];
 
-// Before the first revival is published, the wall shows the three empty frames a revival passes
-// through to get here, so the section explains itself instead of standing empty.
-const STEPS = [
-  { title: "A project revives it", line: "Someone scans a repo and picks Revive. Kiro writes the smallest fix." },
-  { title: "Every call is replayed", line: "Lich replays the calls the project's tests made. Same answers, except the bug." },
-  { title: "It goes up on this wall", line: "Published as @lich-afterlife/<name> with its proof. Each new project adds its calls." },
+// The bone of the first and last step films, drawn on a 160 by 70 box.
+const BONE_ENDS = (
+  <>
+    <circle cx="22" cy="44" r="8" className="tf-head" />
+    <circle cx="138" cy="22" r="8" className="tf-head" />
+  </>
+);
+
+// Before the first revival is published, the wall shows the three films a revival passes through
+// to get here, each with its own drawing, so the section explains itself instead of standing empty:
+// the broken bone, the calls replayed as a pulse, and the bone set with a plate.
+const STEPS: readonly { title: string; line: string; film: () => ReactNode }[] = [
+  {
+    title: "A project revives it",
+    line: "Someone scans a repo and picks Revive. Kiro writes the smallest fix.",
+    film: () => (
+      <>
+        <path d="M22 44 L 72 35 M88 32 L 138 22" className="tf-bone tf-mid" />
+        {BONE_ENDS}
+      </>
+    ),
+  },
+  {
+    title: "Every call is replayed",
+    line: "Lich replays the calls the project's tests made. Same answers, except the bug.",
+    film: () => <path d="M12 38 H 54 L 62 18 L 72 56 L 80 30 L 86 38 H 148" className="tf-metal-line tf-rod" />,
+  },
+  {
+    title: "It goes up on this wall",
+    line: "Published as @lich-afterlife/<name> with its proof. Each new project adds its calls.",
+    film: () => (
+      <>
+        <path d="M22 44 L 138 22" className="tf-bone tf-mid" />
+        {BONE_ENDS}
+        <rect x="62" y="28" width="36" height="7" rx="2" transform="rotate(-11 80 31)" className="tf-metal" />
+        <circle cx="68" cy="33" r="1.8" className="tf-screw" />
+        <circle cx="92" cy="29" r="1.8" className="tf-screw" />
+      </>
+    ),
+  },
 ];
 
 /** Takes the visitor back up to the public scan on the hero, with the field ready to type in. */
@@ -51,7 +85,11 @@ export function Afterlife() {
                 <li key={step.title} className="af af-empty" style={style}>
                   <span className="af-clip" aria-hidden="true" />
                   <span className="af-blank" aria-hidden="true">
-                    {i + 1}
+                    <svg viewBox="0 0 160 70">
+                      <g>{step.film()}</g>
+                      <g className="tf-marrow">{step.film()}</g>
+                    </svg>
+                    <span className="af-step">{i + 1}</span>
                   </span>
                   <span className="af-name">{step.title}</span>
                   <span className="af-meta">{step.line}</span>

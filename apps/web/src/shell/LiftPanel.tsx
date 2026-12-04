@@ -25,6 +25,14 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+const HOME_ICON = (
+  <Icon>
+    <path d="M4 11.5 12 5l8 6.5" />
+    <path d="M6.5 10v9.5h11V10" />
+    <path d="M10 19.5v-5h4v5" />
+  </Icon>
+);
+
 const HOW_ICON = (
   <Icon>
     <path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5Z" />
@@ -112,8 +120,16 @@ export function LiftPanel() {
   // Buttons top to bottom, as in a real lift. The Room names stay in the edge
   // strip; the buttons use plain words.
   const stops: Stop[] = [
+    // The landing page, from every screen.
+    { floor: "B1", label: "Home", href: "/", icon: HOME_ICON, lit: (r) => r.name === "landing" },
     { floor: "G", label: "How it works", href: "/how-it-works", icon: HOW_ICON, lit: (r) => r.name === "how" },
-    { floor: "B1", label: "Scan", href: session.signedIn ? "/repos" : "/", icon: SCAN_ICON, lit: inRoom("radiology") },
+    {
+      floor: "B1",
+      label: "Scan",
+      href: session.signedIn ? "/repos" : "/",
+      icon: SCAN_ICON,
+      lit: (r) => r.name !== "landing" && r.room === "radiology",
+    },
     { floor: "B5", label: "Revivals", href: "/afterlife", icon: REVIVALS_ICON, lit: inRoom("archive") },
   ];
 
