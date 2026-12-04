@@ -16,7 +16,7 @@ Follow these steps in order.
 5. **Check.** Call the `check` tool after each fix. Stop when the verdict is `pass`. Try at most 3 times, then stop and show the user the shortest failing example.
 6. **Report.** Call the `report` tool and show the user the result: the summary line, the diff against the old version, the attack inputs and the AI credits used.
 7. **Install.** Call the `install` tool. It puts the checked revival in the project (`.lich/revivals/<seg>/`, the proof in `.lich/proof/<seg>.json`) and points `package.json` at it. Run `npm install`, then the project's tests.
-8. **Pull request.** Make a branch `lich/revive-<seg>`, commit `package.json`, `package-lock.json` and `.lich/revivals/`, `.lich/proof/`, and push it. If the GitHub CLI (`gh`) is signed in, open the pull request with it; otherwise give the user the link GitHub prints after the push. Say in one line that nothing changes in their main branch until they merge it.
+8. **Pull request.** Make a branch `lich/revive-<seg>`, commit `package.json`, `package-lock.json`, `.lich/.gitignore`, `.lich/revivals/<seg>/`, `.lich/proof/<seg>.json` and the soul `.lich/souls/<seg>.soul.json` (when this pull request is merged in a public repo, Lich sends the soul to the afterlife), and push it. If the GitHub CLI (`gh`) is signed in, open the pull request with it; otherwise give the user the link GitHub prints after the push. Say in one line that nothing changes in their main branch until they merge it.
 
 ## Rules
 

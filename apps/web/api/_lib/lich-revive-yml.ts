@@ -80,8 +80,9 @@ export function lichReviveYml(pkg: string, branch: string): string {
     "          npm install --package-lock-only --ignore-scripts",
     '          git config user.name "github-actions[bot]"',
     '          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"',
-    // .lich/ ignores itself, so the two folders the fix lives in are added by force.
-    "          git add -f .lich/revivals .lich/proof package.json package-lock.json",
+    // .lich/ may still ignore itself, so the fix, its proof and the soul are added by force. The
+    // soul goes with the merge, so the merged pull request can send it to the afterlife.
+    "          git add -f .lich/.gitignore .lich/revivals .lich/proof .lich/souls package.json package-lock.json",
     '          git commit -m "Revive $PACKAGE: the fix Kiro wrote, checked against your tests"',
     "          git push",
     "",
