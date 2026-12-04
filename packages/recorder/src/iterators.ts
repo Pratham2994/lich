@@ -5,6 +5,7 @@
 import { types } from "node:util";
 import type { EncodeResult, PendingHandle } from "@lich/core";
 import { currentContext, runInRecordedCall } from "./context.js";
+import { observeUncounted } from "./promises.js";
 import { completeEncoded, describeFault, encodeValue, writeNotProvable } from "./recording.js";
 import { appendEvent, now, type LocalCallId, type SettledEvent } from "./writer.js";
 
@@ -214,34 +215,35 @@ function observe(state: IteratorState, method: Method, promise: unknown): void {
     stop(state, `The async iterator's ${method} gave a value that is not a promise`);
     return;
   }
-  void promiseThen.call(
-    promise,
-    (settled: unknown) => {
-      // The derived promise must never reject, or Node would report a rejection the app never had.
-      try {
-        if (!state.live) return;
-        const read = readResult(state, settled);
-        if (read === undefined) return;
-        const handed = read.done ? recordEnd(state, method === "return" ? "early" : "return", read.value) : recordYield(state, read.value);
-        if (handed !== read.value) {
-          writeNotProvable(
-            { call: state.call },
-            "unsupported",
-            "An async iterator gave a value that would need a replacement, so later calls on that value are not recorded",
-          );
-        }
-      } catch {
-        // Every fault path above writes its own entry; nothing may escape into the app.
+  const onFulfilled = (settled: unknown): void => {
+    // The derived promise must never reject, or Node would report a rejection the app never had.
+    try {
+      if (!state.live) return;
+      const read = readResult(state, settled);
+      if (read === undefined) return;
+      const handed = read.done ? recordEnd(state, method === "return" ? "early" : "return", read.value) : recordYield(state, read.value);
+      if (handed !== read.value) {
+        writeNotProvable(
+          { call: state.call },
+          "unsupported",
+          "An async iterator gave a value that would need a replacement, so later calls on that value are not recorded",
+        );
       }
-    },
-    (reason: unknown) => {
-      try {
-        if (state.live) recordEnd(state, "throw", reason);
-      } catch {
-        // As above.
-      }
-    },
-  );
+    } catch {
+      // Every fault path above writes its own entry; nothing may escape into the app.
+    }
+  };
+  const onRejected = (reason: unknown): void => {
+    try {
+      if (state.live) recordEnd(state, "throw", reason);
+    } catch {
+      // As above.
+    }
+  };
+  // The observer must not count as the app's handler, or a step the app ignores would no longer
+  // reach the project's unhandled-rejection listener (bug 14).
+  if (observeUncounted(promise, onFulfilled, onRejected)) return;
+  void promiseThen.call(promise, onFulfilled, onRejected);
 }
 
 // Reads `done` and `value` once. If either read throws, the app meets the same throw when it
