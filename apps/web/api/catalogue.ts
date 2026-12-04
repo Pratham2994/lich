@@ -33,6 +33,32 @@ function json(body: unknown): Response {
   });
 }
 
+/**
+ * The old version and the call counts from the latest version's proof report, so the revival page
+ * can say "url-regex 5.0.0" and "14 of 14 calls match". Null when the report is missing or unreadable.
+ */
+async function proofSummary(
+  deps: Deps,
+  env: ReturnType<typeof readEnv>,
+  entry: unknown,
+): Promise<{ oldVersion: string; replayed: number; matched: number } | null> {
+  const versions = (entry as { versions?: { proofReport?: unknown }[] }).versions ?? [];
+  const path = versions[versions.length - 1]?.proofReport;
+  if (typeof path !== "string") return null;
+  try {
+    const report = (await readCatalogueFile(deps, env, path)) as
+      | { oldVersion?: unknown; totals?: { recordedReplayed?: unknown; recordedMatched?: unknown } }
+      | undefined;
+    const oldVersion = report?.oldVersion;
+    const replayed = report?.totals?.recordedReplayed;
+    const matched = report?.totals?.recordedMatched;
+    if (typeof oldVersion !== "string" || typeof replayed !== "number" || typeof matched !== "number") return null;
+    return { oldVersion, replayed, matched };
+  } catch {
+    return null;
+  }
+}
+
 export function createCatalogue(deps: Deps): {
   fetch(request: Request): Promise<Response>;
 } {
@@ -78,7 +104,7 @@ export function createCatalogue(deps: Deps): {
           if (!validateCatalogueEntry(entry).valid) {
             return errorResponse(502, CATALOGUE_FAILED);
           }
-          return json(entry);
+          return json({ ...entry, proof: await proofSummary(deps, env, entry) });
         } catch (error) {
           if (
             error instanceof GitHubError ||

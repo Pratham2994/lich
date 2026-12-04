@@ -63,7 +63,10 @@ import type {
 } from "./view";
 
 // The catalogue entry format of core, without its format version.
-type RevivalRecord = Omit<CatalogueEntry, "formatVersion">;
+type RevivalRecord = Omit<CatalogueEntry, "formatVersion"> & {
+  /** From the latest proof report, added by /api/catalogue; absent on sample data. */
+  proof?: { oldVersion: string; replayed: number; matched: number } | null;
+};
 
 // Sample_Data in the core formats. The repos are synthetic, but the dead
 // packages are real, so each advisory, release date and deprecation message
@@ -1494,10 +1497,10 @@ function realRevival(entry: RevivalRecord): { view: RevivalView; detail: Revival
     pkg: entry.original,
     name: entry.revival,
     version,
-    original: entry.versions[entry.versions.length - 1]?.fixes ?? "",
+    original: entry.versions[entry.versions.length - 1]?.fixes ?? entry.proof?.oldVersion ?? "",
     status,
     projects: entry.passingProjects,
-    calls: null,
+    calls: entry.proof !== undefined && entry.proof !== null && entry.proof.matched === entry.proof.replayed ? entry.proof.matched : null,
     revivedOn: null,
     releasedOn: null,
     cause: entry.deadReasons.map(reasonSentence).join(" "),

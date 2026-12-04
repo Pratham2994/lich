@@ -216,10 +216,8 @@ export function buildRevival(
 
   const history = parse(existing?.historyText);
   const versions: unknown[] = isRecord(history) && Array.isArray(history.versions) ? (history.versions as unknown[]).slice() : [];
-  const fixesText =
-    `${fixed.length > 0 ? `Fixes ${fixed.join(", ")}. ` : ""}${matched}. ` +
-    `Revived by Kiro with the Lich Power in ${fromRepo} (commit ${src.mergeSha.slice(0, 7)}).`;
-  versions.push({ version, fixes: fixesText });
+  // The catalogue reads `fixes` as the original version this revival fixes.
+  versions.push({ version, fixes: oldVersion });
   const deadReasons =
     src.deadReasons.length > 0
       ? src.deadReasons
