@@ -34,7 +34,7 @@ export function openedLine(pull: RevivePull, repo: string): string {
 
 export const REVIVAL_CHECK_LINE = "Its lich.yml check replays your tests’ calls against the revival before you merge.";
 
-export const CREDIT_LINE = "Lich never spends its own credits on your fix.";
+export const CREDIT_LINE = "Kiro writes the fix on your own Kiro plan. On your laptop the free plan is enough: reviving url-regex took about 22 of its 50 credits.";
 
 /** The live check of one pull request, on Lich. `base` is the package's address. */
 export function liveHref(base: string, pr: number): string {

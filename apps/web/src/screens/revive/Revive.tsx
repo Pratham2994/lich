@@ -27,6 +27,7 @@ import {
 } from "./order";
 import { planOf, usePatient, useSlabFrame, type Patient } from "./shared";
 import { playBoard } from "./timeline";
+import powersPanel from "../../assets/kiro-powers-panel.webp";
 import "./revive.css";
 
 // 3.9 The revival order: the body on the slab and the one order form, in three states from the
@@ -251,20 +252,44 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
           </a>
         </li>
         <li>
-          Add the Lich Power, which teaches Kiro these steps. In Kiro open Powers, then Add Custom Power, then Import power from a
-          repository URL, and paste:
-          <CopyBox text={POWER_URL} label="Lich Power address" />
+          Get <code>{slug}</code> on your laptop and make sure its tests pass: Lich checks the fix against the calls they make. Use a copy you
+          can push to (your own repo, or a fork), so Kiro can open the pull request. You need Node 22 and Node 24 installed: Lich checks the
+          fix on both.
+          <CopyBox text={`git clone https://github.com/${slug}.git\ncd ${repo.name}\nnpm install\nnpm test`} label="Commands that get the project" />
         </li>
         <li>
-          Open your copy of <code>{slug}</code> in Kiro. Its tests must pass: Lich checks the fix against the calls they make.
+          Open the folder in Kiro (File, then Open Folder). If the bar at the bottom says <b>Restricted Mode</b>, click it, trust the folder,
+          then reload the window (Command Palette, then Developer: Reload Window). Kiro runs Lich&rsquo;s safety hooks only in a trusted
+          folder, and asks you to approve every step until you trust it.
+        </li>
+        <li>
+          Add the Lich Power, which teaches Kiro these steps. In the left bar, click the ghost with a gear (<b>Kiro Settings</b>). Under{" "}
+          <b>Powers</b>, click <b>Add Custom Power</b>, then Import power from a repository URL, paste this and install it:
+          <CopyBox text={POWER_URL} label="Lich Power address" />
+          <figure className="rv-shot">
+            <img
+              src={powersPanel}
+              width={400}
+              height={545}
+              loading="lazy"
+              alt="Kiro's left bar with the ghost-and-gear icon selected, and the Kiro Settings panel open at Powers, showing Add Custom Power."
+            />
+          </figure>
+          Lich then shows under Installed.
+        </li>
+        <li>
+          Open a chat in Kiro. In the menus under the chat box, switch <b>Supervised</b> to <b>Autopilot</b>, so Kiro runs each step
+          without asking first. The default model works. If Kiro says the selected model cannot continue, pick another model in the same row
+          and type <code>continue</code>.
         </li>
         <li>
           Ask Kiro to revive the package. Type this:
           <CopyBox text={promptFor(f)} label="Prompt for Kiro" />
         </li>
         <li>
-          Kiro records those calls, writes the smallest fix, checks it and puts it in your project. Then it opens a pull request: a proposed
-          change on GitHub. Nothing changes until you merge it.
+          Kiro sets up Lich, records the calls your tests make, looks up the advisory, writes the smallest fix and checks it until the
+          answer is <code>Verdict: pass</code>. Then it puts the fix in your project and opens a pull request: a proposed change on GitHub.
+          Nothing changes until you merge it.
         </li>
         {!scan.sample && (
           <li>
@@ -445,7 +470,7 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
             <WayBack href={base} label={`Back to ${f.id}`} inRow />
             {next}
           </div>
-          <p className="rv-credit">{CREDIT_LINE}</p>
+          {!revived && <p className="rv-credit">{CREDIT_LINE}</p>}
         </Board>
       </div>
     </main>

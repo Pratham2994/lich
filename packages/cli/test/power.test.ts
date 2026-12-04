@@ -186,6 +186,8 @@ describe("the Lich Power", () => {
 
       const report = await client.callTool({ name: "report", arguments: { project, package: "url-regex" } });
       expect(textOf(report)).toContain("AI credits: 3.5");
+      // No Kiro here, so no hook wrote the audit log, and the report says so instead of 0.
+      expect(textOf(report)).toContain("Audit log: none. Kiro's hooks did not run");
 
       // A passing revival goes into the project with one override, the attack inputs and lich.yml.
       const installed = await client.callTool({ name: "install", arguments: { project, package: "url-regex" } });

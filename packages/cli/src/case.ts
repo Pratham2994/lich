@@ -498,7 +498,8 @@ export async function runCaseCheck(projectDir: string, pkg: string, options: Cas
 export interface CaseReport {
   summary: string;
   diff: string;
-  auditLines: number;
+  // Null when Kiro wrote no audit log: its hooks did not run (an untrusted folder).
+  auditLines: number | null;
   // Undefined when no check was told the credits: the report then says "not measured".
   aiCredits: number | undefined;
   attackInputs: AttackMap;
@@ -571,7 +572,7 @@ export async function caseReport(projectDir: string, pkg: string): Promise<CaseR
 
   const auditLines = existsSync(paths.audit)
     ? readFileSync(paths.audit, "utf8").split("\n").filter((l) => l.trim() !== "").length
-    : 0;
+    : null;
   const attackInputs = existsSync(paths.attacks) ? readAttacks(paths.attacks) : {};
 
   // Read before the case closes, so the summary names the soul, pins and attacks it froze.
