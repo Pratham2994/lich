@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { gsap } from "gsap";
+import { inject } from "@vercel/analytics";
 // This package's exports map "./600" to its CSS file and has no "./*.css" entry.
 import "@fontsource/big-shoulders-display/600";
 import "@fontsource/big-shoulders-display/800";
@@ -16,6 +17,9 @@ import "./styles/shell.css";
 import { App } from "./App";
 import { startEngine } from "./film/load";
 import { ms } from "./motion/tokens";
+
+// Vercel Web Analytics: page views per screen, no cookies. It also follows the router's screen changes.
+inject();
 
 // The engine chunk downloads while the fonts load. The page never waits for it.
 startEngine();
