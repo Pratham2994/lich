@@ -1001,6 +1001,7 @@
   --dur-revive-result: 500ms;
   --dur-revive-poll: 5000ms;
   --dur-revive-poll-give-up: 120000ms;
+  --dur-revive-merge-poll: 30000ms;
   --dur-revive-breath: 1400ms;
   --dur-revive-pulse: 600ms;
   --ease-js-revive-count: power1.inOut;

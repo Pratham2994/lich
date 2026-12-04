@@ -174,8 +174,13 @@ function useLiveCheck(owner: string, repo: string, pkg: string, pr: number) {
           const running = c.run !== null && c.run.state !== "done";
           const starting = c.run === null && c.waitsFor !== null && c.pull.state === "open";
           const patient = performance.now() - since < ms("--dur-revive-poll-give-up");
+          // A passed check waits for the merge on GitHub, so the page keeps asking, slowly, and
+          // at once when the visitor comes back to this tab.
+          const toMerge = !running && !starting && c.pull.state === "open" && outcomeOf(c, false).kind === "pass";
           if (running || (starting && patient)) {
             timer = window.setTimeout(ask, ms("--dur-revive-poll"));
+          } else if (toMerge) {
+            timer = window.setTimeout(ask, ms("--dur-revive-merge-poll"));
           } else {
             stopped = true;
             setGaveUp(starting);
@@ -190,7 +195,9 @@ function useLiveCheck(owner: string, repo: string, pkg: string, pr: number) {
       );
     };
     const onVisible = () => {
-      if (!document.hidden && timer === 0) ask();
+      if (document.hidden || stopped) return;
+      window.clearTimeout(timer);
+      ask();
     };
     ask();
     document.addEventListener("visibilitychange", onVisible);
@@ -208,7 +215,11 @@ function useLiveCheck(owner: string, repo: string, pkg: string, pr: number) {
   return { check, error, gaveUp, again };
 }
 
-function guideFor(o: Outcome | null, failed: boolean): [string, Mood] {
+/** The GitHub page where the app's owner accepts its new permissions, at the end of the 403's next step. */
+const PERMISSION_URL = /https:\/\/github\.com\/apps\/[^/\s]+\/installations\/new$/;
+
+function guideFor(o: Outcome | null, failed: boolean, merged: boolean, needsPermission: boolean): [string, Mood] {
+  if (needsPermission) return ["Lich needs one more permission on GitHub.", "error"];
   if (failed) return ["I could not read the chart.", "error"];
   switch (o?.kind) {
     case undefined:
@@ -217,7 +228,7 @@ function guideFor(o: Outcome | null, failed: boolean): [string, Mood] {
     case "running":
       return ["Hold a mirror under its nose.", "loading"];
     case "pass":
-      return ["It's breathing. Merge when ready.", "success"];
+      return merged ? ["It's alive. The fix is in your main branch.", "success"] : ["It's breathing. Merge when ready.", "success"];
     case "fail":
       return o.reason === "secret" ? ["It needs a key to wake. Add KIRO_API_KEY.", "error"] : ["It stays dead. The reason is on the chart.", "error"];
     case "none":
@@ -243,7 +254,12 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
   const base = `${resultPath}/${encodeURIComponent(f.id)}`;
   const { check, error, gaveUp, again } = useLiveCheck(repo.owner, repo.name, f.id, pr);
   const outcome = check ? outcomeOf(check, gaveUp) : null;
-  const [note, mood] = guideFor(outcome, error !== null && check === null);
+  const merged = check?.pull.state === "merged";
+  // An install made before the app asked for Actions and Checks keeps the old permissions until
+  // its owner accepts the new ones on GitHub.
+  const needsPermission = error !== null && check === null && error.status === 403 && PERMISSION_URL.test(error.nextStep);
+  const [note, mood] = guideFor(outcome, error !== null && check === null, merged, needsPermission);
+  const permissionUrl = needsPermission ? (PERMISSION_URL.exec(error.nextStep)?.[0] ?? null) : null;
   const corner = useMedia(NARROW) ? "br" : "bl";
   useGuide(note, mood, corner);
 
@@ -379,7 +395,9 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
 
   const title =
     error && !check
-      ? "The chart could not be read."
+      ? needsPermission
+        ? "Lich needs one more permission."
+        : "The chart could not be read."
       : !outcome || outcome.kind === "waiting"
         ? "Waiting for GitHub."
         : outcome.kind === "running"
@@ -387,7 +405,9 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
             ? `Reviving ${f.id}.`
             : `Checking ${f.id}.`
           : outcome.kind === "pass"
-            ? `${f.id} is breathing.`
+            ? merged
+              ? `${f.id} is revived.`
+              : `${f.id} is breathing.`
             : outcome.kind === "fail"
               ? reason === "secret"
                 ? "The check could not start."
@@ -419,13 +439,38 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
         </div>
       ) : null;
     }
+    if (outcome.kind === "pass" && merged) {
+      const soulLine =
+        check?.afterlife === "shared"
+          ? `Its soul goes to the afterlife: Lich opens a pull request there, so the next project that depends on ${f.id} can use this fix.`
+          : check?.afterlife === "private"
+            ? `${slug} is private, so its soul stays with you and is not shared.`
+            : check?.afterlife === "missing"
+              ? "The merge did not include the soul file, so nothing went to the afterlife."
+              : null;
+      return (
+        <div className="lv-result r-pass" role="status">
+          <p className="lv-verdict">
+            {`Pull request #${pr} is merged, so the revival is in your main branch.`}
+            {proof ? ` ${formatNumber(proof.matched)} of ${formatNumber(proof.replayed)} recorded calls matched.` : ""}
+          </p>
+          {soulLine && <p className="rv-hint">{soulLine}</p>}
+          {check?.afterlife === "shared" && (
+            <div className="lv-actions">
+              <a className="btn btn-ghost btn-small" href={pullUrl} target="_blank" rel="noreferrer">
+                Open it on GitHub
+                <ExtIcon />
+              </a>
+            </div>
+          )}
+        </div>
+      );
+    }
     if (outcome.kind === "pass") {
       return (
         <div className="lv-result r-pass" role="status">
           <p className="lv-verdict">
-            {check?.pull.state === "merged"
-              ? `Pull request #${pr} is merged. The revival is in your main branch.`
-              : workflow === "laptop" && proof
+            {workflow === "laptop" && proof
                 ? `Kiro checked it on your laptop: ${formatNumber(proof.matched)} of ${formatNumber(proof.replayed)} recorded calls match. Merge when ready.`
                 : proof
                   ? `${formatNumber(proof.matched)} of ${formatNumber(proof.replayed)} recorded calls match. Merge when ready.`
@@ -543,6 +588,14 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
 
   // The one next action, at the foot of the chart.
   const next = (): ReactNode => {
+    if (needsPermission && permissionUrl !== null) {
+      return (
+        <a className="btn btn-primary btn-big flow-next" href={permissionUrl} target="_blank" rel="noreferrer">
+          Open GitHub
+          <ExtIcon />
+        </a>
+      );
+    }
     if (error && !check) {
       return (
         <button type="button" className="btn btn-primary btn-big flow-next" onClick={again}>
@@ -558,7 +611,15 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
       </a>
     );
     if (!outcome || !done) return out(checksHref, "Watch it on GitHub");
-    if (outcome.kind === "pass") return out(check?.pull.state === "merged" ? pullUrl : `${pullUrl}/files`, check?.pull.state === "merged" ? "Open it on GitHub" : "Review the change on GitHub");
+    if (outcome.kind === "pass" && merged && check?.afterlife === "shared") {
+      return (
+        <a className="btn btn-primary btn-big flow-next" href="/afterlife">
+          See the afterlife
+          <Arrow />
+        </a>
+      );
+    }
+    if (outcome.kind === "pass") return merged ? out(pullUrl, "Open it on GitHub") : out(`${pullUrl}/files`, "Review the change on GitHub");
     if (outcome.kind === "fail") return reason === "secret" ? out(secretsHref, "Add the secret on GitHub") : out(checksHref, "Read the check log");
     if (outcome.kind === "none") return out(pullUrl, "Open the pull request");
     return (
@@ -578,7 +639,7 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
 
       <div className="mg-board mg-board-wide" ref={boardRef}>
         <Board label="Observation chart">
-          <StepLine step={4} links={{ 1: home.href, 2: resultPath, 3: base }} />
+          <StepLine step={merged && outcome?.kind === "pass" ? 5 : 4} links={{ 1: home.href, 2: resultPath, 3: base }} />
           <header className="co-head">
             <p className="mono-label">{`Observation chart · ${slug} · ${f.id} · pull request #${pr}`}</p>
             <h1 className="co-title co-title-s" tabIndex={-1} ref={heading}>
@@ -587,15 +648,26 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
           </header>
 
           {error && !check ? (
-            <div className="lv-result r-fail">
-              <FailNote failure={{ text: `${error.error} ${error.nextStep}`, signIn: error.status === 401 }} />
-              <div className="lv-actions">
-                <a className="btn btn-ghost btn-small" href={`${pullUrl}/checks`} target="_blank" rel="noreferrer">
-                  Watch it on GitHub
-                  <ExtIcon />
-                </a>
+            needsPermission && permissionUrl !== null ? (
+              <div className="lv-result r-fail">
+                <FailNote failure={{ text: `${error.error} ${error.nextStep.replace(PERMISSION_URL, "").replace(/:\s*$/, ".")}`, signIn: false }} />
+                <div className="lv-actions">
+                  <button type="button" className="btn btn-ghost btn-small" onClick={again}>
+                    Try again
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="lv-result r-fail">
+                <FailNote failure={{ text: `${error.error} ${error.nextStep}`, signIn: error.status === 401 }} />
+                <div className="lv-actions">
+                  <a className="btn btn-ghost btn-small" href={`${pullUrl}/checks`} target="_blank" rel="noreferrer">
+                    Watch it on GitHub
+                    <ExtIcon />
+                  </a>
+                </div>
+              </div>
+            )
           ) : (
             <>
               <PulseLine states={list} dead={failed} />

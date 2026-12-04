@@ -518,9 +518,8 @@ describe("revive route", () => {
     const response = await createRevive(github.deps).fetch(revive("url-regex"));
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({
-      error: "The Lich GitHub App cannot write to this repo.",
-      nextStep:
-        "Give the Lich GitHub App write access to workflows at https://github.com/apps/lich-test/installations/new",
+      error: "The Lich app needs write access to Workflows on this repo.",
+      nextStep: "Open GitHub, accept the new permissions for the Lich app, then try again: https://github.com/apps/lich-test/installations/new",
     });
     expect(github.repoWrites()).toEqual([]);
     expect(github.unknownRequests).toEqual([]);
@@ -608,6 +607,7 @@ describe("revive route, live check", () => {
       },
       waitsFor: null,
       proof: null,
+      afterlife: null,
     });
     // The token only reads, and only this repo.
     expect(github.tokenRequests().map((write) => write.body)).toContainEqual({
@@ -634,8 +634,43 @@ describe("revive route, live check", () => {
       run: null,
       waitsFor: null,
       proof: { verdict: "pass", matched: 12, replayed: 12 },
+      afterlife: null,
     });
     expect(github.unknownRequests).toEqual([]);
+  });
+
+  test("a merged revive says whether its soul goes to the afterlife: shared, private or missing", async () => {
+    const SAME = { full_name: "octocat/app" };
+    const mergedPull = {
+      ...PULL_7,
+      state: "closed",
+      merged_at: "2026-11-29T09:00:00Z",
+      merge_commit_sha: "merge0003",
+      head: { ...PULL_7.head, repo: SAME },
+      base: { ref: "main", repo: SAME },
+    };
+    const soulAt = `GET ${USER_REPO}/contents/.lich/souls/url-regex.soul.json?ref=merge0003`;
+    const answers = (repo: Record<string, unknown>, soul: boolean) => ({
+      [`GET ${USER_REPO}`]: () => json({ full_name: "octocat/app", default_branch: "main", permissions: { push: true }, ...repo }),
+      [`GET ${USER_REPO}/installation`]: () => json(READ_INSTALLATION),
+      [`GET ${USER_REPO}/pulls/7`]: () => json(mergedPull),
+      [`GET ${RUNS_LOOKUP}`]: () => json({ workflow_runs: [] }),
+      [`GET ${USER_REPO}/contents/.github/workflows?ref=head0002`]: () => json([]),
+      [`GET ${USER_REPO}/contents/.lich/proof/url-regex.json?ref=head0002`]: () =>
+        text('{"verdict":"pass","totals":{"recordedReplayed":12,"recordedMatched":12}}'),
+      [soulAt]: soul ? () => text("{}") : notFound,
+    });
+    const read = async (repo: Record<string, unknown>, soul: boolean) => {
+      const github = fakeGitHub(answers(repo, soul));
+      const body = (await (await createRevive(github.deps).fetch(checkOf("7"))).json()) as { afterlife: unknown; pull: { state: string } };
+      expect(github.unknownRequests).toEqual([]);
+      return body;
+    };
+    const shared = await read({ private: false }, true);
+    expect(shared.pull.state).toBe("merged");
+    expect(shared.afterlife).toBe("shared");
+    expect((await read({ private: false }, false)).afterlife).toBe("missing");
+    expect((await read({ private: true }, true)).afterlife).toBe("private");
   });
 
   test("answers 403 naming actions and checks when the app cannot read them", async () => {
@@ -643,8 +678,8 @@ describe("revive route, live check", () => {
     const response = await createRevive(github.deps).fetch(checkOf("7"));
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({
-      error: "The Lich GitHub App cannot read the checks on this repo.",
-      nextStep: "Give the Lich GitHub App read access to actions and checks at https://github.com/apps/lich-test/installations/new",
+      error: "The Lich app needs read access to Actions and Checks on this repo.",
+      nextStep: "Open GitHub, accept the new permissions for the Lich app, then try again: https://github.com/apps/lich-test/installations/new",
     });
     expect(github.tokenRequests()).toEqual([]);
     expect(github.unknownRequests).toEqual([]);
