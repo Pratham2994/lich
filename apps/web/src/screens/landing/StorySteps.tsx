@@ -86,6 +86,11 @@ export function StorySteps({ scanHref, signedIn, heading, steps, recordedRef, ma
                 : "Sign in to scan private repos and open fixes as pull requests."}
             </p>
           </div>
+          <p className="hero-way">
+            <a className="text-link" href="/how-it-works#try-it">
+              Try the whole flow in ten minutes. No Kiro needed.
+            </a>
+          </p>
         </div>
       </div>
 

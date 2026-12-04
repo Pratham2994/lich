@@ -284,6 +284,7 @@
 
 /* The questions and the terminal sit on the same left edge as the floors. */
 .hw-faq,
+.hw-judge,
 .hw-cli {
   padding: var(--space-100) clamp(var(--space-28), calc(5vw / var(--z)), var(--space-80)) 0;
   border-top: var(--space-1) solid var(--bone-a07);
@@ -291,6 +292,42 @@
 
 .hw-faq {
   padding-bottom: var(--space-100);
+}
+
+.hw-judge > * {
+  max-width: var(--space-720);
+}
+
+.hw-judge-steps {
+  list-style: none;
+  display: grid;
+  gap: var(--space-40);
+  margin: var(--space-40) 0 0;
+  padding: 0;
+}
+
+.hw-judge-steps > li {
+  padding-top: var(--space-18);
+  border-top: var(--space-2) solid var(--bone-a20);
+}
+
+.hw-judge-steps .mono-label {
+  margin: 0 0 var(--space-10);
+}
+
+.hw-judge-list {
+  display: grid;
+  gap: var(--space-10);
+  margin: 0;
+  padding-left: var(--space-20);
+  color: var(--bone-2);
+}
+
+.hw-judge-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10) var(--space-28);
+  margin: var(--space-16) 0 0;
 }
 
 .hw-cli > * {

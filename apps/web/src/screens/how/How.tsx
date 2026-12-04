@@ -13,6 +13,9 @@ import { TryFix, TryProof, TryScan, TryShare, TrySoul } from "./Try";
 import { playArrival } from "./timeline";
 import "./how.css";
 
+const TEST_APP_URL = "https://github.com/Pratham2994/lich-test-patient";
+const TEST_APP_SCAN = "/repo/Pratham2994/lich-test-patient/scanning";
+
 // 3.15 How it works: one scroll down the lift shaft, a stop on each floor in
 // the order the work happens. The lift panel's floor display follows the
 // scroll. The first screen alone says what Lich is, who it is for and why.
@@ -170,6 +173,12 @@ export function How() {
     };
   }, [setFloor]);
 
+  // A link to a section (the landing points at #try-it) lands on it once the page has drawn.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id !== "") document.getElementById(id)?.scrollIntoView();
+  }, []);
+
   // The lamps strike and each floor's drawing is drawn in as it comes into
   // view. Under reduced motion the lines stay fully drawn.
   useLayoutEffect(() => {
@@ -253,6 +262,71 @@ export function How() {
           <div className="hw-art">{s.art}</div>
         </section>
       ))}
+
+      <section className="hw-judge" id="try-it" aria-labelledby="try-it-h">
+        <h2 className="display-3" id="try-it-h">
+          Try the whole flow.
+        </h2>
+        <p className="hw-p">
+          Every step below runs the real product on a real repo. The first two need no Kiro and nothing installed on your computer.
+        </p>
+        <ol className="hw-judge-steps">
+          <li>
+            <p className="mono-label">1 · Two minutes, no sign-in</p>
+            <p className="hw-p">
+              Scan our test app. It has every kind of dead package: one to update, one to replace, one to remove, one with a revival
+              ready and one nobody has fixed yet.
+            </p>
+            <CopyBox text={TEST_APP_URL} label="Test app" />
+            <p className="hw-judge-links">
+              <a className="hw-text-link" href={TEST_APP_SCAN}>
+                Scan it now
+              </a>
+              <a className="hw-text-link" href="/afterlife/url-regex">
+                See a revival on npm, with its proof
+              </a>
+              <a className="hw-text-link" href={TOUR_PATH}>
+                Take the tour of every screen
+              </a>
+            </p>
+          </li>
+          <li>
+            <p className="mono-label">2 · Ten minutes, a GitHub account</p>
+            <ol className="hw-judge-list">
+              <li>
+                Open the{" "}
+                <a className="hw-text-link" href={TEST_APP_URL} target="_blank" rel="noreferrer">
+                  test app on GitHub <ExtIcon />
+                </a>{" "}
+                and press <b>Use this template</b> to copy it to your account.
+              </li>
+              <li>Sign in to Lich with GitHub and give the Lich Afterlife app access to that copy only.</li>
+              <li>
+                Scan the copy from <b>Your repos</b> and open <b>url-regex</b>. A revival exists, so Lich opens a pull request that
+                swaps in the fixed copy.
+              </li>
+              <li>
+                The Lich check replays your app&rsquo;s own calls into url-regex on the old copy and the fixed one. When it passes, merge.
+                The live page says revived, and your app&rsquo;s calls join the afterlife.
+              </li>
+              <li>Any package with an Update fix works the same way: one click, one pull request, your tests run on it.</li>
+            </ol>
+          </li>
+          <li>
+            <p className="mono-label">3 · With Kiro</p>
+            <ol className="hw-judge-list">
+              <li>
+                Replace or remove a package: add <code>KIRO_API_KEY</code> as a secret in your copy, and Kiro moves the calls in your
+                GitHub Actions.
+              </li>
+              <li>
+                Revive a package nobody has fixed yet (useragent in the test app): add the Lich Power in Kiro and paste the prompt from its
+                revive page.
+              </li>
+            </ol>
+          </li>
+        </ol>
+      </section>
 
       <section className="hw-faq" aria-labelledby="faq-h">
         <h2 className="display-3" id="faq-h">
