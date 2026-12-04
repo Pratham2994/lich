@@ -231,6 +231,42 @@ function ignore(): void {
   // The reason reaches the app through its own handler on the Target's promise.
 }
 
+// Attaches the Recorder's own handlers to a promise the app also gets, such as an async iterator
+// step, without counting them as a handler. A rejection that neither the Target nor the app
+// handles is carried to Node by a mirror, as for a call's promise (9.4, 9.5). False when the
+// promise cannot be watched this way; the caller then attaches its handlers as before.
+export function observeUncounted(promise: object, onFulfilled: (value: unknown) => void, onRejected: (reason: unknown) => void): boolean {
+  if (tracker === undefined || cannotInstrument(promise) !== undefined) return false;
+  const watch = { handled: tracker.hadHandler(promise), mirror: undefined as Promise<never> | undefined, mirrorHandled: false };
+  try {
+    tracker.unseen(() => {
+      void Reflect.apply(promiseThen, promise, [
+        onFulfilled,
+        (reason: unknown) => {
+          onRejected(reason);
+          if (watch.handled) return;
+          try {
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+            watch.mirror = new NativePromise<never>((_resolve, reject) => reject(reason));
+          } catch {
+            // A promise built from the native constructor cannot fail here; nothing may reach the app.
+          }
+        },
+      ]);
+    });
+  } catch {
+    return false;
+  }
+  tracker.watch(promise, () => {
+    watch.handled = true;
+    if (watch.mirror !== undefined && !watch.mirrorHandled) {
+      watch.mirrorHandled = true;
+      void Reflect.apply(promiseThen, watch.mirror, [undefined, ignore]);
+    }
+  });
+  return true;
+}
+
 // Neither handler may throw, or the observer's own derived promise would reject and Node would
 // report a rejection the app never had.
 function onFulfilled(state: PromiseState, value: unknown): void {
