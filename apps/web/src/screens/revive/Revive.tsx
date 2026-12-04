@@ -275,7 +275,8 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
               alt="Kiro's left bar with the ghost-and-gear icon selected, and the Kiro Settings panel open at Powers, showing Add Custom Power."
             />
           </figure>
-          Lich then shows under Installed.
+          Lich then shows under Installed. Skip its Try it out button: Kiro made it for older Powers, and it stops at once for this one.
+          The prompt below starts the revive.
         </li>
         <li>
           Open a chat in Kiro. In the menus under the chat box, switch <b>Supervised</b> to <b>Autopilot</b>, so Kiro runs each step
