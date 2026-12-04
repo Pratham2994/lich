@@ -1,0 +1,19 @@
+{
+  "name": "lich-fixture-recorder-jest-subpath",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Recorder end-to-end fixture: Jest tests that load lodash by sub-path (lodash/get) and by name (bug 27). Not a workspace.",
+  "scripts": {
+    "test": "jest"
+  },
+  "dependencies": {
+    "lodash": "4.17.21"
+  },
+  "devDependencies": {
+    "jest": "30.5.2"
+  },
+  "jest": {
+    "testEnvironment": "node"
+  }
+}

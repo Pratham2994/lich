@@ -28,6 +28,7 @@ export const FIXTURES = {
   cjsNodeTest: join(fixturesDir, "cjs node-test é"),
   esmVitest: join(fixturesDir, "esm-vitest"),
   jest: join(fixturesDir, "jest"),
+  jestSubpath: join(fixturesDir, "jest-subpath"),
   mochaEsm: join(fixturesDir, "mocha-esm"),
   subpath: join(fixturesDir, "subpath"),
 } as const;
