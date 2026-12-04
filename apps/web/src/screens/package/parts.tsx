@@ -3,7 +3,7 @@ import { ms } from "../../motion/tokens";
 import { fixName } from "../../lib/api";
 import { formatNumber } from "../../lib/format";
 import { repoPath, signInHref } from "../../router";
-import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet } from "../../lib/view";
+import type { CallSite, DeadView, DiffFile, FixKindView, FixRequest, FixSheet, PackageSheet, PlanSheet, RedirectSheet } from "../../lib/view";
 import { useApp } from "../../shell/app-state";
 import { Dialog } from "../../shell/Dialog";
 import { FailNote } from "../../shell/FailNote";
@@ -711,16 +711,17 @@ export function FixDialog({
         {r.copies && r.copies.length > 0 && (
           // The evidence a review needs: what each installed copy is, and which advisories reach it.
           <div className="ord-copies">
-            <p className="ord-line">
-              {r.copies.length === 1 ? "The installed copy" : `The ${r.copies.length} installed copies`} and what reaches each:
-            </p>
+            <p className="ord-line">{copiesLine(r.copies)}</p>
             <ul>
               {r.copies.map((c) => (
                 <li key={c.version}>
                   <code>
                     {f.id}@{c.version}
                   </code>
-                  {c.path.length > 1 ? <span> via {c.path.slice(0, -1).join(" › ")}</span> : c.path.length === 1 ? <span> direct</span> : null}
+                  <span>
+                    {` ${c.count === 1 ? "1 copy" : `${c.count} copies`}`}
+                    {c.parents.length > 0 ? `, needed by ${c.parents.join(", ")}.` : ", in your package.json."}
+                  </span>
                   {c.holes.length === 0 ? (
                     <span> no advisory covers this version</span>
                   ) : (
@@ -737,6 +738,7 @@ export function FixDialog({
                 </li>
               ))}
             </ul>
+            {r.next && <p className="ord-line">{r.next}</p>}
           </div>
         )}
         {r.sites && <Sites label={r.sites.label} list={r.sites.list} />}
@@ -844,6 +846,13 @@ export function FixDialog({
       {failure && canOpenPull && !pull && <FailNote failure={failure} />}
     </Dialog>
   );
+}
+
+/** "2 installed versions in 5 copies, and the advisories that reach each:", versions and copies said apart. */
+function copiesLine(copies: NonNullable<RedirectSheet["copies"]>): string {
+  const n = copies.reduce((sum, c) => sum + c.count, 0);
+  const versions = copies.length === 1 ? "1 installed version" : `${copies.length} installed versions`;
+  return `${versions} in ${n === 1 ? "1 copy" : `${n} copies`}, and the advisories that reach each:`;
 }
 
 /** A new GitHub issue in someone else's repo, filled in with the finding and its fix. Only public facts go in it. */

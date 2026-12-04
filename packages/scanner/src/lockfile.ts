@@ -6,7 +6,7 @@ export interface InstalledPair {
   version: string;
 }
 
-export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "pathsByVersion" | "dev" | "requiredBy" | "rootRange" | "rootAliases">;
+export type ParsedPackage = Pick<PackageState, "name" | "versions" | "direct" | "path" | "pathsByVersion" | "copies" | "dev" | "requiredBy" | "rootRange" | "rootAliases">;
 
 // One installed copy as a graph node: `dev` is npm's own mark (installed only for development),
 // `ranges` the version range it asks for each of its dependencies.
@@ -249,6 +249,17 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
 
   // Breadth-first so the first path found to an installed version is a shortest one.
   const paths = new Map<string, Map<string, string[]>>();
+  const copies = new Map<string, { version: string; path: string[]; parents: string[] }[]>();
+  // Every package that requires each installed copy, not only the one on its shortest path.
+  const parentsOf = new Map<number, Set<string>>();
+  for (const [from, children] of graph.edges.entries()) {
+    const parent = graph.nodes[from] as GraphNode;
+    for (const { target } of children) {
+      let set = parentsOf.get(target);
+      if (!set) parentsOf.set(target, (set = new Set<string>()));
+      set.add(parent.name);
+    }
+  }
   const visited = new Set<number>();
   const queue: { node: number; path: string[] }[] = [];
   for (const root of graph.roots) {
@@ -263,6 +274,9 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
       let byVersion = paths.get(name);
       if (!byVersion) paths.set(name, (byVersion = new Map<string, string[]>()));
       if (!byVersion.has(version)) byVersion.set(version, path);
+      let list = copies.get(name);
+      if (!list) copies.set(name, (list = []));
+      list.push({ version, path, parents: [...(parentsOf.get(node) ?? [])].sort() });
     }
     for (const { target: next } of graph.edges[node] ?? []) {
       if (visited.has(next)) continue;
@@ -304,6 +318,7 @@ function summarise(lockfileVersion: string, graph: Graph): ParsedLockfile {
       versions: [...set].sort(compareVersions),
       direct,
       pathsByVersion,
+      copies: copies.get(name) ?? [],
       dev: dev.get(name) ?? false,
       requiredBy: [...(requiredBy.get(name)?.values() ?? [])],
     };

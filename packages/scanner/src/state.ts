@@ -21,6 +21,9 @@ export interface PackageState {
   direct: boolean;
   path?: string[];
   pathsByVersion: Map<string, string[]>;
+  // Every installed copy (one lockfile entry each) with a shortest path to it, so a review can count
+  // the copies of a version and name every package that brings one in.
+  copies?: { version: string; path: string[]; parents: string[] }[];
   dev: boolean; // npm marks every installed copy as development only
   requiredBy: DependencyParent[];
   rootRange?: string; // the range the project's own package.json asks for, for a direct name

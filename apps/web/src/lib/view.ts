@@ -59,7 +59,7 @@ export type DeadView = {
   /** Every version the lockfile installs, the first one being `version` */
   versions: string[];
   /** When several versions are installed: each one with the dependency path to that copy. */
-  copies: { version: string; path: string[] }[];
+  copies: { version: string; path: string[]; parents: string[] }[];
   /** The advisories against the installed versions, each with a page to read it on */
   advisories: { id: string; url: string; severity: string; range: string; fixed: string }[];
   /** Health from 0 to 100, 100 healthy */
@@ -253,8 +253,13 @@ export type RedirectSheet = {
   /** Signed in, Lich opens this change as a pull request instead of the user running it. */
   fix?: FixRequest;
   sites?: { label: string; list: CallSite[] };
-  /** Each installed copy and the advisories whose range covers it, for a fix the person must review. */
-  copies?: { version: string; path: string[]; holes: { id: string; url: string; severity: string; fixed: string }[] }[];
+  /**
+   * Each installed version, the path to every copy of it, and the advisories whose range covers it,
+   * for a fix the person must review.
+   */
+  copies?: { version: string; count: number; parents: string[]; holes: { id: string; url: string; severity: string; fixed: string }[] }[];
+  /** The one plain next step after a review of the copies. */
+  next?: string;
 };
 export type ChooseSheet = { kind: "choose" };
 export type FixSheet = PlanSheet | RedirectSheet | ChooseSheet;

@@ -417,6 +417,49 @@ describe("scan end to end", () => {
     expect(rootCopy?.recommended.command).toBeUndefined();
   });
 
+  it("lists every installed copy with each package that requires it", async () => {
+    const lockfile = {
+      lockfileVersion: 3,
+      packages: {
+        "": { devDependencies: { borp: "1.0.0", jest: "1.0.0" } },
+        "node_modules/borp": { version: "1.0.0", dev: true, dependencies: { glob: "^10.0.0", "test-exclude": "1.0.0" } },
+        "node_modules/test-exclude": { version: "1.0.0", dev: true, dependencies: { glob: "^10.0.0" } },
+        "node_modules/glob": { version: "10.5.0", dev: true },
+        "node_modules/jest": { version: "1.0.0", dev: true, dependencies: { "jest-config": "1.0.0", "jest-runtime": "1.0.0" } },
+        "node_modules/jest-config": { version: "1.0.0", dev: true, dependencies: { glob: "^13.0.0" } },
+        "node_modules/jest-config/node_modules/glob": { version: "13.0.6", dev: true },
+        "node_modules/jest-runtime": { version: "1.0.0", dev: true, dependencies: { glob: "^13.0.0" } },
+        "node_modules/jest-runtime/node_modules/glob": { version: "13.0.6", dev: true },
+      },
+    };
+    const id = "GHSA-3g3m-2fjr-6pw4";
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+      if (url.hostname === "registry.npmjs.org") return Promise.resolve(Response.json({}));
+      if (url.pathname === "/v1/querybatch" && typeof init?.body === "string") {
+        const { queries } = JSON.parse(init.body) as { queries: { package: { name: string } }[] };
+        return Promise.resolve(Response.json({ results: queries.map(({ package: { name } }) => (name === "glob" ? { vulns: [{ id }] } : {})) }));
+      }
+      if (url.pathname === `/v1/vulns/${id}`) {
+        return Promise.resolve(Response.json({
+          database_specific: { severity: "MODERATE" },
+          affected: [{ package: { ecosystem: "npm", name: "glob" }, ranges: [{ type: "SEMVER", events: [{ introduced: "10.2.0" }, { fixed: "13.0.7" }] }] }],
+        }));
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+
+    const result = await scan(JSON.stringify(lockfile), { fetch, validate: true });
+    const glob = result.dead.find((entry) => entry.name === "glob");
+    // Three lockfile entries in two versions; the root copy is shared by borp and test-exclude.
+    expect(glob?.versions).toEqual(["10.5.0", "13.0.6"]);
+    expect(glob?.copies).toEqual([
+      { version: "10.5.0", path: ["borp", "glob"], parents: ["borp", "test-exclude"] },
+      { version: "13.0.6", path: ["jest", "jest-config", "glob"], parents: ["jest-config"] },
+      { version: "13.0.6", path: ["jest", "jest-runtime", "glob"], parents: ["jest-runtime"] },
+    ]);
+  });
+
   it("recommends a release outside all known advisory ranges", async () => {
     const lockfile = {
       lockfileVersion: 3,

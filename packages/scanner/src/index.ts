@@ -230,9 +230,15 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
         versions: state.versions,
         direct: state.direct,
         ...(!state.direct && path !== undefined ? { path } : {}),
-        // Several installed versions: each with its own path, so the fix review can tell the copies apart.
-        ...(state.pathsByVersion.size > 1
-          ? { copies: [...state.pathsByVersion].map(([version, copyPath]) => ({ version, path: copyPath })) }
+        // Several installed copies: each with its own path, so the fix review can count them and name every parent.
+        ...((state.copies?.length ?? 0) > 1
+          ? {
+              copies: (state.copies ?? []).map(({ version, path: copyPath, parents }) => ({
+                version,
+                path: copyPath,
+                ...(parents.length > 0 ? { parents } : {}),
+              })),
+            }
           : {}),
         ...(state.dev ? { dev: true } : {}),
         reasons: state.reasons,
