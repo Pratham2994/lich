@@ -274,7 +274,7 @@ export function How() {
           <li>
             <p className="mono-label">1 · Two minutes, no sign-in</p>
             <p className="hw-p">
-              Scan our test app. It has every kind of dead package: one to update, one to replace, one to remove, one with a revival
+              Scan our test app. It has every kind of dead package: some to update, one to replace, one to remove, one with a revival
               ready and one nobody has fixed yet.
             </p>
             <CopyBox text={TEST_APP_URL} label="Test app" />

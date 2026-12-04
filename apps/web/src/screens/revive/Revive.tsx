@@ -281,7 +281,8 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
         </li>
         <li>
           Open a chat in Kiro. In the menu at the bottom right of the chat box, pick <b>Approve for me</b> (older Kiro versions call it{" "}
-          <b>Autopilot</b>), so Kiro runs each step without asking first. The default model works. If Kiro says the selected model cannot continue, pick another model in the same row
+          <b>Autopilot</b>), so Kiro runs each step without asking first. When Kiro still asks to approve a Lich tool, press{" "}
+          <b>Always allow</b>. The default model works. If Kiro says the selected model cannot continue, pick another model in the same row
           and type <code>continue</code>.
         </li>
         <li>
