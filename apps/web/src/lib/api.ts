@@ -466,7 +466,7 @@ function toDeadView(entry: DeadEntry): DeadView {
     letter: more.letter,
     version: entry.versions[0] ?? "",
     versions: [...entry.versions],
-    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path] })),
+    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path], parents: [...(c.parents ?? [])] })),
     advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
@@ -1183,7 +1183,7 @@ function realDeadView(
     letter: letterFor(index),
     version: entry.versions[0] ?? "",
     versions: [...entry.versions],
-    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path] })),
+    copies: (entry.copies ?? []).map((c) => ({ version: c.version, path: [...c.path], parents: [...(c.parents ?? [])] })),
     advisories: advisoriesOf(entry),
     pulse: entry.pulse,
     breakdown: breakdownOf(entry),
@@ -1653,15 +1653,47 @@ function inAdvisoryRange(version: string, range: string): boolean {
   );
 }
 
-/** Each installed copy with the advisories that cover it, so a review can see what each version needs. */
+/** Each installed version with the path to every copy and the advisories that cover it, so a review can see what each needs. */
 function copiesOf(f: DeadView): NonNullable<RedirectSheet["copies"]> {
-  return f.versions.map((version) => ({
-    version,
-    path: f.copies.find((c) => c.version === version)?.path ?? (f.versions.length === 1 ? f.path : []),
-    holes: f.advisories
-      .filter((a) => inAdvisoryRange(version, a.range))
-      .map(({ id, url, severity, fixed }) => ({ id, url, severity, fixed })),
-  }));
+  return f.versions.map((version) => {
+    const copies = f.copies.filter((c) => c.version === version);
+    const found = copies.length > 0 ? copies : f.versions.length === 1 ? [{ version, path: f.path, parents: [] }] : [];
+    // Every package that requires a copy; an older scan without parents gives the one on each path.
+    const parents = new Set<string>();
+    for (const c of found) {
+      if (c.parents.length > 0) for (const p of c.parents) parents.add(p);
+      else if (c.path.length > 1) parents.add(c.path[c.path.length - 2] ?? "");
+    }
+    parents.delete("");
+    return {
+      version,
+      count: Math.max(1, found.length),
+      parents: [...parents].sort(),
+      holes: f.advisories
+        .filter((a) => inAdvisoryRange(version, a.range))
+        .map(({ id, url, severity, fixed }) => ({ id, url, severity, fixed })),
+    };
+  });
+}
+
+/** "a", "a and b", "a, b and c". */
+function andList(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1] ?? ""}`;
+}
+
+/** The packages in package.json that bring in an indirect copy: the first name on each path. */
+function bringersOf(f: DeadView): string[] {
+  const paths = f.copies.length > 0 ? f.copies.map((c) => c.path) : [f.path];
+  return [...new Set(paths.filter((p) => p.length > 1).map((p) => p[0] ?? ""))].filter((n) => n !== "").sort();
+}
+
+/** The plain next step for a fix the person must review: no single command can move every copy. */
+function reviewNext(f: DeadView): string {
+  const bringers = bringersOf(f);
+  const through = bringers.length > 0 ? ` ${f.id} comes in through ${andList(bringers)}.` : "";
+  const update = bringers.length > 0 ? `Update ${bringers.length === 1 ? "it" : "them"} when they ship a fixed ${f.id}, or add` : "Add";
+  const dev = f.dev ? " Development only, so this never ships to your users." : "";
+  return `No one-click fix.${through} ${update} an override for ${f.id} in package.json and run your tests.${dev}`;
 }
 
 function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
@@ -1680,7 +1712,7 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
       title: fixName(f.stepLabel, f.id),
       line: detail ?? f.advice,
       why,
-      ...(f.advisories.length > 0 ? { copies: copiesOf(f) } : {}),
+      ...(f.advisories.length > 0 ? { copies: copiesOf(f), next: reviewNext(f) } : {}),
     };
   }
   if (kind === "replace") {
@@ -1724,11 +1756,15 @@ function infoSheet(kind: FixKindView, f: DeadView, why: string[]): FixSheet {
 // gave: no call sites, no pull request, no diff.
 function realSheet(f: DeadView, drawer: number): PackageSheet {
   const text = f.reasonText;
+  // Several copies can come in through several packages, so the summary names each one.
+  const bringers = bringersOf(f);
   const found = f.direct
     ? "Direct, in package.json"
-    : f.parent
-      ? `Indirect, through ${f.parent}`
-      : "Indirect";
+    : bringers.length > 1
+      ? `Indirect, through ${andList(bringers)}`
+      : f.parent
+        ? `Indirect, through ${f.parent}`
+        : "Indirect";
   const revived = f.revival
     ? [`${f.revival.name} ${f.revival.version}, protecting ${formatNumber(f.revival.projects)} projects.`]
     : [];

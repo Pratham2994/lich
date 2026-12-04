@@ -540,9 +540,13 @@ export const DeadEntryDef = Type.Object({
   versions: Type.Array(Type.String()),
   direct: Type.Boolean(),
   path: Type.Optional(Type.Array(Type.String())), // when indirect (21.4)
-  // When more than one version is installed: each version with the dependency path to that copy,
-  // so a person reviewing the fix can see which parent holds which copy back.
-  copies: Type.Optional(Type.Array(Type.Object({ version: NonEmpty, path: Type.Array(Type.String()) }))),
+  // When more than one copy is installed: each copy with a shortest dependency path to it and every
+  // package that requires it, so a person reviewing the fix can see which parents hold which copy back.
+  copies: Type.Optional(
+    Type.Array(
+      Type.Object({ version: NonEmpty, path: Type.Array(Type.String()), parents: Type.Optional(Type.Array(Type.String())) }),
+    ),
+  ),
   dev: Type.Optional(Type.Boolean()), // installed only for development
   reasons: Type.Array(DeadReasonDef, { minItems: 1 }),
   tier: ScanTierDef,
