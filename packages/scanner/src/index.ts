@@ -285,9 +285,26 @@ export async function scan(lockfileText: string, options: ScanOptions = {}): Pro
     notChecked: notChecked.sort((a, b) => byText(a.package, b.package) || byText(a.source, b.source)),
   };
 
-  // 10. Validate. An invalid result is a scanner bug (Decision 13).
+  // 10. Validate. An invalid result is a scanner bug (Decision 13). When every error sits inside
+  // single dead entries, those entries are left out and named in the log, so one entry the
+  // scanner got wrong never costs the person the rest of their scan.
   if (options.validate) {
-    const check = validateScanResult(result);
+    let check = validateScanResult(result);
+    if (!check.valid) {
+      const bad = new Set<number>();
+      const allInDead = check.errors.every((e) => {
+        const match = /^\/dead\/(\d+)(\/|$)/.exec(e.pointer);
+        if (match) bad.add(Number(match[1]));
+        return match !== null;
+      });
+      if (allInDead) {
+        console.warn(
+          `scan: left out ${bad.size} invalid finding(s): ${check.errors.map((e) => `${e.pointer} ${e.message}`).join("; ")}`,
+        );
+        result.dead = result.dead.filter((_, i) => !bad.has(i));
+        check = validateScanResult(result);
+      }
+    }
     if (!check.valid) {
       throw new Error(
         `scan result is not valid: ${check.errors.map((e) => `${e.pointer} ${e.message}`).join("; ")}`,

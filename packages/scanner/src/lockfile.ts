@@ -115,7 +115,12 @@ function graphFromPackages(doc: Json, rootDeps?: string[]): Graph {
       version: typeof entry.version === "string" ? entry.version : "",
       dev: entry.dev === true,
       ...(localName === undefined ? {} : { local: true }),
-      ranges: depRanges(entry, workspaces.has(key) ? ROOT_DEP_FIELDS : CHILD_DEP_FIELDS),
+      // npm installs the devDependencies of a workspace and of any local folder a `file:` link
+      // points at (a revival in .lich/revivals, for example), so they are edges there too.
+      ranges: depRanges(
+        entry,
+        workspaces.has(key) || (localName !== undefined && !key.includes("node_modules/")) ? ROOT_DEP_FIELDS : CHILD_DEP_FIELDS,
+      ),
     });
   }
 
