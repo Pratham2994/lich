@@ -309,6 +309,10 @@ function initText(projectDir: string): string {
       ? `Second Node major for the node-versions check: ${next.path}`
       : `No second Node major found, so a check cannot reach pass yet. Next: ${NEXT_NODE_STEP}, or pass its path as nextNode to check. Tell the user before opening the case.`,
     "The install tool adds .github/workflows/lich.yml, which runs the Lich check on the pull request.",
+    // Kiro registers agents and workflows when a chat starts, so new ones are not in this chat (bug 34).
+    ...(files.some((f) => (f.status === "created" || f.status === "overwritten") && f.path.startsWith(".kiro/agents/"))
+      ? ["Kiro reads new agents when a chat starts, so this chat cannot use the investigator and surgeon agents: do their steps yourself, or start a new chat and send the prompt again."]
+      : []),
   ].join("\n");
 }
 
