@@ -109,11 +109,28 @@ describe("the Lich Power", () => {
     }
   });
 
-  test.skipIf(needsNextNode)("the MCP server opens a case and passes a good revival", async () => {
+  test.skipIf(needsNextNode)("the MCP server, started in the Power's folder, opens a case and passes a good revival in the project", async () => {
     const project = fixtureProject();
+    // A hand-formatted package.json: install must change only the url-regex lines.
+    const manifestPath = path.join(project, "package.json");
+    const manifestBefore = [
+      "{",
+      '  "name": "lich-fixture-cjs-node-test",',
+      '  "private": true,',
+      '  "type": "commonjs",',
+      '  "scripts": { "test": "node --test" },',
+      '  "dependencies": {',
+      '    "url-regex": "5.0.0"',
+      "  }",
+      "}",
+      "",
+    ].join("\n");
+    writeFileSync(manifestPath, manifestBefore);
+    // Kiro starts a Power's server in the Power's own folder, which has no package.json.
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [binPath, "mcp", "--cwd", project],
+      args: [binPath, "mcp"],
+      cwd: powerDir,
       env: cliEnv(),
       stderr: "pipe",
     });
@@ -121,10 +138,20 @@ describe("the Lich Power", () => {
     await client.connect(transport);
     try {
       const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name).sort()).toEqual(["check", "install", "open_case", "record", "report"]);
+      expect(tools.map((t) => t.name).sort()).toEqual(["advisories", "check", "init", "install", "open_case", "record", "report"]);
+
+      // Without project the tool says what to pass instead of looking in the Power's folder.
+      const noProject = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
+      expect(noProject.isError).toBe(true);
+      expect(textOf(noProject)).toContain("Argument project: missing");
+
+      const init = await client.callTool({ name: "init", arguments: { project } });
+      expect(init.isError, textOf(init)).not.toBe(true);
+      expect(textOf(init)).toContain("Second Node major for the node-versions check:");
+      expect(existsSync(path.join(project, ".kiro", "agents", "surgeon.json"))).toBe(true);
 
       const attackInputs = JSON.parse(readFileSync(path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"), "utf8")) as Record<string, string[]>;
-      const opened = await client.callTool({ name: "open_case", arguments: { package: "url-regex", attackInputs } });
+      const opened = await client.callTool({ name: "open_case", arguments: { project, package: "url-regex", attackInputs } });
       expect(opened.isError, textOf(opened)).not.toBe(true);
       const caseDir = path.join(project, ".lich", "cases", "url-regex");
       expect(existsSync(path.join(caseDir, "revival", "package.json"))).toBe(true);
@@ -136,7 +163,7 @@ describe("the Lich Power", () => {
       const soulPath = path.join(project, ".lich", "souls", "url-regex.soul.json");
       const soulBytes = readFileSync(soulPath);
       writeFileSync(soulPath, Buffer.concat([soulBytes, Buffer.from(" ")]));
-      const tampered = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
+      const tampered = await client.callTool({ name: "check", arguments: { project, package: "url-regex" } });
       expect(tampered.isError).toBe(true);
       expect(textOf(tampered)).toBe(
         "The soul, pins or attack file changed after the case was opened, so this check would not prove anything\n" +
@@ -144,19 +171,41 @@ describe("the Lich Power", () => {
       );
       writeFileSync(soulPath, soulBytes);
 
+      // The unfixed copy fails, and the answer says which advisory failed and how slow each side was.
+      const unfixed = await client.callTool({ name: "check", arguments: { project, package: "url-regex" } });
+      const unfixedText = textOf(unfixed);
+      expect(unfixedText).toContain("Verdict: fail");
+      expect(unfixedText).toContain("Advisory GHSA-v4rh-8p82-6h5w failed: 0 of ");
+      expect(unfixedText).toMatch(/input ".*" \(\d+ chars\): old \d+ ms \(\w+\), new \d+ ms \(\w+\)/);
+
       cpSync(goodRevival, path.join(caseDir, "revival"), { recursive: true });
-      const checked = await client.callTool({ name: "check", arguments: { package: "url-regex" } });
+      const checked = await client.callTool({ name: "check", arguments: { project, package: "url-regex", aiCredits: 3.5 } });
       const text = textOf(checked);
       expect(text).toContain("Verdict: pass");
       expect(text).toContain("15 of 15 calls match");
 
-      // A passing revival goes into the project with one override, ready for a pull request.
-      const installed = await client.callTool({ name: "install", arguments: { package: "url-regex" } });
+      const report = await client.callTool({ name: "report", arguments: { project, package: "url-regex" } });
+      expect(textOf(report)).toContain("AI credits: 3.5");
+
+      // A passing revival goes into the project with one override, the attack inputs and lich.yml.
+      const installed = await client.callTool({ name: "install", arguments: { project, package: "url-regex" } });
       expect(installed.isError, textOf(installed)).not.toBe(true);
       expect(existsSync(path.join(project, ".lich", "revivals", "url-regex", "package.json"))).toBe(true);
       expect(existsSync(path.join(project, ".lich", "proof", "url-regex.json"))).toBe(true);
-      const manifest = JSON.parse(readFileSync(path.join(project, "package.json"), "utf8")) as { overrides?: Record<string, string> };
-      expect(manifest.overrides?.["url-regex"]).toBe("file:./.lich/revivals/url-regex");
+      expect(readFileSync(path.join(project, ".lich", "attacks", "url-regex.json"))).toEqual(readFileSync(path.join(caseDir, "attacks.json")));
+      expect(readFileSync(manifestPath, "utf8")).toBe(
+        manifestBefore
+          .replace('"url-regex": "5.0.0"', '"url-regex": "file:./.lich/revivals/url-regex"')
+          .replace("\n  }\n}", '\n  },\n  "overrides": {\n    "url-regex": "file:./.lich/revivals/url-regex"\n  }\n}'),
+      );
+      // Same workflow as the web revive writes, apart from the pinned lich-cli version.
+      const pinless = (yml: string): string => yml.replace(/cli-version: ".*"/, 'cli-version: "x"');
+      // Loaded by path: the web app is another TypeScript project.
+      const web = (await import(path.join(repoRoot, "apps", "web", "api", "_lib", "lich-yml.ts"))) as { lichYml: (name: string) => string };
+      const webLichYml = web.lichYml;
+      const yml = readFileSync(path.join(project, ".github", "workflows", "lich.yml"), "utf8");
+      expect(pinless(yml)).toBe(pinless(webLichYml("url-regex")));
+      expect(yml).toContain(`cli-version: "${(JSON.parse(readFileSync(path.join(repoRoot, "packages", "cli", "package.json"), "utf8")) as { version: string }).version}"`);
     } finally {
       await client.close();
     }

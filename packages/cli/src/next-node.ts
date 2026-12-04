@@ -55,6 +55,20 @@ function candidates(major: number): string[] {
   found.push(`/opt/homebrew/opt/node@${major}/bin/node`, `/usr/local/opt/node@${major}/bin/node`);
   const nvmHome = process.env["NVM_HOME"];
   if (nvmHome !== undefined && nvmHome !== "") inFolder(nvmHome, "node.exe");
+  if (process.platform === "win32") {
+    // fnm, Volta and scoop keep node.exe in other places on Windows, and the official installer
+    // has one version in Program Files (probed, so only the other major counts).
+    const appData = process.env["APPDATA"];
+    const localAppData = process.env["LOCALAPPDATA"];
+    for (const base of [...fnmBases, ...(appData !== undefined && appData !== "" ? [path.join(appData, "fnm")] : [])]) {
+      inFolder(path.join(base, "node-versions"), "installation", "node.exe");
+    }
+    if (localAppData !== undefined && localAppData !== "") inFolder(path.join(localAppData, "Volta", "tools", "image", "node"), "node.exe");
+    for (const app of [`nodejs${major}`, "nodejs-lts", "nodejs"]) found.push(path.join(home, "scoop", "apps", app, "current", "node.exe"));
+    for (const root of [process.env["ProgramFiles"], process.env["ProgramFiles(x86)"]]) {
+      if (root !== undefined && root !== "") found.push(path.join(root, "nodejs", "node.exe"));
+    }
+  }
   return found;
 }
 

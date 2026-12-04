@@ -7,7 +7,16 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { attackInputs as inputsOf, check, CheckError, extensionsFor, type AttackMap, type CheckResult } from "@lich/checker";
-import { validateSoul, type DeadReason, type FailureEntry, type ProofReport, type SoulDocument, type Verdict } from "@lich/core";
+import {
+  validateSoul,
+  type AdvisoryResult,
+  type DeadReason,
+  type FailureEntry,
+  type ProofReport,
+  type SafetyCheck,
+  type SoulDocument,
+  type Verdict,
+} from "@lich/core";
 import { TEST_EXIT_PREFIX, record, type RecordResult } from "@lich/recorder";
 import { soulToSpec } from "@lich/soul-spec";
 import { nextNodePath, readAttacks, readPins } from "./check-inputs.js";
@@ -377,6 +386,15 @@ export interface CaseCheck {
   shortestFailing: FailureEntry | null;
   reportPath: string;
   nextNodeMissing: boolean;
+  advisories: AdvisoryResult[];
+  safety: SafetyCheck[];
+}
+
+export interface CaseCheckOptions {
+  // A node binary of the other major; it wins over LICH_NEXT_NODE and the lookup.
+  nextNode?: string | undefined;
+  // Kiro credits the revive used, when the caller knows them. Left out, the report says "not measured".
+  aiCredits?: number | undefined;
 }
 
 function shortest(failures: readonly FailureEntry[]): FailureEntry | null {
@@ -401,7 +419,7 @@ function onlyNextNodeMissing(report: ProofReport): boolean {
   return open.length === 1 && open[0]?.name === "node-versions" && open[0].status === "not run";
 }
 
-export async function runCaseCheck(projectDir: string, pkg: string): Promise<CaseCheck> {
+export async function runCaseCheck(projectDir: string, pkg: string, options: CaseCheckOptions = {}): Promise<CaseCheck> {
   const paths = casePaths(projectDir, pkg);
   const marker = readOpenMarker(paths.open);
   if (marker !== undefined && !sameInputs(marker, fileHash(paths.soul), fileHash(paths.pins), fileHash(paths.attacks))) {
@@ -414,7 +432,11 @@ export async function runCaseCheck(projectDir: string, pkg: string): Promise<Cas
   const attacks = existsSync(paths.attacks) ? readAttacks(paths.attacks) : undefined;
   const envNext = process.env["LICH_NEXT_NODE"];
   const nextNode =
-    envNext !== undefined && envNext !== "" ? await nextNodePath(envNext) : findNextNode()?.path;
+    options.nextNode !== undefined
+      ? await nextNodePath(options.nextNode)
+      : envNext !== undefined && envNext !== ""
+        ? await nextNodePath(envNext)
+        : findNextNode()?.path;
   const tarballCache = process.env["LICH_TARBALL_CACHE"];
 
   let result: CheckResult;
@@ -428,7 +450,7 @@ export async function runCaseCheck(projectDir: string, pkg: string): Promise<Cas
         ...(tarballCache !== undefined && tarballCache !== "" ? { tarballCache: path.resolve(tarballCache) } : {}),
       },
       newDir: paths.revival,
-      aiCredits: 0,
+      aiCredits: options.aiCredits ?? 0,
       extensions: extensionsFor({
         ...(attacks !== undefined ? { attacks } : {}),
         ...(nextNode !== undefined ? { nextNode } : {}),
@@ -453,11 +475,18 @@ export async function runCaseCheck(projectDir: string, pkg: string): Promise<Cas
     matched: report.totals.recordedMatched,
     replayed: report.totals.recordedReplayed,
     firstDifference,
+    aiCreditsMeasured: options.aiCredits !== undefined,
   };
   writeFileSync(paths.check, `${JSON.stringify(checkFile, null, 2)}\n`, "utf8");
 
   return {
-    ...checkFile,
+    pass: checkFile.pass,
+    verdict: checkFile.verdict,
+    matched: checkFile.matched,
+    replayed: checkFile.replayed,
+    firstDifference,
+    advisories: report.advisories,
+    safety: report.safety,
     shortestFailing: shortest(report.failures),
     reportPath: paths.report,
     nextNodeMissing: onlyNextNodeMissing(report),
@@ -470,18 +499,19 @@ export interface CaseReport {
   summary: string;
   diff: string;
   auditLines: number;
-  aiCredits: number;
+  // Undefined when no check was told the credits: the report then says "not measured".
+  aiCredits: number | undefined;
   attackInputs: AttackMap;
   attackSource: string;
   closed: boolean;
 }
 
-function readCheckPass(file: string): boolean {
+function readCheckFile(file: string): Record<string, unknown> {
   try {
     const doc = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    return typeof doc === "object" && doc !== null && (doc as Record<string, unknown>)["pass"] === true;
+    return typeof doc === "object" && doc !== null ? (doc as Record<string, unknown>) : {};
   } catch {
-    return false;
+    return {};
   }
 }
 
@@ -555,14 +585,15 @@ export async function caseReport(projectDir: string, pkg: string): Promise<CaseR
           `Attacks sha256: ${marker.attacks ?? "none"}`,
           `Opened at: ${marker.openedAt}`,
         ];
-  const closed = readCheckPass(paths.check);
+  const checkFile = readCheckFile(paths.check);
+  const closed = checkFile["pass"] === true;
   if (closed) rmSync(paths.open, { force: true });
 
   return {
     summary: [summaryLine(report), ...frozen].join("\n"),
     diff,
     auditLines,
-    aiCredits: typeof report.aiCredits === "number" ? report.aiCredits : 0,
+    aiCredits: checkFile["aiCreditsMeasured"] === true && typeof report.aiCredits === "number" ? report.aiCredits : undefined,
     attackInputs,
     attackSource: ATTACK_SOURCE,
     closed,
