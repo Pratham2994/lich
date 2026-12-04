@@ -148,6 +148,8 @@ describe("the Lich Power", () => {
       const init = await client.callTool({ name: "init", arguments: { project } });
       expect(init.isError, textOf(init)).not.toBe(true);
       expect(textOf(init)).toContain("Second Node major for the node-versions check:");
+      // Kiro registers agents when a chat starts, so the answer says this chat cannot use the new ones.
+      expect(textOf(init)).toContain("this chat cannot use the investigator and surgeon agents");
       expect(existsSync(path.join(project, ".kiro", "agents", "surgeon.json"))).toBe(true);
 
       const attackInputs = JSON.parse(readFileSync(path.join(checkerFixtures, "attacks", "url-regex@5.0.0.json"), "utf8")) as Record<string, string[]>;
