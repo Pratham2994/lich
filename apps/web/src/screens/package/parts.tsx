@@ -571,7 +571,7 @@ export function FixDialog({
   if (kind && sheet?.kind === "plan") {
     const p = sheet;
     title = p.title;
-    ref = `Coroner's order · ${drawer} · ${readOnly ? (kind === "revive" ? "branch" : "patch") : `pull request #${p.pr.number}`}`;
+    ref = `How to fix ${f.id} · Coroner's order · ${drawer} · ${readOnly ? (kind === "revive" ? "branch" : "patch") : `pull request #${p.pr.number}`}`;
     content = (
       <>
         <p className="ord-line">{p.line}</p>
@@ -672,7 +672,7 @@ export function FixDialog({
   } else if (kind && sheet?.kind === "redirect") {
     const r = sheet;
     title = r.title;
-    ref = `Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
+    ref = `How to fix ${f.id} · Coroner's order · ${drawer}${r.instead ? " · not recommended" : ""}`;
     content = (
       <>
         {pull && canOpenPull ? (
@@ -801,7 +801,7 @@ export function FixDialog({
     );
   } else if (kind && sheet?.kind === "choose") {
     title = `Revive ${f.id}`;
-    ref = `Coroner's order · ${drawer} · no revival yet`;
+    ref = `How to fix ${f.id} · Coroner's order · ${drawer} · no revival yet`;
     content = (
       <>
         <p className="ord-line">{noRevivalLine(f.id)}</p>

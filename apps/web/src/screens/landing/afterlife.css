@@ -219,14 +219,26 @@
   transform: rotate(var(--r));
 }
 
-/* The unexposed film: dark, with the step number where the bones would be. */
+/* The step's film: its drawing on the dark film, the step number printed in the corner. */
 .af-blank {
-  display: grid;
-  place-items: center;
+  position: relative;
+  display: block;
   aspect-ratio: 16 / 7;
   border-radius: var(--radius-3);
   background: var(--film);
-  font: var(--weight-800) var(--text-56) / var(--leading-1) var(--f-display);
+}
+
+.af-blank svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.af-step {
+  position: absolute;
+  top: var(--space-6);
+  left: var(--space-8);
+  font: var(--weight-800) var(--text-19) / var(--leading-1) var(--f-display);
   color: var(--bone-a25);
 }
 
@@ -315,7 +327,6 @@
 
   .af-blank {
     aspect-ratio: 16 / 5;
-    font-size: var(--text-38);
   }
 
   .af:hover {

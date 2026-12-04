@@ -430,8 +430,10 @@
 .fx.is-on {
   background: var(--pkg-fx-on);
 }
-/* The radio covers the whole row, so the row is what is clicked. */
+/* The radio covers the whole row, so the row is what is clicked. Without the native look the whole
+   box takes the click: a native radio left the strip under the ring dead. */
 .fx-input {
+  appearance: none;
   position: absolute;
   inset: 0;
   z-index: var(--z-page-1);
@@ -454,11 +456,13 @@
   align-self: center;
   min-width: var(--space-92);
 }
-/* A hand-drawn ring; the pencil ticks the picked fix. */
+/* A hand-drawn ring; the pencil ticks the picked fix. It is only a drawing, so clicks on it go
+   through to the row's radio underneath. */
 .fx-box {
   width: var(--pkg-fx-box);
   height: var(--pkg-fx-box);
   margin-top: var(--space-2);
+  pointer-events: none;
 }
 .fx-box svg {
   display: block;

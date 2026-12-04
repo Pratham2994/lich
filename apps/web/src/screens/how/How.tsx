@@ -262,13 +262,15 @@ export function How() {
           <article aria-labelledby="faq-forecast">
             <p className="mono-label">Forecast</p>
             <h3 className="hw-faq-h" id="faq-forecast">
-              What does Forecast look for?
+              What is Forecast?
             </h3>
             <p className="hw-p">
-              Forecast uses past npm release patterns to flag packages that could go a year without a release, be deprecated, or have their repository archived.
+              Forecast lists packages that look healthy today but may go quiet within a year: no new release, deprecated, or their repository
+              archived. A model trained on the release history of past npm packages gives each one a score out of 100.
             </p>
             <p className="hw-p hw-p-small">
-              Each prediction has a score out of 100. The current scan findings set the package’s fix priority.
+              How sure it is: tested on 3,836 packages as they stood on 30 Nov 2025, 7 in 10 of the packages it flagged went quiet within the
+              year, and it caught about 3 in 10 of all the ones that did. A forecast never changes a package&rsquo;s fix tier; the scan sets that.
             </p>
           </article>
           <article aria-labelledby="faq-yml">
