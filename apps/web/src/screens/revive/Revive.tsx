@@ -253,12 +253,13 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
         </li>
         <li>
           Get <code>{slug}</code> on your laptop and make sure its tests pass: Lich checks the fix against the calls they make. Use a copy you
-          can push to (your own repo, or a fork), so Kiro can open the pull request. You need Node 22 and Node 24 installed: Lich checks the
-          fix on both.
+          can push to (your own repo, or a fork), so Kiro can open the pull request. <b>Install both Node 22 and Node 24</b> (with nvm, fnm or Volta, for
+          example): Lich checks the fix on both, and Kiro stops if one is missing.
           <CopyBox text={`git clone https://github.com/${slug}.git\ncd ${repo.name}\nnpm install\nnpm test`} label="Commands that get the project" />
         </li>
         <li>
-          Open the folder in Kiro (File, then Open Folder). If the bar at the bottom says <b>Restricted Mode</b>, click it, trust the folder,
+          Open the project folder itself in Kiro, the one that holds <code>package.json</code> (File, then Open Folder). A parent folder
+          does not work: Kiro reads Lich&rsquo;s hooks only from the folder it has open. If the bar at the bottom says <b>Restricted Mode</b>, click it, trust the folder,
           then reload the window (Command Palette, then Developer: Reload Window). Kiro runs Lich&rsquo;s safety hooks only in a trusted
           folder, and asks you to approve every step until you trust it.
         </li>
@@ -279,8 +280,8 @@ function Slab({ route, patient }: { route: ScreenProps["route"]; patient: Patien
           The prompt below starts the revive.
         </li>
         <li>
-          Open a chat in Kiro. In the menus under the chat box, switch <b>Supervised</b> to <b>Autopilot</b>, so Kiro runs each step
-          without asking first. The default model works. If Kiro says the selected model cannot continue, pick another model in the same row
+          Open a chat in Kiro. In the menu at the bottom right of the chat box, pick <b>Approve for me</b> (older Kiro versions call it{" "}
+          <b>Autopilot</b>), so Kiro runs each step without asking first. The default model works. If Kiro says the selected model cannot continue, pick another model in the same row
           and type <code>continue</code>.
         </li>
         <li>
