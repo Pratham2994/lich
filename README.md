@@ -2,7 +2,7 @@
 
 Lich finds dead npm packages in your project and fixes them, with proof that your code still behaves the same.
 
-Video: https://youtu.be/ (link added after upload)
+Video: https://youtu.be/pqwUN3kwHMA
 
 ![The Lich landing page: an X-ray of a project with url-regex 5.0.0 marked dead](docs/images/landing.png)
 
