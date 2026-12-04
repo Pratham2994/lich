@@ -19,7 +19,8 @@ import { startEngine } from "./film/load";
 import { ms } from "./motion/tokens";
 
 // Vercel Web Analytics: page views per screen, no cookies. It also follows the router's screen changes.
-inject();
+// Only on the deployed site: Vercel serves the script there, and a local or test server answers 404.
+if (location.hostname.endsWith(".vercel.app")) inject();
 
 // The engine chunk downloads while the fonts load. The page never waits for it.
 startEngine();
