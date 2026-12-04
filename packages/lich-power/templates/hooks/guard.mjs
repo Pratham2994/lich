@@ -1,5 +1,5 @@
 // Lich guard: a PreToolUse hook for write and shell tools.
-// While a Lich case is open, it blocks any call that touches the proof: souls, reports,
+// While a Lich case is open, it blocks any call that writes to the proof: souls, reports,
 // the checker, tests and case files. Exit code 2 blocks the call and sends stderr to the agent.
 // It imports only node: modules, because it is copied into user projects with no install step.
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -52,6 +52,55 @@ function commandTokens(command) {
     .filter((token) => /[/\\.]/.test(token));
 }
 
+// A shell command blocks only when it may write a protected path. Commands that only read
+// (cat, grep, Get-Content, git diff, node --test, npm test) may name one; a redirect into it
+// still counts as a write. Any other command fails closed, as before.
+const READ_ONLY = new Set([
+  'cat', 'type', 'more', 'less', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'rg', 'findstr', 'ls', 'dir', 'tree',
+  'wc', 'diff', 'cmp', 'file', 'stat', 'echo', 'printf', 'pwd', 'cd', 'jq', 'sha256sum', 'shasum', 'md5sum',
+  'get-content', 'gc', 'get-childitem', 'gci', 'select-string', 'sls', 'get-item', 'gi', 'test-path',
+  'resolve-path', 'get-filehash', 'measure-object', 'write-output', 'write-host',
+]);
+const GIT_READ = new Set(['diff', 'log', 'show', 'status', 'blame', 'grep', 'ls-files', 'rev-parse', 'cat-file']);
+const TEST_RUNNERS = new Set(['vitest', 'jest', 'mocha', 'ava', 'tap']);
+const FIND_WRITES = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprintf', '-fls']);
+const INLINE_CODE = new Set(['-e', '--eval', '-p', '--print']);
+// `> file`, `>> file`, `2> file`, `>| file`; `2>&1` has no file and is skipped.
+const REDIRECT = /\d?>>?\|?\s*("[^"]*"|'[^']*'|[^\s;|&<>"']+)/g;
+
+function words(text) {
+  return (text.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((w) => w.replace(/^["']|["']$/g, ''));
+}
+
+function isReadOnly(ws) {
+  let i = 0;
+  while (i < ws.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(ws[i])) i += 1;
+  const args = ws.slice(i + 1);
+  const name = (ws[i] ?? '').split(/[/\\]/).pop().toLowerCase().replace(/\.(exe|cmd)$/, '');
+  if (name === 'sed') return !args.some((a) => a === '--in-place' || /^-[a-z]*i/.test(a));
+  if (name === 'find') return !args.some((a) => FIND_WRITES.has(a));
+  if (name === 'git') return GIT_READ.has(args[0] ?? '');
+  if (name === 'node') return args.includes('--test') && !args.some((a) => INLINE_CODE.has(a));
+  if (name === 'npm' || name === 'pnpm' || name === 'yarn') {
+    return args[0] === 'test' || args[0] === 't' || (args[0] === 'run' && args[1] === 'test');
+  }
+  if (name === 'npx') return TEST_RUNNERS.has(args.find((a) => !a.startsWith('-')) ?? '');
+  return READ_ONLY.has(name) || TEST_RUNNERS.has(name);
+}
+
+function shellTargets(command) {
+  const targets = [];
+  for (const segment of command.split(/&&|\|\||[;|\n]/)) {
+    for (const match of segment.matchAll(REDIRECT)) targets.push(match[1].replace(/^["']|["']$/g, ''));
+    const rest = segment.replace(REDIRECT, ' ');
+    const ws = words(rest);
+    if (isReadOnly(ws)) continue;
+    // Bare names count too, so `rm -rf test` blocks like `rm -rf test/`.
+    targets.push(...commandTokens(rest), ...ws.slice(1).filter((w) => !w.startsWith('-') && !/[=()`]/.test(w)));
+  }
+  return targets;
+}
+
 function targetsOf(input) {
   if (input === null || typeof input !== 'object') return [];
   const targets = [];
@@ -61,7 +110,7 @@ function targetsOf(input) {
   if (Array.isArray(input.paths)) {
     for (const item of input.paths) if (typeof item === 'string' && item !== '') targets.push(item);
   }
-  if (typeof input.command === 'string') targets.push(...commandTokens(input.command));
+  if (typeof input.command === 'string') targets.push(...shellTargets(input.command));
   return targets;
 }
 

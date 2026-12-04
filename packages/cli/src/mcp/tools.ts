@@ -9,6 +9,7 @@ import type { AdvisoryAttack, AttackMap, JsonValue } from "@lich/checker";
 import { testExitWarning } from "@lich/recorder";
 import { advisoriesText, fetchAdvisories } from "../advisories.js";
 import { caseReport, openCase, runCaseCheck, type CaseCheck } from "../case.js";
+import { sabotageLines } from "../sabotage-run.js";
 import { CliError } from "../errors.js";
 import { EXIT } from "../exit-codes.js";
 import { writeLichYml } from "../lich-yml.js";
@@ -85,6 +86,10 @@ export const TOOLS = [
           description: "Absolute path of a node binary of the other major version (22 or 24), when Lich cannot find one by itself",
         },
         aiCredits: { type: "number", minimum: 0, description: "Kiro credits this revive used so far, when Kiro shows them. Leave it out when unknown." },
+        sabotage: {
+          type: "boolean",
+          description: "After a pass, plant one small bug at a time in the revival and count how many the check catches. The count goes into the proof. Takes one check per planted bug.",
+        },
       },
       required: ["package"],
     },
@@ -288,6 +293,8 @@ function checkText(res: CaseCheck): string {
     lines.push(`new: ${cut(JSON.stringify(f.newOutcome))}`);
   }
   if (res.nextNodeMissing) lines.push(NEXT_NODE_LINE);
+  if (res.sabotage !== null) lines.push(...sabotageLines(res.sabotage.result, res.sabotage.path));
+  else if (res.pass) lines.push("Sabotage check not run. Call check again with sabotage: true to count how many planted bugs the check catches.");
   lines.push(`Report: ${res.reportPath}`);
   return lines.join("\n");
 }
@@ -334,7 +341,9 @@ async function run(serverDir: string, name: string, args: Record<string, unknown
       if (isResult(nextNode)) return nextNode;
       const aiCredits = readNumber(args, "aiCredits");
       if (isResult(aiCredits)) return aiCredits;
-      return text(checkText(await runCaseCheck(projectDir, pkg, { nextNode, aiCredits })));
+      const sabotage = args["sabotage"];
+      if (sabotage !== undefined && typeof sabotage !== "boolean") return argError("sabotage", "must be true or false");
+      return text(checkText(await runCaseCheck(projectDir, pkg, { nextNode, aiCredits, sabotage })));
     }
     case "advisories": {
       const { version } = readLockfile(projectDir, pkg);
