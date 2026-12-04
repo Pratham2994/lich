@@ -403,11 +403,14 @@ export const FixKindDef = Type.Union([
   Type.Literal("remove"),
 ]);
 
-// `name` and `version` are absent for a remove (18.15, O16).
+// `name` and `version` are absent for a remove (18.15, O16). `sha256` is the hash of the
+// revival folder as installed in the project, so `lich-cli verify` can tie the committed files
+// to this proof.
 export const FixCandidateDef = Type.Object({
   kind: FixKindDef,
   name: Type.Optional(Type.String()),
   version: Type.Optional(Type.String()),
+  sha256: Type.Optional(Sha256Hex),
 });
 
 // The diff itself, or a reference to it with its sha256 (18.11).

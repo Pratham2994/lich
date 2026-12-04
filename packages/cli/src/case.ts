@@ -19,6 +19,7 @@ import {
 } from "@lich/core";
 import { TEST_EXIT_PREFIX, record, type RecordResult } from "@lich/recorder";
 import { soulToSpec } from "@lich/soul-spec";
+import { fetchAdvisories, type AdvisoryFacts } from "./advisories.js";
 import { nextNodePath, readAttacks, readPins } from "./check-inputs.js";
 import { runDoctorChecks } from "./doctor-checks.js";
 import { CliError } from "./errors.js";
@@ -26,10 +27,15 @@ import { EXIT } from "./exit-codes.js";
 import { readLockfile } from "./lockfile.js";
 import { findNextNode } from "./next-node.js";
 import { casePaths, segment } from "./proof-io.js";
+import { mutationOf, runSabotage, type SabotageResult } from "./sabotage-run.js";
 import { fetchTarball, unpackTarball } from "./tarball.js";
 
 const DIFF_LIMIT = 200 * 1024;
-const ATTACK_SOURCE = "proposed by the investigator through open_case";
+// The report cannot tell which agent wrote the attack inputs, only that open_case received them.
+const ATTACK_SOURCE = "given to open_case";
+// The same cut the check uses when it shows an input: a 5,000-character attack input pasted in
+// full made the case spec unreadable.
+const INPUT_SHOWN = 80;
 
 // ---------- record ----------
 
@@ -322,29 +328,53 @@ export async function openCase(projectDir: string, pkg: string, attackInputs?: A
   const attacks = existsSync(paths.attacks) ? readAttacks(paths.attacks) : undefined;
   const advisoryIds = attacks !== undefined ? Object.keys(attacks) : [];
 
+  // The spec states the real advisory: its aliases, severity, range, fix and weakness. The
+  // weakness decides the slow-input wording (CWE-1333, or CWE-400 on a regular expression).
+  let facts: AdvisoryFacts[] = [];
+  if (advisoryIds.length > 0) {
+    try {
+      facts = await fetchAdvisories(pkg, locked.version);
+    } catch (err) {
+      warnings.push(`advisories: ${err instanceof Error ? err.message : String(err)}, so the case spec names only the advisory IDs`);
+    }
+  }
+  const factsOf = (id: string): AdvisoryFacts | undefined => facts.find((f) => f.id === id || f.aliases.includes(id));
   const deadReasons: DeadReason[] =
     advisoryIds.length > 0
       ? [
           {
             kind: "advisory",
-            advisories: advisoryIds.map((id) => ({
-              id,
-              aliases: [],
-              severity: "unknown",
-              range: `=${locked.version}`,
-              fixed: "none",
-            })),
+            advisories: advisoryIds.map((id) => {
+              const f = factsOf(id);
+              return {
+                id,
+                aliases: f === undefined ? [] : [f.id, ...f.aliases].filter((a) => a !== id),
+                severity: f?.severity ?? "unknown",
+                range: f !== undefined && f.ranges.length > 0 ? f.ranges.join("; ") : `=${locked.version}`,
+                fixed: f?.fixed ?? "none",
+              };
+            }),
           },
         ]
       : [];
+  const advisoryDetails = Object.fromEntries(
+    advisoryIds.flatMap((id) => {
+      const f = factsOf(id);
+      return f === undefined ? [] : [[id, { summary: f.summary, cwes: f.cwes }] as const];
+    }),
+  );
+  const attacksRel = toPosix(path.relative(path.resolve(projectDir), paths.attacks));
+  const shown = (input: string): string =>
+    input.length <= INPUT_SHOWN ? input : `${input.slice(0, INPUT_SHOWN)}... (${input.length} characters, in full in ${attacksRel})`;
   const spec = soulToSpec({
     packageName: pkg,
     revivalDir: `${toPosix(path.relative(path.resolve(projectDir), paths.revival))}/`,
     souls: [{ fileName: `.lich/souls/${seg}.soul.json`, soul }],
     deadReasons,
+    advisoryDetails,
     // The spec lists the input strings; entries only tell the checker how to build the value.
     ...(attacks !== undefined
-      ? { badInputs: Object.fromEntries(Object.entries(attacks).map(([id, a]) => [id, [...inputsOf(a)]])) }
+      ? { badInputs: Object.fromEntries(Object.entries(attacks).map(([id, a]) => [id, inputsOf(a).map(shown)])) }
       : {}),
   });
   mkdirSync(paths.spec, { recursive: true });
@@ -388,6 +418,8 @@ export interface CaseCheck {
   nextNodeMissing: boolean;
   advisories: AdvisoryResult[];
   safety: SafetyCheck[];
+  // Set when a passing check also ran the sabotage check.
+  sabotage: { result: SabotageResult; path: string } | null;
 }
 
 export interface CaseCheckOptions {
@@ -395,6 +427,8 @@ export interface CaseCheckOptions {
   nextNode?: string | undefined;
   // Kiro credits the revive used, when the caller knows them. Left out, the report says "not measured".
   aiCredits?: number | undefined;
+  // After a pass, plant one bug at a time in the revival and count how many the check catches.
+  sabotage?: boolean | undefined;
 }
 
 function shortest(failures: readonly FailureEntry[]): FailureEntry | null {
@@ -439,23 +473,24 @@ export async function runCaseCheck(projectDir: string, pkg: string, options: Cas
         : findNextNode()?.path;
   const tarballCache = process.env["LICH_TARBALL_CACHE"];
 
+  const input = {
+    souls: [soul],
+    oldPackage: {
+      name: pkg,
+      version: soul.version,
+      pins,
+      ...(tarballCache !== undefined && tarballCache !== "" ? { tarballCache: path.resolve(tarballCache) } : {}),
+    },
+    newDir: paths.revival,
+    aiCredits: options.aiCredits ?? 0,
+    extensions: extensionsFor({
+      ...(attacks !== undefined ? { attacks } : {}),
+      ...(nextNode !== undefined ? { nextNode } : {}),
+    }),
+  };
   let result: CheckResult;
   try {
-    result = await check({
-      souls: [soul],
-      oldPackage: {
-        name: pkg,
-        version: soul.version,
-        pins,
-        ...(tarballCache !== undefined && tarballCache !== "" ? { tarballCache: path.resolve(tarballCache) } : {}),
-      },
-      newDir: paths.revival,
-      aiCredits: options.aiCredits ?? 0,
-      extensions: extensionsFor({
-        ...(attacks !== undefined ? { attacks } : {}),
-        ...(nextNode !== undefined ? { nextNode } : {}),
-      }),
-    });
+    result = await check(input);
   } catch (err) {
     throw checkErrorToCli(err);
   }
@@ -463,7 +498,15 @@ export async function runCaseCheck(projectDir: string, pkg: string, options: Cas
     throw new CliError(mismatchMessage(result), "Record again on this machine", EXIT.usage);
   }
 
-  const report = result.report;
+  let report = result.report;
+  let sabotage: CaseCheck["sabotage"] = null;
+  if (report.verdict === "pass" && options.sabotage === true) {
+    const sabotageResult = await runSabotage(input);
+    const sabotagePath = paths.report.replace(/\.json$/, ".sabotage.json");
+    writeFileSync(sabotagePath, `${JSON.stringify(sabotageResult, null, 2)}\n`, "utf8");
+    report = { ...report, mutation: mutationOf(sabotageResult) };
+    sabotage = { result: sabotageResult, path: sabotagePath };
+  }
   writeReport(paths.report, report);
   const firstDifference =
     result.firstDifference !== undefined
@@ -490,6 +533,7 @@ export async function runCaseCheck(projectDir: string, pkg: string, options: Cas
     shortestFailing: shortest(report.failures),
     reportPath: paths.report,
     nextNodeMissing: onlyNextNodeMissing(report),
+    sabotage,
   };
 }
 

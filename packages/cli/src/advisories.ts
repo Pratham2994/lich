@@ -15,7 +15,9 @@ export interface AdvisoryFacts {
   summary: string;
   details: string;
   cwes: string[];
+  severity: string; // the GitHub review's level, lower case, or "unknown"
   ranges: string[];
+  fixed: string; // the first fixed version, or "none"
   references: string[];
 }
 
@@ -30,7 +32,7 @@ interface OsvVuln {
   aliases?: unknown;
   summary?: unknown;
   details?: unknown;
-  database_specific?: { cwe_ids?: unknown };
+  database_specific?: { cwe_ids?: unknown; severity?: unknown };
   affected?: { package?: { name?: unknown; ecosystem?: unknown }; ranges?: { events?: OsvEvent[] }[] }[];
   references?: { url?: unknown }[];
 }
@@ -50,17 +52,21 @@ export function toFacts(pkg: string, vuln: OsvVuln): AdvisoryFacts | undefined {
   if (typeof vuln.id !== "string") return undefined;
   const details = typeof vuln.details === "string" ? vuln.details.trim() : "";
   const affected = (vuln.affected ?? []).filter((a) => a.package?.name === pkg && a.package.ecosystem === "npm");
+  const events = affected.flatMap((a) => (a.ranges ?? []).flatMap((r) => r.events ?? []));
+  const severity = vuln.database_specific?.severity;
   return {
     id: vuln.id,
     aliases: strings(vuln.aliases),
     summary: typeof vuln.summary === "string" ? vuln.summary : "",
     details: details.length <= DETAILS_LIMIT ? details : `${details.slice(0, DETAILS_LIMIT)}...`,
     cwes: strings(vuln.database_specific?.cwe_ids),
+    severity: typeof severity === "string" && severity !== "" ? severity.toLowerCase() : "unknown",
     ranges: affected.flatMap((a) => (a.ranges ?? []).map((r) => rangeText(r.events ?? []))),
     references: (vuln.references ?? [])
       .map((r) => r.url)
       .filter((u): u is string => typeof u === "string")
       .slice(0, REFERENCE_LIMIT),
+    fixed: events.find((e) => e.fixed !== undefined)?.fixed ?? "none",
   };
 }
 
@@ -93,6 +99,7 @@ export function advisoriesText(pkg: string, version: string, facts: AdvisoryFact
   for (const f of facts) {
     lines.push("");
     lines.push(`${f.id}${f.aliases.length > 0 ? ` (${f.aliases.join(", ")})` : ""}: ${f.summary || "no summary"}`);
+    if (f.severity !== "unknown") lines.push(`Severity: ${f.severity}`);
     if (f.cwes.length > 0) lines.push(`Weakness: ${f.cwes.join(", ")}`);
     if (f.ranges.length > 0) lines.push(`Affected: ${f.ranges.join("; ")}`);
     if (f.details !== "") lines.push(`Details: ${f.details}`);

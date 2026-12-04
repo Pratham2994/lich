@@ -184,8 +184,23 @@ describe("the Lich Power", () => {
       expect(text).toContain("Verdict: pass");
       expect(text).toContain("15 of 15 calls match");
 
+      expect(text).toContain("Call check again with sabotage: true");
+
+      // The sabotage check plants one bug at a time and writes the count into the proof.
+      // One check per planted bug takes longer than the client's 60 s default; Kiro allows a day.
+      const sabotaged = await client.callTool(
+        { name: "check", arguments: { project, package: "url-regex", aiCredits: 3.5, sabotage: true } },
+        undefined,
+        { timeout: 400_000 },
+      );
+      expect(textOf(sabotaged)).toMatch(/Sabotage: \d+ of 10 planted bugs caught/);
+      const proofReport = JSON.parse(readFileSync(path.join(project, ".lich", "reports", "url-regex.json"), "utf8")) as { verdict: string; mutation: { status: string; mutantsRun: number } };
+      expect(proofReport.verdict).toBe("pass");
+      expect(proofReport.mutation).toMatchObject({ status: "run", mutantsRun: 10 });
+
       const report = await client.callTool({ name: "report", arguments: { project, package: "url-regex" } });
       expect(textOf(report)).toContain("AI credits: 3.5");
+      expect(textOf(report)).toContain("Attack inputs (given to open_case):");
       // No Kiro here, so no hook wrote the audit log, and the report says so instead of 0.
       expect(textOf(report)).toContain("Audit log: none. Kiro's hooks did not run");
 
@@ -208,10 +223,51 @@ describe("the Lich Power", () => {
       const yml = readFileSync(path.join(project, ".github", "workflows", "lich.yml"), "utf8");
       expect(pinless(yml)).toBe(pinless(webLichYml("url-regex")));
       expect(yml).toContain(`cli-version: "${(JSON.parse(readFileSync(path.join(repoRoot, "packages", "cli", "package.json"), "utf8")) as { version: string }).version}"`);
+      expect(readFileSync(path.join(project, ".lich", ".gitattributes"), "utf8")).toContain("* -text");
+
+      // verify ties the committed revival to its proof, and notices a changed file.
+      const verified = runCli(["verify", "--cwd", project]);
+      expect(verified.status, verified.stdout + verified.stderr).toBe(0);
+      expect(verified.stdout).toContain("url-regex: verified");
+      expect(verified.stdout).toContain("has the sha256 in the proof");
+      expect(verified.stdout).toMatch(/sabotage: \d+ of 10 planted bugs caught/);
+      writeFileSync(path.join(project, ".lich", "revivals", "url-regex", "index.js"), "module.exports = () => /x/;\n");
+      const changed = runCli(["verify", "url-regex", "--cwd", project]);
+      expect(changed.status).toBe(1);
+      expect(changed.stdout).toContain("url-regex: not verified");
+      expect(changed.stdout).toContain("changed after the check");
     } finally {
       await client.close();
     }
-  }, 300_000);
+  }, 600_000);
+
+  test("open_case shows a long attack input cut in the case spec", async () => {
+    const project = fixtureProject();
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [binPath, "mcp", "--cwd", project],
+      env: { ...process.env, LICH_TARBALL_CACHE: cache },
+      stderr: "ignore",
+    });
+    const client = new Client({ name: "lich-spec-test", version: "0.0.0" });
+    await client.connect(transport);
+    try {
+      const long = `${"a".repeat(5000)}!`;
+      const opened = await client.callTool({
+        name: "open_case",
+        arguments: { project, package: "url-regex", attackInputs: { "GHSA-v4rh-8p82-6h5w": [long] } },
+      });
+      expect(opened.isError, textOf(opened)).not.toBe(true);
+      const spec = path.join(project, ".kiro", "specs", "revive-url-regex");
+      for (const file of ["bugfix.md", "design.md"]) {
+        const md = readFileSync(path.join(spec, file), "utf8");
+        expect(md).not.toContain("a".repeat(81));
+      }
+      expect(readFileSync(path.join(spec, "bugfix.md"), "utf8")).toContain(`${"a".repeat(80)}... (5001 characters, in full in .lich/cases/url-regex/attacks.json)`);
+    } finally {
+      await client.close();
+    }
+  }, 120_000);
 
   test("the guard blocks a soul write only while a case is open", () => {
     const project = tempDir("lich-guard-e2e-");
@@ -235,6 +291,18 @@ describe("the Lich Power", () => {
 
     writeFileSync(marker, "");
     expect(guard(".lich/cases/url-regex/revival/index.js").status).toBe(0);
+
+    // A shell command blocks only when it may write: reads and test runs pass while the case is open.
+    const shell = (command: string) => {
+      const event = { cwd: project, tool_name: "execute_bash", tool_input: { command } };
+      return spawnSync(process.execPath, [guardScript], { input: JSON.stringify(event), encoding: "utf8", shell: false }).status;
+    };
+    for (const command of ["node --test test/", "Get-Content .lich\\souls\\url-regex.soul.json", "cat .lich/souls/url-regex.soul.json | jq .calls", "npm test 2>&1", "git diff -- test/"]) {
+      expect(shell(command), command).toBe(0);
+    }
+    for (const command of ["echo x > test/a.test.js", "rm -rf test", "sed -i s/a/b/ test/a.js", "node -e \"require('fs').writeFileSync('test/x.js', '')\"", "cp x .lich/souls/url-regex.soul.json"]) {
+      expect(shell(command), command).toBe(2);
+    }
   });
 
   test("init copies six files, a second init changes nothing, and doctor prints a next node line", () => {

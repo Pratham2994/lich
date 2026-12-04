@@ -18,8 +18,6 @@ const COMMANDS = [
   ["mcp", "Start the MCP server that Kiro and other tools use."],
 ] as const;
 
-const STUBS = COMMANDS.filter(([name]) => name === "verify");
-
 const HINT = "Run lich-cli --help to see the commands and options.";
 
 function run(...args: string[]) {
@@ -55,6 +53,7 @@ describe("lich-cli", () => {
       check: "check [options] <package>",
       revive: "revive [options] <package>",
       init: "init [options]",
+      verify: "verify [package]",
     };
     for (const [name, description] of COMMANDS) {
       expect(text).toContain(`${USAGE[name] ?? name} ${description}`);
@@ -76,8 +75,10 @@ describe("lich-cli", () => {
     expect(run("--version")).toEqual({ status: 0, stdout: `${pkg.version}\n`, stderr: "" });
   });
 
-  test.each(STUBS)("%s is a stub that exits with 3", (name) => {
-    expect(run(name)).toEqual({ status: 3, stdout: `${name} is not built yet\n`, stderr: "" });
+  test("verify in a folder with no proof says so and exits with 2", () => {
+    const { status, stderr } = run("verify", "--cwd", emptyDir);
+    expect(status).toBe(2);
+    expect(stderr).toContain("No proof reports in .lich/proof/");
   });
 
   // The empty folder has no package.json, so the test script check fails and the exit code is 1.

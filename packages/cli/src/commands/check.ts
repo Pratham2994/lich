@@ -1,5 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { check, extensionsFor, type CheckResult } from "@lich/checker";
 import { checkErrorToCli, loadSoul, mismatchMessage, summaryLine, writeReport } from "../case.js";
@@ -8,7 +7,7 @@ import { findNextNode } from "../next-node.js";
 import { CliError } from "../errors.js";
 import { EXIT, type ExitCode } from "../exit-codes.js";
 import { readLockfile } from "../lockfile.js";
-import { plantBugs } from "../sabotage.js";
+import { mutationOf, passed, runSabotage, sabotageLines } from "../sabotage-run.js";
 import { emit, progress, reportFile, soulFile } from "../proof-io.js";
 import type { CommandContext, CommandModule } from "./types.js";
 
@@ -145,66 +144,26 @@ const command: CommandModule = {
 
     if (good && options["sabotage"] === true) {
       // The same check, on copies of the new version that each hold one planted bug.
-      const mainFile = entryFile(newDir);
-      const bugs = plantBugs(readFileSync(path.join(newDir, mainFile), "utf8"));
-      const results: { line: number; what: string; caught: boolean }[] = [];
-      for (const bug of bugs) {
-        const copy = mkdtempSync(path.join(tmpdir(), "lich-sabotage-"));
-        try {
-          cpSync(newDir, copy, { recursive: true });
-          writeFileSync(path.join(copy, mainFile), bug.source);
-          progress(ctx, `sabotage: line ${bug.line}, ${bug.what}`);
-          let caught = true;
-          try {
-            const r = await check({
-              souls,
-              oldPackage: { name: pkg, version: locked.version, pins: locked.pins, ...(tarballCache !== undefined ? { tarballCache } : {}) },
-              newDir: copy,
-              aiCredits,
-              extensions: extensionsFor({ ...(attacks !== undefined ? { attacks } : {}), ...(nextNode !== undefined ? { nextNode } : {}) }),
-            });
-            caught = r.kind === "environment-mismatch" ? true : !passed(r);
-          } catch {
-            // A copy the checker cannot even run is a caught bug.
-          }
-          results.push({ line: bug.line, what: bug.what, caught });
-        } finally {
-          rmSync(copy, { recursive: true, force: true });
-        }
-      }
-      const caught = results.filter((r) => r.caught).length;
+      const sabotage = await runSabotage(
+        {
+          souls,
+          oldPackage: { name: pkg, version: locked.version, pins: locked.pins, ...(tarballCache !== undefined ? { tarballCache } : {}) },
+          newDir,
+          aiCredits,
+          extensions: extensionsFor({ ...(attacks !== undefined ? { attacks } : {}), ...(nextNode !== undefined ? { nextNode } : {}) }),
+        },
+        (line, what) => progress(ctx, `sabotage: line ${line}, ${what}`),
+      );
       const sabotagePath = reportPath.replace(/\.json$/, ".sabotage.json");
-      writeFileSync(sabotagePath, `${JSON.stringify({ file: mainFile, planted: results.length, caught, bugs: results }, null, 2)}\n`);
-      lines.push(`Sabotage: ${caught} of ${results.length} planted bugs caught (${sabotagePath})`);
-      for (const r of results.filter((x) => !x.caught)) lines.push(`  not caught: line ${r.line}, ${r.what}`);
+      writeFileSync(sabotagePath, `${JSON.stringify(sabotage, null, 2)}\n`);
+      // The proof records the counts, so it no longer says the sabotage check did not run.
+      writeReport(reportPath, { ...result.report, mutation: mutationOf(sabotage) });
+      lines.push(...sabotageLines(sabotage, sabotagePath));
     }
 
     emit(ctx, "check", good ? "ok" : "failed", lines.join("\n"), result);
     return good ? EXIT.ok : EXIT.checkFailed;
   },
 };
-
-/**
- * A run passes when every recorded call matched and no safety check or advisory failed, so CI
- * that reads only the exit code never passes an unsafe revival. A check that could not run does not.
- */
-function passed(result: CheckResult): boolean {
-  if (result.kind === "environment-mismatch") return false;
-  const { recordedMatched, recordedReplayed } = result.report.totals;
-  const failedCheck =
-    result.report.safety.some((c) => c.status === "fail") || result.report.advisories.some((a) => a.status === "fail");
-  return recordedReplayed > 0 && recordedMatched === recordedReplayed && !failedCheck;
-}
-
-/** The new version's main file, from its package.json, relative to the folder. */
-function entryFile(dir: string): string {
-  try {
-    const main = (JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")) as { main?: unknown }).main;
-    if (typeof main === "string" && main !== "") return path.extname(main) === "" ? `${main}.js` : main;
-  } catch {
-    // No readable package.json: npm's own default applies.
-  }
-  return "index.js";
-}
 
 export default command;

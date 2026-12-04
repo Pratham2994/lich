@@ -3,14 +3,25 @@
   "hooks": [
     {
       "name": "lich-guard",
+      "description": "While a Lich case is open, blocks file writes to souls, reports, tests and case files.",
       "trigger": "PreToolUse",
-      "matcher": "write|shell",
+      "matcher": "write",
+      "action": { "type": "command", "command": "node .kiro/hooks/guard.mjs" },
+      "timeout": 10
+    },
+    {
+      "name": "lich-guard-shell",
+      "description": "While a Lich case is open, blocks shell commands that write to souls, reports, tests and case files.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
       "action": { "type": "command", "command": "node .kiro/hooks/guard.mjs" },
       "timeout": 10
     },
     {
       "name": "lich-audit",
+      "description": "While a Lich case is open, logs every tool call to the case's audit.jsonl.",
       "trigger": "PostToolUse",
+      "matcher": "*",
       "action": { "type": "command", "command": "node .kiro/hooks/audit.mjs" },
       "timeout": 10
     }

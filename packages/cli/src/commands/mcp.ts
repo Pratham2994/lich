@@ -8,7 +8,7 @@ const command: CommandModule = {
   group: "tools",
   options: [],
   async run(ctx: CommandContext): Promise<ExitCode> {
-    await startMcpServer(ctx.globals.cwd);
+    await startMcpServer(ctx.globals.cwd, ctx.globals.verbose);
     return EXIT.ok;
   },
 };
