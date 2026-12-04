@@ -54,7 +54,7 @@ test("the live check sees a merge made on GitHub and leads to the afterlife", as
   await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("url-regex is revived.");
   await expect(page.getByText("Pull request #7 is merged, so the revival is in your main branch. 14 of 14 recorded calls matched.")).toBeVisible();
-  await expect(page.getByText("Its soul goes to the afterlife")).toBeVisible();
+  await expect(page.getByText("Its soul and the fix go to the afterlife")).toBeVisible();
   await expect(page.getByRole("link", { name: "See the afterlife" })).toHaveAttribute("href", "/afterlife");
   await expect(page.locator('.flow-steps li[aria-current="step"]')).toContainText("5");
   await expect(page.getByRole("link", { name: "Review the change on GitHub" })).toHaveCount(0);

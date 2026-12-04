@@ -442,7 +442,7 @@ export function RealCheck({ patient, pr }: { patient: Patient; pr: number }) {
     if (outcome.kind === "pass" && merged) {
       const soulLine =
         check?.afterlife === "shared"
-          ? `Its soul goes to the afterlife: Lich opens a pull request there, so the next project that depends on ${f.id} can use this fix.`
+          ? `Its soul and the fix go to the afterlife: Lich opens a pull request there, which checks the fix against every soul, merges itself and publishes it to npm, so the next project that depends on ${f.id} can use it. Nothing more to do.`
           : check?.afterlife === "private"
             ? `${slug} is private, so its soul stays with you and is not shared.`
             : check?.afterlife === "missing"

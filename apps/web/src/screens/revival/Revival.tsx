@@ -306,8 +306,9 @@ function Page({ detail }: { detail: RevivalDetail }) {
               it. That record is your soul.
             </li>
             <li>
-              <b>Merge the Lich pull request.</b> In a public repo, Lich sends the soul to the afterlife, and the nightly
-              check at 03:17 UTC replays it against every later version. Private repos keep their souls.
+              <b>Merge the Lich pull request.</b> In a public repo, Lich sends the soul (and the fix, when it is new) to the
+              afterlife, where it is checked, merged and published by itself; the nightly check at 03:17 UTC replays it
+              against every later version. Private repos keep their souls.
             </li>
           </ol>
           <div className="rv-join-go">
