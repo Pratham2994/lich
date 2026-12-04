@@ -108,6 +108,6 @@ export function vendorRevival(projectDir: string, pkg: string, revival: string, 
     `Proof report copied to .lich/proof/${seg}.json`,
     ...(hasAttacks ? [`Attack inputs copied to .lich/attacks/${seg}.json`] : []),
     `package.json now points ${pkg} at ${spec}`,
-    `Commit .lich/.gitignore, .lich/.gitattributes, .lich/revivals/${seg}/, .lich/proof/${seg}.json${hasAttacks ? `, .lich/attacks/${seg}.json` : ""} and .lich/souls/${seg}.soul.json with package.json and package-lock.json: the merged pull request sends the soul to the afterlife`,
+    `Commit .lich/.gitignore, .lich/.gitattributes, .lich/revivals/${seg}/, .lich/proof/${seg}.json${hasAttacks ? `, .lich/attacks/${seg}.json` : ""} the Kiro spec .kiro/specs/revive-${seg}/ and .lich/souls/${seg}.soul.json with package.json and package-lock.json: the merged pull request sends the soul and the revival to the afterlife`,
   ];
 }
