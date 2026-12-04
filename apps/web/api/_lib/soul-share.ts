@@ -10,7 +10,7 @@ import { GitHubError, githubGet, githubGetRaw } from "./github.js";
 import { appJwt, installationToken, repoInstallationToken } from "./github-app.js";
 import { branchSha, commitAndOpenPull, isRecord } from "./pull.js";
 
-const REVIVE_BRANCH = "lich/revive-";
+export const REVIVE_BRANCH = "lich/revive-";
 
 /** The merged revive pull request a soul can come from, or null for any other event. */
 interface MergedRevive {

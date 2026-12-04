@@ -293,6 +293,11 @@ export type ReviveCheck = {
   waitsFor: "lich-revive" | "lich" | null;
   /** The proof report the pull request carries in .lich/proof/, or null */
   proof: { verdict: string; matched: number; replayed: number } | null;
+  /**
+   * After a Lich revive pull request is merged: "shared" when its soul goes to the afterlife,
+   * "private" or "missing" when it does not. Null before the merge and for other pull requests.
+   */
+  afterlife: "shared" | "private" | "missing" | null;
 };
 export type SoulAnswer =
   | { kind: "yes" }

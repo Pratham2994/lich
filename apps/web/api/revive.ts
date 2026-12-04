@@ -41,6 +41,7 @@ import {
 import { ACTION_MANIFEST_URL, lichYml } from "./_lib/lich-yml.js";
 import { answer, branchSha, commitAndOpenPull, findOpenPull, isRecord } from "./_lib/pull.js";
 import { KIRO_SECRET, lichReviveYml } from "./_lib/lich-revive-yml.js";
+import { REVIVE_BRANCH } from "./_lib/soul-share.js";
 import {
   GITHUB_FAILED,
   SERVER_ERROR,
@@ -94,6 +95,15 @@ type Need = Readonly<Record<string, "read" | "write">>;
 const PULL_WRITE: Need = Object.fromEntries(REQUIRED_PERMISSIONS.map((name) => [name, "write"]));
 
 // Watching a check changes nothing: the pull request, its workflow runs and their check runs.
+/** GitHub's permission keys as its settings page names them. */
+const PERMISSION_NAMES: Readonly<Record<string, string>> = {
+  actions: "Actions",
+  checks: "Checks",
+  contents: "Contents",
+  pull_requests: "Pull requests",
+  workflows: "Workflows",
+};
+
 const CHECK_READ: Need = { contents: "read", pull_requests: "read", actions: "read", checks: "read" };
 
 const BAD_QUERY = {
@@ -590,10 +600,13 @@ async function appToken(deps: Deps, env: Env, repoPath: string, need: Need = PUL
     })
     .map(([name]) => name);
   if (missing.length > 0) {
+    // An install made before the app asked for a permission keeps the old set until its owner
+    // accepts the new one on GitHub; signing in again does not change it.
     const writes = Object.values(need).includes("write");
+    const names = missing.map((name) => PERMISSION_NAMES[name] ?? name).join(" and ");
     return errorResponse(403, {
-      error: writes ? "The Lich GitHub App cannot write to this repo." : "The Lich GitHub App cannot read the checks on this repo.",
-      nextStep: `Give the Lich GitHub App ${writes ? "write" : "read"} access to ${missing.join(" and ")} at https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
+      error: `The Lich app needs ${writes ? "write" : "read"} access to ${names} on this repo.`,
+      nextStep: `Open GitHub, accept the new permissions for the Lich app, then try again: https://github.com/apps/${encodeURIComponent(env.appSlug)}/installations/new`,
     });
   }
   // This one repo only, with just the permissions the request needs.
@@ -638,6 +651,12 @@ interface CheckSummary {
   /** With no run yet: the Lich workflow on the head that GitHub should start, or null when there is none. */
   waitsFor: CheckRun["workflow"] | null;
   proof: { verdict: string; matched: number; replayed: number } | null;
+  /**
+   * Once a Lich revive pull request is merged: whether its soul goes to the afterlife. The
+   * webhook shares it from a public repo when the merge carries the soul ("shared"); "private" and
+   * "missing" say why not. Null before the merge, and for a pull request that is not a revive.
+   */
+  afterlife: "shared" | "private" | "missing" | null;
 }
 
 const timeOf = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
@@ -765,7 +784,26 @@ async function proofOf(deps: Deps, repoPath: string, pkg: string, sha: string, t
  * branch with each step, and the proof report on its head. It only reads. GitHub failures
  * are thrown for the caller's 502.
  */
-async function readCheck(deps: Deps, env: Env, names: ReviveNames, pr: number, repoPath: string): Promise<Response> {
+/** The same rules the webhook uses to share a merged revive's soul. */
+async function afterlifeOf(deps: Deps, repoPath: string, pull: Record<string, unknown>, ref: string, isPublic: boolean, token: string): Promise<CheckSummary["afterlife"]> {
+  const head = isRecord(pull.head) ? pull.head : undefined;
+  const base = isRecord(pull.base) ? pull.base : undefined;
+  const headRepo = head !== undefined && isRecord(head.repo) ? head.repo.full_name : undefined;
+  const baseRepo = base !== undefined && isRecord(base.repo) ? base.repo.full_name : undefined;
+  // A fork's branch is not Lich's branch, whatever it is called.
+  if (!ref.startsWith(REVIVE_BRANCH) || headRepo === undefined || headRepo !== baseRepo) return null;
+  if (!isPublic) return "private";
+  const mergeSha = typeof pull.merge_commit_sha === "string" ? pull.merge_commit_sha : undefined;
+  if (mergeSha === undefined) return "missing";
+  const soul = await githubGetRaw(
+    deps,
+    `${repoPath}/contents/.lich/souls/${encodeURIComponent(ref.slice(REVIVE_BRANCH.length))}.soul.json?ref=${encodeURIComponent(mergeSha)}`,
+    token,
+  );
+  return soul === undefined ? "missing" : "shared";
+}
+
+async function readCheck(deps: Deps, env: Env, names: ReviveNames, pr: number, repoPath: string, isPublic: boolean): Promise<Response> {
   const app = await appToken(deps, env, repoPath, CHECK_READ);
   if (app instanceof Response) {
     return app;
@@ -800,18 +838,20 @@ async function readCheck(deps: Deps, env: Env, names: ReviveNames, pr: number, r
       break;
     }
   }
+  const merged = timeOf(pull.merged_at) !== null;
   const summary: CheckSummary = {
     pull: {
       number: pr,
       url: pull.html_url,
       branch: ref,
-      state: timeOf(pull.merged_at) !== null ? "merged" : pull.state === "closed" ? "closed" : "open",
+      state: merged ? "merged" : pull.state === "closed" ? "closed" : "open",
       openedAt: timeOf(pull.created_at),
     },
     run,
     // A pull request Kiro opened from a laptop carries no Lich workflow, so nothing will run on it.
     waitsFor: run === null ? await workflowOnHead(deps, repoPath, sha, app) : null,
     proof: await proofOf(deps, repoPath, names.pkg, sha, app),
+    afterlife: merged ? await afterlifeOf(deps, repoPath, pull, ref, isPublic, app) : null,
   };
   return Response.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
 }
@@ -855,6 +895,7 @@ export function createRevive(deps: Deps): {
         // The user token must see the repo first, so an app installation alone
         // never lets someone open a pull request on, or read the checks of, a repo they cannot see.
         let defaultBranch: unknown;
+        let isPublic = false;
         try {
           const repoInfo = await githubGet<unknown>(
             deps,
@@ -864,6 +905,7 @@ export function createRevive(deps: Deps): {
           defaultBranch = isRecord(repoInfo)
             ? repoInfo.default_branch
             : undefined;
+          isPublic = isRecord(repoInfo) && repoInfo.private === false;
           // Seeing a public repo is not enough: the pull request comes from the app, so only a
           // user who could push the change themselves may ask for it.
           const userPermissions = isRecord(repoInfo) ? repoInfo.permissions : undefined;
@@ -892,7 +934,7 @@ export function createRevive(deps: Deps): {
         try {
           return withCookie(
             check !== undefined
-              ? await readCheck(deps, env, names, check.pr, repoPath)
+              ? await readCheck(deps, env, names, check.pr, repoPath, isPublic)
               : await revive(deps, env, names, defaultBranch),
           );
         } catch (error) {
