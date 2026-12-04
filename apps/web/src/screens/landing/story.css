@@ -31,9 +31,11 @@
 }
 
 /* Story.tsx sets --frame-t and --frame-b on scroll: the foot of the film's edge label and
-   the film's bottom edge, measured from this box. Copy outside them is hidden, with a short
-   fade inside, so the resting headline just under the label stays whole. */
-.story:not(.is-band) .story-steps {
+   the film's bottom edge, measured from each step. Copy outside them is hidden, with a short
+   fade inside, so the resting headline just under the label stays whole. The mask sits on each
+   one-screen step, not on the whole column: a mask over the 6,000 px column can exceed a weak
+   GPU's texture size and leave the copy undrawn. */
+.story:not(.is-band) .story-step {
   --frame-fade: var(--space-12);
   -webkit-mask-image: linear-gradient(to bottom, transparent var(--frame-t, 0px), #000 calc(var(--frame-t, 0px) + var(--frame-fade)), #000 calc(100% - var(--frame-b, 0px) - var(--frame-fade)), transparent calc(100% - var(--frame-b, 0px)));
   mask-image: linear-gradient(to bottom, transparent var(--frame-t, 0px), #000 calc(var(--frame-t, 0px) + var(--frame-fade)), #000 calc(100% - var(--frame-b, 0px) - var(--frame-fade)), transparent calc(100% - var(--frame-b, 0px)));
